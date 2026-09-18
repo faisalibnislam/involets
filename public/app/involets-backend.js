@@ -362,7 +362,7 @@ window.IVDB = window.IVDB || {};
   function fromBusinessRow(b) {
     return {
       name: b.name, address: b.address, email: b.email, phone: b.phone,
-      accent: b.accent, currency: b.currency, taxLabel: b.tax_label,
+      accent: b.accent, currency: b.currency, currencyCode: b.currency_code || '', taxLabel: b.tax_label,
       taxRate: Number(b.tax_rate), payment: b.payment, footer: b.footer,
       timeZone: b.time_zone || '',
     };
@@ -435,6 +435,7 @@ window.IVDB = window.IVDB || {};
         await sb.from('business_settings').upsert({
           user_id: uid, name: b.name || '', address: b.address || '', email: b.email || '',
           phone: b.phone || '', accent: b.accent || '#4F5CB2', currency: b.currency || '$',
+          currency_code: b.currencyCode || null,
           tax_label: b.taxLabel || 'VAT', tax_rate: num(b.taxRate), payment: b.payment || '',
           footer: b.footer || '', time_zone: b.timeZone || '',
         }, { onConflict: 'user_id' });
@@ -868,6 +869,7 @@ window.IVDB = window.IVDB || {};
         email: (me && me.email) || '',
       };
       if (s.currency) biz.currency = s.currency;
+      if (s.currencyCode) biz.currency_code = s.currencyCode;
       if (s.taxLabel) biz.tax_label = s.taxLabel;
       if (s.taxRate != null) biz.tax_rate = Number(s.taxRate) || 0;
       if (s.timeZone) biz.time_zone = s.timeZone;

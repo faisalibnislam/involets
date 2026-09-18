@@ -303,7 +303,7 @@ function SetupStrip({ steps, next, done }) {
   );
 }
 
-function DashboardScreen({ timerMinutes, running, onView, onOpenProject, onOpenInvoice, onNewProject, onStartTimer, onAddTime, avatar, avatarPhoto }) {
+function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenProject, onOpenInvoice, onNewProject, onStartTimer, onAddTime, avatar, avatarPhoto }) {
   const IV = window.IV;
   const MIN = window.MIN;
   const [gridRef, fits, gridW] = window.useFold();
@@ -450,7 +450,7 @@ function DashboardScreen({ timerMinutes, running, onView, onOpenProject, onOpenI
                 <SectionHead title="Recent projects" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('projects')}>All projects</Link>} />
                 <div style={{ display: 'grid', gridTemplateColumns: fits(MIN.projectCard, twoCol ? 0.3 : 0.5, 20) ? '1fr 1fr' : 'minmax(0,1fr)', gap: 20 }}>
                   {IV.projects.slice(0, 2).map((p) => (
-                    <ProjectCard key={p.id} {...p} running={running && p.id === 'wr'} onOpen={() => onOpenProject(p)} />
+                    <ProjectCard key={p.id} {...p} currency={IV.business.currency} running={!!running && p.id === timerProject} onOpen={() => onOpenProject(p)} />
                   ))}
                 </div>
               </React.Fragment>
@@ -1061,7 +1061,7 @@ const { ProjectCard, Button, IconButton, SearchField, SegmentedControl, EmptySta
 
 /* A project folder can be dragged onto the wallpaper, or pinned from its own
    menu — right-click, touch and hold, or the desktop icon's ⋯ button. */
-function PinnableCard({ p, running, onOpenProject, onOpenInNewWindow, onToast, onProjectMenu, onArchive }) {
+function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWindow, onToast, onProjectMenu, onArchive }) {
   const lp = window.IVC.useLongPress((pt) => onProjectMenu && onProjectMenu(p, pt));
   const [dragging, setDragging] = React.useState(false);
   return (
@@ -1097,7 +1097,8 @@ function PinnableCard({ p, running, onOpenProject, onOpenInNewWindow, onToast, o
       <span data-desk-menu="" style={{ position: 'relative', display: 'block' }}>
       <ProjectCard
         {...p}
-        running={running && p.id === 'wr'}
+        currency={window.IV.business.currency}
+        running={!!running && p.id === timerProject}
         onOpen={() => { if (lp.fired()) return; onOpenProject(p); }}
         onEdit={() => {}}
         onArchive={() => onArchive && onArchive(p)}
@@ -1207,7 +1208,7 @@ function TrashScreen({ onRestore, onPurge, onEmpty, onToast }) {
   );
 }
 
-function ProjectsScreen({ running, onOpenProject, onOpenInNewWindow, onToast, onNewProject, onProjectMenu, projectState, onArchive, onRestore, onDelete, onPurge, billingFilter, onFilterApplied }) {
+function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindow, onToast, onNewProject, onProjectMenu, projectState, onArchive, onRestore, onDelete, onPurge, billingFilter, onFilterApplied }) {
   const IV = window.IV;
   const [q, setQ] = React.useState('');
   const [layout, setLayout] = React.useState('Grid');
@@ -1373,7 +1374,7 @@ function ProjectsScreen({ running, onOpenProject, onOpenInNewWindow, onToast, on
                 {groupHead(g)}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(286px,1fr))', gap: 22 }}>
                   {g.items.map((p) => (
-                    <PinnableCard key={p.id} p={p} running={running} onOpenProject={onOpenProject} onOpenInNewWindow={onOpenInNewWindow} onToast={onToast} onProjectMenu={onProjectMenu} onArchive={onArchive} />
+                    <PinnableCard key={p.id} p={p} running={running} timerProject={timerProject} onOpenProject={onOpenProject} onOpenInNewWindow={onOpenInNewWindow} onToast={onToast} onProjectMenu={onProjectMenu} onArchive={onArchive} />
                   ))}
                 </div>
               </div>
@@ -1665,7 +1666,7 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
         {IV.clients.length ? (
         <React.Fragment>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(186px,1fr))', gap: 14, marginBottom: 18 }}>
-          <KpiCard label="Top client" tint="sage" caption={'$' + Math.round(top.billed).toLocaleString('en-US') + ' billed all time'}
+          <KpiCard label="Top client" tint="sage" caption={IV.business.currency + Math.round(top.billed).toLocaleString('en-US') + ' billed all time'}
             value={<span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'currentColor' }}>{top.c.name}</span>} />
           <KpiCard label="Billed all time" value={<Money amount={totalBilled} size="lg" showCents={false} />} caption={IV.invoices.length + ' invoices'} />
           <KpiCard label="Outstanding" tint={anyOverdue ? 'coral' : undefined} value={<Money amount={totalOutstanding} size="lg" showCents={false} />} caption="awaiting payment" />
@@ -1759,7 +1760,7 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
 
             {tab === 'projects' ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                {projects.map((p) => <ProjectCard key={p.id} {...p} onOpen={() => onOpenProject(p)} />)}
+                {projects.map((p) => <ProjectCard key={p.id} {...p} currency={window.IV.business.currency} onOpen={() => onOpenProject(p)} />)}
               </div>
             ) : tab === 'invoices' ? (
               invoices.length ? (

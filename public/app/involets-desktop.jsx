@@ -830,6 +830,10 @@ function Desk(props) {
   const useCurrency = (code) => {
     IV.business.currencyCode = code;
     IV.business.currency = window.IVCUR.symbol(code);
+    /* Writing to IV.business is not a save. Every other edit on this desk goes
+       through bump(), which is what the store's subscriber turns into a
+       persist — without it the choice lasted exactly as long as the tab. */
+    if (IV.bump) IV.bump();
     setRecentCur((prev) => [code].concat(prev.filter((x) => x !== code)).slice(0, 5));
     setToast({ tone: 'success', message: window.IVCUR.get(code).name + ' set as your currency' });
   };
@@ -1345,10 +1349,66 @@ function Desk(props) {
 
   /* Notifications: the four things that would actually make a freelancer act,
      each one opening the record it is about. */
+  /* What staff have announced, read straight from the table. RLS hands an
+     ordinary account only the live ones, so nothing in draft can leak out of
+     the console. The console's own copy promises these land in the
+     Notification Centre — before this they landed nowhere. */
+  const [announcements, setAnnouncements] = React.useState([]);
+  React.useEffect(() => {
+    let alive = true;
+    const db = window.IVDB;
+    if (!db || !db.online || !db.auth || !db.auth.announcements) return undefined;
+    db.auth.announcements()
+      .then((list) => { if (alive) setAnnouncements(list || []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  /* Who a line is for. Every audience the console offers is answered here;
+     one it could not answer would be a promise the desk quietly drops. */
+  const forMe = (a) => {
+    const who = a.who || 'Everyone';
+    if (who === 'Active workspaces only') return IV.projects.length > 0;
+    if (who === 'Workspaces that invoice in EUR') return (IV.business.currencyCode || '') === 'EUR';
+    if (who === 'New this month') {
+      const me = window.IVDB && window.IVDB.auth && window.IVDB.auth.me && window.IVDB.auth.me();
+      if (!me || !me.onboarded_at) return false;
+      const d = new Date(me.onboarded_at);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    }
+    return true;
+  };
+  const newsNotes = announcements.filter((a) => a.state !== 'draft' && forMe(a)).slice(0, 5).map((a) => ({
+    id: 'an-' + a.id,
+    kind: 'news',
+    icon: 'megaphone',
+    tint: 'lavender',
+    title: a.title,
+    body: a.body || '',
+    when: a.when ? new Date(a.when).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '',
+    action: () => undefined,
+  }));
+
+  /* The most recently settled invoice, read off the record rather than named
+     in the source. This line used to be the sample's INV-0139 for $856.80
+     from Northgate Clinic, printed for anybody whose fourth invoice existed. */
+  const lastPaid = IV.invoices
+    .filter((i) => i.status === 'paid')
+    .slice()
+    .sort((a, b) => String(b.paidAt || '').localeCompare(String(a.paidAt || '')))[0] || null;
+  /* The hourly project with the most time tracked but not yet invoiced. This
+     was the sample's Website Rewrite with its 8h 15m, hard-coded. */
+  const topUnbilled = IV.projects
+    .filter((x) => x.model === 'hourly' && (x.trackedMinutes || 0) - (x.billedMinutes || 0) >= 30)
+    .map((x) => {
+      const mins = (x.trackedMinutes || 0) - (x.billedMinutes || 0);
+      return { p: x, mins: mins, value: Math.round((mins / 60) * Number(x.rate || 0) * 100) / 100 };
+    })
+    .sort((a, b) => b.mins - a.mins)[0] || null;
   const coreNotes = [
     overdue.length ? { id: 'n-overdue', kind: 'overdue', icon: 'clock-alert', tint: 'coral', title: overdue[0].id + ' is ' + overdue[0].daysOverdue + ' days late', body: overdue[0].client, when: 'today 09:00', action: () => open('invoicePreview', overdue[0]) } : null,
-    IV.invoices[3] ? { id: 'n-paid', icon: 'circle-check', tint: 'sage', title: 'INV-0139 was marked paid', body: '$856.80 · Northgate Clinic', when: 'yesterday 16:04', action: () => open('invoicePreview', IV.invoices[3]) } : null,
-    IV.projectById('wr') ? { id: 'n-unbilled', kind: 'unbilled', icon: 'circle-dashed', tint: 'butter', title: 'Website Rewrite has 8h 15m unbilled', body: '$618.75 ready to invoice', when: 'yesterday', action: () => open('createInvoice', IV.projectById('wr')) } : null,
+    lastPaid ? { id: 'n-paid-' + lastPaid.id, icon: 'circle-check', tint: 'sage', title: lastPaid.id + ' was marked paid', body: IV.business.currency + Number(lastPaid.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' \u00b7 ' + lastPaid.client, when: lastPaid.paidOn || 'recently', action: () => open('invoicePreview', lastPaid) } : null,
+    topUnbilled ? { id: 'n-unbilled-' + topUnbilled.p.id, kind: 'unbilled', icon: 'circle-dashed', tint: 'butter', title: topUnbilled.p.name + ' has ' + Math.floor(topUnbilled.mins / 60) + 'h ' + String(topUnbilled.mins % 60).padStart(2, '0') + 'm unbilled', body: IV.business.currency + topUnbilled.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ready to invoice', when: 'today', action: () => open('createInvoice', topUnbilled.p) } : null,
     running ? { id: 'n-timer', kind: 'timer', icon: 'timer', tint: 'lavender', title: 'The timer has been running ' + Math.floor(minutes / 60) + 'h ' + String(minutes % 60).padStart(2, '0') + 'm', body: p.name, when: 'now', action: () => open('time') } : null,
   ].filter(Boolean);
   /* A support reply belongs in the centre like anything else waiting on you,
@@ -1391,6 +1451,7 @@ function Desk(props) {
   /* Each switch removes a source rather than hiding rows after the fact, so a
      silenced category never counts toward the badge either. */
   const notes = (notif.on === false ? [] : []
+    .concat(newsNotes)
     .concat(notif.apps === false ? [] : eventNotes)
     .concat(supportNotes)
     .concat(coreNotes.filter((n) => {
@@ -1604,8 +1665,8 @@ function Desk(props) {
       return { id: 'addon:' + id, kind: 'Apps', app: 'addon:' + id, label: a.name, meta: a.tagline, icon: a.icon, tint: a.tint, action: () => open('addon:' + id) };
     }).filter(Boolean))
     .concat(activeProjects.map((pr) => ({
-      id: 'proj:' + pr.id, kind: 'Projects', label: pr.name + (pr.archived ? ' · archived' : ''), meta: pr.client + ' · ' + (pr.model === 'hourly' ? '$' + pr.rate + '/hour' : 'fixed $' + Number(pr.price).toLocaleString('en-US')),
-      icon: 'folder', tint: pr.tint, right: IV.unbilledValue(pr) ? '$' + Math.round(IV.unbilledValue(pr)).toLocaleString('en-US') : '',
+      id: 'proj:' + pr.id, kind: 'Projects', label: pr.name + (pr.archived ? ' · archived' : ''), meta: pr.client + ' · ' + (pr.model === 'hourly' ? IV.business.currency + pr.rate + '/hour' : 'fixed ' + IV.business.currency + Number(pr.price).toLocaleString('en-US')),
+      icon: 'folder', tint: pr.tint, right: IV.unbilledValue(pr) ? IV.business.currency + Math.round(IV.unbilledValue(pr)).toLocaleString('en-US') : '',
       suggested: pr.id === timerProject, action: () => open('projectDetail', pr),
     })))
     .concat(allClients.map((c) => ({
@@ -1614,7 +1675,7 @@ function Desk(props) {
     })))
     .concat(IV.invoices.map((inv) => ({
       id: 'inv:' + inv.id, kind: 'Invoices', label: inv.id + ' · ' + inv.client, meta: inv.project + ' · ' + inv.status,
-      icon: 'receipt-text', tint: inv.status === 'overdue' ? 'coral' : 'cream', right: '$' + inv.total.toLocaleString('en-US'),
+      icon: 'receipt-text', tint: inv.status === 'overdue' ? 'coral' : 'cream', right: IV.business.currency + inv.total.toLocaleString('en-US'),
       suggested: inv.status === 'overdue', action: () => open('invoicePreview', inv),
     })))
     .concat(IV.entries.map((e) => {
@@ -2191,7 +2252,7 @@ function Desk(props) {
     const parent = { projectDetail: 'projects', clientDetail: 'clients', createInvoice: 'invoices', invoicePreview: 'invoices' }[w.app];
     const back = () => (parent ? navigate(w.key, parent) : close(w.key));
     if (w.app === 'time') return <S.TimeScreen onOpenSheet={openSheet} onResumeEntry={resumeEntry} onRowMenu={openMenu} onNewProject={() => setNewProject(true)} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} timerMinutes={minutes} running={running} onToggleRunning={toggleTimer} onToast={setToast} onConfirm={setConfirm} />;
-    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onPinProject={pinProject} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
+    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onPinProject={pinProject} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
       { id: 'open', label: 'Open project', icon: 'folder', onSelect: () => navigate(w.key, 'projectDetail', pr) },
       { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => open('projectDetail', pr) },
       { divider: true },
@@ -2281,7 +2342,7 @@ function Desk(props) {
     if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
     if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
-    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} />;
+    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} />;
   };
 
   const barBtn = { display: 'inline-flex', alignItems: 'center', gap: 5, height: 22, padding: '0 7px', border: 'none', borderRadius: 'var(--radius-xs)', background: 'transparent', color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', whiteSpace: 'nowrap', cursor: 'pointer' };
@@ -2667,7 +2728,7 @@ function Desk(props) {
               bounds={{ w: deskW, h: deskH }} zIndex={onTop.unbilled ? C.Z.widgetPinned : C.Z.widget} pinned={!!onTop.unbilled}
               onPin={() => setOnTop(Object.assign({}, onTop, { unbilled: !onTop.unbilled }))}
               onMove={(pos) => setWidgetPos(Object.assign({}, widgetPos, { unbilled: pos }))}
-              onMenu={(pt) => openMenu(pt, { title: 'Unbilled', items: unbilledProjects.map((pr) => ({ id: pr.id, icon: 'folder', label: pr.name, hint: '$' + Math.round(IV.unbilledValue(pr)).toLocaleString('en-US'), onSelect: () => open('projectDetail', pr) })).concat([{ divider: true }, { id: 'off', label: 'Remove from desktop', icon: 'minus', onSelect: () => removeWidget({ id: 'unbilled', core: true, name: 'Unbilled' }) }, { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) }]).concat([{ divider: true }, { id: 'inv', icon: 'file-text', label: 'Create invoice', onSelect: () => open('createInvoice') }]) })}
+              onMenu={(pt) => openMenu(pt, { title: 'Unbilled', items: unbilledProjects.map((pr) => ({ id: pr.id, icon: 'folder', label: pr.name, hint: IV.business.currency + Math.round(IV.unbilledValue(pr)).toLocaleString('en-US'), onSelect: () => open('projectDetail', pr) })).concat([{ divider: true }, { id: 'off', label: 'Remove from desktop', icon: 'minus', onSelect: () => removeWidget({ id: 'unbilled', core: true, name: 'Unbilled' }) }, { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) }]).concat([{ divider: true }, { id: 'inv', icon: 'file-text', label: 'Create invoice', onSelect: () => open('createInvoice') }]) })}
             >
               <Money amount={unbilled} size="lg" />
               <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
