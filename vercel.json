@@ -60,11 +60,12 @@
       ]
     },
     {
+      "_comment": "Not immutable, unlike /_ds/ and /app/: these filenames carry no version, so the bytes behind them change whenever the artwork does. A year of immutable would strand every returning visitor on the old icon.",
       "source": "/icons/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "value": "public, max-age=86400"
         }
       ]
     },
