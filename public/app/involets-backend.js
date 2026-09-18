@@ -1,0 +1,580 @@
+/* window.IVDB — the desk, with a server behind it.
+
+   Everything above this file is unchanged. The seventeen modules still read
+   window.IV, window.IVACC, window.IVMAIL and window.IVSUP exactly as they did
+   when all four lived in local storage; what changed is who answers. This
+   file waits for those namespaces, then fills the same members IN PLACE —
+   the convention the rest of the project already runs on (see CLAUDE.md,
+   "Every shared namespace is pre-created and then filled IN PLACE") — so no
+   screen has to know there is a database.
+
+   THE OFF SWITCH IS THE POINT. If /api/config does not answer — opening the
+   DC off disk, a checkout with no environment, a function that is down — this
+   file installs nothing at all and the desk runs on local storage exactly as
+   the prototype did. "Open the DC in a browser, the console should be silent"
+   has to stay true, so a missing backend is a supported state, not an error.
+
+   Load order: after data.9.js, involets-accounts.js and
+   involets-support-store.js, because it replaces members those files create. */
+
+window.IVDB = window.IVDB || {};
+
+(function () {
+  /* The host can evaluate a helmet script more than once in a session — the
+     same hazard data.9.js guards against. __installed is set at the END of
+     boot, which is asynchronous, so it cannot be the guard for the file:
+     a second evaluation would race straight past it. This one is set on the
+     first synchronous pass. */
+  if (window.IVDB.__loaded) return;
+  window.IVDB.__loaded = true;
+
+
+  var CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+  var DATA_KEY = 'involet.data.v4';
+
+  var cfg = null;
+  var sb = null;          // the supabase client
+  var session = null;     // the auth session
+  var me = null;          // profiles row
+  var subs = [];
+  var rev = 0;
+
+  function bump() {
+    rev += 1;
+    subs.slice().forEach(function (fn) { try { fn(rev); } catch (e) {} });
+  }
+
+  function script(src) {
+    return new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = ok;
+      s.onerror = function () { no(new Error('could not load ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  /* ------------------------------------------------------------- boot --- */
+
+  var ready = (async function boot() {
+    /* Off disk there is nothing to ask, and asking would print a failed
+       request into the console the project keeps silent. */
+    if (location.protocol === 'file:') return false;
+
+    try {
+      var r = await fetch('/api/config', { headers: { accept: 'application/json' } });
+      if (!r.ok) return false;
+      cfg = await r.json();
+      if (!cfg || !cfg.configured || !cfg.supabaseUrl || !cfg.supabaseKey) return false;
+    } catch (e) {
+      return false;                       // offline, or no functions deployed
+    }
+
+    try {
+      if (!window.supabase) await script(CDN);
+      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      });
+    } catch (e) {
+      return false;
+    }
+
+    var got = await sb.auth.getSession();
+    session = got.data.session || null;
+
+    sb.auth.onAuthStateChange(function (event, next) {
+      session = next || null;
+      if (event === 'SIGNED_OUT') { me = null; bump(); return; }
+      if (next) adopt(next).then(bump);
+    });
+
+    install();
+    if (session) await adopt(session);
+
+    window.IVDB.online = true;
+    bump();
+    return true;
+  })();
+
+  /* The signed-in identity the desk reads is window.IV_SESSION ({name, email}).
+     It is written here so the auth window, the console and the Support app all
+     agree on who is at the desk. */
+  async function adopt(s) {
+    var q = await sb.from('profiles').select('id, email, name, role, twofa_on, twofa_since').eq('id', s.user.id).single();
+    me = q.data || { id: s.user.id, email: s.user.email, name: '', role: 'user' };
+    window.IV_SESSION = { name: me.name || '', email: me.email, staff: me.role === 'staff' };
+    await pull();
+    return me;
+  }
+
+  function token() { return session && session.access_token; }
+
+  async function api(path, body) {
+    var r = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token() },
+      body: JSON.stringify(body || {}),
+    });
+    var out = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(out.error || ('request failed: ' + r.status));
+    return out;
+  }
+
+  /* ------------------------------------------------- the working store --- */
+
+  /* Rows in, arrays out. The screens read IV.projectsAll / IV.entries /
+     IV.clients / IV.invoices, so the shapes here are the shapes they already
+     expect — the column names are the only thing that differs, and they are
+     mapped rather than leaked upward. */
+  async function pull() {
+    if (!sb || !session) return;
+    var uid = session.user.id;
+
+    var [clients, projects, entries, invoices, trash, biz, totals] = await Promise.all([
+      sb.from('clients').select('*').eq('user_id', uid),
+      sb.from('projects').select('*').eq('user_id', uid),
+      sb.from('entries').select('*').eq('user_id', uid),
+      sb.from('invoices').select('*').eq('user_id', uid),
+      sb.from('trash').select('*').eq('user_id', uid),
+      sb.from('business_settings').select('*').eq('user_id', uid).single(),
+      sb.from('client_totals').select('*').eq('user_id', uid),
+    ]);
+
+    var IV = window.IV;
+    if (!IV || !IV.__seeded) return;
+
+    var tot = {};
+    (totals.data || []).forEach(function (t) { tot[t.id] = t; });
+
+    IV.clients = (clients.data || []).map(function (c) {
+      var t = tot[c.id] || {};
+      return {
+        id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address,
+        /* still derived, never stored — client_totals does the counting */
+        outstanding: Number(t.outstanding || 0), unbilled: Number(t.unbilled || 0),
+        projects: Number(t.projects || 0), overdue: !!t.overdue,
+      };
+    });
+
+    IV.projectsAll = (projects.data || []).map(fromProjectRow);
+    IV.projects = IV.projectsAll.slice();
+    IV.entries = (entries.data || []).map(fromEntryRow);
+    IV.invoices = (invoices.data || []).map(fromInvoiceRow);
+    IV.trash = (trash.data || []).map(function (t) {
+      return Object.assign({ id: t.id, kind: t.kind, removedAt: t.removed_at }, t.payload);
+    });
+
+    if (biz.data) IV.business = fromBusinessRow(biz.data);
+
+    /* __empty meant one thing in the prototype: this is the fresh-account
+       demo, so nothing it touches may overwrite the work saved from a real
+       session. With a server there is no such hazard and the flag inverts
+       into a bug — a new account's FIRST project would be refused by the very
+       guard meant to protect it. Signed in, the server is the truth, an empty
+       desk is just an empty desk, and every write belongs to somebody. */
+    IV.__empty = false;
+
+    if (typeof IV.recount === 'function') IV.recount();
+    if (typeof IV.bump === 'function') IV.bump();
+  }
+
+  function fromProjectRow(p) {
+    return {
+      id: p.id, name: p.name, clientId: p.client_id, tint: p.tint, model: p.model,
+      rate: Number(p.rate), price: Number(p.price), billed: Number(p.billed),
+      billedMinutes: p.billed_minutes, historyMinutes: p.history_minutes,
+      archived: p.archived,
+      client: (window.IV.clients.filter(function (c) { return c.id === p.client_id; })[0] || {}).name || '',
+    };
+  }
+  function toProjectRow(p, uid) {
+    return {
+      user_id: uid, id: p.id, name: p.name || '', client_id: p.clientId || null,
+      tint: p.tint || 'sky', model: p.model || 'hourly',
+      rate: num(p.rate), price: num(p.price), billed: num(p.billed),
+      billed_minutes: int(p.billedMinutes), history_minutes: int(p.historyMinutes),
+      archived: !!p.archived,
+    };
+  }
+
+  function fromEntryRow(e) {
+    return {
+      id: e.id, project: e.project_id, description: e.description, day: e.day,
+      date: e.entry_date, start: e.start_time, minutes: e.minutes,
+      billable: e.billable, billed: e.billed, running: e.running,
+      note: e.note || undefined, share: e.share,
+    };
+  }
+  function toEntryRow(e, uid) {
+    return {
+      user_id: uid, id: e.id, project_id: e.project || null,
+      description: e.description || '', day: e.day || 'today',
+      entry_date: e.date || null, start_time: e.start || '',
+      minutes: int(e.minutes), billable: e.billable !== false,
+      billed: !!e.billed, running: !!e.running,
+      note: e.note || null, share: !!e.share,
+    };
+  }
+
+  function fromInvoiceRow(i) {
+    return {
+      id: i.id, clientId: i.client_id, project: i.project, status: i.status,
+      currency: i.currency, issued: i.issued, due: i.due,
+      amount: Number(i.amount), subtotal: Number(i.subtotal),
+      tax: Number(i.tax), total: Number(i.total),
+      lines: i.lines || [], pay: i.pay || [],
+      client: (window.IV.clients.filter(function (c) { return c.id === i.client_id; })[0] || {}).name || '',
+    };
+  }
+  function toInvoiceRow(i, uid) {
+    return {
+      user_id: uid, id: i.id, client_id: i.clientId || null, project: i.project || '',
+      status: i.status || 'draft', currency: i.currency || 'USD',
+      issued: iso(i.issued), due: iso(i.due),
+      amount: num(i.amount), subtotal: num(i.subtotal), tax: num(i.tax), total: num(i.total),
+      lines: i.lines || [], pay: i.pay || [],
+    };
+  }
+
+  function fromBusinessRow(b) {
+    return {
+      name: b.name, address: b.address, email: b.email, phone: b.phone,
+      accent: b.accent, currency: b.currency, taxLabel: b.tax_label,
+      taxRate: Number(b.tax_rate), payment: b.payment, footer: b.footer,
+    };
+  }
+
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function int(v) { var n = parseInt(v, 10); return isFinite(n) ? n : 0; }
+  /* The screens carry dates as '12 Aug' as often as ISO; only a real date
+     goes to a date column, and anything else stays null rather than throwing
+     the whole sync away. */
+  function iso(v) {
+    if (!v) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    var d = new Date(v);
+    return isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+  }
+
+  /* One person's desk is dozens of rows, not thousands, so the write is a
+     mirror rather than a change log: upsert what is here, delete what is not.
+     That keeps IV.persist's contract — "the arrays are the truth" — instead of
+     asking thirty screens to start reporting what they touched. */
+  var writing = null;
+  var pushing = false;
+
+  async function mirror() {
+    if (!sb || !session) return;
+    var IV = window.IV;
+    if (!IV || !IV.__seeded) return;
+    if (pushing) return;
+    pushing = true;
+
+    var uid = session.user.id;
+    try {
+      var clients = IV.clients.map(function (c) {
+        return { user_id: uid, id: c.id, name: c.name || '', contact: c.contact || '', email: c.email || '', address: c.address || '' };
+      });
+      var projects = (IV.projectsAll || IV.projects).map(function (p) { return toProjectRow(p, uid); });
+      var entries = IV.entries.map(function (e) { return toEntryRow(e, uid); });
+      var invoices = IV.invoices.map(function (i) { return toInvoiceRow(i, uid); });
+
+      /* Parents first, children after: entries point at projects and projects
+         point at clients, and the foreign keys are real here. */
+      if (clients.length) await sb.from('clients').upsert(clients, { onConflict: 'user_id,id' });
+      if (projects.length) await sb.from('projects').upsert(projects, { onConflict: 'user_id,id' });
+      if (entries.length) await sb.from('entries').upsert(entries, { onConflict: 'user_id,id' });
+      if (invoices.length) await sb.from('invoices').upsert(invoices, { onConflict: 'user_id,id' });
+
+      /* Deletes run children first, for the same reason in reverse. */
+      await prune('entries', uid, entries);
+      await prune('invoices', uid, invoices);
+      await prune('projects', uid, projects);
+      await prune('clients', uid, clients);
+
+      if (IV.business) {
+        var b = IV.business;
+        await sb.from('business_settings').upsert({
+          user_id: uid, name: b.name || '', address: b.address || '', email: b.email || '',
+          phone: b.phone || '', accent: b.accent || '#4F5CB2', currency: b.currency || '$',
+          tax_label: b.taxLabel || 'VAT', tax_rate: num(b.taxRate), payment: b.payment || '',
+          footer: b.footer || '',
+        }, { onConflict: 'user_id' });
+      }
+    } catch (e) {
+      /* A failed sync must not take the desk down with it. The arrays in
+         memory are still right; the next write tries again. */
+      if (window.console) console.warn('Involets: could not sync this change —', e.message);
+    } finally {
+      pushing = false;
+    }
+  }
+
+  async function prune(table, uid, keep) {
+    var ids = keep.map(function (r) { return r.id; });
+    var q = sb.from(table).delete().eq('user_id', uid);
+    if (ids.length) q = q.not('id', 'in', '(' + ids.map(quote).join(',') + ')');
+    await q;
+  }
+  function quote(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
+
+  /* ------------------------------------------------------------ install --- */
+
+  function install() {
+    installStore();
+    installAccounts();
+    installMail();
+    window.IVDB.__installed = true;
+  }
+
+  /* IV.persist is the single funnel every write already goes through — thirty
+     screens call it and none of them will need to change. */
+  function installStore() {
+    var IV = window.IV;
+    if (!IV || !IV.__seeded) { setTimeout(installStore, 30); return; }
+
+    var localPersist = IV.persist;
+
+    IV.persist = function () {
+      if (!session) return localPersist && localPersist.call(IV);
+      if (writing) clearTimeout(writing);
+      writing = setTimeout(function () { writing = null; mirror(); }, 400);
+    };
+
+    /* Signing out must not leave one person's work in the next person's
+       browser. The server copy is the real one now. */
+    IV.forget = function () {
+      try { window.localStorage.removeItem(DATA_KEY); } catch (e) {}
+    };
+
+    IV.reload = function () { return pull(); };
+  }
+
+  /* IVACC kept accounts, verification and the 2FA record in local storage.
+     Auth and verification are Supabase's now; what stays here is the 2FA
+     record, because IV2FA still does the arithmetic in the browser through
+     crypto.subtle and only ever needed somewhere to keep the secret. */
+  function installAccounts() {
+    var ACC = window.IVACC;
+    if (!ACC) { setTimeout(installAccounts, 30); return; }
+
+    ACC.find = function (email) {
+      if (!me) return null;
+      if (String(email || '').toLowerCase() !== String(me.email).toLowerCase()) return null;
+      return { email: me.email, name: me.name, verified: true, since: me.created_at, twofa: ACC.__twofa || null };
+    };
+
+    /* Supabase will not sign in an unconfirmed address at all, so by the time
+       anything here can ask, the answer is yes. The gate screen is reached
+       from the sign-in error instead — see IVDB.auth.signIn. */
+    ACC.isVerified = function () { return true; };
+
+    ACC.sendVerification = function (email) {
+      return sb.auth.resend({ type: 'signup', email: String(email || '').trim().toLowerCase() });
+    };
+
+    ACC.twofa = function () { return ACC.__twofa || null; };
+
+    ACC.enable2FA = function (email, secret, codes) {
+      var record = {
+        on: true, secret: secret, since: ACC.stamp(),
+        codes: codes.map(function (c) { return { code: c, used: false }; }),
+      };
+      ACC.__twofa = record;
+      sb.from('two_factor').upsert({
+        user_id: session.user.id, secret: secret,
+        codes: record.codes,
+      }, { onConflict: 'user_id' }).then(function () {
+        window.IVMAIL.send({
+          to: me.email, name: me.name, kind: 'security',
+          subject: 'Two-factor authentication is on',
+          lines: [
+            'An authenticator app was added to your account ' + record.since + '.',
+            'If this was not you, change your password and remove the app in Settings.',
+          ],
+        });
+      });
+      return record;
+    };
+
+    ACC.disable2FA = function () {
+      ACC.__twofa = null;
+      sb.from('two_factor').delete().eq('user_id', session.user.id).then(function () {
+        window.IVMAIL.send({
+          to: me.email, name: me.name, kind: 'security',
+          subject: 'Two-factor authentication is off',
+          lines: ['The authenticator app was removed from your account. Only your password protects it now.'],
+        });
+      });
+      return null;
+    };
+
+    ACC.spendRecoveryCode = function (email, code) {
+      var rec = ACC.__twofa;
+      if (!rec) return false;
+      var want = String(code || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+      var hit = rec.codes.filter(function (c) {
+        return !c.used && c.code.replace(/-/g, '').toLowerCase() === want;
+      })[0];
+      if (!hit) return false;
+      hit.used = true;
+      sb.from('two_factor').update({ codes: rec.codes }).eq('user_id', session.user.id);
+      return true;
+    };
+
+    ACC.replaceRecoveryCodes = function (email, codes) {
+      var rec = ACC.__twofa;
+      if (!rec) return null;
+      rec.codes = codes.map(function (c) { return { code: c, used: false }; });
+      sb.from('two_factor').update({ codes: rec.codes }).eq('user_id', session.user.id);
+      return rec.codes;
+    };
+  }
+
+  /* IVMAIL was an outbox that never sent. It sends now — the argument shape
+     is untouched, so the eight call sites do not change — and the list the
+     Support app and the console read is mail_log rather than local storage. */
+  function installMail() {
+    var MAIL = window.IVMAIL;
+    if (!MAIL) { setTimeout(installMail, 30); return; }
+
+    var cache = [];
+
+    async function refresh() {
+      if (!session) return;
+      var q = await sb.from('mail_log').select('*').order('sent_at', { ascending: false }).limit(200);
+      cache = (q.data || []).map(function (m) {
+        return {
+          id: m.id, to: m.to_address, name: m.name, subject: m.subject, kind: m.kind,
+          lines: m.lines || [], action: m.action, ref: m.ref,
+          when: new Date(m.sent_at).toLocaleString(), at: new Date(m.sent_at).getTime(),
+          read: m.read, status: m.status,
+        };
+      });
+      bump();
+    }
+
+    MAIL.all = function () { return cache.slice(); };
+    MAIL.to = function (a) {
+      var k = String(a || '').toLowerCase();
+      return cache.filter(function (m) { return m.to === k; });
+    };
+    MAIL.unread = function (a) {
+      var k = String(a || '').toLowerCase();
+      return cache.filter(function (m) { return m.to === k && !m.read; }).length;
+    };
+
+    MAIL.send = function (m) {
+      /* Optimistic: the desk says "sent" the moment the click lands, and the
+         row is reconciled when the endpoint answers. A rejected send leaves a
+         failed row in the outbox rather than nothing at all. */
+      var local = {
+        id: 'pending-' + Date.now(), to: String(m.to || '').toLowerCase(), name: m.name || '',
+        subject: m.subject, kind: m.kind || 'notice', lines: m.lines || [],
+        action: m.action || null, ref: m.ref || null,
+        when: window.IVACC.stamp(), at: Date.now(), read: false, status: 'queued',
+      };
+      cache = [local].concat(cache);
+      bump();
+
+      api('/api/mail/send', m).then(refresh).catch(function (e) {
+        local.status = 'failed';
+        if (window.console) console.warn('Involets: the message was not sent —', e.message);
+        bump();
+      });
+      return local;
+    };
+
+    MAIL.markRead = function (id) {
+      cache = cache.map(function (m) { return m.id === id ? Object.assign({}, m, { read: true }) : m; });
+      bump();
+      api('/api/mail/read', { id: id }).catch(function () {});
+    };
+
+    MAIL.markAllRead = function () {
+      cache = cache.map(function (m) { return Object.assign({}, m, { read: true }); });
+      bump();
+      api('/api/mail/read', {}).catch(function () {});
+    };
+
+    MAIL.refresh = refresh;
+    window.IVDB.__refreshMail = refresh;
+  }
+
+  /* --------------------------------------------------------------- auth --- */
+
+  window.IVDB.auth = {
+    /* Sign-up does not open a desk: Supabase sends the confirmation and the
+       account cannot sign in until the address is proved, which is the gate
+       the prototype drew by hand. */
+    signUp: async function (email, password, name) {
+      await ready;
+      var r = await sb.auth.signUp({
+        email: String(email || '').trim().toLowerCase(),
+        password: password,
+        options: { data: { name: name || '' }, emailRedirectTo: (cfg.appUrl || location.origin) + '/#verified' },
+      });
+      if (r.error) throw new Error(r.error.message);
+      return { pendingVerification: !r.data.session, email: email };
+    },
+
+    signIn: async function (email, password) {
+      await ready;
+      var r = await sb.auth.signInWithPassword({
+        email: String(email || '').trim().toLowerCase(), password: password,
+      });
+      if (r.error) {
+        /* The one error worth naming: a real account that never confirmed.
+           Everything else stays deliberately vague. */
+        if (/confirm/i.test(r.error.message)) {
+          var e = new Error('Confirm your email address before signing in.');
+          e.needsVerification = true;
+          throw e;
+        }
+        throw new Error('That email and password do not match an account.');
+      }
+      session = r.data.session;
+      await adopt(session);
+      return me;
+    },
+
+    signOut: async function () {
+      await sb.auth.signOut();
+      session = null; me = null;
+      window.IV_SESSION = null;
+      if (window.IV && window.IV.forget) window.IV.forget();
+      bump();
+    },
+
+    resetPassword: async function (email) {
+      await ready;
+      var r = await sb.auth.resetPasswordForEmail(String(email || '').trim().toLowerCase(), {
+        redirectTo: (cfg.appUrl || location.origin) + '/#reset',
+      });
+      if (r.error) throw new Error(r.error.message);
+      return true;
+    },
+
+    setPassword: async function (password) {
+      var r = await sb.auth.updateUser({ password: password });
+      if (r.error) throw new Error(r.error.message);
+      return true;
+    },
+
+    session: function () { return session; },
+    me: function () { return me; },
+    isStaff: function () { return !!(me && me.role === 'staff'); },
+  };
+
+  window.IVDB.ready = ready;
+  window.IVDB.online = false;
+  window.IVDB.pull = pull;
+  window.IVDB.client = function () { return sb; };
+  window.IVDB.subscribe = function (fn) {
+    subs.push(fn);
+    return function () { subs = subs.filter(function (f) { return f !== fn; }); };
+  };
+  /* A getter, like every other rev in this project: a subscriber reads it
+     at call time rather than capturing a number that has since moved. */
+  Object.defineProperty(window.IVDB, 'rev', { configurable: true, get: function () { return rev; } });
+})();

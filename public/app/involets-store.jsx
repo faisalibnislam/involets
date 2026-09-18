@@ -1,0 +1,574 @@
+/* Involets — The working store: window.IV, and every write to it.
+
+   Split out of the single 1,092 KB involets-app.113.jsx on 18 September 2026.
+   Each of these files is one of that file’s own IIFEs, unchanged: they never
+   shared a lexical scope, only window globals, which is what made the split
+   safe. The guard below is the one addition — several files assign into
+   window.IVS at module scope and only one of them used to create it, so with
+   separate files the order they load in would otherwise matter. */
+/* Every namespace these files share is pre-created here, and each defining
+   file fills its own IN PLACE rather than assigning a fresh object. That is
+   what makes seventeen files loaded in parallel safe: a module that captures
+   `window.IVC` at evaluation time holds the same object the chrome file will
+   fill a moment later, so the order the fetches settle in cannot matter.
+   Replacing one of these with `window.IVC = {…}` reintroduces the race. */
+window.IVC = window.IVC || {};
+window.IVCUR = window.IVCUR || {};
+window.IVS = window.IVS || {};
+window.IVICONS = window.IVICONS || {};
+window.IVAV = window.IVAV || {};
+window.IVBOOT = window.IVBOOT || {};
+window.IVDELIGHT = window.IVDELIGHT || {};
+window.IVASSIST = window.IVASSIST || {};
+window.IVGAMES = window.IVGAMES || {};
+window.IVWIDGETS = window.IVWIDGETS || {};
+window.IVPAY = window.IVPAY || {};
+window.IVADD = window.IVADD || {};
+window.IVADD2W = window.IVADD2W || {};
+window.IVSTORE = window.IVSTORE || {};
+window.IVDRAFT = window.IVDRAFT || {};
+window.IVADMIN = window.IVADMIN || {};
+window.IVADMINPAGE = window.IVADMINPAGE || {};
+/* The 0×0 mount a DC uses to force this file to load. */
+window.IVS.Loader = window.IVS.Loader || (() => null);
+
+/* Involets — the working store.
+
+   The sample data in data.js is a snapshot; this turns it into something the
+   prototype can actually change. Everything still lives on window.IV, so no
+   screen has to be rewritten: they read the same arrays they always did. What
+   changes is that the arrays are now written to, derived figures are
+   recomputed from them, and anyone rendering gets told.
+
+   One rule throughout: nothing is stored that can be counted. A project's
+   tracked minutes, a client's project count and a client's unbilled value are
+   all derived from the entries and invoices, so they can never drift. */
+(function () {
+  /* The host loads helmet scripts in parallel, so this file can win the race
+     against the data it decorates. Wait for it rather than bailing — and wait
+     for the RIGHT object: the design-system bundle ships its own sample
+     window.IV, which the app's seed then replaces wholesale. Installing onto
+     that first one silently throws the whole store away, so nothing installs
+     until the seed has announced itself with __seeded. */
+  function boot() {
+    /* The bundle's assignment can land after the seed's, so put the seed back
+       before installing. IV_SEED is the same object the seed built, so the
+       live arrays and anything already holding a reference survive. */
+    if (window.IV_SEED && (!window.IV || !window.IV.__seeded)) window.IV = window.IV_SEED;
+    var IV = window.IV;
+    if (!IV || !IV.__seeded) { setTimeout(boot, 0); return; }
+    if (IV.__store) return;
+    IV.__store = true;
+    install(IV);
+  }
+
+  function install(IV) {
+  /* ---------- notification ---------- */
+  var subs = [];
+  IV.subscribe = function (fn) {
+    subs.push(fn);
+    return function () { subs = subs.filter(function (f) { return f !== fn; }); };
+  };
+  IV.rev = 0;
+  IV.bump = function () {
+    IV.rev += 1;
+    subs.slice().forEach(function (f) { try { f(IV.rev); } catch (e) { /* a bad listener must not stop the rest */ } });
+  };
+
+  /* ---------- ids ---------- */
+  var n = 100;
+  function uid(prefix) { n += 1; return prefix + n; }
+  IV.uid = uid;
+
+  /* ---------- persistence ----------
+     The desktop already remembers where its windows are; this remembers the
+     work. data.js re-seeds window.IV on every boot, so without a writer of its
+     own everything the store owns — a project you made, an hour you logged, an
+     invoice you sent, anything in the trash — is discarded on reload, and the
+     prototype cannot be used for more than one sitting.
+
+     What is written is the MASTER project list, never the filtered view: the
+     view has deleted projects removed, and restoring from it would lose them
+     the same way rebuilding from it did. */
+  /* v3: the sample data was rewritten to span professions rather than one
+     trade, and a saved v2 copy would shadow the new seed forever. The version
+     in the key is how a seed change reaches a desk that already has one. */
+  var DATA_KEY = 'involet.data.v4';
+  var writing = null;
+
+  function snapshot() {
+    return {
+      v: 2,
+      seq: n,
+      projectsAll: IV.projectsAll,
+      entries: IV.entries,
+      clients: IV.clients,
+      invoices: IV.invoices,
+      trash: IV.trash,
+      days: IV.days,
+    };
+  }
+
+  IV.persist = function () {
+    /* A first-run session is a view, not a state: nothing it touches may
+       overwrite the work saved from a real one. */
+    if (IV.__empty) return;
+    if (writing) clearTimeout(writing);
+    writing = setTimeout(function () {
+      writing = null;
+      try { window.localStorage.setItem(DATA_KEY, JSON.stringify(snapshot())); } catch (e) { /* full or blocked */ }
+    }, 300);
+  };
+
+  IV.forget = function () {
+    try { window.localStorage.removeItem(DATA_KEY); } catch (e) { /* blocked */ }
+  };
+
+  function rehydrate() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(DATA_KEY); } catch (e) { return; }
+    if (!raw) return;
+    var d;
+    try { d = JSON.parse(raw); } catch (e) { return; }
+    if (!d || d.v !== 2 || !Array.isArray(d.projectsAll) || !d.projectsAll.length) return;
+    IV.projectsAll = d.projectsAll;
+    IV.projects = d.projectsAll.slice();
+    if (Array.isArray(d.entries)) IV.entries = d.entries;
+    if (Array.isArray(d.clients) && d.clients.length) IV.clients = d.clients;
+    if (Array.isArray(d.invoices)) IV.invoices = d.invoices;
+    if (Array.isArray(d.trash)) IV.trash = d.trash;
+    if (Array.isArray(d.days) && d.days.length) IV.days = d.days;
+    /* the counter has to clear every id already in use, or a new project
+       takes the id of a saved one and the two become the same record */
+    var high = Number(d.seq) || 100;
+    [].concat(IV.projectsAll, IV.entries, IV.clients).forEach(function (r) {
+      var m = r && typeof r.id === 'string' ? r.id.match(/(\d+)$/) : null;
+      if (m) high = Math.max(high, parseInt(m[1], 10));
+    });
+    n = high;
+  }
+
+  /* ---------- lookups ---------- */
+  IV.clientById = function (id) {
+    for (var i = 0; i < IV.clients.length; i += 1) if (IV.clients[i].id === id) return IV.clients[i];
+    return null;
+  };
+  IV.entryById = function (id) {
+    for (var i = 0; i < IV.entries.length; i += 1) if (IV.entries[i].id === id) return IV.entries[i];
+    return null;
+  };
+
+  /* projectOptions was a snapshot taken at load, so a project created later
+     never reached a picker. It is a view of the list now. */
+  try {
+    delete IV.projectOptions;
+    Object.defineProperty(IV, 'projectOptions', {
+      configurable: true,
+      get: function () {
+        return IV.projects.map(function (p) {
+          return {
+            value: p.id, label: p.name, sub: p.client, tint: p.tint,
+            meta: p.model === 'hourly' ? '$' + p.rate + '/h' : 'Fixed',
+          };
+        });
+      },
+    });
+  } catch (e) { /* older engines keep the snapshot */ }
+
+  /* ---------- derivation ---------- */
+  IV.recount = function () {
+    IV.entries = IV.entries.filter(function (e) { return !!IV.projectById(idOf(e.project)); });
+    IV.projects.forEach(function (p) {
+      var mins = 0;
+      IV.entries.forEach(function (e) { if (e.project === p.id) mins += e.minutes || 0; });
+      /* seeded projects carry history the entry list does not describe, so
+         their opening figure is kept and only tracked time is added to it */
+      if (p.baseMinutes == null) p.baseMinutes = Math.max(0, (p.trackedMinutes || 0) - mins);
+      p.trackedMinutes = p.baseMinutes + mins;
+    });
+    IV.clients.forEach(function (c) {
+      var own = IV.projects.filter(function (p) { return p.clientId === c.id; });
+      c.projects = own.length;
+      c.unbilled = own.reduce(function (s, p) { return s + IV.unbilledValue(p); }, 0);
+    });
+  };
+
+  /* ---------- projects ---------- */
+  IV.addProject = function (spec) {
+    var client = IV.clientById(idOf(spec.clientId)) || IV.clients[0];
+    var p = {
+      id: uid('p'),
+      name: spec.name || 'Untitled project',
+      client: client ? client.name : '',
+      clientId: client ? client.id : '',
+      tint: spec.tint || 'sky',
+      model: spec.model === 'fixed' ? 'fixed' : 'hourly',
+      rate: Number(spec.rate) || 0,
+      price: Number(spec.price) || 0,
+      trackedMinutes: 0,
+      baseMinutes: 0,
+      billedMinutes: 0,
+      billed: 0,
+      billing: 'unbilled',
+      archived: false,
+    };
+    IV.projects.push(p);
+    if (IV.projectsAll && IV.projectsAll !== IV.projects) IV.projectsAll.push(p);
+    IV.recount();
+    IV.bump();
+    return p;
+  };
+
+  IV.updateProject = function (id, patch) {
+    var p = IV.projectById(id);
+    if (!p) return null;
+    Object.keys(patch).forEach(function (k) { if (patch[k] !== undefined) p[k] = patch[k]; });
+    if (patch.clientId) {
+      var c = IV.clientById(patch.clientId);
+      if (c) p.client = c.name;
+    }
+    if (patch.rate != null) p.rate = Number(patch.rate) || 0;
+    if (patch.price != null) p.price = Number(patch.price) || 0;
+    IV.recount();
+    IV.bump();
+    return p;
+  };
+
+  IV.removeProject = function (id) { IV.purgeProject(id); };
+
+  /* ---------- clients ---------- */
+  IV.addClient = function (spec) {
+    var c = {
+      id: uid('c'),
+      name: spec.name || 'New client',
+      contact: spec.contact || '',
+      email: spec.email || '',
+      address: spec.address || '',
+      currency: spec.currency,
+      outstanding: 0,
+      unbilled: 0,
+      projects: 0,
+    };
+    IV.clients.push(c);
+    IV.bump();
+    return c;
+  };
+
+  IV.updateClient = function (id, patch) {
+    var c = IV.clientById(id);
+    if (!c) return null;
+    Object.keys(patch).forEach(function (k) { if (patch[k] !== undefined) c[k] = patch[k]; });
+    /* a renamed client renames itself on every project that belongs to it */
+    IV.projects.forEach(function (p) { if (p.clientId === id) p.client = c.name; });
+    IV.bump();
+    return c;
+  };
+
+  /* ---------- days ---------- */
+  var ISO = {
+    today: '2026-09-07', yesterday: '2026-09-06', friday: '2026-09-04',
+    thursday: '2026-09-03', wednesday: '2026-09-02', tuesday: '2026-09-01',
+    lastfri: '2026-08-28',
+  };
+  IV.isoForDay = function (key) { return ISO[key] || key; };
+  /* toLocaleString gives "Sept" for September under current ICU, while every
+     fixed date in the app reads "Sep". A date on a client's invoice may not
+     disagree with the one in the menu bar, so the list is the source. */
+  IV.MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  IV.shortDate = function (isoDate) {
+    var dt = new Date(String(isoDate) + 'T00:00:00');
+    if (isNaN(dt.getTime())) return '';
+    return dt.getDate() + ' ' + IV.MONTHS_SHORT[dt.getMonth()];
+  };
+  /* A date the sample week does not cover becomes a day of its own, so time
+     logged against it has somewhere to appear. */
+  IV.dayForIso = function (iso) {
+    if (!iso) return 'today';
+    var hit = Object.keys(ISO).filter(function (k) { return ISO[k] === iso; })[0];
+    if (hit) return hit;
+    var known = IV.days.filter(function (d) { return d.key === iso; })[0];
+    if (!known) {
+      var dt = new Date(iso + 'T00:00:00');
+      var label = isNaN(dt) ? iso : dt.toLocaleDateString('en-GB', { weekday: 'long' });
+      var date = IV.shortDate(iso);
+      IV.days.push({ key: iso, label: label, date: date });
+      IV.days.sort(function (a, b) { return (IV.isoForDay(b.key) || '').localeCompare(IV.isoForDay(a.key) || ''); });
+    }
+    return iso;
+  };
+
+  /* ---------- time entries ---------- */
+  function idOf(v) {
+    if (!v) return v;
+    if (typeof v === 'string') return v;
+    return v.id || v.value || String(v);
+  }
+  IV.idOf = idOf;
+
+  IV.addEntry = function (spec) {
+    var e = {
+      id: uid('e'),
+      day: spec.day || IV.dayForIso(spec.date),
+      project: idOf(spec.project),
+      description: spec.description || '',
+      minutes: Math.max(0, Math.round(Number(spec.minutes) || 0)),
+      billable: spec.billable !== false,
+      billed: false,
+    };
+    IV.entries.push(e);
+    IV.recount();
+    IV.bump();
+    return e;
+  };
+
+  IV.updateEntry = function (id, patch) {
+    var e = IV.entryById(id);
+    if (!e) return null;
+    if (patch.date) patch.day = IV.dayForIso(patch.date);
+    if (patch.project) patch.project = idOf(patch.project);
+    Object.keys(patch).forEach(function (k) {
+      if (k === 'date') return;
+      if (patch[k] !== undefined) e[k] = patch[k];
+    });
+    if (patch.minutes != null) e.minutes = Math.max(0, Math.round(Number(patch.minutes) || 0));
+    IV.recount();
+    IV.bump();
+    return e;
+  };
+
+  IV.deleteEntry = function (id) {
+    IV.entries = IV.entries.filter(function (x) { return x.id !== id; });
+    IV.recount();
+    IV.bump();
+  };
+
+  /* Stopping the timer is the one action that creates time without a form:
+     the running entry stops running and keeps the minutes it reached. */
+  IV.commitTimer = function (projectId, minutes, what) {
+    var live = IV.entries.filter(function (e) { return e.running; })[0];
+    if (live) {
+      live.running = false;
+      live.minutes = Math.max(0, Math.round(minutes || live.minutes));
+      if (what) live.description = what;
+    } else if (projectId && minutes > 0) {
+      IV.addEntry({ project: projectId, minutes: minutes, description: what, day: 'today' });
+      return;
+    }
+    IV.recount();
+    IV.bump();
+  };
+
+  /* Pressing play on a sitting that already exists picks THAT one back up.
+     Starting a new one is a different action with a different button. */
+  IV.resumeEntry = function (id) {
+    var e = IV.entryById(id);
+    if (!e) return null;
+    IV.entries.forEach(function (x) { x.running = false; });
+    e.running = true;
+    IV.bump();
+    return e;
+  };
+  IV.stopTimer = function () {
+    IV.entries.forEach(function (x) { x.running = false; });
+    IV.bump();
+  };
+
+  IV.startTimer = function (projectId, what) {
+    IV.entries.forEach(function (e) { e.running = false; });
+    var e = IV.addEntry({ project: projectId, minutes: 0, description: what || '', day: 'today' });
+    e.running = true;
+    IV.bump();
+    return e;
+  };
+
+  /* ---------- invoices ---------- */
+  IV.addInvoice = function (spec) {
+    var p = IV.projectById(spec.projectId) || IV.projects[0];
+    var client = p ? IV.clientById(p.clientId) : null;
+    var inv = {
+      id: spec.number || ('INV-' + String(143 + IV.invoices.length)),
+      client: client ? client.name : (spec.client || ''),
+      clientId: client ? client.id : '',
+      project: p ? p.name : '',
+      status: spec.status || 'draft',
+      issued: spec.issued,
+      due: spec.due,
+      dueInDays: 14,
+      lines: spec.lines || [],
+      subtotal: Number(spec.subtotal) || 0,
+      tax: Number(spec.tax) || 0,
+      total: Number(spec.total) || 0,
+      pay: spec.pay || [],
+    };
+    IV.invoices.unshift(inv);
+    /* the time it bills stops being unbilled */
+    (spec.entryIds || []).forEach(function (id) {
+      var e = IV.entryById(id);
+      if (e) e.billed = true;
+    });
+    if (p) {
+      var billedMins = (spec.entryIds || []).reduce(function (s, id) {
+        var e = IV.entryById(id);
+        return s + (e ? e.minutes : 0);
+      }, 0);
+      if (p.model === 'hourly') p.billedMinutes = (p.billedMinutes || 0) + billedMins;
+      else p.billed = (p.billed || 0) + inv.subtotal;
+    }
+    IV.recount();
+    IV.bump();
+    return inv;
+  };
+
+  IV.sendInvoice = function (id) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv) return null;
+    if (inv.status === 'draft') inv.status = 'sent';
+    inv.sentOn = '14 Sep 2026';
+    IV.bump();
+    return inv;
+  };
+
+  /* Marking paid can be a mistake, or a payment can be reversed, so the
+     document can go back to the state it was in before. */
+  IV.unmarkPaid = function (id) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv || inv.status !== 'paid') return null;
+    inv.status = 'sent';
+    delete inv.paidOn;
+    IV.bump();
+    return inv;
+  };
+
+  IV.voidInvoice = function (id) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv) return null;
+    inv.status = 'draft';
+    inv.voided = true;
+    inv.daysOverdue = 0;
+    IV.bump();
+    return inv;
+  };
+
+  /* A duplicate is a fresh draft of the same work, never a second copy of a
+     sent document: it takes a new number and drops everything about the
+     original's life after it was written. */
+  IV.duplicateInvoice = function (id) {
+    var src = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!src) return null;
+    var copy = {};
+    Object.keys(src).forEach(function (k) { copy[k] = src[k]; });
+    copy.id = 'INV-' + String(143 + IV.invoices.length);
+    copy.status = 'draft';
+    copy.issued = '14 Sep 2026';
+    copy.daysOverdue = 0;
+    delete copy.paidOn;
+    delete copy.sentOn;
+    delete copy.voided;
+    IV.invoices.unshift(copy);
+    IV.bump();
+    return copy;
+  };
+
+  IV.markInvoicePaid = function (id) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv) return;
+    inv.status = 'paid';
+    inv.daysOverdue = 0;
+    IV.bump();
+  };
+
+  IV.deleteInvoice = function (id) {
+    IV.invoices = IV.invoices.filter(function (i) { return i.id !== id; });
+    IV.bump();
+  };
+
+    /* ---------- trash ----------
+     Deleting is a decision people change their mind about, so nothing here
+     leaves the building on the first ask: it moves to a list that remembers
+     what it was and where it came from, and stays there until someone says
+     the second, harder no. */
+  /* THE MASTER LIST. IV.projects is a derived, filtered view (deleted
+     projects removed), so it must never be the source anything is rebuilt
+     from — doing that drops the deleted ones permanently and there is then no
+     route back from the trash. projectsAll is created once here, from the
+     seed, and only ever mutated in place. */
+  if (!IV.projectsAll) IV.projectsAll = IV.projects.slice();
+
+  IV.purgeProject = function (id) {
+    var at = -1;
+    IV.projectsAll.forEach(function (p, n) { if (p.id === id) at = n; });
+    if (at !== -1) IV.projectsAll.splice(at, 1);
+    IV.projects = IV.projects.filter(function (p) { return p.id !== id; });
+    IV.entries = IV.entries.filter(function (e) { return e.project !== id; });
+    IV.recount();
+    IV.bump();
+  };
+
+  IV.trash = IV.trash || [];
+  var tseq = 0;
+  IV.trashAdd = function (kind, rec, extra) {
+    tseq += 1;
+    var e = { tid: 't' + Date.now() + '-' + tseq, kind: kind, at: Date.now(), rec: rec };
+    if (extra) Object.keys(extra).forEach(function (k) { e[k] = extra[k]; });
+    IV.trash.unshift(e);
+    IV.bump();
+    return e;
+  };
+  IV.trashTake = function (tid) {
+    var hit = IV.trash.filter(function (x) { return x.tid === tid; })[0];
+    IV.trash = IV.trash.filter(function (x) { return x.tid !== tid; });
+    return hit || null;
+  };
+  IV.trashPurge = function (tid) {
+    IV.trash = IV.trash.filter(function (x) { return x.tid !== tid; });
+    IV.bump();
+  };
+  IV.trashEmpty = function () { IV.trash = []; IV.bump(); };
+
+  /* ---------- the empty desk ----------
+     A new user has no data, and every screen reads the same arrays — so the
+     first-run state is not a mode the screens know about, it is the same
+     screens with nothing in them. The seed is set aside rather than rebuilt,
+     so switching costs nothing and loses nothing, and persistence is
+     suspended for as long as the empty desk is on. */
+  var stash = null;
+  IV.setData = function (mode) {
+    var want = mode === 'empty';
+    if (want === !!IV.__empty) return;
+    if (want) {
+      stash = {
+        projects: IV.projects, projectsAll: IV.projectsAll, entries: IV.entries,
+        clients: IV.clients, invoices: IV.invoices, trash: IV.trash, days: IV.days,
+        activity: IV.activity, revenue: IV.revenue, week: IV.week,
+      };
+      IV.__empty = true;
+      IV.projects = []; IV.projectsAll = []; IV.entries = [];
+      IV.clients = []; IV.invoices = []; IV.trash = [];
+      /* one day, so everything that asks "what is today" still has an answer */
+      IV.days = [{ key: 'today', label: 'Today', date: 'Mon 7 Sep' }];
+      IV.activity = [];
+      IV.revenue = [];
+      IV.week = { days: stash.week.days, rows: [] };
+    } else {
+      if (!stash) return;
+      IV.projects = stash.projects; IV.projectsAll = stash.projectsAll; IV.entries = stash.entries;
+      IV.clients = stash.clients; IV.invoices = stash.invoices; IV.trash = stash.trash;
+      IV.days = stash.days; IV.activity = stash.activity; IV.revenue = stash.revenue;
+      IV.week = stash.week;
+      IV.__empty = false;
+      stash = null;
+    }
+    IV.recount();
+  };
+
+  rehydrate();
+  IV.recount();
+  IV.subscribe(function () { IV.persist(); });
+  /* keys the version bumps orphaned are dead weight once their successor is in use */
+  try {
+    window.localStorage.removeItem('involet.desktop.v6');
+    window.localStorage.removeItem('involet.data.v1');
+  } catch (e) { /* blocked */ }
+  }
+  boot();
+})();

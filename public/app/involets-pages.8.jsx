@@ -1,0 +1,481 @@
+/* Involet — support, privacy and terms.
+   One set of documents, two homes:
+
+   • Signed in, they open as ordinary windows on the desk (embedded), so the
+     desk never has to hand the person off to a browser tab.
+   • Signed out, they are public pages on their own URLs, wrapped in site
+     chrome with a way to sign in — the version a stranger, a client or a
+     regulator arrives at.
+
+   The body copy is identical in both. Only the frame around it changes. */
+(function () {
+const DS = window.DaylineDesignSystem_8d2489;
+const { Icon, Logo, Button, Card, Field, Input, Textarea, Select, Divider, Alert } = DS;
+
+const PAGES = { privacy: 'Involets Privacy.dc.html', terms: 'Involets Terms.dc.html', support: 'Involets Support.dc.html' };
+const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
+
+/* The desk's own blue, derived from the wallpaper Involets opens on. Read live
+   from the app module when it is loaded, and otherwise from this snapshot of
+   the same derivation — a static page should not have to pull a megabyte of
+   application to know what colour the product is. */
+const DESK_BLUE = {
+  '--accent': 'rgb(58 111 216)',
+  '--accent-rgb': '58 111 216',
+  '--accent-surface': 'rgb(238 238 239)',
+  '--accent-edge': 'rgb(214 221 236)',
+  '--accent-wash': 'rgb(245 244 240)',
+  '--surface-sunken': 'rgb(231 233 239)',
+  '--field-bg': 'rgb(238 239 240)',
+  '--accent-ink': 'rgb(56 107 209)',
+  '--border-focus': 'rgb(58 111 216)',
+  '--text-link': 'rgb(53 101 196)',
+  '--text-link-hover': 'rgb(40 77 151)',
+  '--ring': '0 0 0 3px rgb(58 111 216 / .26)',
+  '--btn-primary-bg': 'rgb(58 111 216)',
+  '--border-selected': 'rgb(190 204 233)',
+  '--status-running': 'rgb(58 111 216)',
+  '--paper-lavender': 'rgb(235 236 239)',
+  '--edge-lavender': 'rgb(210 218 236)',
+  '--mount-lavender': 'rgb(146 174 228)',
+  '--ink-lavender': 'rgb(58 110 215)',
+};
+const deskBlue = () => {
+  const S = window.IVS;
+  if (S && S.wallVars && S.defaultWall) {
+    try { return S.wallVars(S.defaultWall.id); } catch (e) { /* fall through */ }
+  }
+  return DESK_BLUE;
+};
+
+/* ---------- the signed-out frame ---------- */
+function Shell({ children, page }) {
+  return (
+    <div
+      style={Object.assign({
+        position: 'relative',
+        minHeight: '100vh',
+        /* The desk's cool ground, not the warm page: these documents sit either
+           side of a blue-grey workspace, and a cream page beside it reads as a
+           different product. The two washes are the same pair the landing
+           hero uses. */
+        background: 'radial-gradient(90% 60% at 10% 0%, var(--paper-lavender) 0%, rgba(0,0,0,0) 60%), radial-gradient(70% 50% at 95% 4%, var(--paper-sky) 0%, rgba(0,0,0,0) 58%), var(--accent-surface)',
+        color: 'var(--text-body)',
+      }, deskBlue())}
+    >
+      <header
+        style={{
+          position: 'sticky', top: 0, zIndex: 20,
+          display: 'flex', alignItems: 'center', gap: 18, height: 62, padding: '0 22px',
+          background: 'var(--surface-glass)', backdropFilter: 'blur(18px)',
+          borderBottom: '1px solid var(--border-hairline)',
+        }}
+      >
+        <a href="Involets App.dc.html" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, flex: '0 0 auto', color: 'var(--text-title)' }}>
+          <Logo variant="mark" height={20} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />
+          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)' }}>Involet</span>
+        </a>
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1, minWidth: 0, overflow: 'hidden' }}>
+          {['support', 'privacy', 'terms'].map((k) => (
+            <a
+              key={k}
+              href={PAGES[k]}
+              aria-current={k === page ? 'page' : undefined}
+              style={{
+                display: 'inline-flex', alignItems: 'center', height: 30, padding: '0 11px',
+                borderRadius: 'var(--radius-sm)',
+                background: k === page ? 'var(--surface-sunken)' : 'transparent',
+                fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
+                fontWeight: k === page ? 'var(--fw-medium)' : 'var(--fw-regular)',
+                color: k === page ? 'var(--text-title)' : 'var(--text-secondary)',
+                textDecoration: 'none', whiteSpace: 'nowrap',
+              }}
+            >
+              {NAMES[k]}
+            </a>
+          ))}
+        </nav>
+        <a href="Involets App.dc.html" style={{ flex: '0 0 auto', textDecoration: 'none' }}>
+          <Button size="sm" iconRight="arrow-right">Sign in</Button>
+        </a>
+      </header>
+      <main style={{ maxWidth: 760, margin: '0 auto', padding: '46px 22px 90px' }}>{children}</main>
+      <footer style={{ maxWidth: 760, margin: '0 auto', padding: '0 22px 54px', display: 'flex', gap: 18, flexWrap: 'wrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        <a href="Involets Privacy.dc.html">Privacy</a>
+        <a href="Involets Terms.dc.html">Terms</a>
+        <a href="Involets Support.dc.html">Support</a>
+        <span style={{ flex: 1 }}></span>
+        <span>Involet · involet.app</span>
+      </footer>
+    </div>
+  );
+}
+
+/* ---------- the in-app frame ----------
+   A window already carries the title, the close button and the paper, so the
+   document inside it gets nothing but a reading column. */
+function Doc({ children, embedded, page }) {
+  if (!embedded) return <Shell page={page}>{children}</Shell>;
+  return (
+    <div style={{ height: '100%', overflowY: 'auto', background: 'var(--bg-page)' }}>
+      <div style={{ maxWidth: 700, margin: '0 auto', padding: '28px 34px 52px' }}>{children}</div>
+    </div>
+  );
+}
+
+/* A cross-reference goes to a sibling window inside the app and to a sibling
+   URL outside it. */
+function DocLink({ to, embedded, onOpen, children }) {
+  if (embedded) {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen && onOpen(to)}
+        style={{ padding: 0, border: 0, background: 'transparent', font: 'inherit', color: 'var(--text-link)', textDecoration: 'underline', cursor: 'pointer' }}
+      >
+        {children}
+      </button>
+    );
+  }
+  return <a href={PAGES[to]}>{children}</a>;
+}
+
+const H1 = ({ children }) => (
+  <h1 style={{ margin: '0 0 10px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-display-sm)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.018em', color: 'var(--text-title)' }}>{children}</h1>
+);
+const Lede = ({ children }) => (
+  <p style={{ margin: '0 0 34px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{children}</p>
+);
+const H2 = ({ children }) => (
+  <h2 style={{ margin: '38px 0 12px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{children}</h2>
+);
+const P = ({ children }) => (
+  <p style={{ margin: '0 0 14px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.68, color: 'var(--text-body)', textWrap: 'pretty' }}>{children}</p>
+);
+const List = ({ items }) => (
+  <ul style={{ margin: '0 0 14px', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+    {items.map((t, i) => (
+      <li key={i} style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.62, color: 'var(--text-body)', textWrap: 'pretty' }}>{t}</li>
+    ))}
+  </ul>
+);
+const Stamp = ({ children }) => (
+  <span style={{ display: 'inline-block', marginBottom: 16, fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{children}</span>
+);
+
+const useTitle = (t, embedded) => {
+  React.useEffect(() => {
+    if (embedded) return;
+    try { document.title = t; } catch (e) { /* no document */ }
+  }, [t, embedded]);
+};
+
+/* ----------------------------------------------------------- privacy --- */
+function Privacy({ embedded, onOpen }) {
+  useTitle('Privacy policy \u00b7 Involet', embedded);
+  return (
+    <Doc embedded={embedded} page="privacy">
+        <article>
+          <Stamp>Last updated 17 September 2026</Stamp>
+          <H1>Privacy policy</H1>
+          <Lede>
+            Involets holds the record of your work and what you billed for it. That is
+            sensitive material, so this page says plainly what we keep, what we never
+            look at, and what you can take away.
+          </Lede>
+
+          <H2>What we hold</H2>
+          <P>Your account, and the working record you create in it.</P>
+          <List items={[
+            'Your name, email address and password. The password is stored hashed, never in plain text.',
+            'Your working record: projects, clients, time entries, invoices, expenses, and the business details that print on a document.',
+            'Your desk: which apps are on the dock, which widgets you keep, the wallpaper, your picture. This lives in your browser, not on our servers.',
+            'Basic technical logs: the time of a request, the error it produced, the browser that made it.',
+          ]}
+          />
+
+          <H2>What we do not do</H2>
+          <P>We do not sell your data, we do not share it with advertisers, and we do not train anything on the contents of your invoices. Involets is free, so you are not the product either.</P>
+          <P>Involets staff cannot read your working record as a matter of course. Support can see counts, dates and account state — that you have 24 projects, not what they are called. Opening a workspace requires your explicit permission, expires on its own, and is written to a log you can ask for.</P>
+
+          <H2>Confirming your email address</H2>
+          <P>We ask you to confirm your address before your desk opens, because that address is how we would reach you about your own account. Until it is confirmed the account exists but cannot sign in.</P>
+
+          <H2>Two-factor authentication</H2>
+          <P>If you add an authenticator app we store the shared secret it needs, the date you added it, and which of your ten recovery codes have been used. Staff can see whether two-factor is on. Nobody at Involets can see the secret or your codes, and there is no way for us to sign in as you.</P>
+
+          <H2>Support conversations</H2>
+          <P>A ticket is a conversation, so it is kept as one: your messages, our replies, anything you attach, and the desk details the ticket was written from — which screen, which version, which currency. That last part is there so we can see where something went wrong without asking you to describe your setup.</P>
+          <P>Staff can add notes to a ticket that you do not see. They are for whoever picks the ticket up next, and they are part of the record we would hand over if you asked what we hold about you.</P>
+
+          <H2>Email</H2>
+          <P>We email you about your own account and nothing else: confirming your address, a reply on a ticket, a change to your security settings. There is no newsletter and no marketing list to leave.</P>
+
+          <H2>Apps you install</H2>
+          <P>Everything in the App Store is made by us and runs inside Involets. An installed app reads and writes your working record through the same rules the rest of the product follows — nothing is sent to a third party, and no app can reach data on somebody else's desk.</P>
+
+          <H2>The browser extension</H2>
+          <P>The extension shows your own projects and the day's entries, and starts and stops a timer. It reads the page you are on for nothing at all. It holds only what it needs to talk to your account.</P>
+
+          <H2>Where it lives</H2>
+          <P>On servers in the European Union, encrypted at rest and in transit. Backups are kept for 30 days and then destroyed.</P>
+
+          <H2>What you can do</H2>
+          <List items={[
+            'Export everything you have entered, as a file you keep, at any time. With two-factor on, we ask for a code first.',
+            'Correct anything that is wrong, from inside the app.',
+            'Recover something you deleted by mistake — projects, clients and invoices sit in the Trash on your dock until you empty it.',
+            'Delete your account. Your working record goes with it within 30 days, backups included.',
+            'Ask what we hold about you, and get an answer within a month.',
+          ]}
+          />
+
+          <H2>Cookies</H2>
+          <P>One cookie, to keep you signed in. No advertising trackers, no third-party analytics that follow you off the site.</P>
+
+          <H2>Changes</H2>
+          <P>If this policy changes in a way that affects you, we will say so in the app before it takes effect, not quietly on this page.</P>
+
+          <H2>Asking us something</H2>
+          <P>Write to privacy@involet.app, or open a ticket in the Support app. A person will answer.</P>
+        </article>
+
+      <Divider />
+      <p style={{ marginTop: 18, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        Looking for the agreement instead? Read the <DocLink to="terms" embedded={embedded} onOpen={onOpen}>terms of service</DocLink>.
+      </p>
+    </Doc>
+  );
+}
+
+/* ------------------------------------------------------------- terms --- */
+function Terms({ embedded, onOpen }) {
+  useTitle('Terms of service \u00b7 Involet', embedded);
+  return (
+    <Doc embedded={embedded} page="terms">
+        <article>
+          <Stamp>Last updated 17 September 2026</Stamp>
+          <H1>Terms of service</H1>
+          <Lede>
+            The agreement between you and Involets. It is short on purpose: the service
+            is free, you own what you put in it, and either of us can walk away.
+          </Lede>
+
+          <H2>The service</H2>
+          <P>Involets is time tracking and invoicing for one person. We provide it as it is described on involet.app, and we try to keep it available and working.</P>
+
+          <H2>What it costs</H2>
+          <P>Nothing. There is no subscription, no trial that ends, no card held on file, and no feature kept behind a payment. If that ever changes, you will hear it from us before it applies to you, and an export of everything you have entered will still be one click away.</P>
+
+          <H2>Your account</H2>
+          <List items={[
+            'One account is for one person. Sharing a login with a colleague is not what it is for.',
+            'Confirm your email address before your desk opens. It is the only way we can reach you about your own account.',
+            'Keep your password to yourself; you are responsible for what happens under your account. An authenticator app is available in Settings, and we recommend it.',
+            'You must be old enough to enter a contract where you live.',
+          ]}
+          />
+
+          <H2>What you own</H2>
+          <P>Everything you enter is yours. We claim no rights over your projects, your clients, your time or your invoices, and we will hand it all back as an export whenever you ask.</P>
+
+          <H2>Apps from the App Store</H2>
+          <P>Add-on apps are part of Involets and free like the rest of it. An app marked Beta is still being worked on: it may change, it may be withdrawn, and it is offered as it is. Your working record is not at risk either way — an app writes through the same rules every other screen uses, and removing an app does not remove what you entered with it.</P>
+
+          <H2>Invoices you send</H2>
+          <P>Involets helps you make an invoice. It is not an accountant and it is not tax advice — what the document says, and whether it satisfies the rules where you work, is yours to check.</P>
+
+          <H2>Support</H2>
+          <P>Write in from the Support app and one person will answer, usually the same day. We do not promise a response time we cannot keep, and we do not charge for help.</P>
+
+          <H2>Availability</H2>
+          <P>We do not guarantee uptime on a free service. We do keep backups, we do give notice before planned work, and if we ever have to withdraw Involets we will give you at least 90 days and a working export.</P>
+
+          <H2>Ending it</H2>
+          <P>You can close your account at any time from Settings; with two-factor on, we ask for a code first, because it cannot be undone. We can close an account that is used to break the law or to attack the service, and we will say why.</P>
+
+          <H2>Where we stand</H2>
+          <P>We are not liable for lost profits or lost business. Nothing here limits liability we cannot limit by law.</P>
+
+          <H2>Questions</H2>
+          <P>Write to hello@involet.app, or open a ticket in the Support app.</P>
+        </article>
+
+      <Divider />
+      <p style={{ marginTop: 18, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        What we hold and what we never look at is in the <DocLink to="privacy" embedded={embedded} onOpen={onOpen}>privacy policy</DocLink>.
+      </p>
+    </Doc>
+  );
+}
+
+/* ----------------------------------------------------------- support --- */
+const TOPICS = ['Invoices', 'Time tracking', 'Projects and clients', 'Apps and widgets', 'My account', 'Something is broken', 'Something else'];
+
+const FAQ = [
+  { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash, which is on your dock. Open it and put the item back — everything is restored with it.' },
+  { q: 'How do I bill only part of a project?', a: 'Open the project, start an invoice, and pick the time entries you want to bill. On a fixed-price project you type the amount instead, and the project keeps track of what is left.' },
+  { q: 'Can I change an invoice after sending it?', a: 'A draft can be edited freely. Once it is sent, make a new invoice rather than altering the record of what the client already received.' },
+  { q: 'Does the timer keep running if I close the tab?', a: 'Yes. The timer belongs to your account, not to the browser window, and the time is still there when you come back.' },
+  { q: 'How do I export everything?', a: 'Settings, then Your data. You get a file with every project, client, time entry and invoice in it.' },
+  { q: 'Who can see my work?', a: 'Only you. Support staff see counts and account state, never the contents, and opening your workspace needs your permission each time.' },
+  { q: 'What does Involets cost?', a: 'Nothing. There is no subscription and no card on file, and everything in the App Store is free as well.' },
+  { q: 'What if I lose my authenticator app?', a: 'Use one of the ten recovery codes you were given when you turned two-factor on. Each works once, and you can make a new set in Settings at any time.' },
+];
+
+function Faq({ item }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div style={{ borderBottom: '1px solid var(--border-hairline)' }}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 12, width: '100%',
+          padding: '16px 2px', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left',
+        }}
+      >
+        <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{item.q}</span>
+        <span style={{ flex: '0 0 auto', color: 'var(--text-muted)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur-base) var(--ease-standard)' }}>
+          <Icon name="chevron-down" size={17} />
+        </span>
+      </button>
+      {open ? (
+        <p style={{ margin: '0 0 18px', paddingRight: 30, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.65, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{item.a}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/* Signed in, a message already knows who sent it and which workspace it came
+   from. Signed out, the form has to ask — that difference is the whole
+   difference between the two versions of this page. */
+function Support({ embedded, onOpen, account }) {
+  /* Signed in, the session is who this is from — not a constant in this file.
+     Signed out there is no session, and the form asks for an address. */
+  const who = account || window.IV_SESSION || { name: 'Mira Alvarez', email: 'mira@studio.com' };
+  const [topic, setTopic] = React.useState(TOPICS[0]);
+  const [email, setEmail] = React.useState('');
+  const [subject, setSubject] = React.useState('');
+  const [body, setBody] = React.useState('');
+  const [sent, setSent] = React.useState(null);
+
+  useTitle('Support \u00b7 Involet', embedded);
+
+  const ready = subject.trim() && body.trim() && (embedded || /.+@.+\..+/.test(email.trim()));
+  const replyTo = embedded ? who.email : (email.trim() || 'the address you gave');
+
+  const send = () => {
+    /* One way in, one queue: this form files a real ticket through the support
+       store, so a message written here is the same thread staff answer in the
+       console. Without the store (a public page on its own) it can only
+       acknowledge the message. */
+    const SUP = window.IVSUP;
+    if (SUP) {
+      const from = embedded ? who : { name: (email.trim().split('@')[0] || 'Someone'), email: email.trim().toLowerCase() };
+      const IV = window.IV || {};
+      const t = SUP.open({
+        subject: subject.trim(),
+        body: body.trim(),
+        who: from,
+        context: {
+          app: 'Support · ' + topic,
+          version: 'Involets 2.4',
+          currency: (IV.business && IV.business.currency) || '$',
+          desk: embedded ? 'Desktop · ' + window.innerWidth + '×' + window.innerHeight : 'involet.app · support page',
+        },
+      });
+      setSent(t.id);
+    } else {
+      setSent('T-' + String(1050 + Math.floor(Math.random() * 40)));
+    }
+    setSubject('');
+    setBody('');
+  };
+
+  return (
+    <Doc embedded={embedded} page="support">
+      <Stamp>Support</Stamp>
+      <H1>How can we help?</H1>
+      <Lede>
+        One person answers these, usually within a working day. Tell us what you were
+        doing and what happened instead — that is almost always enough to fix it.
+      </Lede>
+
+      {sent ? (
+        <div style={{ marginBottom: 32 }}>
+          <Alert
+            tone="success"
+            title={'Sent — your ticket is ' + sent}
+            description={'We have your message and a reply is on its way to ' + replyTo + (embedded ? '. The thread is under Tickets.' : '.')}
+          />
+        </div>
+      ) : null}
+
+      <Card padding="lg">
+        {embedded ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, paddingBottom: 14, borderBottom: '1px solid var(--border-hairline)' }}>
+            <span style={{ display: 'inline-flex', color: 'var(--text-muted)' }}><Icon name="user" size={15} /></span>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
+              Sending as <strong style={{ fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{who.name}</strong> · {who.email}
+            </span>
+          </div>
+        ) : null}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Field htmlFor="sp-topic" label="What is this about">
+            <Select id="sp-topic" value={topic} onChange={(e) => setTopic(e.target.value ? e.target.value : e)} options={TOPICS.map((t) => ({ value: t, label: t }))} />
+          </Field>
+          {embedded ? null : (
+            <Field htmlFor="sp-email" label="Your email" hint="The address you signed up with, so we can find your account">
+              <Input id="sp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@studio.com" />
+            </Field>
+          )}
+          <Field htmlFor="sp-subject" label="Subject">
+            <Input id="sp-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="An invoice will not send" />
+          </Field>
+          <Field htmlFor="sp-body" label="What happened" hint="What you did, and what the app did instead">
+            <Textarea id="sp-body" rows={6} value={body} onChange={(e) => setBody(e.target.value)} placeholder="I pressed Send on INV-142 and the screen stayed on the preview." />
+          </Field>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <Button disabled={!ready} iconLeft="send" onClick={send}>Send message</Button>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              {embedded ? 'Your workspace details are attached automatically.' : 'Already have an account? Sign in and the form fills itself.'}
+            </span>
+          </div>
+        </div>
+      </Card>
+
+      <H2>Answers to the usual questions</H2>
+      <div style={{ borderTop: '1px solid var(--border-hairline)' }}>
+        {FAQ.map((f, i) => <Faq key={i} item={f} />)}
+      </div>
+
+      <H2>Other ways to reach us</H2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
+        {[
+          { icon: 'mail', title: 'hello@involet.app', body: 'General questions and account help.' },
+          { icon: 'shield', title: 'privacy@involet.app', body: 'Your data, exports and deletion requests.' },
+          { icon: 'bug', title: 'Report a bug', body: 'Use the form above and say what you expected.' },
+        ].map((c) => (
+          <Card key={c.title} padding="md">
+            <span style={{ display: 'inline-flex', marginBottom: 10, color: 'var(--ink-lavender)' }}><Icon name={c.icon} size={19} /></span>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{c.title}</span>
+            <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-muted)', textWrap: 'pretty' }}>{c.body}</span>
+          </Card>
+        ))}
+      </div>
+
+      <Divider />
+      <p style={{ marginTop: 18, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        The small print: <DocLink to="privacy" embedded={embedded} onOpen={onOpen}>privacy policy</DocLink> and <DocLink to="terms" embedded={embedded} onOpen={onOpen}>terms of service</DocLink>.
+      </p>
+    </Doc>
+  );
+}
+
+/* Mounted at zero size by the app so the desk can render these documents in
+   its own windows; the public pages mount the components directly. */
+function Loader() { return null; }
+
+window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader };
+})();

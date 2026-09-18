@@ -1,0 +1,4 @@
+# Design-chat attachments and the local dev server: neither is part of the site.
+uploads/
+scripts/
+design_handoff_involets/

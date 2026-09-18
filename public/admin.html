@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/fonts.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/colors.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/typography.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/spacing.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/radius.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/shadows.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/motion.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/materials.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/base.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/styles.css">
+<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js"></script>
+<script src="app/data.9.js"></script>
+<script src="app/involets-accounts.js"></script>
+<script src="app/involets-support-store.js"></script>
+<script src="app/involets-store-meta.js"></script>
+<!-- The server behind the desk. Both files fill the namespaces above IN
+     PLACE and install nothing at all when /api/config does not answer, so
+     this document still opens straight off disk on local storage. -->
+<script src="app/involets-backend.js"></script>
+<script src="app/involets-support-sync.js"></script>
+<style>
+html, body { height: 100%; margin: 0; background: var(--bg-page-deep); }
+a { color: var(--ink-lavender); text-decoration: none; }
+a:hover { color: var(--warm-950); }
+
+/* ---------- the app's own scrollbars ----------
+   The OS bar is the one piece of chrome the desktop metaphor cannot afford to
+   borrow: it is the wrong weight, the wrong colour, and on Windows it is a
+   grey slab down the side of a paper document. Every scroll area in the app
+   gets the same thin, self-coloured thumb instead — and because it is stated
+   in tokens, it inverts by itself inside the console's dark scope. */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: content-box; }
+::-webkit-scrollbar-thumb:active { background: var(--text-muted); background-clip: content-box; }
+
+/* ---- a dialog is never taller than the console ----
+   The design system's Modal sets no cap of its own, so a tall form — the
+   build plan above all — grows past the window and takes its footer, and with
+   it the primary action, off the bottom. Header and footer stay put; the
+   middle scrolls. */
+[role="dialog"],
+[role="alertdialog"] {
+  max-height: calc(100vh - 56px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+[role="dialog"] > :nth-child(2),
+[role="alertdialog"] > :nth-child(2) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+[role="dialog"] > header,
+[role="dialog"] > footer,
+[role="alertdialog"] > header,
+[role="alertdialog"] > footer { flex: 0 0 auto; }
+
+/* The workbench is a window, not a dialog: it owns its own geometry and must
+   keep it. */
+[role="dialog"][aria-label$="workbench"] { max-height: none !important; }
+/* ---- folder colours the design system does not ship ----
+   The project sheet offers twenty; the system defines paper/edge/ink for
+   seven. The remaining thirteen are derived from the same hex values the
+   picker's swatches use, on the system's own 100 / 200 / 800 relationship,
+   so a folder card tints like any other piece of stationery. */
+:root {
+  --paper-teal: color-mix(in srgb, #33A9A0 16%, #FFFDF9);
+  --edge-teal: color-mix(in srgb, #33A9A0 33%, #FFFDF9);
+  --ink-teal: color-mix(in srgb, #33A9A0 45%, #101418);
+  --paper-indigo: color-mix(in srgb, #5A65D6 16%, #FFFDF9);
+  --edge-indigo: color-mix(in srgb, #5A65D6 33%, #FFFDF9);
+  --ink-indigo: color-mix(in srgb, #5A65D6 45%, #101418);
+  --paper-plum: color-mix(in srgb, #A063C4 16%, #FFFDF9);
+  --edge-plum: color-mix(in srgb, #A063C4 33%, #FFFDF9);
+  --ink-plum: color-mix(in srgb, #A063C4 45%, #101418);
+  --paper-rose: color-mix(in srgb, #DE6E92 16%, #FFFDF9);
+  --edge-rose: color-mix(in srgb, #DE6E92 33%, #FFFDF9);
+  --ink-rose: color-mix(in srgb, #DE6E92 45%, #101418);
+  --paper-clay: color-mix(in srgb, #B4785A 16%, #FFFDF9);
+  --edge-clay: color-mix(in srgb, #B4785A 33%, #FFFDF9);
+  --ink-clay: color-mix(in srgb, #B4785A 45%, #101418);
+  --paper-moss: color-mix(in srgb, #7A9E4B 16%, #FFFDF9);
+  --edge-moss: color-mix(in srgb, #7A9E4B 33%, #FFFDF9);
+  --ink-moss: color-mix(in srgb, #7A9E4B 45%, #101418);
+  --paper-ocean: color-mix(in srgb, #2F7EB5 16%, #FFFDF9);
+  --edge-ocean: color-mix(in srgb, #2F7EB5 33%, #FFFDF9);
+  --ink-ocean: color-mix(in srgb, #2F7EB5 45%, #101418);
+  --paper-amber: color-mix(in srgb, #D98A2B 16%, #FFFDF9);
+  --edge-amber: color-mix(in srgb, #D98A2B 33%, #FFFDF9);
+  --ink-amber: color-mix(in srgb, #D98A2B 45%, #101418);
+  --paper-slate: color-mix(in srgb, #6C7A8C 16%, #FFFDF9);
+  --edge-slate: color-mix(in srgb, #6C7A8C 33%, #FFFDF9);
+  --ink-slate: color-mix(in srgb, #6C7A8C 45%, #101418);
+  --paper-mint: color-mix(in srgb, #5EC29A 16%, #FFFDF9);
+  --edge-mint: color-mix(in srgb, #5EC29A 33%, #FFFDF9);
+  --ink-mint: color-mix(in srgb, #5EC29A 45%, #101418);
+  --paper-wine: color-mix(in srgb, #A9506B 16%, #FFFDF9);
+  --edge-wine: color-mix(in srgb, #A9506B 33%, #FFFDF9);
+  --ink-wine: color-mix(in srgb, #A9506B 45%, #101418);
+  --paper-olive: color-mix(in srgb, #95893F 16%, #FFFDF9);
+  --edge-olive: color-mix(in srgb, #95893F 33%, #FFFDF9);
+  --ink-olive: color-mix(in srgb, #95893F 45%, #101418);
+  --paper-ink: color-mix(in srgb, #5A5346 16%, #FFFDF9);
+  --edge-ink: color-mix(in srgb, #5A5346 33%, #FFFDF9);
+  --ink-ink: color-mix(in srgb, #5A5346 45%, #101418);
+}
+
+</style>
+</helmet>
+
+<div style="height: 100vh; overflow: hidden; background: var(--bg-page)">
+  <!-- The workbench is loaded alongside the console: the console's app list
+       opens each app in it. -->
+  <div style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
+    <x-import component-from-global-scope="IVWB.Loader" from="./app/involets-workbench.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVSUPUI.Loader" from="./app/involets-support.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVBUILD.Loader" from="./app/involets-appbuild.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-store.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-chrome.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-currency.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-screens.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-icons.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-boot.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-assistant.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-games.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-widgets.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-payments.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-addons2.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-addons.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-appstore.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-brand.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-admin.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-adminpage.jsx" hint-size="0px,0px"></x-import>
+  </div>
+  <x-import component-from-global-scope="IVADMINPAGE.AdminPage" from="./app/involets-adminpage.jsx" hint-size="100%,100%" data-build="3"></x-import>
+</div>
+</x-dc>
+</body>
+</html>

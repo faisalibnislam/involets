@@ -1,0 +1,17 @@
+/* ── Base layer ──────────────────────────────────────────────────────────
+   Page substrate, link colours, focus ring, selection. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg-page);color:var(--text-body);font-family:var(--font-sans);font-size:var(--fs-body-md);line-height:var(--lh-body-md);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none}
+h1,h2,h3,h4,h5,h6,p,figure,blockquote{margin:0}
+ul,ol{margin:0;padding:0;list-style:none}
+img,svg,video{max-width:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--text-link);text-decoration-color:rgb(79 92 178 / .34);text-underline-offset:.18em;text-decoration-thickness:1px;transition:color var(--dur-fast) var(--ease-standard),text-decoration-color var(--dur-fast) var(--ease-standard)}
+a:hover{color:var(--text-link-hover);text-decoration-color:currentColor}
+:focus{outline:none}
+:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:var(--radius-xs)}
+::selection{background:var(--but-200);color:var(--warm-950)}
+hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6) 0}
+.iv-page{background:var(--bg-page);color:var(--text-body);min-height:100%}
+.iv-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

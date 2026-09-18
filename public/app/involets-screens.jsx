@@ -1,0 +1,2966 @@
+/* Involets — The seven core screens, the shell they share, and Settings.
+
+   Split out of the single 1,092 KB involets-app.113.jsx on 18 September 2026.
+   Each of these files is one of that file’s own IIFEs, unchanged: they never
+   shared a lexical scope, only window globals, which is what made the split
+   safe. The guard below is the one addition — several files assign into
+   window.IVS at module scope and only one of them used to create it, so with
+   separate files the order they load in would otherwise matter. */
+/* Every namespace these files share is pre-created here, and each defining
+   file fills its own IN PLACE rather than assigning a fresh object. That is
+   what makes seventeen files loaded in parallel safe: a module that captures
+   `window.IVC` at evaluation time holds the same object the chrome file will
+   fill a moment later, so the order the fetches settle in cannot matter.
+   Replacing one of these with `window.IVC = {…}` reintroduces the race. */
+window.IVC = window.IVC || {};
+window.IVCUR = window.IVCUR || {};
+window.IVS = window.IVS || {};
+window.IVICONS = window.IVICONS || {};
+window.IVAV = window.IVAV || {};
+window.IVBOOT = window.IVBOOT || {};
+window.IVDELIGHT = window.IVDELIGHT || {};
+window.IVASSIST = window.IVASSIST || {};
+window.IVGAMES = window.IVGAMES || {};
+window.IVWIDGETS = window.IVWIDGETS || {};
+window.IVPAY = window.IVPAY || {};
+window.IVADD = window.IVADD || {};
+window.IVADD2W = window.IVADD2W || {};
+window.IVSTORE = window.IVSTORE || {};
+window.IVDRAFT = window.IVDRAFT || {};
+window.IVADMIN = window.IVADMIN || {};
+window.IVADMINPAGE = window.IVADMINPAGE || {};
+/* The 0×0 mount a DC uses to force this file to load. */
+window.IVS.Loader = window.IVS.Loader || (() => null);
+
+
+window.IVS = window.IVS || {};
+
+/* Involets app — the design system's app kit, assembled into one module.
+   Each source file is wrapped in an IIFE: the kit publishes its screens on
+   window (Object.assign at the end of each file), and cross-file references
+   resolve through the global scope at render time. */
+
+/* ===== shell.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const { Sidebar, MobileNav, IconButton, Button, Toast, Avatar, Tooltip } = window.DaylineDesignSystem_8d2489;
+
+/* The components' documented minimum widths, from readme.md. Layout decisions
+   are derived from these, never from hand-picked viewport numbers. */
+const MIN = {
+  /* InvoiceRow measures itself and picks full/compact, so these two are for
+     laying out around it, not for choosing its mode. Both include gaps,
+     padding and the client cell's avatar + gap — omitting those is what made
+     the earlier figures (682, 476, 484) wrong. */
+  invoiceRow: 836,        /* 586 fixed + 84 gaps + 24 padding + 142 client */
+  invoiceRowCompact: 540, /* 316 fixed + 40 gaps + 20 padding + 142 client */
+  projectCard: 250,
+  activityList: 260,
+};
+
+/* Viewport is the right basis for the sidebar rail — it is chrome, and its
+   width does not depend on content. Everything inside the content column uses
+   useFold() instead. */
+function useViewport() {
+  const [w, setW] = React.useState(typeof window === 'undefined' ? 1440 : window.innerWidth);
+  React.useEffect(() => {
+    const on = () => setW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return { width: w, railed: w < 1024 };
+}
+
+/* Measures a container and answers whether a given column share clears a
+   component's minimum. This is the fix for deriving folds from viewport width:
+   the binding constraint is the column the component actually lands in, which
+   depends on the sidebar, gutters, max-width and the grid ratio — so measure it
+   rather than guessing a breakpoint.
+
+     const [ref, fits] = useFold();
+     const twoCol = fits(MIN.invoiceRowCompact, 0.6, 26);
+
+   Measures synchronously in useLayoutEffect, before paint, and reports
+   `measured: false` until it has — because the unmeasured default has to be the
+   SAFE one. Assuming "it fits" paints an oversized first frame that then snaps;
+   assuming it does not paints a narrower layout that always fits. */
+function useFold() {
+  const ref = React.useRef(null);
+  const [box, setBox] = React.useState({ w: 0, h: 0, measured: false });
+  React.useLayoutEffect(() => {
+    if (!ref.current) return;
+    const read = () => {
+      if (!ref.current) return;
+      const r = ref.current.getBoundingClientRect();
+      setBox({ w: r.width, h: r.height, measured: true });
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  /* share = this column's fraction of the grid, gap = the grid's gap in px.
+     Unmeasured answers false: a folded column fits wherever an unfolded one does. */
+  const fits = (min, share, gap) => (box.measured ? (box.w - (gap || 0)) * share >= min : false);
+  return [ref, fits, box.w, box.h, box.measured];
+}
+
+function AccountRow({ onSettings, compact }) {
+  if (compact) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0' }}>
+        <Avatar name="Mira Alvarez" size="sm" shape="circle" tint="lavender" />
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 6px' }}>
+      <Avatar name="Mira Alvarez" size="sm" shape="circle" tint="lavender" />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Mira Alvarez</span>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>Freelance · Berlin</span>
+      </span>
+      <Tooltip label="Settings">
+        <IconButton icon="settings" label="Settings" variant="ghost" size="sm" onClick={onSettings} />
+      </Tooltip>
+    </div>
+  );
+}
+
+function AppShell({ view, onView, timer, toast, onToastClose, children }) {
+  const vp = useViewport();
+  return (
+    <div style={{ position: 'relative', display: 'flex', height: '100%', minHeight: 0, background: 'var(--bg-page)', overflow: 'hidden' }}>
+      <Sidebar
+        brand="Involets"
+        items={window.IV.nav}
+        activeId={view}
+        onSelect={onView}
+        collapsed={vp.railed}
+        slot={vp.railed ? null : timer}
+        footer={<AccountRow compact={vp.railed} onSettings={() => onView && onView('settings')} />}
+        style={{ height: '100%' }}
+      />
+      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* on the icon rail the timer has nowhere to live, so it takes the top */}
+        {vp.railed && timer ? <div style={{ padding: '12px 20px 0' }}>{React.cloneElement(timer, { variant: 'bar', style: { borderRadius: 'var(--radius-md)', border: '1px solid var(--border-hairline)' } })}</div> : null}
+        {children}
+      </main>
+      {toast ? <Toast tone={toast.tone} message={toast.message} actionLabel={toast.actionLabel} onDismiss={onToastClose} position="absolute" /> : null}
+    </div>
+  );
+}
+
+function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows }) {
+  return (
+    <header style={Object.assign(
+      { padding: tight ? '22px var(--screen-gutter, 36px) 14px' : '26px var(--screen-gutter, 36px) 18px', borderBottom: '1px solid var(--border-hairline)' },
+      flows
+        ? { background: 'transparent', borderBottom: 'none' }
+        /* Opaque, not glass. A sticky glass header works over the page it
+           scrolls; inside a window manager the thing behind it is another
+           window, and 72% paper let that window's own title and breadcrumb
+           read straight through this one's. */
+        : { background: 'var(--surface-paper)' }
+    )}>
+      {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap', rowGap: 12 }}>
+        {onBack ? (
+          <span style={{ flex: '0 0 auto', marginBottom: 4 }}>
+            <IconButton icon="chevron-left" label={backLabel || 'Back'} variant="secondary" size="md" onClick={onBack} />
+          </span>
+        ) : null}
+        {/* a primary action belongs on the title's line, at its far right */}
+        <div style={{ flex: primary ? '1 1 100%' : '1 1 260px', minWidth: 0, display: 'flex', alignItems: 'flex-end', gap: 16 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {eyebrow ? <div style={{ marginBottom: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{eyebrow}</div> : null}
+            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1>
+          </div>
+          {primary ? <span style={{ flex: '0 0 auto', marginBottom: 2 }}>{primary}</span> : null}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>{actions}</div>
+      </div>
+      {children}
+    </header>
+  );
+}
+
+function Scroll({ children, width = 1080, pad = '24px var(--screen-gutter, 36px) 56px', header, float }) {
+  return (
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto' }}>
+      {header}
+      <div style={{ padding: pad }}>
+        <div style={{ maxWidth: width, margin: '0 auto' }}>{children}</div>
+      </div>
+      {float}
+    </div>
+  );
+}
+
+function SectionHead({ title, action }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 14 }}>
+      <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h2>
+      <span style={{ flex: 1 }} />
+      {action}
+    </div>
+  );
+}
+
+Object.assign(window, { AppShell, AccountRow, ScreenHeader, Scroll, SectionHead, useViewport, useFold, MIN });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { ScreenHeader, Scroll });
+
+})();
+
+/* ===== dashboard.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const { Avatar, KpiCard, Money, Duration, Card, Button, Alert, ActivityList, ProjectCard, InvoiceRow, Link, Icon } = window.DaylineDesignSystem_8d2489;
+
+/* ---------- the first run ----------
+   A desk with nothing on it is not a dashboard full of zeroes. Until the
+   three things that make this product work have each happened once — a
+   project exists, time is tracked against it, an invoice bills it — the
+   screen carries the sequence instead of the summary.
+
+   Every step is DERIVED from the data rather than remembered, so the
+   checklist can never disagree with what is actually on the desk, and it
+   ticks itself off as the work happens. Exactly one step is ever offering a
+   button: the next one. */
+
+function StepChip({ n, done, current, size }) {
+  const d = size || 28;
+  return (
+    <span style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      width: d, height: d, flex: '0 0 auto', borderRadius: '50%',
+      background: done ? 'var(--paper-sage)' : current ? 'var(--accent-surface)' : 'var(--surface-sunken)',
+      border: '1px solid ' + (done ? 'var(--edge-sage)' : current ? 'var(--accent-edge)' : 'var(--border-hairline)'),
+      boxShadow: current ? 'var(--highlight-soft), var(--shadow-xs)' : 'none',
+      color: done ? 'var(--ink-sage)' : current ? 'var(--accent)' : 'var(--text-muted)',
+      fontFamily: 'var(--font-sans)', fontSize: d > 24 ? 12 : 11,
+      fontWeight: 'var(--fw-semibold)', fontVariantNumeric: 'tabular-nums',
+    }}>
+      {done ? <Icon name="check" size={d > 24 ? 14 : 12} /> : n}
+    </span>
+  );
+}
+
+/* The full checklist, for a desk with nothing on it at all. */
+function SetupSteps({ steps, next }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      {steps.map((s, n) => {
+        const current = !!next && next.key === s.key;
+        const last = n === steps.length - 1;
+        return (
+          <div key={s.key} style={{ display: 'grid', gridTemplateColumns: '28px minmax(0,1fr) auto', columnGap: 14, alignItems: 'start' }}>
+            {/* the chip, and the spine that ties it to the next one */}
+            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', alignSelf: 'stretch' }}>
+              <StepChip n={n + 1} done={s.done} current={current} />
+              {last ? null : <span aria-hidden="true" style={{ flex: 1, width: 1, minHeight: 16, background: 'var(--border-hairline)' }} />}
+            </span>
+            <span style={{ display: 'block', paddingTop: 3, paddingBottom: last ? 0 : 22 }}>
+              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: s.done ? 'var(--text-secondary)' : 'var(--text-title)' }}>{s.title}</span>
+              <span style={{ display: 'block', marginTop: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 'var(--lh-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>{s.done ? s.doneBody : s.body}</span>
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', minHeight: 28 }}>
+              {s.done ? (
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--ink-sage)' }}>Done</span>
+              ) : current ? (
+                <Button size="sm" onClick={s.onAction}>{s.label}</Button>
+              ) : null}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* The same three steps once the desk has something on it: one quiet row above
+   the real dashboard, gone for good when the third is done. */
+function SetupStrip({ steps, next, done }) {
+  return (
+    <Card padding="md" style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', marginBottom: 22 }}>
+      <span style={{ display: 'block' }}>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Getting started</span>
+        <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)' }}>{done} of 3 done</span>
+      </span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+        {steps.map((s, n) => (
+          <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            <StepChip n={n + 1} done={s.done} current={!!next && next.key === s.key} size={22} />
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: s.done ? 'var(--text-faint)' : 'var(--text-secondary)', textDecoration: s.done ? 'line-through' : 'none' }}>{s.title}</span>
+          </span>
+        ))}
+      </span>
+      {next ? <Button size="sm" onClick={next.onAction}>{next.label}</Button> : null}
+    </Card>
+  );
+}
+
+function DashboardScreen({ timerMinutes, running, onView, onOpenProject, onOpenInvoice, onNewProject, onStartTimer, onAddTime, avatar, avatarPhoto }) {
+  const IV = window.IV;
+  const MIN = window.MIN;
+  const [gridRef, fits, gridW] = window.useFold();
+  /* Two columns only while the left one still clears InvoiceRow's compact
+     floor — at vw 1100 a viewport-based rule left it 78px wide. */
+  const twoCol = fits(MIN.invoiceRowCompact, 0.6, 26);
+  const wideKpis = gridW === 0 || gridW >= 720;
+  /* A ticking entry's stored minutes are stale, so the live clock stands in
+     for them — adding both counted one sitting twice, and on an empty desk it
+     invented time for a timer with nothing under it. */
+  const ticking = running && IV.entries.some((e) => e.day === 'today' && e.running);
+  const todayMinutes = IV.entries.filter((e) => e.day === 'today').reduce((s, e) => s + (e.running && running ? timerMinutes : e.minutes), 0);
+  const weekMinutes = IV.week.rows.reduce((s, r) => s + r.minutes.reduce((a, b) => a + b, 0), 0);
+  const unbilled = IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
+  const outstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0);
+  const overdue = IV.invoices.filter((i) => i.status === 'overdue');
+  const needsAttention = IV.invoices.filter((i) => i.status === 'overdue' || i.status === 'sent');
+  const todayProjects = IV.entries
+    .filter((e) => e.day === 'today')
+    .reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
+  const todayCaption = todayProjects
+    ? 'across ' + todayProjects + (todayProjects === 1 ? ' project' : ' projects')
+    : 'nothing tracked yet';
+
+  const firstName = String(IV.business.name || '').trim().split(' ')[0] || 'there';
+  const trackedAll = IV.entries.reduce((s, e) => s + (e.minutes || 0), 0);
+  const hm = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm';
+  const has = { project: IV.projects.length > 0, time: IV.entries.length > 0, invoice: IV.invoices.length > 0 };
+  const done = (has.project ? 1 : 0) + (has.time ? 1 : 0) + (has.invoice ? 1 : 0);
+  /* One project is unambiguous, so the button starts it. More than one is a
+     choice, and the timesheet is where choices are made. */
+  const startTime = () => {
+    if (IV.projects.length === 1 && onStartTimer) onStartTimer(IV.projects[0].id);
+    else onView('time');
+  };
+  const steps = [
+    { key: 'project', title: 'Create a project',
+      body: 'A project carries its client, its rate, and the time you track against it.',
+      doneBody: IV.projects.length + (IV.projects.length === 1 ? ' project' : ' projects') + ' on the desk',
+      done: has.project, label: 'New project', onAction: onNewProject },
+    { key: 'time', title: 'Track some time',
+      body: 'Start the timer, or add time you already worked.',
+      doneBody: hm(trackedAll) + ' tracked',
+      done: has.time, label: IV.projects.length === 1 ? 'Start timer' : 'Add time', onAction: startTime },
+    { key: 'invoice', title: 'Send an invoice',
+      body: 'Bill part or all of a project, then send it as a PDF.',
+      doneBody: IV.invoices.length + (IV.invoices.length === 1 ? ' invoice' : ' invoices') + ' made',
+      done: has.invoice, label: 'New invoice', onAction: () => onView('create-invoice') },
+  ];
+  const next = steps.filter((s) => !s.done)[0];
+
+  if (!done) {
+    return (
+      <React.Fragment>
+        <IVS.ScreenHeader
+          title={
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+              <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
+              Welcome, {firstName}
+            </span>
+          }
+          actions={<Button size="sm" iconLeft="plus" onClick={onNewProject}>New project</Button>}
+        />
+        <IVS.Scroll>
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '14px 0 44px' }}>
+            <div style={{ width: '100%', maxWidth: 560 }}>
+              <span style={{ display: 'block', marginBottom: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Nothing here yet</span>
+              <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-display-sm)', lineHeight: 'var(--lh-display-sm)', letterSpacing: 'var(--ls-display-sm)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', textWrap: 'pretty' }}>
+                Three steps to your first invoice
+              </h1>
+              <div style={{ marginTop: 26 }}>
+                <Card padding="lg">
+                  <SetupSteps steps={steps} next={next} />
+                </Card>
+              </div>
+              <p style={{ margin: '20px 0 0 2px', fontFamily: 'var(--font-script)', fontSize: 'var(--fs-script-md)', lineHeight: 'var(--lh-script)', fontWeight: 'var(--fw-script)', color: 'var(--text-secondary)' }}>
+                Start with one project. The rest hangs off it.
+              </p>
+            </div>
+          </div>
+        </IVS.Scroll>
+      </React.Fragment>
+    );
+  }
+
+  return (
+    <React.Fragment>
+      <IVS.ScreenHeader
+        title={
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+            <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
+            Good afternoon, {firstName}
+          </span>
+        }
+        actions={
+          <React.Fragment>
+            <Button variant="secondary" size="sm" iconLeft="plus" onClick={() => onAddTime && onAddTime()}>Add time</Button>
+            <Button size="sm" iconLeft="file-text" onClick={() => onView('create-invoice')}>New invoice</Button>
+          </React.Fragment>
+        }
+      />
+      <IVS.Scroll>
+        {overdue.length ? (
+          <Alert
+            tone="warning"
+            title={overdue.length === 1 ? 'One invoice is overdue' : overdue.length + ' invoices are overdue'}
+            actionLabel="Review"
+            onAction={() => onView('invoices')}
+            style={{ marginBottom: 20 }}
+          >
+            {overdue.map((i) => i.id).join(' and ')} passed the due date.
+          </Alert>
+        ) : null}
+
+        {next ? <SetupStrip steps={steps} next={next} done={done} /> : null}
+
+        <div style={{ display: 'grid', gridTemplateColumns: wideKpis ? 'repeat(4,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', gap: 14, marginBottom: 26 }}>
+          <KpiCard label="Today" icon="clock" value={<Duration minutes={todayMinutes} size="lg" />} caption={ticking ? 'timer still running' : todayCaption} />
+          <KpiCard label="This week" icon="calendar-days" value={<Duration minutes={weekMinutes} size="lg" />} caption="Mon – Sun" trend={weekMinutes ? { direction: 'up', label: '+3h' } : undefined} />
+          <KpiCard label="Unbilled" tint="butter" interactive onClick={() => onView('create-invoice')} value={<Money amount={unbilled} size="lg" />} caption="ready to invoice" />
+          <KpiCard label="Outstanding" tint={overdue.length ? 'coral' : undefined} interactive onClick={() => onView('invoices')} value={<Money amount={outstanding} size="lg" />} caption={overdue.length ? overdue.length + ' overdue' : 'awaiting payment'} />
+        </div>
+
+        {/* A section with nothing in it is not a section. Each one is present
+            only while it has something to say, so the dashboard fills in as
+            the work does rather than showing empty furniture. */}
+        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: twoCol && IV.activity.length ? 'minmax(0,1.5fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 26, alignItems: 'start' }}>
+          <div>
+            {needsAttention.length ? (
+              <React.Fragment>
+                <SectionHead title="Needs attention" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('invoices')}>All invoices</Link>} />
+                <Card padding="none" style={{ overflow: 'hidden', marginBottom: 26 }}>
+                  {needsAttention.map((i) => (
+                    <InvoiceRow key={i.id} number={i.id} client={i.client} project={i.project} status={i.status}
+                      daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total}
+                      onOpen={() => onOpenInvoice(i)} />
+                  ))}
+                </Card>
+              </React.Fragment>
+            ) : null}
+
+            {IV.projects.length ? (
+              <React.Fragment>
+                <SectionHead title="Recent projects" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('projects')}>All projects</Link>} />
+                <div style={{ display: 'grid', gridTemplateColumns: fits(MIN.projectCard, twoCol ? 0.3 : 0.5, 20) ? '1fr 1fr' : 'minmax(0,1fr)', gap: 20 }}>
+                  {IV.projects.slice(0, 2).map((p) => (
+                    <ProjectCard key={p.id} {...p} running={running && p.id === 'wr'} onOpen={() => onOpenProject(p)} />
+                  ))}
+                </div>
+              </React.Fragment>
+            ) : null}
+          </div>
+
+          {IV.activity.length ? (
+            <div>
+              <SectionHead title="Recent activity" />
+              <Card padding="sm" style={{ padding: '14px 8px' }}>
+                <ActivityList data-activity="" groups={IV.activity} onSelect={() => {}} />
+              </Card>
+            </div>
+          ) : null}
+        </div>
+      </IVS.Scroll>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { DashboardScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { DashboardScreen });
+
+})();
+
+/* ===== time.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const C = window.IVC;
+const { Icon, IconButton, TimeEntryRow, DailyTimeSummary, WeeklyTimesheet, SegmentedControl, Button, Card, Modal, TimeEntryEditor, EmptyState, ConfirmDialog, Combobox, Tag, Duration, Money } = window.DaylineDesignSystem_8d2489;
+
+/* The design system's row menus render inside the window, under a transformed
+   ancestor at z-index auto — a stacking context they cannot beat and a
+   containing block that keeps overflow:hidden clipping them. No restyling
+   reaches them, so the row hides the kit's trigger and shows this one, which
+   opens the desk's own menu layer outside every window. */
+function DeskRowMenu({ label, items, onRowMenu, top, right }) {
+  if (!onRowMenu) return null;
+  const open = (x, y) => onRowMenu({ x: x, y: y }, { label: label, items: items });
+  return (
+    <span style={{ position: 'absolute', top: top === undefined ? 10 : top, right: right === undefined ? 10 : right, zIndex: 2 }}>
+      <IconButton
+        icon="ellipsis"
+        label={label + ' actions'}
+        variant="ghost"
+        size="sm"
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); open(r.left, r.bottom + 4); }}
+      />
+    </span>
+  );
+}
+
+/* screens.jsx is a series of closed IIFEs, so the helper reaches the other
+   screens the way every screen here does. */
+Object.assign(window.IVS, { DeskRowMenu: DeskRowMenu });
+
+function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onNewProject, onToast, onConfirm, onRowMenu, onOpenSheet, onOpenProject }) {
+  /* What the user wrote wins over what the entry shipped with. */
+
+  const onStartTimer = () => onToggleRunning && onToggleRunning(true);
+  /* Nothing to track against is a different empty state from a quiet week. */
+  const noProjects = window.IV.projects.length === 0;
+  const IV = window.IV;
+  const [range, setRange] = React.useState('Day');
+  const [from, setFrom] = React.useState('2026-09-01');
+  const [to, setTo] = React.useState('2026-09-07');
+  const [filter, setFilter] = React.useState(null);
+  const [pickedDay, setPickedDay] = React.useState('today');
+  const [weekOff, setWeekOff] = React.useState(0);
+  const [monthOff, setMonthOff] = React.useState(0);
+  const isMonth = range === 'Month';
+  const TODAY = new Date(2026, 8, 7);
+  const KEY_FOR = { '2026-09-07': 'today', '2026-09-06': 'yesterday', '2026-09-04': 'friday' };
+  const isoOf = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  const monday = (() => { const x = new Date(TODAY); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + weekOff * 7); return x; })();
+  const minsForKey = (k) => IV.entries.filter((e) => e.day === k).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
+  const weekDays = [];
+  for (let n = 0; n < 7; n += 1) {
+    const dt = new Date(monday); dt.setDate(monday.getDate() + n);
+    const k = isoOf(dt);
+    const key = KEY_FOR[k] || k;
+    weekDays.push({ key: key, letter: ['M', 'T', 'W', 'T', 'F', 'S', 'S'][n], date: IV.shortDate(k), isToday: k === isoOf(TODAY), mins: minsForKey(key) });
+  }
+  const weekMins = weekDays.reduce((a, d) => a + d.mins, 0);
+
+  /* the month as a calendar: whole weeks, so the grid is rectangular and the
+     leading and trailing days of neighbouring months sit in place, greyed */
+  const monthAnchor = new Date(TODAY.getFullYear(), TODAY.getMonth() + monthOff, 1);
+  const monthCells = (() => {
+    const first = new Date(monthAnchor);
+    const lead = (first.getDay() + 6) % 7;                     /* Monday-first */
+    const start = new Date(first); start.setDate(1 - lead);
+    const cells = [];
+    for (let n = 0; n < 42; n += 1) {
+      const dt = new Date(start); dt.setDate(start.getDate() + n);
+      const k = isoOf(dt);
+      const key = KEY_FOR[k] || k;
+      cells.push({
+        key: key, iso: k, num: dt.getDate(),
+        inMonth: dt.getMonth() === monthAnchor.getMonth(),
+        isToday: k === isoOf(TODAY),
+        mins: minsForKey(key),
+      });
+    }
+    /* drop a trailing all-blank week rather than always drawing six */
+    return cells.slice(0, cells.slice(35).some((c) => c.inMonth) ? 42 : 35);
+  })();
+  const monthMins = monthCells.filter((c) => c.inMonth).reduce((a, c) => a + c.mins, 0);
+  const monthDaysWorked = monthCells.filter((c) => c.inMonth && c.mins).length;
+  /* the busiest day sets the depth of the tint, so the grid reads as a map */
+  const monthPeak = Math.max(1, ...monthCells.map((c) => c.mins));
+  /* one row per project touched this week, one cell per day */
+  const gridRows = (() => {
+    const seen = [];
+    weekDays.forEach((d) => IV.entries.filter((e) => e.day === d.key).forEach((e) => { if (seen.indexOf(e.project) === -1) seen.push(e.project); }));
+    return seen.map((id) => {
+      const p = IV.projectById(id) || {};
+      const mins = {};
+      let total = 0;
+      weekDays.forEach((d) => {
+        const m = IV.entries.filter((e) => e.day === d.key && e.project === id).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
+        mins[d.key] = m; total += m;
+      });
+      return { id: id, name: p.name, client: p.client, tint: p.tint, mins: mins, total: total };
+    });
+  })();
+  const pickedMeta = weekDays.filter((d) => d.key === pickedDay)[0] || weekDays[0];
+  /* The day keys are friendly names; a form needs the real date. */
+  const ISO_FOR = IV.isoForDay ? {
+    today: IV.isoForDay('today'), yesterday: IV.isoForDay('yesterday'), friday: IV.isoForDay('friday'),
+    thursday: IV.isoForDay('thursday'), wednesday: IV.isoForDay('wednesday'),
+    tuesday: IV.isoForDay('tuesday'), lastfri: IV.isoForDay('lastfri'),
+  } : { today: '2026-09-07' };
+
+  /* Adding, starting and editing all open the desk's one timer editor — the
+     screen only says which project and which day it should arrive holding.
+     Adding a second sitting on a project is the common case. */
+  const openNew = (pid, iso) => onOpenSheet && onOpenSheet({ mode: 'add', project: pid, date: iso || ISO_FOR.today });
+  const openEdit = (e) => onOpenSheet && onOpenSheet({ mode: 'edit', entry: e });
+  /* A week cell is a total, so it stands for one sitting or several. One opens
+     for editing; several are ambiguous, so the cell adds to the day rather
+     than guessing which sitting was meant. */
+  const cellEntries = (pid, dayKey) => IV.entries.filter((e) => e.project === pid && e.day === dayKey);
+  const hm2 = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm');
+  const editCell = (pid, dayKey, at) => {
+    const hits = cellEntries(pid, dayKey);
+    if (hits.length === 1) { openEdit(hits[0]); return; }
+    if (!hits.length) { openNew(pid, IV.isoForDay(dayKey)); return; }
+    const pr = IV.projectById(pid) || {};
+    if (!onRowMenu) { openEdit(hits[0]); return; }
+    onRowMenu(at, {
+      label: pr.name,
+      items: hits.map((e) => ({
+        label: e.description || 'Untitled entry',
+        hint: hm2(e.running ? timerMinutes : e.minutes),
+        icon: 'pencil',
+        onSelect: () => openEdit(e),
+      })).concat([
+        { divider: true },
+        { label: 'Add another', icon: 'plus', onSelect: () => openNew(pid, IV.isoForDay(dayKey)) },
+      ]),
+    });
+  };
+
+  /* Each range answers "which days am I looking at" — the day list is the
+     source, so Month and Custom are the same question with wider bounds. */
+  const fmt = (iso) => {
+    const d = new Date(iso + 'T00:00:00');
+    return d.getDate() + ' ' + d.toLocaleString('en-GB', { month: 'long' });
+  };
+  const inRange = (d) => {
+    if (range === 'Day') return d.key === pickedDay;
+    if (range === 'Week') return true;
+    if (range === 'Month') return monthCells.some((c) => c.inMonth && c.key === d.key);
+    return d.iso ? (d.iso >= from && d.iso <= to) : true;
+  };
+  const rangeLabel = range === 'Day' ? (pickedMeta.isToday ? 'Today, ' : '') + pickedMeta.date
+    : range === 'Week' ? 'Week of 1 September'
+    : range === 'Month' ? monthAnchor.toLocaleString('en-GB', { month: 'long', year: 'numeric' })
+    : fmt(from) + ' to ' + fmt(to);
+  const days = IV.days.filter(inRange);
+  const shown = IV.entries.filter((e) => !filter || e.project === filter).filter((e) => days.some((d) => d.key === e.day));
+  const spanMins = shown.reduce((s2, e) => s2 + (e.running ? timerMinutes : e.minutes), 0);
+  const spanBillable = shown.filter((e) => e.billable).reduce((s2, e) => s2 + (e.running ? timerMinutes : e.minutes), 0);
+  const spanValue = shown.filter((e) => e.billable).reduce((s2, e) => {
+    const p = IV.projectById(e.project);
+    return s2 + (p && p.model === 'hourly' ? ((e.running ? timerMinutes : e.minutes) / 60) * p.rate : 0);
+  }, 0);
+
+  const head = (
+      <IVS.ScreenHeader
+        flows
+        title="Timesheet"
+        actions={
+          <React.Fragment>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: 2, borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--btn-depth-paper-sm)' }}>
+              <IconButton icon="chevron-left" label={isMonth ? 'Previous month' : 'Previous week'} variant="ghost" size="sm" onClick={() => (isMonth ? setMonthOff(monthOff - 1) : setWeekOff(weekOff - 1))} />
+              <span style={{ minWidth: 128, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+                {isMonth
+                  ? (monthOff === 0 ? 'This month' : monthAnchor.toLocaleString('en-GB', { month: 'long', year: 'numeric' }))
+                  : (weekOff === 0 ? 'This week' : IV.shortDate(isoOf(monday)) + ' – ' + (() => { const e = new Date(monday); e.setDate(e.getDate() + 6); return IV.shortDate(isoOf(e)); })())}
+              </span>
+              <IconButton icon="chevron-right" label={isMonth ? 'Next month' : 'Next week'} variant="ghost" size="sm" disabled={isMonth ? monthOff >= 0 : weekOff >= 0} onClick={() => (isMonth ? setMonthOff(monthOff + 1) : setWeekOff(weekOff + 1))} />
+            </span>
+            {weekOff !== 0 || monthOff !== 0 || pickedDay !== 'today' ? (
+              <Button size="sm" variant="ghost" onClick={() => { setWeekOff(0); setMonthOff(0); setPickedDay('today'); }}>Return to today</Button>
+            ) : null}
+            <SegmentedControl size="sm" value={range} onChange={setRange} options={['Day', 'Week', 'Month']} />
+          </React.Fragment>
+        }
+        primary={<Button size="sm" iconLeft="plus" onClick={() => openNew()}>Add time</Button>}
+      >
+        {/* Month: the calendar everyone already holds a month in, with the
+            hours written into each square. Depth of tint tracks the busiest
+            day, so the grid reads as a map of where the work fell. */}
+        {isMonth ? (
+          <div style={{ marginTop: 16, paddingBottom: 12, borderBottom: '1px solid var(--border-hairline)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4, marginBottom: 5 }}>
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, n) => (
+                <span key={n} style={{ textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 10, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-faint)' }}>{l}</span>
+              ))}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4 }}>
+              {monthCells.map((c) => {
+                const on = c.key === pickedDay;
+                const depth = c.mins ? 0.12 + 0.5 * (c.mins / monthPeak) : 0;
+                return (
+                  <button
+                    key={c.iso}
+                    type="button"
+                    onClick={() => { setPickedDay(c.key); setRange('Day'); }}
+                    title={c.num + ' — ' + (c.mins ? Math.floor(c.mins / 60) + 'h ' + String(c.mins % 60).padStart(2, '0') + 'm' : 'nothing tracked')}
+                    style={{
+                      display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2,
+                      minHeight: 48, padding: '5px 7px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid ' + (on ? 'var(--accent)' : c.isToday ? 'var(--border-strong)' : 'var(--border-hairline)'),
+                      background: c.mins ? 'rgb(var(--accent-rgb, 79 92 178) / ' + depth.toFixed(2) + ')' : 'var(--surface-card)',
+                      opacity: c.inMonth ? 1 : 0.34,
+                      cursor: 'pointer', textAlign: 'left', transition: 'var(--t-tactile)',
+                    }}
+                  >
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontVariantNumeric: 'tabular-nums', fontWeight: c.isToday ? 'var(--fw-semibold)' : 'var(--fw-regular)', color: c.isToday ? 'var(--text-title)' : 'var(--text-muted)' }}>{c.num}</span>
+                    {c.mins ? (
+                      <span className="iv-duration-lg" style={{ fontSize: 13, color: 'var(--text-title)' }}>
+                        {Math.floor(c.mins / 60) + ':' + String(c.mins % 60).padStart(2, '0')}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 10 }}>
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                {monthDaysWorked} {monthDaysWorked === 1 ? 'day' : 'days'} worked
+              </span>
+              <span style={{ flex: 1 }} />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Month</span>
+              <span className="iv-duration-lg" style={{ fontSize: 17, color: 'var(--text-title)' }}>
+                {Math.floor(monthMins / 60) + ':' + String(monthMins % 60).padStart(2, '0')}
+              </span>
+            </div>
+          </div>
+        ) : (
+        <div style={{ display: 'flex', alignItems: 'stretch', gap: 2, marginTop: 16, paddingBottom: 12, borderBottom: '1px solid var(--border-hairline)' }}>
+          {weekDays.map((d) => {
+            const on = d.key === pickedDay;
+            return (
+              <button
+                key={d.key}
+                type="button"
+                onClick={() => { setPickedDay(d.key); setRange('Day'); }}
+                style={{
+                  flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                  padding: '7px 2px 8px', border: 'none',
+                  borderBottom: '2px solid ' + (on ? 'var(--accent)' : 'transparent'),
+                  background: 'transparent', cursor: 'pointer',
+                }}
+              >
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: on ? 'var(--fw-semibold)' : 'var(--fw-regular)', color: on ? 'var(--accent)' : d.isToday ? 'var(--text-title)' : 'var(--text-muted)' }}>
+                  {d.letter}
+                </span>
+                {/* the date says which Monday, which the letter alone cannot */}
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: on ? 'var(--accent)' : 'var(--text-muted)' }}>
+                  {d.date}
+                </span>
+                <span className="iv-duration-lg" style={{ fontSize: 15, color: on ? 'var(--accent)' : d.mins ? 'var(--text-title)' : 'var(--text-faint)' }}>
+                  {Math.floor(d.mins / 60) + ':' + String(d.mins % 60).padStart(2, '0')}
+                </span>
+              </button>
+            );
+          })}
+          <span style={{ width: 1, background: 'var(--border-hairline)', margin: '0 8px' }} />
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', minWidth: 84 }}>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Week</span>
+            <span className="iv-duration-lg" style={{ fontSize: 17, color: 'var(--text-title)' }}>
+              {Math.floor(weekMins / 60) + ':' + String(weekMins % 60).padStart(2, '0')}
+            </span>
+          </span>
+        </div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+          <span style={{ width: 260 }}>
+            <C.PickerField
+              id="tm-project"
+              size="sm"
+              searchable
+              value={filter || '__all'}
+              onChange={(v) => setFilter(v === '__all' ? null : v)}
+              options={[{ value: '__all', label: 'All projects', meta: String(IV.projects.length) }].concat(IV.projectOptions)}
+            />
+          </span>
+          {filter ? (
+            <Button size="sm" variant="ghost" iconLeft="x" onClick={() => setFilter(null)}>Clear</Button>
+          ) : null}
+          <span style={{ flex: 1 }} />
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+            {shown.length} {shown.length === 1 ? 'entry' : 'entries'}
+          </span>
+        </div>
+      </IVS.ScreenHeader>
+  );
+
+  return (
+    <React.Fragment>
+
+      <IVS.Scroll width={980} header={head}>
+        {range === 'Month' ? (
+          <Card padding="md" style={{ marginBottom: 30 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 22, flexWrap: 'wrap' }}>
+              {[['Tracked', <Duration key="d" minutes={spanMins} size="lg" />], ['Billable', <Duration key="b" minutes={spanBillable} size="lg" />], ['Value', <Money key="v" amount={spanValue} size="md" />]].map(([k, v]) => (
+                <span key={k} style={{ minWidth: 118 }}>
+                  <span style={{ display: 'block', marginBottom: 3, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{k}</span>
+                  {v}
+                </span>
+              ))}
+              <span style={{ flex: 1 }} />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{shown.length} {shown.length === 1 ? 'entry' : 'entries'} · {rangeLabel}</span>
+            </div>
+          </Card>
+        ) : null}
+        {range === 'Week' && gridRows.length ? (
+          <Card padding="none" style={{ overflow: 'hidden' }}>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: 620, borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left', padding: '12px 16px', fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-faint)' }}>Project</th>
+                    {weekDays.map((d) => (
+                      <th key={d.key} style={{ padding: '12px 6px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 'var(--fw-semibold)', color: d.isToday ? 'var(--accent)' : 'var(--text-faint)' }}>
+                        <span style={{ display: 'block' }}>{d.letter}</span>
+                        <span style={{ display: 'block', fontWeight: 'var(--fw-regular)', color: 'var(--text-faint)' }}>{d.date.split(' ')[0]}</span>
+                      </th>
+                    ))}
+                    <th style={{ padding: '12px 16px', textAlign: 'right', fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-faint)' }}>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gridRows.map((r) => (
+                    <tr key={r.id} style={{ borderTop: '1px solid var(--border-hairline)' }}>
+                      <td style={{ padding: '11px 16px', minWidth: 190 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                          <span style={{ width: 14, height: 11, flex: '0 0 auto', borderRadius: 2, background: 'var(--mount-' + (r.tint || 'sky') + ')' }} />
+                          <span style={{ minWidth: 0 }}>
+                            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+                            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{r.client}</span>
+                          </span>
+                        </span>
+                      </td>
+                      {weekDays.map((d) => {
+                        const n = cellEntries(r.id, d.key).length;
+                        return (
+                        <td key={d.key} style={{ padding: '8px 5px', textAlign: 'center', background: d.isToday ? 'var(--accent-surface)' : 'transparent' }}>
+                          <button
+                            type="button"
+                            onClick={(ev) => { const b = ev.currentTarget.getBoundingClientRect(); editCell(r.id, d.key, { x: b.left, y: b.bottom + 4 }); }}
+                            title={n > 1
+                              ? n + ' sittings on ' + r.name + ' — pick one to edit'
+                              : n ? 'Edit this time' : 'Add time on ' + r.name}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                              minWidth: 52, height: 32, padding: '0 6px',
+                              borderRadius: 'var(--radius-input)',
+                              border: '1px solid ' + (n ? 'var(--border-subtle)' : 'var(--border-hairline)'),
+                              background: n ? 'var(--surface-paper)' : 'transparent',
+                              boxShadow: n ? 'var(--shadow-inset-hairline)' : 'none',
+                              fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)', fontVariantNumeric: 'tabular-nums',
+                              color: n ? 'var(--text-title)' : 'var(--text-faint)',
+                              cursor: 'pointer', transition: 'var(--t-tactile)',
+                            }}
+                          >
+                            {n ? Math.floor(r.mins[d.key] / 60) + ':' + String(r.mins[d.key] % 60).padStart(2, '0') : '—'}
+                          </button>
+                        </td>
+                        );
+                      })}
+                      <td style={{ padding: '11px 16px', textAlign: 'right' }}>
+                        <span className="iv-duration-lg" style={{ fontSize: 15 }}>{Math.floor(r.total / 60) + ':' + String(r.total % 60).padStart(2, '0')}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '11px 16px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{gridRows.length} {gridRows.length === 1 ? 'project' : 'projects'}</td>
+                    {weekDays.map((d) => (
+                      <td key={d.key} style={{ padding: '11px 5px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontVariantNumeric: 'tabular-nums', fontWeight: 'var(--fw-medium)', color: d.mins ? 'var(--text-title)' : 'var(--text-faint)' }}>
+                        {Math.floor(d.mins / 60) + ':' + String(d.mins % 60).padStart(2, '0')}
+                      </td>
+                    ))}
+                    <td style={{ padding: '11px 16px', textAlign: 'right' }}>
+                      <span className="iv-duration-lg" style={{ fontSize: 17, color: 'var(--text-title)' }}>{Math.floor(weekMins / 60) + ':' + String(weekMins % 60).padStart(2, '0')}</span>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '12px 16px', borderTop: '1px solid var(--border-hairline)', background: 'var(--surface-sunken)' }}>
+              <Button size="sm" variant="secondary" iconLeft="plus" onClick={openNew}>Add a row</Button>
+              <span style={{ flex: 1 }} />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Every figure is the time already tracked that day.</span>
+            </div>
+          </Card>
+        ) : shown.length === 0 ? (
+          IV.entries.length === 0 ? (
+            <window.IVDELIGHT.PlayfulEmpty kind={noProjects ? 'timeFirst' : 'time'} onAction={noProjects ? onNewProject : onStartTimer} />
+          ) : <EmptyState icon="timer" tint="lavender" title="Nothing tracked for that project" description="Clear the filter, or add the time you already worked." action={<Button variant="secondary" onClick={() => setFilter(null)}>Clear filter</Button>} />
+        ) : (
+          days.map((d, di) => {
+            const rows = shown.filter((e) => e.day === d.key);
+            if (!rows.length) return null;
+            const mins = rows.reduce((s, e) => s + (e.running ? timerMinutes : e.minutes), 0);
+            const billableMins = rows.filter((e) => e.billable).reduce((s, e) => s + (e.running ? timerMinutes : e.minutes), 0);
+            const value = rows.filter((e) => e.billable).reduce((s, e) => {
+              const p = IV.projectById(e.project);
+              return s + (p && p.model === 'hourly' ? ((e.running ? timerMinutes : e.minutes) / 60) * p.rate : 0);
+            }, 0);
+            return (
+              <section key={d.key} data-day-list="" style={{ marginBottom: 26 }}>
+                {/* the first heading tucks under the filter bar; every later one
+                    needs more air above it than below, or it reads as the cap of
+                    the day before rather than the start of its own */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '0 12px', marginTop: di ? 56 : -20, marginBottom: 30 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-duration-lg)', lineHeight: 1.2, fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{d.label}</span>
+                    {d.date ? <span style={{ marginLeft: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{d.date}</span> : null}
+                    <span style={{ marginLeft: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</span>
+                  </div>
+                  {mins - billableMins > 0 ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flex: '0 0 auto', paddingRight: 20, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                      <Icon name="circle-slash" size={12} />
+                      <Duration minutes={mins - billableMins} tone="muted" /> non-billable
+                    </span>
+                  ) : null}
+                  {value ? <span style={{ flex: '0 0 auto', width: 88, textAlign: 'right' }}><Money amount={value} size="sm" /></span> : null}
+                  <Duration minutes={mins} size="lg" style={{ flex: '0 0 auto', width: 92, textAlign: 'right' }} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 30 }}>
+                  {(() => {
+                    const groups = [];
+                    rows.forEach((e) => {
+                      let g = groups.filter((x) => x.pid === e.project)[0];
+                      if (!g) { g = { pid: e.project, items: [] }; groups.push(g); }
+                      g.items.push(e);
+                    });
+                    return groups.map((g, gi) => {
+                      const p = IV.projectById(g.pid);
+                      const gm = g.items.reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
+                      const gv = g.items.filter((e) => e.billable).reduce((a, e) => (
+                        a + (p.model === 'hourly' ? ((e.running ? timerMinutes : e.minutes) / 60) * p.rate : 0)
+                      ), 0);
+                      return (
+                        <Card key={d.key + '-' + g.pid} padding="none" style={{ overflow: 'visible' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '9px 12px', background: 'var(--paper-' + (p.tint || 'sky') + ')', borderBottom: '1px solid var(--edge-' + (p.tint || 'sky') + ')', borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)' }}>
+                            <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => onOpenProject && onOpenProject(p)}
+                                title={'Open ' + p.name}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, padding: 0, border: 'none', background: 'transparent', color: 'inherit', cursor: onOpenProject ? 'pointer' : 'default', textAlign: 'left' }}
+                              >
+                                <Icon name="folder" size={16} color={'var(--ink-' + (p.tint || 'sky') + ')'} />
+                                <span style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 'var(--fw-medium)', letterSpacing: '-0.012em', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'none' }}>{p.name}</span>
+                              </button>
+                              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.client}</span>
+                              {g.items.length > 1 ? (
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-secondary)' }}>
+                                  {g.items.length} entries
+                                </span>
+                              ) : null}
+                            </span>
+                            {gv ? (
+                              <span style={{ flex: '0 0 auto', width: 88, textAlign: 'right' }}>
+                                <Money amount={gv} size="sm" />
+                              </span>
+                            ) : null}
+                            <Duration minutes={gm} size="lg" style={{ flex: '0 0 auto', width: 92, textAlign: 'right' }} />
+                            <span style={{ display: 'flex', justifyContent: 'flex-end', flex: '0 0 auto', width: 76 }}>
+                              <IconButton icon="plus" label={'Add another entry on ' + p.name} variant="ghost" size="sm" onClick={() => openNew(g.pid, ISO_FOR[d.key] || d.key)} />
+                            </span>
+                          </div>
+
+                          {g.items.map((e, ei) => {
+                            const m = e.running ? timerMinutes : e.minutes;
+                            const last = ei === g.items.length - 1;
+                            const entryMenu = (x, y) => onRowMenu && onRowMenu({ x: x, y: y }, {
+                              label: e.description || 'Untitled entry',
+                              items: [
+                                /* The play button came off the row, so the route lives
+                                   here instead — one place, not two. */
+                                ...(e.running && running ? [] : [{ label: 'Resume timer', icon: 'play', onSelect: () => onResumeEntry && onResumeEntry(e) }, { divider: true }]),
+                                { label: 'Edit entry', icon: 'pencil', onSelect: () => openEdit(e) },
+                                { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dollar-sign', onSelect: () => { IV.updateEntry(e.id, { billable: !e.billable }); onToast({ tone: 'neutral', message: e.billable ? 'Marked non-billable' : 'Marked billable' }); } },
+                                { divider: true },
+                                { label: 'Delete', icon: 'trash-2', danger: true, onSelect: () => onConfirm({
+                                  title: 'Delete this time entry?',
+                                  description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + p.name + '. This can\u2019t be undone.',
+                                  confirmLabel: 'Delete',
+                                  cancelLabel: 'Keep it',
+                                  onConfirm: () => { IV.deleteEntry(e.id); onToast({ tone: 'neutral', message: 'Time entry deleted' }); },
+                                }) },
+                              ],
+                            });
+                            return (
+                              <div
+                                key={e.id}
+                                data-entry-row=""
+                                /* the hover fill is the row's own, so the last
+                                   row has to carry the card's bottom corners
+                                   or it paints over them */
+                                style={last
+                                  ? { position: 'relative', overflow: 'hidden', borderBottomLeftRadius: 'var(--radius-card)', borderBottomRightRadius: 'var(--radius-card)' }
+                                  : { position: 'relative' }}
+                                onContextMenu={(ev) => { ev.preventDefault(); entryMenu(ev.clientX, ev.clientY); }}
+                              >
+                                {/* in flow beside the row, not over it: which control
+                                    the kit puts in that cell varies by state */}
+                                <div style={{ position: 'relative' }}>
+                                <span style={{ display: 'block', minWidth: 0 }}>
+                                <TimeEntryRow
+                                  running={e.running && running}
+                                  description={e.description}
+                                  tint={p.tint}
+                                  minutes={m}
+                                  value={p.model === 'hourly' && e.billable ? (m / 60) * p.rate : undefined}
+                                                                    billable={e.billable}
+                                  billed={e.billed}
+                                  style={last ? { borderBottom: 'none' } : undefined}
+                                  /* Only the running row gets a button, and it stops
+                                     the clock. A stopped row offers no play: resuming
+                                     lives in the timer panel and in this row's own
+                                     ⋯ menu, so a third route would only crowd it. */
+                                  onResume={e.running && running ? () => onToggleRunning && onToggleRunning() : undefined}
+                                />
+                                {/* The note hangs under its entry, indented to the
+                                    description's own left edge (12 padding + 3 rule
+                                    + 14 gap) so it reads as part of that row rather
+                                    than a line of its own. */}
+                                </span>
+                                {/* the kit's action cell is 76 wide and right-aligned:
+                                    empty on a stopped row, holding the timer button
+                                    on the running one, so the menu steps aside */}
+                                <span style={{ position: 'absolute', top: 9, right: e.running && running ? 50 : 12, zIndex: 1 }}>
+                                  <IconButton
+                                    icon="ellipsis"
+                                    label={'Actions for ' + (e.description || 'this entry')}
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); entryMenu(r.left, r.bottom + 4); }}
+                                  />
+                                </span>
+                                </div>
+                                
+                              </div>
+                            );
+                          })}
+                        </Card>
+                      );
+                    });
+                  })()}
+                </div>
+              </section>
+            );
+          })
+        )}
+      </IVS.Scroll>
+
+
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { TimeScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { TimeScreen });
+
+})();
+
+/* ===== projects.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const C = window.IVC;
+const { ProjectCard, Button, IconButton, SearchField, SegmentedControl, EmptyState, Card, Modal, Input, MoneyInput, Radio, Combobox, DataTable, Money, Duration, ProjectStatus, Tabs, Alert, Icon, StatusIndicator } = window.DaylineDesignSystem_8d2489;
+
+/* A project folder can be dragged onto the wallpaper, or pinned from its own
+   menu — right-click, touch and hold, or the desktop icon's ⋯ button. */
+function PinnableCard({ p, running, onOpenProject, onOpenInNewWindow, onToast, onProjectMenu, onArchive }) {
+  const lp = window.IVC.useLongPress((pt) => onProjectMenu && onProjectMenu(p, pt));
+  const [dragging, setDragging] = React.useState(false);
+  return (
+    <div
+      draggable
+      {...lp.handlers}
+      onDragStart={(e) => { e.dataTransfer.setData('application/x-involet-project', p.id); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); }}
+      onDragEnd={() => setDragging(false)}
+      onContextMenu={(e) => { e.preventDefault(); if (onProjectMenu) onProjectMenu(p, { x: e.clientX, y: e.clientY }); }}
+      /* middle-click is the browser's own "open elsewhere" gesture, so it does
+         the same here: a second window instead of replacing this one. auxclick
+         is the only event that reports button 1 reliably. */
+      onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (onOpenInNewWindow) onOpenInNewWindow(p); } }}
+      onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
+      data-project-card=""
+      title="Drag onto the desktop to keep it there · middle-click opens a new window"
+      style={{ position: 'relative', opacity: dragging ? 0.5 : 1 }}
+    >
+      <span style={{ position: 'absolute', top: 42, right: 8, zIndex: 3, width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--paper-' + (p.tint || 'sky') + ')' }}>
+        <IconButton
+          icon="ellipsis"
+          label="Project actions"
+          variant="ghost"
+          size="sm"
+          onClick={(e) => {
+            if (e && e.stopPropagation) e.stopPropagation();
+            const r = (e && e.currentTarget ? e.currentTarget : null);
+            const box = r ? r.getBoundingClientRect() : { left: 0, bottom: 0 };
+            if (onProjectMenu) onProjectMenu(p, { x: box.left - 180, y: box.bottom + 4 });
+          }}
+        />
+      </span>
+      <span data-desk-menu="" style={{ position: 'relative', display: 'block' }}>
+      <ProjectCard
+        {...p}
+        running={running && p.id === 'wr'}
+        onOpen={() => { if (lp.fired()) return; onOpenProject(p); }}
+        onEdit={() => {}}
+        onArchive={() => onArchive && onArchive(p)}
+      />
+    </span>
+    </div>
+  );
+}
+
+/* ===== trash.jsx =====
+   One list for everything that was deleted, whatever it was. The rule the
+   screen is built on: a deleted thing is still described in full — a project
+   still names its client, an invoice still shows what it was worth — because
+   the question being asked here is "is this the one I want back?", and a row
+   that only shows a name cannot answer it. */
+function TrashScreen({ onRestore, onPurge, onEmpty, onToast }) {
+  const IV = window.IV;
+  const [kind, setKind] = React.useState('Everything');
+  const items = (IV.trash || []).filter((t) => kind === 'Everything'
+    || (kind === 'Projects' && t.kind === 'project')
+    || (kind === 'Clients' && t.kind === 'client')
+    || (kind === 'Invoices' && t.kind === 'invoice'));
+
+  const META = {
+    project: { icon: 'folder', tint: 'sky', word: 'Project' },
+    client: { icon: 'building-2', tint: 'lavender', word: 'Client' },
+    invoice: { icon: 'file-text', tint: 'sage', word: 'Invoice' },
+  };
+  const ago = (at) => {
+    const mins = Math.max(0, Math.round((Date.now() - at) / 60000));
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return mins + (mins === 1 ? ' minute ago' : ' minutes ago');
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return hrs + (hrs === 1 ? ' hour ago' : ' hours ago');
+    const days = Math.round(hrs / 24);
+    return days + (days === 1 ? ' day ago' : ' days ago');
+  };
+  const describe = (t) => {
+    if (t.kind === 'project') return t.rec.client || 'No client';
+    if (t.kind === 'client') return (t.projects && t.projects.length)
+      ? t.projects.length + (t.projects.length === 1 ? ' project' : ' projects') + ' deleted with it'
+      : 'No projects';
+    return t.rec.client || '';
+  };
+
+  return (
+    <React.Fragment>
+      <IVS.ScreenHeader
+        flows
+        eyebrow={(IV.trash || []).length + ((IV.trash || []).length === 1 ? ' item' : ' items')}
+        title="Trash"
+        primary={(IV.trash || []).length
+          ? <Button size="sm" variant="secondary" iconLeft="trash-2" onClick={onEmpty}>Empty trash</Button>
+          : undefined}
+        actions={<SegmentedControl size="sm" value={kind} onChange={setKind} options={['Everything', 'Projects', 'Clients', 'Invoices']} />}
+      />
+      <IVS.Scroll>
+        {items.length === 0 ? (
+          <EmptyState
+            icon="trash-2"
+            tint="cream"
+            title={(IV.trash || []).length ? 'Nothing of that kind' : 'The trash is empty'}
+            description={(IV.trash || []).length
+              ? 'Try another kind, or look at everything.'
+              : 'Anything you delete waits here until you say so.'}
+            action={(IV.trash || []).length ? <Button variant="secondary" onClick={() => setKind('Everything')}>Show everything</Button> : undefined}
+          />
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {items.map((t) => {
+              const m = META[t.kind] || META.project;
+              return (
+                <Card key={t.tid} padding="md">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                    <span style={{
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      width: 38, height: 38, flex: '0 0 auto', borderRadius: 'var(--radius-md)',
+                      background: 'var(--paper-' + m.tint + ')', color: 'var(--ink-' + m.tint + ')',
+                      border: '1px solid var(--edge-' + m.tint + ')',
+                    }}
+                    >
+                      <Icon name={m.icon} size={18} />
+                    </span>
+                    <span style={{ flex: 1, minWidth: 160 }}>
+                      <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+                        {t.rec.name || t.rec.id}
+                      </span>
+                      <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                        {m.word} · {describe(t)} · {ago(t.at)}
+                      </span>
+                    </span>
+                    {t.kind === 'invoice' && t.rec.total ? (
+                      <span style={{ flex: '0 0 auto' }}><Money amount={t.rec.total} size="sm" /></span>
+                    ) : null}
+                    <span style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
+                      <Button size="sm" variant="secondary" iconLeft="rotate-ccw" onClick={() => onRestore && onRestore(t)}>Put back</Button>
+                      <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onPurge && onPurge(t)}>Delete forever</Button>
+                    </span>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </IVS.Scroll>
+    </React.Fragment>
+  );
+}
+
+function ProjectsScreen({ running, onOpenProject, onOpenInNewWindow, onToast, onNewProject, onProjectMenu, projectState, onArchive, onRestore, onDelete, onPurge, billingFilter, onFilterApplied }) {
+  const IV = window.IV;
+  const [q, setQ] = React.useState('');
+  const [layout, setLayout] = React.useState('Grid');
+  const [status, setStatus] = React.useState('active');
+  const [billing, setBilling] = React.useState(billingFilter || 'Any billing');
+  React.useEffect(() => {
+    if (!billingFilter) return;
+    setBilling(billingFilter);
+    if (onFilterApplied) onFilterApplied();
+  }, [billingFilter]);
+  const [model, setModel] = React.useState('All projects');
+  const st = projectState || { archived: [], deleted: [] };
+  const all = IV.projectsAll || IV.projects;
+  const isArchived = (p) => st.archived.indexOf(p.id) !== -1;
+  const isDeleted = (p) => st.deleted.indexOf(p.id) !== -1;
+  const counts = {
+    active: all.filter((p) => !isArchived(p) && !isDeleted(p)).length,
+    archived: all.filter((p) => isArchived(p) && !isDeleted(p)).length,
+    deleted: all.filter(isDeleted).length,
+  };
+
+  const shown = all
+    .filter((p) => (status === 'deleted' ? isDeleted(p) : status === 'archived' ? (isArchived(p) && !isDeleted(p)) : (!isArchived(p) && !isDeleted(p))))
+    .filter((p) => !q || (p.name + ' ' + p.client).toLowerCase().indexOf(q.toLowerCase()) !== -1)
+    .filter((p) => {
+      if (model === 'Fixed price') return p.model === 'fixed';
+      if (model === 'Hourly') return p.model === 'hourly';
+      return true;
+    })
+    .filter((p) => {
+      /* Billed / unbilled / partly billed is a statement about the money, not
+         the project: derive it from what is invoiced against what is owed. */
+      if (billing === 'Any billing') return true;
+      const open = IV.unbilledValue(p);
+      const done = p.model === 'hourly' ? (p.billedMinutes / 60) * p.rate : p.billed;
+      if (billing === 'Fully billed') return done > 0 && open <= 0;
+      if (billing === 'Unbilled') return done <= 0 && open > 0;
+      if (billing === 'Partly billed') return done > 0 && open > 0;
+      return true;
+    });
+
+  /* Grouped view: a client, then the work sitting under it. */
+  const byClient = (() => {
+    const map = {};
+    shown.forEach((p) => { (map[p.client] = map[p.client] || []).push(p); });
+    return Object.keys(map).sort().map((name) => ({
+      name: name,
+      client: IV.clients.filter((c) => c.name === name)[0] || null,
+      items: map[name],
+    }));
+  })();
+
+  const groupHead = (g) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 30, marginBottom: 14, paddingBottom: 8, borderBottom: '1px solid var(--border-hairline)' }}>
+      <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'calc(var(--fs-title-sm) * 1.3)', color: 'var(--text-title)' }}>{g.name}</span>
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{g.items.length} {g.items.length === 1 ? 'project' : 'projects'}</span>
+      <span style={{ flex: 1 }} />
+      <Button size="sm" variant="ghost" iconLeft="plus" onClick={() => onNewProject && onNewProject(g.client)}>Add project</Button>
+    </div>
+  );
+
+  const head = (
+      <IVS.ScreenHeader
+        flows
+        eyebrow={all.length + ' projects · ' + IV.clients.length + (IV.clients.length === 1 ? ' client' : ' clients')}
+        title="Projects"
+        primary={<Button size="sm" iconLeft="plus" onClick={onNewProject}>New project</Button>}
+        actions={
+          <React.Fragment>
+            <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a project" style={{ width: 210 }} />
+            {status === 'active' ? <span style={{ width: 158 }}><C.PickerField id="pj-billing" size="sm" value={billing} onChange={setBilling} options={['Any billing', 'Fully billed', 'Partly billed', 'Unbilled']} /></span> : null}
+            {status === 'active' ? <span style={{ width: 148 }}><C.PickerField id="pj-model" size="sm" value={model} onChange={setModel} options={['All projects', 'Fixed price', 'Hourly']} /></span> : null}
+            {status === 'active' ? <SegmentedControl size="sm" value={layout} onChange={setLayout} options={['Grid', 'Table']} /> : null}
+          </React.Fragment>
+        }
+      >
+        <Tabs
+          activeId={status}
+          onSelect={setStatus}
+          tabs={[
+            { id: 'active', label: 'Active', count: counts.active },
+            { id: 'archived', label: 'Archived', count: counts.archived },
+            { id: 'deleted', label: 'Recently deleted', count: counts.deleted },
+          ]}
+          style={{ marginTop: 16, borderBottom: 'none' }}
+        />
+      </IVS.ScreenHeader>
+  );
+
+  return (
+    <React.Fragment>
+      <IVS.Scroll header={head}>
+        {shown.length === 0 ? (
+          status === 'active' && (billing !== 'Any billing' || model !== 'All projects') ? (
+            <EmptyState icon="folder" tint="sky" title="No projects match those filters" description="Loosen the billing or type filter to see more." action={<Button variant="secondary" onClick={() => { setBilling('Any billing'); setModel('All projects'); }}>Clear filters</Button>} />
+          ) : status === 'archived' ? (
+            <EmptyState icon="archive" tint="cream" title="Nothing archived" description="Archiving keeps a finished project\u2019s time and invoices without it cluttering the list." />
+          ) : status === 'deleted' ? (
+            <EmptyState icon="trash-2" tint="cream" title="Nothing deleted" description="Deleted projects wait here for 30 days before they go for good." />
+          ) : (
+            all.length === 0 ? (
+              <window.IVDELIGHT.PlayfulEmpty kind="projects" onAction={onNewProject} />
+            ) : <EmptyState icon="folder" tint="sky" title="No projects match that" description="Try a different word, or start a new project." action={<Button variant="secondary" onClick={() => setQ('')}>Clear search</Button>} />
+          )
+        ) : status !== 'active' ? (
+          <React.Fragment>
+            {status === 'deleted' ? (
+              <Alert tone="warning" title="Deleted projects" style={{ marginBottom: 16 }}>Their time entries stay on file for 30 days, then everything goes. Restore one to put it back exactly as it was.</Alert>
+            ) : null}
+            <Card padding="none" style={{ overflow: 'hidden' }}>
+              {shown.map((p, i) => (
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', background: 'var(--surface-sunken)', color: 'var(--text-muted)', border: '1px solid var(--border-hairline)' }}>
+                    <Icon name={status === 'deleted' ? 'trash-2' : 'archive'} size={17} />
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                    <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                      {p.client} · {p.model === 'hourly' ? IV.business.currency + p.rate + '/hour' : 'fixed ' + IV.business.currency + Number(p.price).toLocaleString('en-US')} · <Duration minutes={p.trackedMinutes} /> tracked
+                    </span>
+                  </span>
+                  <StatusIndicator status={status === 'deleted' ? 'draft' : 'archived'} size="sm" />
+                  <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <Button size="sm" variant="secondary" iconLeft="rotate-ccw" onClick={() => onRestore(p)}>Restore</Button>
+                    {status === 'archived'
+                      ? <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onDelete(p)}>Delete</Button>
+                      : <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onPurge(p)}>Delete for good</Button>}
+                  </span>
+                </div>
+              ))}
+            </Card>
+          </React.Fragment>
+        ) : layout === 'Table' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 30 }}>
+            {byClient.map((g) => (
+              <div key={g.name}>
+                {groupHead(g)}
+                <Card padding="none" data-project-table="">
+            <DataTable
+              onRowClick={(r) => onOpenProject(r.raw)}
+              rows={g.items.map((p) => ({ id: p.id, raw: p, name: p.name, client: p.client, tracked: p.trackedMinutes, unbilled: IV.unbilledValue(p) }))}
+              columns={[
+                { key: 'name', header: 'Project', sortable: true, render: (r) => (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                    <span style={{ width: 3, height: 20, borderRadius: 2, background: 'var(--mount-' + r.raw.tint + ')' }} />
+                    <span style={{ fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{r.name}</span>
+                  </span>
+                ) },
+                { key: 'client', header: 'Client', muted: true },
+                { key: 'model', header: 'Billing', render: (r) => <ProjectStatus model={r.raw.model} rate={r.raw.rate} price={r.raw.price} billing={r.raw.billing} size="sm" /> },
+                { key: 'tracked', header: 'Tracked', align: 'right', numeric: true, sortable: true, render: (r) => <Duration minutes={r.tracked} /> },
+                { key: 'unbilled', header: 'Unbilled', align: 'right', numeric: true, sortable: true, render: (r) => <Money amount={r.unbilled} size="sm" tone={r.unbilled ? 'default' : 'muted'} /> },
+              ]}
+            />
+                </Card>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 30 }}>
+            {byClient.map((g) => (
+              <div key={g.name}>
+                {groupHead(g)}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(286px,1fr))', gap: 22 }}>
+                  {g.items.map((p) => (
+                    <PinnableCard key={p.id} p={p} running={running} onOpenProject={onOpenProject} onOpenInNewWindow={onOpenInNewWindow} onToast={onToast} onProjectMenu={onProjectMenu} onArchive={onArchive} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </IVS.Scroll>
+
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { ProjectsScreen, TrashScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { ProjectsScreen, TrashScreen });
+
+})();
+
+/* ===== project-detail.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const { Icon, Breadcrumbs, Tabs, Button, Card, BillingProgress, ProjectStatus, TimeEntryRow, InvoiceRow, Money, Duration, Avatar, KpiCard, Input, MoneyInput, Radio, Toggle, EmptyState, DropdownMenu, IconButton, Link, Alert } = window.DaylineDesignSystem_8d2489;
+
+function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClient, running, timerMinutes, onBack, onCreateInvoice, onOpenInvoice, archived, onArchive, onRestore, onDelete, onOpenInNewWindow, onOpenSheet, onResumeEntry, onToggleRunning, onRowMenu, onToast, onConfirm }) {
+
+  const IV = window.IV;
+  const [gridRef, , gridW] = window.useFold();
+  /* the rail is a fixed 300px, so the main column keeps what is left */
+  const railed = gridW !== 0 && gridW - 300 - 24 < 520;
+  const p = project || IV.projects[0];
+  const [tab, setTab] = React.useState('time');
+  const entries = IV.entries.filter((e) => e.project === p.id);
+  /* Grouped by day, newest first, each day's sittings in clock order. */
+  const dayGroups = (() => {
+    const out = [];
+    IV.days.forEach((d) => {
+      const items = entries.filter((e) => e.day === d.key);
+      if (!items.length) return;
+      out.push({
+        key: d.key,
+        label: d.date ? d.label + ' · ' + d.date : d.label,
+        items: items,
+        minutes: items.reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0),
+      });
+    });
+    return out;
+  })();
+  /* The project's own tracked minutes, not the sum of this list: a seeded
+     project carries history the entry list does not describe, and the rail,
+     the folder card and the invoice builder all read that same figure. Two
+     totals for one project on one screen have to be one number. */
+  const trackedTotal = p.trackedMinutes || 0;
+  const invoices = IV.invoices.filter((i) => i.project === p.name);
+  const unbilled = IV.unbilledValue(p);
+  const unbilledMinutes = p.model === 'hourly' ? p.trackedMinutes - p.billedMinutes : 0;
+  const unbilledCaption = p.model === 'hourly'
+    ? Math.floor(unbilledMinutes / 60) + 'h ' + (unbilledMinutes % 60) + 'm at ' + IV.business.currency + p.rate + '/hour'
+    : 'of ' + IV.business.currency + Number(p.price).toLocaleString('en-US');
+
+  const head = (
+      <IVS.ScreenHeader
+        flows
+        tight
+        title={p.name}
+        actions={
+          <React.Fragment>
+            <DropdownMenu
+              trigger={<IconButton icon="ellipsis" label="Project actions" />}
+              items={[
+                { label: 'Edit project', icon: 'pencil', onSelect: () => onEditProject && onEditProject(p) },
+                { label: 'Duplicate', icon: 'copy', onSelect: () => onDuplicate && onDuplicate(p) },
+                { divider: true },
+                archived
+                  ? { label: 'Restore project', icon: 'rotate-ccw', onSelect: () => onRestore && onRestore(p) }
+                  : { label: 'Archive project', icon: 'archive', onSelect: () => onArchive && onArchive(p) },
+                { label: 'Delete project', icon: 'trash-2', danger: true, onSelect: () => onDelete && onDelete(p) },
+              ]}
+            />
+            <Button size="sm" variant="secondary" iconLeft="play" onClick={() => onOpenSheet && onOpenSheet({ mode: 'start', project: p.id })}>Start timer</Button>
+            <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>
+          </React.Fragment>
+        }
+        above={<Breadcrumbs items={[{ id: 'projects', label: 'Projects' }, { label: p.name }]} onSelect={onBack} />}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+          <Avatar name={p.client} size="xs" />
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{p.client}</span>
+          <ProjectStatus model={p.model} rate={p.rate} price={p.price} billing={p.billing} size="sm" />
+        </div>
+      </IVS.ScreenHeader>
+  );
+
+  return (
+    <React.Fragment>
+      <IVS.Scroll width={1000} header={head}>
+        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: railed ? 'minmax(0,1fr)' : 'minmax(0,1fr) 300px', gap: 24, alignItems: 'start' }}>
+          <div>
+            <Card padding="lg" style={{ marginBottom: 22 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Billing</h2>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textAlign: 'right' }}>
+                  {p.model === 'hourly' ? 'Hourly — tracked time becomes billable value' : 'Fixed price — bill against the project value'}
+                </span>
+              </div>
+              <BillingProgress model={p.model} price={p.price} billed={p.billed} rate={p.rate} trackedMinutes={p.trackedMinutes} billedMinutes={p.billedMinutes} height={10} />
+            </Card>
+
+            <Tabs
+              activeId={tab}
+              onSelect={setTab}
+              tabs={[{ id: 'time', label: 'Time', count: entries.length }, { id: 'invoices', label: 'Invoices', count: invoices.length }, { id: 'details', label: 'Details' }]}
+              style={{ marginBottom: 18 }}
+            />
+
+            {tab === 'time' ? (
+              entries.length ? (
+                <React.Fragment>
+                  {/* A day is the unit a freelancer remembers working in, so the
+                      sittings sit under it in the order they happened, each with
+                      its own line about what the work was. */}
+                  {dayGroups.map((g) => (
+                    <div key={g.key} style={{ marginBottom: 20 }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '0 12px 10px' }}>
+                        <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{g.label}</span>
+                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>
+                          {g.items.length} {g.items.length === 1 ? 'entry' : 'entries'}
+                        </span>
+                        <Duration minutes={g.minutes} size="lg" style={{ flex: '0 0 auto', textAlign: 'right' }} />
+                      </div>
+                      <Card padding="none" style={{ overflow: 'visible' }}>
+                        {g.items.map((e, ei) => {
+                          const m = e.running ? timerMinutes : e.minutes;
+                          return (
+                            <div key={e.id} style={{ position: 'relative' }}>
+                              <TimeEntryRow running={e.running && running} description={e.description} tint={p.tint}
+                                style={ei === g.items.length - 1 ? { borderBottom: 'none' } : undefined}
+                                minutes={m} value={p.model === 'hourly' && e.billable ? (m / 60) * p.rate : undefined}
+                                billable={e.billable} billed={e.billed}
+                                onResume={() => (e.running && running ? onToggleRunning && onToggleRunning() : onResumeEntry && onResumeEntry(e))}
+                                onEdit={() => onOpenSheet && onOpenSheet({ mode: 'edit', entry: e })}
+                                onDelete={() => onConfirm && onConfirm({
+                                  title: 'Delete this time entry?',
+                                  description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + p.name + '. This can’t be undone.',
+                                  confirmLabel: 'Delete',
+                                  cancelLabel: 'Keep it',
+                                  onConfirm: () => { IV.deleteEntry(e.id); if (onToast) onToast({ tone: 'neutral', message: 'Time entry deleted' }); },
+                                })}
+                                onToggleBillable={() => IV.updateEntry(e.id, { billable: !e.billable })} />
+                            </div>
+                          );
+                        })}
+                      </Card>
+                    </div>
+                  ))}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 12px 0', borderTop: '1px solid var(--border-hairline)' }}>
+                    <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => onOpenSheet && onOpenSheet({ mode: 'add', project: p.id })}>Add time</Button>
+                    <span style={{ flex: 1 }} />
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Project total</span>
+                    <Duration minutes={trackedTotal} size="lg" style={{ flex: '0 0 auto', textAlign: 'right' }} />
+                  </div>
+                </React.Fragment>
+              ) : (
+                <EmptyState icon="timer" tint="lavender" title="No time on this project yet" description="Start the timer, or add time you already worked." action={<Button iconLeft="play" onClick={() => onOpenSheet && onOpenSheet({ mode: 'start', project: p.id })}>Start timer</Button>} />
+              )
+            ) : tab === 'invoices' ? (
+              invoices.length ? (
+                <Card padding="none" style={{ overflow: 'hidden' }}>
+                  {invoices.map((i) => (
+                    <InvoiceRow key={i.id} number={i.id} client={i.client} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />
+                  ))}
+                </Card>
+              ) : (
+                <EmptyState icon="file-text" tint="sky" title="Nothing invoiced yet" description={p.model === 'hourly' ? 'Pick unbilled time and turn it into an invoice.' : 'Bill part or all of the project value.'} action={<Button iconLeft="file-text" onClick={() => onCreateInvoice(p)}>Create invoice</Button>} />
+              )
+            ) : (
+              <Card padding="lg" style={{ maxWidth: 460 }}>
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>How it bills</div>
+                {[
+                  ['Project', p.name],
+                  ['Client', p.client || 'No client yet'],
+                  [p.model === 'hourly' ? 'Hourly rate' : 'Project value',
+                    IV.business.currency + Number(p.model === 'hourly' ? p.rate : p.price).toLocaleString('en-US', { minimumFractionDigits: 2 }) + (p.model === 'hourly' ? ' /hour' : '')],
+                  ['Tracked', Math.floor((p.trackedMinutes || 0) / 60) + 'h ' + String((p.trackedMinutes || 0) % 60).padStart(2, '0') + 'm'],
+                ].map(([k, v], i) => (
+                  <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+                    <span style={{ flex: '0 0 auto', width: 108, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{k}</span>
+                    <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-title)', textWrap: 'pretty' }}>{v}</span>
+                  </div>
+                ))}
+                <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                    {p.model === 'fixed'
+                      ? 'Tracked hours are for your own profitability here — the invoice follows the project value.'
+                      : 'Tracked time becomes billable value at this rate.'}
+                  </span>
+                  <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => onEditProject && onEditProject(p)}>Edit project</Button>
+                </div>
+              </Card>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <KpiCard
+              label={p.model === 'hourly' ? 'Unbilled' : 'Remaining'}
+              tint="butter"
+              value={<Money amount={unbilled} size="lg" />}
+              caption={unbilledCaption}
+              footer={<Button size="sm" fullWidth iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>}
+            />
+            <KpiCard label="Tracked" icon="clock" value={<Duration minutes={p.trackedMinutes} size="lg" />} caption={entries.length + ' entries'} />
+            {p.model === 'fixed' ? (
+              <Alert tone="info" title="Time here is for you">Tracked hours do not change what this project bills — the invoice follows the project value.</Alert>
+            ) : null}
+            <Card padding="md">
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Client</div>
+              {/* A project without a client cannot be invoiced, so the card
+                  asks for one rather than showing an empty row. */}
+              {p.client ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Avatar name={p.client} size="md" />
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{p.client}</span>
+                    <Link variant="quiet" onClick={onBack} style={{ fontSize: 'var(--fs-body-sm)' }}>View client</Link>
+                  </span>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, flex: '0 0 auto', borderRadius: '50%', background: 'var(--surface-sunken)', color: 'var(--text-faint)' }}>
+                    <Icon name="user-round" size={17} />
+                  </span>
+                  <span style={{ flex: '1 1 120px', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                    No client yet. An invoice needs one.
+                  </span>
+                  <Button size="sm" variant="secondary" iconLeft="user-plus" onClick={() => onAssignClient && onAssignClient(p)}>Add client</Button>
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
+      </IVS.Scroll>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { ProjectDetailScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { ProjectDetailScreen });
+
+})();
+
+/* ===== clients.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const C = window.IVC;
+const { ClientCard, Button, SearchField, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator } = window.DaylineDesignSystem_8d2489;
+
+function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
+  const IV = window.IV;
+  const [q, setQ] = React.useState('');
+  /* who pays, and who owes — the first question a freelancer asks this screen */
+  const ranked = IV.clients
+    .map((c) => ({ c: c, billed: IV.invoices.filter((i) => i.clientId === c.id).reduce((s2, i) => s2 + i.total, 0) }))
+    .sort((a, b) => b.billed - a.billed);
+  const top = ranked[0] || { c: { name: '\u2014' }, billed: 0 };
+  const totalBilled = ranked.reduce((s2, x) => s2 + x.billed, 0);
+  const totalOutstanding = IV.clients.reduce((s2, c) => s2 + c.outstanding, 0);
+  const totalUnbilled = IV.clients.reduce((s2, c) => s2 + c.unbilled, 0);
+  const anyOverdue = IV.clients.some((c) => c.overdue);
+  const shown = IV.clients.filter((c) => !q || (c.name + ' ' + c.contact).toLowerCase().indexOf(q.toLowerCase()) !== -1);
+  const head = (
+      <IVS.ScreenHeader
+        flows
+        eyebrow={IV.clients.length ? IV.clients.length + (IV.clients.length === 1 ? ' client' : ' clients') : undefined}
+        title="Clients"
+        actions={
+          <React.Fragment>
+            <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a client" style={{ width: 210 }} />
+            <Button size="sm" iconLeft="plus" onClick={onNewClient}>New client</Button>
+          </React.Fragment>
+        }
+      />
+  );
+
+  return (
+    <React.Fragment>
+      <IVS.Scroll header={head}>
+        {IV.clients.length ? (
+        <React.Fragment>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(186px,1fr))', gap: 14, marginBottom: 18 }}>
+          <KpiCard label="Top client" tint="sage" caption={'$' + Math.round(top.billed).toLocaleString('en-US') + ' billed all time'}
+            value={<span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'currentColor' }}>{top.c.name}</span>} />
+          <KpiCard label="Billed all time" value={<Money amount={totalBilled} size="lg" showCents={false} />} caption={IV.invoices.length + ' invoices'} />
+          <KpiCard label="Outstanding" tint={anyOverdue ? 'coral' : undefined} value={<Money amount={totalOutstanding} size="lg" showCents={false} />} caption="awaiting payment" />
+          <KpiCard label="Unbilled" tint="butter" value={<Money amount={totalUnbilled} size="lg" showCents={false} />} caption="ready to invoice" />
+        </div>
+
+        <Card padding="md" style={{ marginBottom: 22 }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>By billing, all time</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {ranked.map((r) => (
+              <div key={r.c.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px,1.1fr) minmax(60px,2fr) auto', alignItems: 'center', gap: 12 }}>
+                <button type="button" onClick={() => onOpenClient(r.c)} style={{ padding: 0, border: 'none', background: 'transparent', textAlign: 'left', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>{r.c.name}</button>
+                <span style={{ height: 8, borderRadius: 999, background: 'var(--bar-track)', boxShadow: 'var(--shadow-press)', overflow: 'hidden' }}>
+                  <span style={{ display: 'block', height: '100%', width: (top.billed ? (r.billed / top.billed) * 100 : 0) + '%', borderRadius: 999, background: 'var(--bar-billed)' }} />
+                </span>
+                <Money amount={r.billed} size="sm" tone={r.billed ? 'default' : 'muted'} />
+              </div>
+            ))}
+          </div>
+        </Card>
+        </React.Fragment>
+        ) : null}
+
+        {shown.length === 0 ? (
+          IV.clients.length === 0 ? (
+            <window.IVDELIGHT.PlayfulEmpty kind="clients" onAction={onNewClient} />
+          ) : <EmptyState icon="building-2" tint="peach" title="No clients match that" action={<Button variant="secondary" onClick={() => setQ('')}>Clear search</Button>} />
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(288px,1fr))', gap: 18 }}>
+            {shown.map((c) => (
+              <div key={c.id} style={{ position: 'relative' }}>
+                <ClientCard name={c.name} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => onOpenClient(c)} />
+                <span style={{ position: 'absolute', top: 12, right: 12 }}>
+                  <Button size="sm" variant="ghost" iconLeft="pencil" onClick={() => onEditClient && onEditClient(c)}>Edit</Button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </IVS.Scroll>
+    </React.Fragment>
+  );
+}
+
+function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEditClient, onCreateInvoice, onNewProject, onDeleteClient }) {
+  const IV = window.IV;
+  const [gridRef, , gridW] = window.useFold();
+  /* the rail is a fixed 300px, so the main column keeps what is left */
+  const railed = gridW !== 0 && gridW - 300 - 24 < 520;
+  const c = client || IV.clients[0];
+  const [tab, setTab] = React.useState('projects');
+  const projects = IV.projects.filter((p) => p.clientId === c.id);
+  const invoices = IV.invoices.filter((i) => i.clientId === c.id);
+  const lifetime = invoices.reduce((s, i) => s + i.total, 0);
+
+  const head = (
+      <IVS.ScreenHeader
+        flows
+        tight
+        title={c.name}
+        actions={
+          <React.Fragment>
+            <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => onEditClient && onEditClient(c)}>Edit client</Button>
+            <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => onNewProject && onNewProject(c)}>New project</Button>
+            <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onDeleteClient && onDeleteClient(c)}>Delete</Button>
+            <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice && onCreateInvoice(projects[0])}>New invoice</Button>
+          </React.Fragment>
+        }
+        above={<Breadcrumbs items={[{ id: 'clients', label: 'Clients' }, { label: c.name }]} onSelect={onBack} />}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+          <Avatar name={c.name} size="xs" />
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{c.contact} · {c.email}</span>
+          {c.overdue ? <StatusIndicator status="overdue" size="sm" /> : null}
+        </div>
+      </IVS.ScreenHeader>
+  );
+
+  return (
+    <React.Fragment>
+      <IVS.Scroll width={1000} header={head}>
+        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: railed ? 'minmax(0,1fr)' : 'minmax(0,1fr) 300px', gap: 24, alignItems: 'start' }}>
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14, marginBottom: 24 }}>
+              <KpiCard label="Outstanding" tint={c.overdue ? 'coral' : undefined} value={<Money amount={c.outstanding} size="lg" />} caption={c.overdue ? 'includes overdue' : 'awaiting payment'} />
+              <KpiCard label="Unbilled" tint="butter" value={<Money amount={c.unbilled} size="lg" />} caption="ready to invoice" />
+              <KpiCard label="Billed all time" value={<Money amount={lifetime} size="lg" />} caption={invoices.length + ' invoices'} />
+            </div>
+
+            <Tabs activeId={tab} onSelect={setTab} tabs={[{ id: 'projects', label: 'Projects', count: projects.length }, { id: 'invoices', label: 'Invoices', count: invoices.length }, { id: 'details', label: 'Details' }]} style={{ marginBottom: 18 }} />
+
+            {tab === 'projects' ? (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                {projects.map((p) => <ProjectCard key={p.id} {...p} onOpen={() => onOpenProject(p)} />)}
+              </div>
+            ) : tab === 'invoices' ? (
+              invoices.length ? (
+                <Card padding="none" style={{ overflow: 'hidden' }}>
+                  {invoices.map((i) => <InvoiceRow key={i.id} number={i.id} client={i.client} project={i.project} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />)}
+                </Card>
+              ) : <EmptyState icon="file-text" tint="sky" title="No invoices yet" />
+            ) : (
+              <Card padding="lg" style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 460 }}>
+                <Input id="cd-name" label="Client name" defaultValue={c.name} />
+                <Input id="cd-contact" label="Contact person" defaultValue={c.contact} />
+                <Input id="cd-email" label="Email" defaultValue={c.email} />
+                <Textarea id="cd-addr" label="Billing address" rows={3} defaultValue={c.address} />
+              </Card>
+            )}
+          </div>
+
+          <Card padding="md">
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>Billing address</div>
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.7, color: 'var(--text-body)', whiteSpace: 'pre-line' }}>{c.address}</div>
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
+              {c.contact}<br /><Link href="#">{c.email}</Link>
+            </div>
+          </Card>
+        </div>
+      </IVS.Scroll>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { ClientsScreen, ClientDetailScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { ClientsScreen, ClientDetailScreen });
+
+})();
+
+/* ===== invoices.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const { InvoiceRow, Button, SearchField, SegmentedControl, Card, EmptyState, Alert, KpiCard, Money, Link, DataTable } = window.DaylineDesignSystem_8d2489;
+
+function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, onDelete, onRowMenu }) {
+  const IV = window.IV;
+  const [filter, setFilter] = React.useState('All');
+  const [q, setQ] = React.useState('');
+
+  const byFilter = (i) => {
+    if (filter === 'All') return true;
+    if (filter === 'Unpaid') return i.status === 'sent' || i.status === 'overdue';
+    if (filter === 'Drafts') return i.status === 'draft';
+    return i.status === 'paid';
+  };
+  const shown = IV.invoices.filter(byFilter).filter((i) => !q || (i.id + ' ' + i.client + ' ' + i.project).toLowerCase().indexOf(q.toLowerCase()) !== -1);
+  const outstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0);
+  const overdueTotal = IV.invoices.filter((i) => i.status === 'overdue').reduce((s, i) => s + i.total, 0);
+  const paidTotal = IV.invoices.filter((i) => i.status === 'paid').reduce((s, i) => s + i.total, 0);
+  const overdueCount = IV.invoices.filter((i) => i.status === 'overdue').length;
+  const paidCount = IV.invoices.filter((i) => i.status === 'paid').length;
+
+  const head = (
+      <IVS.ScreenHeader
+        flows
+        title="Invoices"
+        actions={
+          <React.Fragment>
+            <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find an invoice" style={{ width: 210 }} />
+            <Button size="sm" iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>
+          </React.Fragment>
+        }
+      >
+        <div style={{ marginTop: 14 }}>
+          <SegmentedControl size="sm" value={filter} onChange={setFilter} options={['All', 'Unpaid', 'Drafts', 'Paid']} />
+        </div>
+      </IVS.ScreenHeader>
+  );
+
+  return (
+    <React.Fragment>
+
+      <IVS.Scroll header={head}>
+        {overdueTotal ? (
+          <Alert tone="warning" title="One invoice is overdue" actionLabel="Open it" onAction={() => onOpenInvoice(IV.invoices[0])} style={{ marginBottom: 20 }}>
+            INV-0142 for Northgate Clinic passed its due date six days ago.
+          </Alert>
+        ) : null}
+
+        {IV.invoices.length ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14, marginBottom: 24 }}>
+            <KpiCard label="Outstanding" value={<Money amount={outstanding} size="lg" />} caption="invoiced, awaiting payment" />
+            <KpiCard label="Overdue" tint="coral" value={<Money amount={overdueTotal} size="lg" />} caption={overdueCount + (overdueCount === 1 ? ' invoice past due' : ' invoices past due')} />
+            <KpiCard label="Paid this year" tint="sage" value={<Money amount={paidTotal} size="lg" />} caption={paidCount + (paidCount === 1 ? ' invoice' : ' invoices')} />
+          </div>
+        ) : null}
+
+        {shown.length === 0 ? (
+          IV.invoices.length === 0 ? (
+            <window.IVDELIGHT.PlayfulEmpty kind="invoices" onAction={onCreateInvoice} />
+          ) : filter === 'Unpaid' ? (
+            <window.IVDELIGHT.PlayfulEmpty kind="unpaid" />
+          ) : <EmptyState icon="file-text" tint="sky" title="Nothing here" description="Bill a project and the invoice will show up in this list." action={<Button iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>} aside={filter === 'All' && !q ? 'your first one is the best one' : undefined} />
+        ) : (
+          /* No column header: InvoiceRow decides its own full/compact layout
+             from its measured width, so a hand-drawn header would duplicate
+             geometry that can change underneath it — and did. The row is
+             self-describing (number, client, status pill, amount), which is
+             how every other list in the kit renders. */
+          <Card padding="none" style={{ overflow: 'hidden' }}>
+            {shown.map((i) => (
+              <span data-desk-menu="" style={{ position: 'relative', display: 'block' }}>
+                      <InvoiceRow key={i.id} number={i.id} client={i.client} project={i.project} status={i.status}
+                daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} issued={i.issued} due={i.due} amount={i.total}
+                onOpen={() => onOpenInvoice(i)} onMarkPaid={() => onMarkPaid && onMarkPaid(i)}
+                onDelete={() => onDelete && onDelete(i)} />
+                      <IVS.DeskRowMenu
+                        label={i.id}
+                        onRowMenu={onRowMenu}
+                        items={[
+                          { label: i.status === 'draft' ? 'Send invoice' : 'Resend invoice', icon: 'send', onSelect: () => { IV.sendInvoice(i.id); onToast({ tone: 'success', message: i.id + ' sent' }); } },
+                          { label: 'Mark as paid', icon: 'circle-check', disabled: i.status === 'paid', onSelect: () => onMarkPaid && onMarkPaid(i) },
+                          { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(i) },
+                          { label: 'Duplicate', icon: 'copy', onSelect: () => { const c = IV.duplicateInvoice(i.id); onToast({ tone: 'success', message: c.id + ' created as a draft' }); } },
+                          { divider: true },
+                          { label: 'Void invoice', icon: 'ban', danger: true, onSelect: () => { IV.voidInvoice(i.id); onToast({ tone: 'neutral', message: i.id + ' voided' }); } },
+                        ]}
+                      />
+                    </span>
+            ))}
+          </Card>
+        )}
+      </IVS.Scroll>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { InvoicesScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { InvoicesScreen });
+
+})();
+
+/* ===== create-invoice.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const C = window.IVC;
+const { Icon, Combobox, Card, Button, Input, MoneyInput, Textarea, Select, Checkbox, Toggle, TimeEntryRow, InvoiceLineItem, InvoiceSummary, InvoicePreview, Money, Duration, Alert, Radio, SegmentedControl, EmptyState, Divider, Badge, StatusIndicator, Breadcrumbs } = window.DaylineDesignSystem_8d2489;
+
+/* Create invoice — the product's most complex flow, kept to one screen.
+   Hourly projects: pick unbilled time.
+   Fixed-price projects: type an amount to bill against the remaining value. */
+function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, onNewProject, savedPay, onSavePay, recentCur }) {
+
+  /* An invoice's currency is its own: changing the business default later
+     must never rewrite what a client already agreed to. */
+  const [invCur, setInvCur] = React.useState((window.IV.business.currencyCode) || 'USD');
+  /* An invoice holds its OWN copy of the instructions, seeded from whichever
+     saved method is marked default. Editing a saved method later never reaches
+     back into an invoice that has already been made. */
+  const [pay, setPay] = React.useState(() => window.IVPAY.snapshot((savedPay || []).filter((m) => m.default)));
+  const [picking, setPicking] = React.useState(false);
+  const [draft, setDraft] = React.useState(null);
+  /* Reviewing is the point at which an invoice exists, so that is where a
+     first invoice is a first invoice. */
+  const review = (pr, amount) => {
+    /* the invoice is written now, against the time it bills, so the project's
+       unbilled value and the invoice list both answer for it immediately */
+    const inv = IV.addInvoice({
+      projectId: p.id,
+      number: meta.number,
+      issued: meta.issued,
+      due: meta.due,
+      status: 'draft',
+      lines: lines,
+      subtotal: subtotal,
+      tax: tax,
+      total: total,
+      entryIds: p.model === 'hourly' ? selected : [],
+      pay: savedPay,
+    });
+    if (onCreated) onCreated();
+    onPreview(inv, amount);
+  };
+  const IV = window.IV;
+  const [gridRef, , gridW] = window.useFold();
+  /* the rail is a fixed 320px, so the main column keeps what is left */
+  const railed = gridW !== 0 && gridW - 320 - 24 < 520;
+  const [projectId, setProjectId] = React.useState(project ? project.id : ((IV.projects[0] && IV.projects[0].id) || ''));
+  /* A stand-in rather than a bail-out: every hook below has to run whether or
+     not a project exists, so the screen stays mountable on an empty desk and
+     the no-projects case is decided at the return instead. */
+  const p = IV.projectById(projectId) || { id: '', name: '', client: '', model: 'hourly', rate: 0, price: 0, billed: 0, tint: 'sky' };
+  const unbilledEntries = IV.entries.filter((e) => e.project === projectId && e.billable && !e.billed);
+  const [selected, setSelected] = React.useState(unbilledEntries.map((e) => e.id));
+  const [amount, setAmount] = React.useState('1,000.00');
+  const [meta, setMeta] = React.useState({ number: 'INV-0143', issued: '2026-09-07', due: '2026-09-21', tax: true, detail: true });
+
+  React.useEffect(() => {
+    const next = IV.entries.filter((e) => e.project === projectId && e.billable && !e.billed);
+    setSelected(next.map((e) => e.id));
+    const rem = p && p.model === 'fixed' ? Math.max(0, p.price - p.billed) : 0;
+    if (p && p.model === 'fixed') setAmount(rem.toFixed(2));
+  }, [projectId]);
+
+  const selMinutes = unbilledEntries.filter((e) => selected.indexOf(e.id) !== -1).reduce((s, e) => s + e.minutes, 0);
+  const hourlySubtotal = (selMinutes / 60) * (p.rate || 0);
+  const fixedSubtotal = parseFloat(String(amount).replace(/[^0-9.]/g, '')) || 0;
+  const subtotal = p.model === 'hourly' ? hourlySubtotal : fixedSubtotal;
+  const tax = meta.tax ? subtotal * (IV.business.taxRate / 100) : 0;
+  const total = subtotal + tax;
+  const remaining = p.model === 'fixed' ? Math.max(0, p.price - p.billed) : 0;
+  const overBilling = p.model === 'fixed' && fixedSubtotal > remaining;
+
+  /* One line per sitting, in the order the work happened. The description a
+     freelancer typed into the timer is the line a client reads, so it survives
+     all the way onto the document instead of collapsing into the project name. */
+  /* A client reads dates, not "today" — and every line reads the same way the
+     rest of the app does, through the store's one abbreviation list. */
+  const dayLabel = (key) => {
+    const label = IV.shortDate(IV.isoForDay(key));
+    if (label) return label;
+    const d = IV.days.filter((x) => x.key === key)[0];
+    return (d && d.date) || key;
+  };
+  const billedEntries = unbilledEntries
+    .filter((e) => selected.indexOf(e.id) !== -1)
+    .slice()
+    .sort((a, b) => String(IV.isoForDay(a.day)).localeCompare(String(IV.isoForDay(b.day))));
+  const lines = p.model === 'hourly'
+    ? billedEntries.map((e) => ({
+        description: e.description || p.name,
+        detail: dayLabel(e.day),
+        quantity: (e.minutes / 60).toFixed(2),
+        rate: p.rate,
+        amount: (e.minutes / 60) * p.rate,
+      }))
+    : [{ description: p.name + ' — part payment', detail: 'Fixed-price project · ' + IV.business.currency + Number(p.price).toLocaleString('en-US') + ' total', amount: fixedSubtotal }];
+
+  if (!IV.projects.length) {
+    return (
+      <React.Fragment>
+        <IVS.ScreenHeader
+          tight
+          title="New invoice"
+          above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: 'New invoice' }]} onSelect={onBack} />}
+          actions={<Button size="sm" variant="ghost" onClick={onBack}>Cancel</Button>}
+        />
+        <IVS.Scroll>
+          <EmptyState
+            icon="folder-plus"
+            tint="sky"
+            title="Nothing to invoice yet"
+            description="An invoice bills a project. Start one, track time against it, and it turns up here ready to bill."
+            action={onNewProject ? <Button variant="secondary" iconLeft="plus" onClick={onNewProject}>New project</Button> : null}
+          />
+        </IVS.Scroll>
+      </React.Fragment>
+    );
+  }
+
+  return (
+    <React.Fragment>
+      <IVS.ScreenHeader
+        tight
+        title="New invoice"
+        actions={
+          <React.Fragment>
+            <Button size="sm" variant="ghost" onClick={onBack}>Cancel</Button>
+            <Button size="sm" variant="secondary" onClick={() => { onToast({ tone: 'success', message: 'Saved as draft' }); onBack(); }}>Save as draft</Button>
+            <Button size="sm" iconLeft="receipt-text" disabled={!subtotal || overBilling} onClick={() => review(p, total)}>Review invoice</Button>
+          </React.Fragment>
+        }
+        above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: 'New invoice' }]} onSelect={onBack} />}
+      >
+      </IVS.ScreenHeader>
+
+      <IVS.Scroll width={1020}>
+        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: railed ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(292px,320px)', gap: 24, alignItems: 'start' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <Card padding="lg">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(184px,1fr))', gap: 16 }}>
+                <Combobox id="ci-project" label="Project" value={projectId} onChange={setProjectId} options={IV.projectOptions} />
+                <Input id="ci-client" label="Client" value={p.client} readOnly />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>
+                <Badge tone="outline">{p.model === 'hourly' ? IV.business.currency + p.rate + '/hour' : 'Fixed ' + IV.business.currency + Number(p.price).toLocaleString('en-US')}</Badge>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                  {p.model === 'hourly' ? 'Choose the unbilled time to invoice.' : 'Enter how much of the project value to bill now.'}
+                </span>
+              </div>
+            </Card>
+
+            {p.model === 'hourly' ? (
+              <Card padding="lg">
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 }}>
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Unbilled time</h2>
+                  <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{selected.length} of {unbilledEntries.length} selected</span>
+                    <Button variant="ghost" size="sm" onClick={() => setSelected(selected.length === unbilledEntries.length ? [] : unbilledEntries.map((e) => e.id))}>
+                      {selected.length === unbilledEntries.length ? 'Clear all' : 'Select all'}
+                    </Button>
+                  </span>
+                </div>
+                {unbilledEntries.length === 0 ? (
+                  <EmptyState icon="circle-check" tint="sage" title="Everything is billed" description="There is no unbilled time on this project." style={{ padding: '28px 0' }} />
+                ) : unbilledEntries.map((e) => (
+                  <div key={e.id}>
+                    <TimeEntryRow
+                      selectable
+                      selected={selected.indexOf(e.id) !== -1}
+                      onSelect={(on) => setSelected(on ? selected.concat([e.id]) : selected.filter((id) => id !== e.id))}
+                      description={e.description}
+                      tint={p.tint}
+                      minutes={e.minutes}
+                      value={(e.minutes / 60) * p.rate}
+                      onResume={() => {}}
+                      onEdit={() => {}}
+                     
+                    />
+                    
+                  </div>
+                ))}
+              </Card>
+            ) : (
+              <Card padding="lg">
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 6 }}>Amount to bill</h2>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>
+                  {IV.business.currency}{Number(p.billed).toLocaleString('en-US')} of {IV.business.currency}{Number(p.price).toLocaleString('en-US')} is already billed.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
+                  <div style={{ flex: '1 1 190px', minWidth: 170, maxWidth: 260 }}>
+                    <MoneyInput id="ci-amount" size="lg" value={amount} onChange={(e) => setAmount(e.target.value)} error={overBilling ? 'More than the remaining value' : undefined} />
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, paddingBottom: 4, flexWrap: 'wrap' }}>
+                    <Button variant="secondary" size="sm" onClick={() => setAmount(remaining.toFixed(2))}>Bill the rest</Button>
+                    <Button variant="secondary" size="sm" onClick={() => setAmount((remaining / 2).toFixed(2))}>Half</Button>
+                  </div>
+                </div>
+                <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--border-hairline)' }}>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', marginBottom: 8 }}>Tracked time on this project — not part of the invoice</div>
+                  <Duration minutes={p.trackedMinutes} size="lg" icon="clock" />
+                </div>
+              </Card>
+            )}
+
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 14 }}>Invoice</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 16, marginBottom: 18 }}>
+                <Input id="ci-num" label="Invoice number" value={meta.number} onChange={(e) => setMeta(Object.assign({}, meta, { number: e.target.value }))} />
+                <C.DateField id="ci-issued" label="Issue date" value={meta.issued} onChange={(v) => setMeta(Object.assign({}, meta, { issued: v }))} />
+                <C.DateField id="ci-due" label="Due date" value={meta.due} onChange={(v) => setMeta(Object.assign({}, meta, { due: v }))} align="right" />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(184px,1fr))', gap: 16, marginBottom: 18 }}>
+                <window.IVCUR.CurrencyPicker id="ci-cur" label="Currency" value={invCur} recent={recentCur} onChange={setInvCur} />
+                <Input id="ci-tax" label={IV.business.taxLabel + ' rate'} value={IV.business.taxRate + '%'} readOnly />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <Checkbox id="ci-taxon" checked={meta.tax} onChange={(v) => setMeta(Object.assign({}, meta, { tax: v }))} label={'Add ' + IV.business.taxLabel + ' at ' + IV.business.taxRate + '%'} />
+                <Checkbox id="ci-detail" checked={meta.detail} onChange={(v) => setMeta(Object.assign({}, meta, { detail: v }))} label="Show time entry detail on the invoice" description="Lists dates and descriptions under the line item" />
+              </div>
+              <Divider spacing={20} />
+              <Textarea id="ci-note" label="Note to the client" rows={2} placeholder="Optional — appears above the payment details" />
+            </Card>
+
+            <window.IVPAY.PaymentInstructions
+              methods={pay}
+              onAdd={() => setPicking(true)}
+              onEdit={(m) => setDraft(Object.assign({}, m))}
+              onRemove={(m) => setPay(pay.filter((x) => x !== m))}
+              onMove={(i, d) => {
+                const next = pay.slice();
+                const to = i + d;
+                if (to < 0 || to >= next.length) return;
+                const t = next[i]; next[i] = next[to]; next[to] = t;
+                setPay(next);
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, position: 'sticky', top: 0 }}>
+            <Card padding="lg">
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 14 }}>This invoice</div>
+              {lines.map((l, i) => (
+                <div key={i} style={{ paddingBottom: 12, marginBottom: 12, borderBottom: '1px solid var(--border-hairline)' }}>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)', color: 'var(--text-body)', textWrap: 'pretty' }}>{l.description}</div>
+                  <div style={{ marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>{l.detail}</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
+                      {l.quantity != null ? l.quantity + 'h × ' + IV.business.currency + Number(l.rate).toFixed(2) : 'Fixed amount'}
+                    </span>
+                    <Money amount={l.amount} currency={IV.business.currency} size="sm" />
+                  </div>
+                </div>
+              ))}
+              <InvoiceSummary
+                style={{ marginTop: 14, maxWidth: '100%' }}
+                subtotal={subtotal}
+                taxLabel={IV.business.taxLabel}
+                taxRate={meta.tax ? IV.business.taxRate : undefined}
+                tax={tax}
+                total={total}
+                currency={IV.business.currency}
+              />
+              <Button fullWidth iconLeft="receipt-text" style={{ marginTop: 20 }} disabled={!subtotal || overBilling} onClick={() => review(p, total)}>Review invoice</Button>
+            </Card>
+
+            {p.model === 'fixed' ? (
+              <Alert tone="info" title="Partial billing">Billing {IV.business.currency}{fixedSubtotal.toLocaleString('en-US')} leaves {IV.business.currency}{Math.max(0, remaining - fixedSubtotal).toLocaleString('en-US')} on the project.</Alert>
+            ) : (
+              <Alert tone="info" title="What happens next">The selected entries are marked as billed once you mark the invoice sent. Unselected time stays unbilled.</Alert>
+            )}
+          </div>
+        </div>
+      </IVS.Scroll>
+
+      <div style={{ position: 'fixed', inset: 0, zIndex: 1200, pointerEvents: picking || draft ? 'auto' : 'none' }}>
+      <window.IVPAY.MethodPicker
+        open={picking}
+        saved={savedPay || []}
+        onClose={() => setPicking(false)}
+        onPick={(type) => { setPicking(false); setDraft({ type: type, id: null }); }}
+        onUseSaved={(m) => {
+          setPicking(false);
+          setPay(pay.concat(window.IVPAY.snapshot([m])));
+        }}
+      />
+      <window.IVPAY.MethodForm
+        open={!!draft}
+        draft={draft}
+        offerSave={!!draft && !draft.id}
+        onChange={setDraft}
+        onClose={() => setDraft(null)}
+        onSave={() => {
+          const m = Object.assign({}, draft);
+          if (m.save && onSavePay) onSavePay(m);
+          if (m.id) setPay(pay.map((x) => (x.id === m.id ? m : x)));
+          else setPay(pay.concat(window.IVPAY.snapshot([m])));
+          setDraft(null);
+        }}
+      />
+      </div>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { CreateInvoiceScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { CreateInvoiceScreen });
+
+})();
+
+/* ===== invoice-preview.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const C = window.IVC;
+const { Textarea, InvoicePreview, Button, IconButton, Card, Breadcrumbs, InvoiceStatus, Money, DropdownMenu, Toggle, Select, SegmentedControl, Alert } = window.DaylineDesignSystem_8d2489;
+
+/* Marking an invoice paid is the best moment in this product, and a toast is a
+   poor way to mark it. The stamp presses onto the sheet — overshoot, settle,
+   slight rotation, ink at 82% so the ruled lines show through — and then it
+   simply stays, because a paid invoice IS stamped from then on. */
+function PaidStamp({ date, fresh }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        position: 'absolute', left: '54%', top: '46%', zIndex: 3,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+        padding: '10px 20px 8px',
+        border: '3px solid var(--ink-sage)', borderRadius: 6,
+        color: 'var(--ink-sage)', opacity: 0.82,
+        transformOrigin: 'center',
+        transform: 'rotate(-9deg)',
+        animation: fresh ? 'iv-stamp 520ms cubic-bezier(.2,1.4,.4,1) both' : 'none',
+        pointerEvents: 'none',
+      }}
+    >
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 26, fontWeight: 800, letterSpacing: '.14em', lineHeight: 1 }}>PAID</span>
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600, letterSpacing: '.12em' }}>{date}</span>
+    </span>
+  );
+}
+
+function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete }) {
+  const IV = window.IV;
+  const inv = invoice || IV.invoices[0];
+  const client = IV.clients.filter((c) => c.id === inv.clientId)[0] || IV.clients[0];
+  const [zoom, setZoom] = React.useState('Fit');
+  const [stamped, setStamped] = React.useState(false);
+  const paid = stamped || inv.status === 'paid';
+  /* the default window is sized to hold the sheet at Fit plus the rail */
+  const scale = zoom === 'Fit' ? 0.72 : zoom === '100%' ? 1 : 0.5;
+
+  const docLines = (inv.lines || []).map((l, i) => {
+    return Object.assign({}, l, { detail: l.detail });
+  });
+
+  return (
+    <React.Fragment>
+      <IVS.ScreenHeader
+        tight
+        title={inv.id}
+        actions={
+          <React.Fragment>
+            <SegmentedControl size="sm" value={zoom} onChange={setZoom} options={['50%', 'Fit', '100%']} />
+            <DropdownMenu
+              trigger={<IconButton icon="ellipsis" label="Invoice actions" />}
+              items={[
+                { label: 'Mark as sent', icon: 'check', disabled: inv.status !== 'draft', onSelect: () => { IV.sendInvoice(inv.id); onToast({ tone: 'success', message: inv.id + ' marked as sent' }); } },
+                { label: 'Mark as paid', icon: 'circle-check', disabled: inv.status === 'paid', onSelect: () => { setStamped(true); if (onMarkPaid) onMarkPaid(inv); } },
+                { label: 'Mark as unpaid', icon: 'rotate-ccw', disabled: inv.status !== 'paid', onSelect: () => { setStamped(false); if (onUnmarkPaid) onUnmarkPaid(inv); } },
+                { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(inv) },
+                { label: 'Duplicate', icon: 'copy', onSelect: () => { const c = IV.duplicateInvoice(inv.id); onToast({ tone: 'success', message: c.id + ' created as a draft' }); } },
+                { divider: true },
+                {
+                  label: 'Void invoice', icon: 'ban', danger: true, disabled: !!inv.voided,
+                  onSelect: () => { IV.voidInvoice(inv.id); onToast({ tone: 'neutral', message: inv.id + ' voided' }); },
+                },
+              ]}
+            />
+            {inv.status === 'paid' ? (
+              <Button size="sm" variant="secondary" iconLeft="rotate-ccw" onClick={() => { setStamped(false); if (onUnmarkPaid) onUnmarkPaid(inv); }}>Mark as unpaid</Button>
+            ) : (
+              <Button size="sm" variant="secondary" iconLeft="circle-check" onClick={() => { setStamped(true); if (onMarkPaid) onMarkPaid(inv); }}>Mark as paid</Button>
+            )}
+          </React.Fragment>
+        }
+        above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: inv.id }]} onSelect={onBack} />}
+      >
+        {/* wraps rather than overlapping: the status, the dates and the total are
+            three independent runs, and a narrow window has to stack them */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 12, flexWrap: 'wrap', rowGap: 8 }}>
+          <InvoiceStatus status={inv.status} daysOverdue={inv.daysOverdue} dueInDays={inv.dueInDays} size="sm" />
+          <span style={{ flex: '1 1 220px', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{inv.client} · issued {inv.issued}, due {inv.due}</span>
+          <Money amount={inv.total} size="md" tone={inv.status === 'overdue' ? 'owed' : 'default'} />
+        </div>
+      </IVS.ScreenHeader>
+
+      <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
+        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 32, background: 'var(--bg-page-deep)' }}>
+          <div data-part="doc" style={{ position: 'relative', width: 794 * scale, height: 1123 * scale, margin: '0 auto' }}>
+            {/* A stamp is a decoration on the preview: the exported document
+                never carries one, which is why it lives outside InvoicePreview
+                rather than inside the sheet's own markup. */}
+            <window.IVDELIGHT.StatusStamp
+              status={paid ? 'paid' : inv.status === 'overdue' ? 'overdue' : inv.status === 'draft' ? 'draft' : null}
+              note={paid ? (inv.paidOn || '2 Sep 2026') : inv.status === 'overdue' ? inv.daysOverdue + ' days late' : null}
+              fresh={stamped}
+            />
+            <InvoicePreview
+              scale={scale}
+              business={IV.business}
+              client={client}
+              number={inv.id}
+              issued={inv.issued + ' 2026'}
+              due={inv.due + ' 2026'}
+              status={inv.status}
+              currency={IV.business.currency}
+              lines={docLines}
+              subtotal={inv.subtotal}
+              taxLabel={IV.business.taxLabel}
+              taxRate={IV.business.taxRate}
+              tax={inv.tax}
+              total={inv.total}
+              paymentInstructions={inv.pay && inv.pay.length
+                ? <window.IVPAY.PaymentBlock methods={inv.pay} invoiceNo={inv.id} nested />
+                : IV.business.payment}
+              footerMessage={IV.business.footer}
+              footerScript
+              accent={IV.business.accent}
+            />
+          </div>
+        </div>
+
+        <aside style={{ width: 300, flex: '0 0 auto', overflowY: 'auto', padding: '24px 22px 40px', background: 'var(--bg-page)', borderLeft: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {inv.status === 'overdue' ? (
+            <Alert tone="warning" title={inv.daysOverdue + ' days late'}>
+              Export the PDF again and follow it up however you normally would.
+            </Alert>
+          ) : null}
+
+
+
+          <Card padding="md">
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>Billed to</div>
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-body)' }}>
+              {client.contact}<br />
+              <span style={{ color: 'var(--text-muted)' }}>{client.email}</span>
+            </div>
+            <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
+              <Button size="sm" fullWidth iconLeft="download" onClick={() => onExport && onExport(inv)}>Export PDF</Button>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Involets does not email invoices — send the PDF from wherever you already write to your clients.</div>
+            </div>
+          </Card>
+
+          <Card padding="md">
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>Document</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <C.StatePicker id="pv-template" label="Template" options={['Involets standard', 'Compact', 'Letterhead']} />
+              <C.StatePicker id="pv-paper" label="Page size" options={['A4', 'US Letter']} />
+            </div>
+          </Card>
+        </aside>
+      </div>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { InvoicePreviewScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { InvoicePreviewScreen });
+
+})();
+
+/* ===== reports.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const C = window.IVC;
+const { Card, KpiCard, Money, Duration, RevenueSummary, SegmentedControl, DataTable, StatusIndicator, Button, Badge, EmptyState } = window.DaylineDesignSystem_8d2489;
+
+function ReportsScreen({ recentCur }) {
+  const IV = window.IV;
+  const [range, setRange] = React.useState('6 months');
+  const [from, setFrom] = React.useState('2026-07-01');
+  const [to, setTo] = React.useState('2026-09-07');
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const fmt = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? v : d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); };
+  const spanDays = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000));
+  const rangeLabel = range === 'Custom' ? fmt(from) + ' – ' + fmt(to)
+    : range === '30 days' ? '9 August – 7 September 2026'
+    : range === 'Year' ? 'October 2025 – September 2026'
+    : 'April – September 2026';
+  /* Multi-currency, the simple way freelancers actually work: every invoice
+     keeps the currency it was issued in, and the report converts to ONE
+     reporting currency using the rate on the issue date. Native totals are
+     always shown alongside, so nothing is hidden behind a conversion. */
+  const [reportCur, setReportCur] = React.useState(IV.business.currency === '€' ? 'EUR' : 'USD');
+  /* Rates are held against one pivot, so a new currency costs one number
+     rather than a whole row and column. Sample figures — a real build reads
+     these from whatever rate source the freelancer trusts. */
+  const PER_USD = { USD: 1, EUR: 0.92, GBP: 0.79, INR: 83.2, CAD: 1.36, AUD: 1.52, JPY: 151, CNY: 7.24, SGD: 1.34, AED: 3.67, CHF: 0.88, BDT: 118, ZAR: 18.6, BRL: 5.05, MXN: 17.1, NGN: 1480, KES: 129, PKR: 278, PHP: 56.2, TRY: 32.3, PLN: 3.97, SEK: 10.5, NOK: 10.7, DKK: 6.86 };
+  const SYMBOL = new Proxy({}, { get: (t, k) => window.IVCUR.symbol(String(k)) });
+  const rateOf = (c) => PER_USD[c] || 1;
+  const curOf = (inv) => inv.currency || 'USD';
+  const convert = (amount, from) => (amount / rateOf(from)) * rateOf(reportCur);
+  const byCurrency = IV.invoices.reduce((map, inv) => {
+    const c = curOf(inv);
+    map[c] = (map[c] || 0) + inv.total;
+    return map;
+  }, {});
+  const currencies = Object.keys(byCurrency);
+  const mixed = currencies.length > 1;
+
+  const billed = IV.revenue.reduce((s, r) => s + r.billed, 0);
+  const unbilled = IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
+  const unbilledCount = IV.projects.filter((p) => IV.unbilledValue(p) > 0).length;
+  const tracked = IV.projects.reduce((s, p) => s + p.trackedMinutes, 0);
+  const billedAll = IV.invoices.reduce((s2, inv) => s2 + convert(inv.total, curOf(inv)), 0);
+  const effective = tracked ? (billed / (tracked / 60)) : 0;
+
+  const head = (
+      <IVS.ScreenHeader
+        flows
+        eyebrow={rangeLabel + (mixed ? ' · stated in ' + reportCur : '')}
+        title="Reports"
+        actions={
+          <React.Fragment>
+            <SegmentedControl size="sm" value={range} onChange={setRange} options={['30 days', '6 months', 'Year', 'Custom']} />
+            <span style={{ width: 168 }}>
+              <window.IVCUR.CurrencyPicker id="rp-cur" value={reportCur} recent={recentCur} onChange={setReportCur} />
+            </span>
+            <Button size="sm" variant="secondary" iconLeft="download">Export CSV</Button>
+          </React.Fragment>
+        }
+      >
+        {range === 'Custom' ? (
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 14, flexWrap: 'wrap' }}>
+            <div style={{ width: 176 }}><C.DateField id="rp-from" label="From" size="sm" value={from} onChange={setFrom} /></div>
+            <div style={{ width: 176 }}><C.DateField id="rp-to" label="To" size="sm" value={to} onChange={setTo} /></div>
+            <span style={{ paddingBottom: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{spanDays} {spanDays === 1 ? 'day' : 'days'}</span>
+          </div>
+        ) : null}
+      </IVS.ScreenHeader>
+  );
+
+  /* A report of nothing is four zeroes and two empty charts. Until there is
+     something to count, the screen says so in one line instead. */
+  if (!IV.projects.length && !IV.invoices.length) {
+    return (
+      <React.Fragment>
+        <IVS.Scroll header={head}>
+          <EmptyState
+            icon="chart-no-axes-column"
+            tint="sky"
+            title="Nothing to report yet"
+            description="Reports read your time and your invoices. Track an hour and the figures start here."
+          />
+        </IVS.Scroll>
+      </React.Fragment>
+    );
+  }
+
+  return (
+    <React.Fragment>
+      <IVS.Scroll header={head}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 14, marginBottom: 24 }}>
+          <KpiCard label="Billed" value={<Money amount={billed} size="lg" />} caption={range === 'Custom' ? spanDays + ' days' : range} icon="receipt-text" />
+          <KpiCard label="Unbilled" tint="butter" value={<Money amount={unbilled} size="lg" />} caption={unbilledCount ? 'across ' + unbilledCount + (unbilledCount === 1 ? ' project' : ' projects') : 'nothing to bill'} />
+          <KpiCard label="Tracked" icon="clock" value={<Duration minutes={tracked} size="lg" />} caption="all projects" />
+          <KpiCard label="Effective rate" value={<Money amount={effective} size="lg" />} caption="billed per tracked hour" icon="trending-up" />
+        </div>
+
+        {mixed ? (
+          <Card padding="lg" style={{ marginBottom: 24 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Billed by currency</h2>
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Converted at the rate on each issue date</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {currencies.map((c) => {
+                const native = byCurrency[c];
+                const inReport = convert(native, c);
+                const share = billedAll ? (inReport / billedAll) * 100 : 0;
+                return (
+                  <div key={c} style={{ display: 'grid', gridTemplateColumns: 'minmax(74px,auto) minmax(60px,2fr) minmax(96px,auto) minmax(96px,auto)', alignItems: 'center', gap: 14 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+                      {c}
+                      {c === reportCur ? <Badge tone="outline">base</Badge> : null}
+                    </span>
+                    <span style={{ height: 8, borderRadius: 999, background: 'var(--bar-track)', boxShadow: 'var(--shadow-press)', overflow: 'hidden' }}>
+                      <span style={{ display: 'block', height: '100%', width: share + '%', borderRadius: 999, background: 'var(--bar-billed)' }} />
+                    </span>
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)', textAlign: 'right' }}>
+                      {SYMBOL[c]}{native.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span style={{ textAlign: 'right' }}>
+                      <Money amount={inReport} currency={SYMBOL[reportCur]} size="sm" tone={c === reportCur ? 'default' : 'muted'} />
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <p style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+              Every figure above this card is stated in {reportCur}. Invoices keep the currency they were issued in — changing the reporting currency never rewrites an invoice.
+            </p>
+          </Card>
+        ) : null}
+
+        <Card padding="lg" style={{ marginBottom: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Billed by month{mixed ? ', in ' + reportCur : ''}</h2>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>September is still open</span>
+          </div>
+          <RevenueSummary data={IV.revenue} height={148} currency={IV.business.currency} />
+        </Card>
+
+        <Card padding="lg">
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 16 }}>By project</h2>
+          <DataTable
+            rows={IV.projects.map((p) => ({
+              id: p.id, raw: p, name: p.name, client: p.client,
+              tracked: p.trackedMinutes,
+              billedValue: p.model === 'hourly' ? (p.billedMinutes / 60) * p.rate : p.billed,
+              unbilled: IV.unbilledValue(p),
+            }))}
+            columns={[
+              { key: 'name', header: 'Project', sortable: true, render: (r) => (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                  <span style={{ width: 3, height: 20, borderRadius: 2, background: 'var(--mount-' + r.raw.tint + ')' }} />
+                  <span style={{ fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{r.name}</span>
+                </span>
+              ) },
+              { key: 'client', header: 'Client', muted: true },
+              { key: 'status', header: 'Status', render: (r) => <StatusIndicator status={r.raw.billing} variant="dot" size="sm" /> },
+              { key: 'tracked', header: 'Tracked', align: 'right', numeric: true, sortable: true, render: (r) => <Duration minutes={r.tracked} /> },
+              { key: 'billedValue', header: 'Billed', align: 'right', numeric: true, sortable: true, render: (r) => <Money amount={r.billedValue} size="sm" /> },
+              { key: 'unbilled', header: 'Unbilled', align: 'right', numeric: true, sortable: true, render: (r) => <Money amount={r.unbilled} size="sm" tone={r.unbilled ? 'default' : 'muted'} /> },
+            ]}
+          />
+        </Card>
+      </IVS.Scroll>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { ReportsScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { ReportsScreen });
+
+})();
+
+/* ===== settings.jsx ===== */
+(function(){
+const IVS = window.IVS;
+const C = window.IVC;
+const Icon = window.DaylineDesignSystem_8d2489.Icon;
+const { Card, Tabs, Input, Textarea, Select, Toggle, Button, Avatar, MoneyInput, InvoicePreview, Divider, Alert, Badge, SegmentedControl } = window.DaylineDesignSystem_8d2489;
+
+const ACCENTS = ['#4F5CB2', '#3B6E96', '#4C7749', '#A45C37', '#A64D47', '#8E7020', '#35312B'];
+
+/* The rail, in the order a freelancer would set a desk up: the business
+   first, then how it bills, then the desk itself, then the account. */
+const SETTINGS_SECTIONS = [
+  { id: 'business', label: 'Company', icon: 'building-2', tint: 'peach' },
+  { id: 'invoicing', label: 'Invoicing', icon: 'file-text', tint: 'sage' },
+  { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
+  { id: 'wallpaper', label: 'Wallpaper', icon: 'image', tint: 'sky' },
+  { id: 'assistant', label: 'Assistant', icon: 'sparkles', tint: 'lavender' },
+  { id: 'payments', label: 'Payment', icon: 'landmark', tint: 'sage' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', tint: 'butter' },
+  { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender' },
+  { id: 'account', label: 'Account', icon: 'shield', tint: 'cream' },
+];
+
+function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: tabProp, onTab, brand, onBrand, wallpaper , assist, onAssist, track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
+  const IV = window.IV;
+  /* The two acts that cannot be undone ask for a second factor, if one is set. */
+  const gate = window.IV2FA ? window.IV2FA.useGate() : { request: (w, run) => run(), node: null };
+  const [ownTab, setOwnTab] = React.useState('business');
+  const notif = notifProp || {};
+  const tab = tabProp || ownTab;
+  const setTab = onTab || setOwnTab;
+  const [accent, setAccent] = React.useState(IV.business.accent);
+
+  return (
+    <React.Fragment>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+        <nav aria-label="Settings sections" style={{ flex: '0 0 auto', width: 214, borderRight: '1px solid var(--border-hairline)', background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 14px' }}>
+            <window.IVICONS.AppIcon app="settings" size={34} />
+            <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Settings</span>
+          </div>
+          {SETTINGS_SECTIONS.map((sec) => {
+            const on = tab === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setTab(sec.id)}
+                aria-current={on ? 'page' : undefined}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 11, width: '100%', minHeight: 40, padding: '7px 10px', marginBottom: 3,
+                  border: 'none', borderRadius: 'var(--radius-md)',
+                  background: on ? 'var(--surface-card)' : 'transparent',
+                  boxShadow: on ? 'var(--highlight-soft), var(--shadow-xs)' : 'none',
+                  textAlign: 'left', cursor: 'pointer',
+                  transition: 'background var(--dur-fast) var(--ease-standard)',
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', background: 'var(--paper-' + sec.tint + ')', color: 'var(--ink-' + sec.tint + ')' }}>
+                  <Icon name={sec.icon} size={14} />
+                </span>
+                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: on ? 'var(--fw-medium)' : 'var(--fw-regular)', color: on ? 'var(--text-title)' : 'var(--text-secondary)' }}>{sec.label}</span>
+                {on ? <Icon name="chevron-right" size={13} color="var(--text-faint)" /> : null}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      {tab === 'wallpaper' ? (
+        wallpaper
+      ) : (
+      <IVS.Scroll width={780}>
+        {tab === 'assistant' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 760 }}>
+            <Card padding="lg">
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
+                <span style={{ flex: '0 0 auto', width: 88, height: 88, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', border: '1px solid rgb(var(--shadow-ink) / .08)' }}>
+                  <window.IVASSIST.Character who={(assist && assist.who) || 'duck'} size={78} />
+                </span>
+                <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Desktop assistant</h2>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 16, textWrap: 'pretty' }}>
+                    A small character that notices things — an invoice paid, a timer stopped, a quiet afternoon. It has nothing to ask you and nothing to sell you.
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <Toggle id="as-on" checked={!!(assist && assist.on)} onChange={(v) => onAssist({ on: v })} label="Assistant" description="Off hides it completely until you turn it back on." />
+                    <Toggle id="as-top" checked={!!(assist && assist.onTop !== false)} onChange={(v) => onAssist({ onTop: v })} label="Always on top" description="Keeps the character above your windows." />
+                  </div>
+                </div>
+              </div>
+
+              {/* There is one assistant, so there is nothing to choose: what
+                  used to be a character picker says how talkative it is. */}
+              <div style={{ marginTop: 20, paddingTop: 18, borderTop: '1px solid var(--border-hairline)' }}>
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>How much it says</div>
+                <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+                  {[['quiet', 'Only reactions'], ['normal', 'Reactions and the odd remark'], ['chatty', 'Tell me what it notices']].map((o) => {
+                    const on = ((assist && assist.chat) || 'chatty') === o[0];
+                    return (
+                      <Button key={o[0]} size="sm" variant={on ? 'primary' : 'secondary'} onClick={() => onAssist({ chat: o[0] })}>{o[1]}</Button>
+                    );
+                  })}
+                </div>
+                <p style={{ marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 'var(--lh-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                  It reads your own desk for most of what it says — overdue invoices, time sitting unbilled, a draft that never went out.
+                </p>
+              </div>
+
+              <div style={{ marginTop: 20, paddingTop: 18, borderTop: '1px solid var(--border-hairline)' }}>
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Hide for a while</div>
+                <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+                  <Button size="sm" variant="secondary" onClick={() => onAssist({ hideUntil: Date.now() + 30 * 60000 })}>30 minutes</Button>
+                  <Button size="sm" variant="secondary" onClick={() => onAssist({ hideUntil: Date.now() + 60 * 60000 })}>1 hour</Button>
+                  <Button size="sm" variant="secondary" onClick={() => onAssist({ hideUntil: 'today' })}>Today</Button>
+                  {assist && (assist.hideUntil || assist.hiddenDay) ? (
+                    <Button size="sm" variant="ghost" iconLeft="eye" onClick={() => onAssist({ hideUntil: 0, hiddenDay: null })}>Bring it back</Button>
+                  ) : null}
+                </div>
+              </div>
+            </Card>
+
+          </div>
+        ) : tab === 'payments' ? (
+          <window.IVPAY.PaymentMethodsScreen
+            methods={payMethods || []}
+            onAdd={onPayAdd}
+            onEdit={onPayEdit}
+            onDelete={onPayDelete}
+            onDefault={onPayDefault}
+          />
+        ) : tab === 'notifications' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>On the desk</h2>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18, textWrap: 'pretty' }}>
+                Involets only tells you about things you could act on. Nothing here emails a client or leaves your desk.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <Toggle id="nf-on" checked={notif.on !== false} onChange={(v) => onNotif({ on: v })} label="Show notifications" description="Off silences the bell entirely; nothing is lost, and the record keeps filling." />
+                <Divider />
+                {[
+                  ['overdue', 'An invoice goes overdue', 'The one notice worth interrupting for.'],
+                  ['unbilled', 'Unbilled work builds up', 'When tracked time is worth invoicing.'],
+                  ['timer', 'The timer is still running', 'A nudge if it has run past the end of the day.'],
+                  ['apps', 'Apps and updates', 'Installs, and a newer version of something you have.'],
+                  ['fromApps', 'Notices from installed apps', 'Reminders, spend summaries, a quote — whatever each app offers.'],
+                ].map(([k, label, desc]) => (
+                  <Toggle key={k} id={'nf-' + k} disabled={notif.on === false} checked={notif[k] !== false} onChange={(v) => onNotif({ [k]: v })} label={label} description={desc} />
+                ))}
+              </div>
+            </Card>
+
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>By email</h2>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18, textWrap: 'pretty' }}>
+                Sent to {IV.business.email}. These reach you when Involets is closed — the notices above only exist while the desk is open.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <Toggle id="nf-mail-week" checked={notif.mailWeekly !== false} onChange={(v) => onNotif({ mailWeekly: v })} label="Weekly summary" description="Every Monday morning: hours tracked, what is unbilled." />
+                <Toggle id="nf-mail-overdue" checked={notif.mailOverdue !== false} onChange={(v) => onNotif({ mailOverdue: v })} label="An invoice goes overdue" description="The one worth an email." />
+                <Toggle id="nf-mail-paid" checked={notif.mailPaid !== false} onChange={(v) => onNotif({ mailPaid: v })} label="An invoice is paid" />
+                <Toggle id="nf-mail-news" checked={!!notif.mailNews} onChange={(v) => onNotif({ mailNews: v })} label="Product news" description="A few times a year, nothing more. Off by default." />
+              </div>
+            </Card>
+
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>When one arrives</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <Toggle id="nf-badge" disabled={notif.on === false} checked={notif.badge !== false} onChange={(v) => onNotif({ badge: v })} label="Count on the bell" description="The number of unread notices, in the menu bar." />
+                <Toggle id="nf-toast" disabled={notif.on === false} checked={notif.toast !== false} onChange={(v) => onNotif({ toast: v })} label="Show a passing toast" description="A short message at the corner of the desk, then gone." />
+                <Toggle id="nf-assistant" disabled={notif.on === false} checked={notif.assistant !== false} onChange={(v) => onNotif({ assistant: v })} label="Let the assistant mention it" description="The desk character says it out loud, if the assistant is on." />
+                <Divider />
+                <C.StatePicker
+                  id="nf-keep"
+                  label="Keep read notices for"
+                  value={String(notif.keep || 150)}
+                  onChange={(v) => onNotif({ keep: Number(v) })}
+                  options={[{ value: '50', label: '50 notices' }, { value: '150', label: '150 notices' }, { value: '400', label: '400 notices' }]}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', marginTop: 18 }}>
+                <Button size="sm" variant="secondary" iconLeft="check" onClick={() => onNotif({ $markAll: true })}>Mark everything read</Button>
+                <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onNotif({ $clear: true })}>Clear the record</Button>
+              </div>
+            </Card>
+          </div>
+        ) : tab === 'business' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div>
+              <Card padding="lg">
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Who you are</h2>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>This appears at the top of every invoice you send.</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <Input id="s-name" label="Business name" value={biz.name} onChange={(e) => onBiz({ name: e.target.value })} />
+                  <Textarea id="s-addr" label="Address" rows={3} value={biz.address} onChange={(e) => onBiz({ address: e.target.value })} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <Input id="s-email" label="Email" value={biz.email} onChange={(e) => onBiz({ email: e.target.value })} />
+                    <Input id="s-phone" label="Phone" value={biz.phone} onChange={(e) => onBiz({ phone: e.target.value })} />
+                  </div>
+                </div>
+              </Card>
+
+            </div>
+
+            {/* Brand is the same subject seen from the document's side, so it
+                sits under the identity fields rather than in its own section. */}
+            <div style={{ marginTop: 4 }}>
+              <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={biz} embedded />
+            </div>
+          </div>
+        ) : tab === 'invoicing' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 20 }}>Defaults</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+                <Input id="s-prefix" label="Number prefix" defaultValue="INV-" />
+                <Input id="s-next" label="Next number" defaultValue="0143" />
+                <window.IVCUR.CurrencyPicker
+                  id="s-cur"
+                  label="Currency"
+                  hint="Held as an ISO code, so a shared symbol is never ambiguous"
+                  value={(window.IV.business.currencyCode) || 'USD'}
+                  recent={recentCur}
+                  onChange={onCurrency}
+                />
+                <C.StatePicker id="s-terms" label="Payment terms" options={['14 days', '30 days', 'On receipt']} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                <Input id="s-taxname" label="Tax name" defaultValue={IV.business.taxLabel} />
+                <Input id="s-taxrate" label="Tax rate" defaultValue={IV.business.taxRate + '%'} />
+              </div>
+            </Card>
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 20 }}>Payment &amp; footer</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <Textarea id="s-pay" label="Payment instructions" rows={4} defaultValue={IV.business.payment} hint="Shown in a tinted block near the bottom of every invoice" />
+                <Textarea id="s-footer" label="Footer message" rows={2} serif defaultValue={IV.business.footer} />
+              </div>
+            </Card>
+          </div>
+        ) : tab === 'tracking' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
+            <Card padding="lg" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Time tracking</h2>
+              <Toggle
+                id="s-billable"
+                checked={(track || {}).billable !== false}
+                onChange={(v) => onTrack({ billable: v })}
+                label="New entries are billable by default"
+                description="You can still mark a single entry as non-billable."
+              />
+              <Toggle
+                id="s-round"
+                checked={!!(track || {}).round}
+                onChange={(v) => onTrack({ round: v })}
+                label="Round entries to 15 minutes"
+                description="Applied when the timer stops, never to time you typed yourself."
+              />
+            </Card>
+            <Card padding="lg" tint="sky">
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, flexWrap: 'wrap' }}>
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 52, height: 52, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid rgb(var(--shadow-ink) / .10)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
+                  <Icon name="chrome" size={28} color="var(--ink-sky)" />
+                </span>
+                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Chrome extension</h2>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>Start and stop the timer without opening Involets. Pick a project, hit start, see today's total — a 380px popup and nothing more.</p>
+                  <Button size="md" iconLeft="download" onClick={onGetExtension}>Get Chrome extension</Button>
+                </div>
+              </div>
+            </Card>
+          </div>
+        ) : tab === 'profile' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Profile</h2>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>Only you see this — invoices carry your business details instead.</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 18 }}>
+                <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={64} />
+                <div style={{ flex: '1 1 220px' }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <Button variant="secondary" size="sm" iconLeft="upload" onClick={() => onAvatarPhoto && onAvatarPhoto('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=240&h=240&fit=crop')}>Upload a photo</Button>
+                    {avatarPhoto ? <Button variant="ghost" size="sm" onClick={() => onAvatarPhoto('')}>Remove</Button> : null}
+                  </div>
+                  <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Square JPG or PNG, at least 240px</div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 10, paddingTop: 18, borderTop: '1px solid var(--border-hairline)' }}>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Or choose one</span>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Sixteen to pick from</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(70px,1fr))', gap: 11, marginBottom: 20, paddingBottom: 20, borderBottom: '1px solid var(--border-hairline)' }}>
+                {window.IVAV.LIST.map((a) => {
+                  const on = !avatarPhoto && a.id === avatar;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      aria-label={'Use picture ' + a.n}
+                      onClick={() => onAvatar && onAvatar(a.id)}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 4, border: '2px solid ' + (on ? 'var(--text-title)' : 'transparent'), borderRadius: 'var(--radius-md)', background: on ? 'var(--surface-sunken)' : 'transparent', cursor: 'pointer', transition: 'var(--t-tactile)' }}
+                    >
+                      <window.IVAV.UserAvatar round id={a.id} size={52} />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+                <Input id="s-acc-name" label="Your name" defaultValue={IV.business.name} />
+                <Input id="s-acc-role" label="What you do" defaultValue="Freelance writer and translator" hint="Shown on the dashboard greeting" />
+              </div>
+            </Card>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>Sign-in</h2>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
+                <div style={{ flex: '1 1 240px' }}>
+                  <Input id="s-acc-email" label="Email address" defaultValue={IV.business.email} />
+                </div>
+                <Button variant="secondary" size="md" onClick={() => onToast({ tone: 'neutral', message: 'Confirmation sent to your inbox' })}>Change email</Button>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
+                <Badge tone="success">Verified</Badge>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Confirmed 4 March 2026</span>
+              </div>
+              <Divider spacing={4} />
+              <div style={{ marginTop: 18 }}>
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', marginBottom: 14 }}>Password</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <Input id="s-pw-old" type="password" label="Current password" placeholder="••••••••••" />
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+                    <Input id="s-pw-new" type="password" label="New password" hint="At least 12 characters" placeholder="••••••••••••" />
+                    <Input id="s-pw-conf" type="password" label="Repeat new password" placeholder="••••••••••••" />
+                  </div>
+                </div>
+                <Button size="sm" style={{ marginTop: 16 }} onClick={() => onToast({ tone: 'success', message: 'Password updated' })}>Update password</Button>
+              </div>
+            </Card>
+
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>Security</h2>
+              {/* The real thing: a secret, a QR, and codes checked with the
+                 actual algorithm. It lives in its own file because the gate
+                 below the export uses the same arithmetic. */}
+              {window.IV2FA ? <window.IV2FA.SecurityPanel onToast={onToast} /> : null}
+              <Divider spacing={20} />
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Where you are signed in</div>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {[
+                  { device: 'Chrome on macOS', place: 'Berlin, Germany', when: 'Active now', icon: 'monitor', current: true },
+                  { device: 'Involets on iPad', place: 'Berlin, Germany', when: '2 days ago', icon: 'tablet' },
+                  { device: 'Safari on iPhone', place: 'Lisbon, Portugal', when: '3 weeks ago', icon: 'smartphone' },
+                ].map((d, i) => (
+                  <div key={d.device} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+                    <Icon name={d.icon} size={17} color="var(--text-muted)" />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-title)' }}>
+                        {d.device}{d.current ? <Badge tone="outline">This device</Badge> : null}
+                      </span>
+                      <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{d.place} · {d.when}</span>
+                    </span>
+                    {d.current ? null : <Button variant="ghost" size="sm" onClick={() => onToast({ tone: 'neutral', message: d.device + ' signed out' })}>Sign out</Button>}
+                  </div>
+                ))}
+              </div>
+              <Button variant="secondary" size="sm" iconLeft="log-out" style={{ marginTop: 16 }} onClick={() => onToast({ tone: 'neutral', message: 'Signed out everywhere else' })}>Sign out everywhere else</Button>
+            </Card>
+
+            <Card padding="lg">
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 6 }}>Export</h2>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>Everything you have tracked and invoiced, as CSV.</p>
+              <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => onToast({ tone: 'neutral', message: 'Time entries exported' })}>Time entries</Button>
+                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => onToast({ tone: 'neutral', message: 'Invoices exported' })}>Invoices</Button>
+                {/* Everything is the one export worth a second factor: it is
+                   the whole business in one file. */}
+                <Button variant="ghost" size="sm" iconLeft="download" onClick={() => gate.request('Exporting everything', () => onToast({ tone: 'success', message: 'Everything exported' }))}>Everything</Button>
+              </div>
+            </Card>
+
+            <Alert
+              tone="danger"
+              title="Delete account"
+              actionLabel="Delete"
+              onAction={() => gate.request('Deleting your account', () => onToast({ tone: 'neutral', message: 'Deletion scheduled — check your email' }))}
+            >
+              Your time entries and invoices are removed permanently.
+            </Alert>
+            {gate.node}
+          </div>
+        )}
+      </IVS.Scroll>
+      )}
+        </div>
+      </div>
+    </React.Fragment>
+  );
+}
+
+Object.assign(window, { SettingsScreen });
+/* And into IVS directly: the design system publishes template screens
+   under these same global names, so nothing may snapshot window.* later. */
+Object.assign(window.IVS, { SettingsScreen });
+
+})();

@@ -1,0 +1,76 @@
+/* The desk, locally, without the Vercel CLI.
+
+   Serves public/ the way the platform does and runs api/*.js the way a Node
+   function is invoked, so "open the DC in a browser and the console should be
+   silent" can be checked here rather than on a deployment. It is a
+   development aid — the real routing is vercel.json. */
+
+import http from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = path.join(ROOT, 'public');
+const PORT = Number(process.env.PORT || 4321);
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.jsx': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2', '.ico': 'image/x-icon',
+};
+
+/* The shim is deliberately thin: res.status().setHeader().end() is the whole
+   surface the endpoints in api/ actually use. */
+function shim(res) {
+  res.status = (code) => { res.statusCode = code; return res; };
+  return res;
+}
+
+async function body(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  if (!chunks.length) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return {}; }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  let pathname = decodeURIComponent(url.pathname);
+
+  if (pathname.startsWith('/api/')) {
+    const file = path.join(ROOT, `${pathname.replace(/\/$/, '')}.js`);
+    try {
+      await stat(file);
+      const mod = await import(`${pathToFileURL(file).href}?t=${Date.now()}`);
+      req.body = req.method === 'POST' ? await body(req) : {};
+      await mod.default(req, shim(res));
+    } catch (e) {
+      res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: e.code === 'ENOENT' ? 'No such endpoint' : String(e.message) }));
+    }
+    return;
+  }
+
+  // cleanUrls, as vercel.json asks for
+  if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/app') pathname = '/index.html';
+  if (pathname === '/console') pathname = '/admin.html';
+  if (!path.extname(pathname)) pathname += '.html';
+
+  const file = path.join(PUBLIC, pathname);
+  if (!file.startsWith(PUBLIC)) { res.writeHead(403).end('No'); return; }
+
+  try {
+    const data = await readFile(file);
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain' });
+    res.end('Not found');
+  }
+});
+
+server.listen(PORT, () => console.log(`Involets on http://localhost:${PORT}`));

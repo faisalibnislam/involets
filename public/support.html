@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/fonts.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/colors.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/typography.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/spacing.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/radius.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/shadows.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/motion.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/materials.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/base.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/styles.css">
+<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js"></script>
+<style>
+html, body { margin: 0; background: var(--bg-page); }
+a { color: var(--ink-lavender); text-decoration: none; }
+a:hover { color: var(--text-link-hover); text-decoration: underline; }
+
+/* ---------- the app's own scrollbars ----------
+   The OS bar is the one piece of chrome the desktop metaphor cannot afford to
+   borrow: it is the wrong weight, the wrong colour, and on Windows it is a
+   grey slab down the side of a paper document. Every scroll area in the app
+   gets the same thin, self-coloured thumb instead — and because it is stated
+   in tokens, it inverts by itself inside the console's dark scope. */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: content-box; }
+::-webkit-scrollbar-thumb:active { background: var(--text-muted); background-clip: content-box; }
+
+</style>
+</helmet>
+
+<x-import component-from-global-scope="IVPAGES.Support" from="./app/involets-pages.8.jsx" hint-size="100%,900px"></x-import>
+</x-dc>
+</body>
+</html>

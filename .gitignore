@@ -1,0 +1,9 @@
+node_modules
+.vercel
+.env
+.env.local
+
+# design-chat attachments: source images and prompt notes from the design
+# project, referenced by nothing and not for serving
+uploads/
+.env*

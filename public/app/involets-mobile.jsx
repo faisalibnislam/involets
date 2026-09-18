@@ -1,0 +1,629 @@
+/* Involets on mobile.
+
+   Not the desktop compressed: a phone home screen with the timer pinned above
+   the app tiles, apps that open as full-height sheets, and a dock that never
+   leaves. Because a phone has no right-click, every object menu is a bottom
+   ACTION SHEET reachable two ways — touch and hold the object, or tap the "⋯"
+   in the sheet header. Destructive actions still go through a confirmation. */
+(function () {
+const DS = window.DaylineDesignSystem_8d2489;
+const {
+  Wallpaper, AppTile, Dock, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
+  TimerButton, TimeEntryRow, TimeEntryEditor, DailyTimeSummary, ProjectCard, ClientCard,
+  BillingProgress, ProjectStatus, InvoiceStatus, KpiCard, RevenueSummary, Alert, Toast,
+  ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
+} = DS;
+
+const APPS = {
+  time: { label: 'Time', icon: 'clock', tint: 'sky' },
+  projects: { label: 'Projects', icon: 'folder', tint: 'butter' },
+  clients: { label: 'Clients', icon: 'building-2', tint: 'peach' },
+  invoices: { label: 'Invoices', icon: 'file-text', tint: 'sage' },
+  reports: { label: 'Reports', icon: 'chart-no-axes-column', tint: 'cream' },
+  support: { label: 'Support', icon: 'life-buoy', tint: 'sage' },
+  settings: { label: 'Settings', icon: 'settings', tint: 'cream' },
+};
+
+/* touch and hold — the phone's context menu */
+function useHold(fire, delay) {
+  const timer = React.useRef(null);
+  const start = React.useRef(null);
+  const fired = React.useRef(false);
+  const clear = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
+  return {
+    fired: () => fired.current,
+    handlers: {
+      onPointerDown: (e) => {
+        start.current = { x: e.clientX, y: e.clientY };
+        fired.current = false;
+        clear();
+        timer.current = setTimeout(() => { fired.current = true; fire(); setTimeout(() => { fired.current = false; }, 700); }, delay || 420);
+      },
+      onPointerMove: (e) => {
+        if (!start.current || !timer.current) return;
+        if (Math.abs(e.clientX - start.current.x) > 10 || Math.abs(e.clientY - start.current.y) > 10) clear();
+      },
+      onPointerUp: clear,
+      onPointerCancel: clear,
+      onContextMenu: (e) => e.preventDefault(),
+    },
+  };
+}
+
+function StatusBar({ tone }) {
+  /* A real phone already has one, drawn by the operating system. */
+  if (useRealPhone()) return <div style={{ height: 'env(safe-area-inset-top, 0px)', flex: '0 0 auto' }} />;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44, padding: '0 26px', flex: '0 0 auto', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: tone || 'var(--text-title)' }}>
+      <span style={{ fontVariantNumeric: 'tabular-nums' }}>14:20</span>
+      <span style={{ display: 'flex', gap: 5, alignItems: 'center', opacity: 0.75 }}>
+        <Icon name="signal" size={14} /><Icon name="wifi" size={14} /><Icon name="battery-full" size={17} />
+      </span>
+    </div>
+  );
+}
+
+/* True when the viewport IS a phone rather than a window looking at one. */
+function useRealPhone() {
+  const read = () => typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 520px)').matches;
+  const [is, setIs] = React.useState(read);
+  React.useEffect(() => {
+    const on = () => setIs(read());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return is;
+}
+
+function Phone({ children }) {
+  /* On the device itself: no bezel, no rounded corner, no dead margin — the
+     app fills the screen and the browser's own chrome is the frame. */
+  if (useRealPhone()) {
+    return (
+      <div style={{ position: 'relative', width: '100%', height: '100dvh', minHeight: 480, overflow: 'hidden', background: 'var(--bg-page)' }}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <div style={{ width: 390, height: 844, flex: '0 0 auto', padding: 11, borderRadius: 54, background: 'var(--warm-900)', boxShadow: 'var(--shadow-float)' }}>
+      <div style={{ position: 'relative', height: '100%', borderRadius: 44, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>{children}</div>
+    </div>
+  );
+}
+
+/* ---------- bottom action sheet ---------- */
+function ActionSheet({ sheet, onClose }) {
+  if (!sheet) return null;
+  return (
+    <React.Fragment>
+      <div onPointerDown={onClose} style={{ position: 'absolute', inset: 0, zIndex: 190, background: 'rgb(var(--shadow-ink) / .34)', animation: 'iv-fade var(--dur-fast) var(--ease-standard) both' }} />
+      <div style={{ position: 'absolute', left: 8, right: 8, bottom: 10, zIndex: 191, animation: 'iv-enter-up var(--dur-base) var(--ease-out-soft) both' }}>
+        <div style={{ borderRadius: 'var(--radius-sheet)', overflow: 'hidden', background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--highlight-soft), var(--shadow-float)' }}>
+          {sheet.title ? (
+            <div style={{ padding: '14px 18px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
+              <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>{sheet.title}</div>
+              {sheet.subtitle ? <div style={{ marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{sheet.subtitle}</div> : null}
+            </div>
+          ) : null}
+          {sheet.items.map((it, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => { onClose(); if (it.onSelect) it.onSelect(); }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 13, width: '100%', minHeight: 'var(--touch-min)',
+                padding: '0 18px', border: 'none', borderTop: i ? '1px solid var(--border-hairline)' : 'none',
+                background: 'transparent', color: it.danger ? 'var(--ink-coral)' : 'var(--text-body)',
+                fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', textAlign: 'left', cursor: 'pointer',
+              }}
+            >
+              <Icon name={it.icon || 'circle'} size={18} color={it.danger ? 'var(--ink-coral)' : 'var(--text-muted)'} />
+              <span style={{ flex: 1 }}>{it.label}</span>
+              {it.hint ? <span style={{ fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>{it.hint}</span> : null}
+            </button>
+          ))}
+        </div>
+        <Button fullWidth variant="secondary" style={{ marginTop: 8, height: 'var(--touch-min)' }} onClick={onClose}>Cancel</Button>
+      </div>
+    </React.Fragment>
+  );
+}
+
+/* ---------- form sheet (add / edit time) ---------- */
+function FormSheet({ open, title, onClose, onSave, saveLabel, children }) {
+  if (!open) return null;
+  return (
+    <React.Fragment>
+      <div onPointerDown={onClose} style={{ position: 'absolute', inset: 0, zIndex: 200, background: 'rgb(var(--shadow-ink) / .34)' }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 201, maxHeight: '86%', display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-sheet) var(--radius-sheet) 0 0', background: 'var(--bg-page)', borderTop: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-float)', animation: 'iv-sheet-in var(--dur-slow) var(--ease-out-soft) both' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 12px 12px 18px', flex: '0 0 auto', borderBottom: '1px solid var(--border-hairline)' }}>
+          <span style={{ flex: 1, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)' }}>{title}</span>
+          <IconButton icon="x" label="Close" variant="ghost" size="lg" onClick={onClose} />
+        </div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '18px' }}>{children}</div>
+        <div style={{ display: 'flex', gap: 10, padding: '12px 18px 20px', flex: '0 0 auto', borderTop: '1px solid var(--border-hairline)' }}>
+          <Button variant="secondary" style={{ flex: 1 }} onClick={onClose}>Cancel</Button>
+          <Button style={{ flex: 1 }} onClick={onSave}>{saveLabel || 'Save'}</Button>
+        </div>
+      </div>
+    </React.Fragment>
+  );
+}
+
+const label = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' };
+const sectionTitle = { fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)', margin: '4px 0 10px' };
+
+function HoldRow({ onHold, children }) {
+  const hold = useHold(onHold);
+  return <div {...hold.handlers} style={{ touchAction: 'pan-y' }}>{children}</div>;
+}
+
+/* ---------- one invoice, phone width ---------- */
+function InvoiceLine({ inv, onOpen, onHold }) {
+  const hold = useHold(onHold);
+  return (
+    <button
+      type="button"
+      {...hold.handlers}
+      onClick={() => { if (hold.fired()) return; onOpen(); }}
+      style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 62, padding: '12px 14px', border: 'none', borderTop: '1px solid var(--border-hairline)', background: 'transparent', textAlign: 'left', cursor: 'pointer' }}
+    >
+      <Avatar name={inv.client} size="sm" />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.client}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 3 }}>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{inv.id}</span>
+          <InvoiceStatus status={inv.status} daysOverdue={inv.daysOverdue} dueInDays={inv.dueInDays} size="sm" variant="dot" />
+        </span>
+      </span>
+      <Money amount={inv.total} size="sm" />
+    </button>
+  );
+}
+
+function MobileApp() {
+  const IV = window.IV;
+  const [app, setApp] = React.useState(null);
+  const [sub, setSub] = React.useState(null);          /* pushed record inside an app */
+  const [running, setRunning] = React.useState(true);
+  const [minutes, setMinutes] = React.useState(137);
+  const [sheet, setSheet] = React.useState(null);      /* action sheet */
+  const [form, setForm] = React.useState(null);        /* add / edit time */
+  const [confirm, setConfirm] = React.useState(null);
+  const [toast, setToast] = React.useState(null);
+  const [invFilter, setInvFilter] = React.useState('All');
+  const [entryForm, setEntryForm] = React.useState({ project: 'wr', description: '', date: '2026-09-07', duration: '', billable: true });
+
+  React.useEffect(() => { if (!running) return; const t = setInterval(() => setMinutes((m) => m + 1), 5000); return () => clearInterval(t); }, [running]);
+  React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); }, [toast]);
+
+  const p = IV.projectById('wr');
+  const unbilled = IV.projects.reduce((s, x) => s + IV.unbilledValue(x), 0);
+  const overdue = IV.invoices.filter((i) => i.status === 'overdue');
+  const today = IV.entries.filter((e) => e.day === 'today');
+  const todayMinutes = today.reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
+
+  const openApp = (id) => { setApp(id); setSub(null); };
+  const say = (message, tone) => setToast({ tone: tone || 'neutral', message: message });
+
+  const timerSheet = () => setSheet({
+    title: running ? 'Tracking' : 'Timer stopped',
+    subtitle: p.name + ' · ' + p.client,
+    items: [
+      { label: running ? 'Stop the timer' : 'Start the timer', icon: running ? 'square' : 'play', onSelect: () => setRunning(!running) },
+      { label: 'Edit this entry', icon: 'pencil', onSelect: () => { setEntryForm({ project: 'wr', description: 'Homepage hero revisions', date: '2026-09-07', duration: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0'), billable: true }); setForm('edit'); } },
+      { label: 'Open Time', icon: 'clock', onSelect: () => openApp('time') },
+    ],
+  });
+
+  const entrySheet = (e) => {
+    const pr = IV.projectById(e.project);
+    setSheet({
+      title: e.description,
+      subtitle: pr.name + ' · ' + Math.floor(e.minutes / 60) + 'h ' + String(e.minutes % 60).padStart(2, '0') + 'm',
+      items: [
+        { label: 'Edit entry', icon: 'pencil', onSelect: () => { setEntryForm({ project: e.project, description: e.description, date: '2026-09-07', duration: Math.floor(e.minutes / 60) + ':' + String(e.minutes % 60).padStart(2, '0'), billable: e.billable }); setForm('edit'); } },
+        { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dashed', onSelect: () => say(e.billable ? 'Marked non-billable' : 'Marked billable') },
+        { label: 'Delete entry', icon: 'trash-2', danger: true, onSelect: () => setConfirm({ title: 'Delete this time entry?', description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + pr.name + '. This can’t be undone.', onConfirm: () => say('Time entry deleted') }) },
+      ],
+    });
+  };
+
+  const projectSheet = (pr) => setSheet({
+    title: pr.name,
+    subtitle: pr.client,
+    items: [
+      { label: 'Open project', icon: 'folder', onSelect: () => { setApp('projects'); setSub({ kind: 'project', id: pr.id }); } },
+      { label: 'Start timer here', icon: 'play', onSelect: () => { setRunning(true); say('Timer started on ' + pr.name, 'success'); } },
+      { label: 'Create invoice', icon: 'file-text', onSelect: () => { setApp('invoices'); say('Pick the time to bill on a larger screen'); } },
+    ],
+  });
+
+  const invoiceSheet = (inv) => setSheet({
+    title: inv.id,
+    subtitle: inv.client + ' · ' + inv.project,
+    items: [
+      { label: 'Open invoice', icon: 'receipt-text', onSelect: () => { setApp('invoices'); setSub({ kind: 'invoice', id: inv.id }); } },
+      { label: inv.status === 'paid' ? 'Already paid' : 'Mark as paid', icon: 'circle-check', onSelect: () => say(inv.id + ' marked as paid', 'success') },
+      { label: 'Export PDF', icon: 'download', onSelect: () => say(inv.id + '.pdf saved to Files', 'success') },
+    ],
+  });
+
+  const appSheetActions = (id) => {
+    if (id === 'time') return [{ label: 'Add time', icon: 'plus', onSelect: () => { setEntryForm({ project: 'wr', description: '', date: '2026-09-07', duration: '', billable: true }); setForm('new'); } }];
+    if (id === 'projects') return [{ label: 'New project', icon: 'plus', onSelect: () => say('New projects are created on the desktop') }];
+    if (id === 'invoices') return [{ label: 'New invoice', icon: 'plus', onSelect: () => say('Invoices are drafted on the desktop') }];
+    return [{ label: 'Refresh', icon: 'refresh-cw', onSelect: () => say('Up to date') }];
+  };
+
+  /* ---------- app bodies ---------- */
+  const timeBody = () => (
+    <React.Fragment>
+      {IV.days.map((d) => {
+        const rows = IV.entries.filter((e) => e.day === d.key);
+        if (!rows.length) return null;
+        const mins = rows.reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
+        const billableMins = rows.filter((e) => e.billable).reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
+        return (
+          <section key={d.key} style={{ marginBottom: 20 }}>
+            <DailyTimeSummary label={d.label} date={d.date} minutes={mins} billableMinutes={billableMins} entryCount={rows.length} style={{ marginBottom: 4 }} />
+            <Card padding="none" style={{ overflow: 'hidden' }}>
+              {rows.map((e) => {
+                const pr = IV.projectById(e.project);
+                return (
+                  <HoldRow key={e.id} onHold={() => entrySheet(e)}>
+                    <TimeEntryRow
+                      running={e.running && running}
+                      description={e.description}
+                      project={pr.name}
+                      tint={pr.tint}
+                      minutes={e.running ? minutes : e.minutes}
+                      billable={e.billable}
+                      billed={e.billed}
+                      onEdit={() => entrySheet(e)}
+                    />
+                  </HoldRow>
+                );
+              })}
+            </Card>
+          </section>
+        );
+      })}
+      <Button fullWidth variant="secondary" iconLeft="plus" onClick={() => { setEntryForm({ project: 'wr', description: '', date: '2026-09-07', duration: '', billable: true }); setForm('new'); }}>Add time</Button>
+      <div style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textAlign: 'center' }}>Touch and hold an entry for more</div>
+    </React.Fragment>
+  );
+
+  const projectBody = () => {
+    if (sub && sub.kind === 'project') {
+      const pr = IV.projectById(sub.id);
+      return (
+        <React.Fragment>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <Avatar name={pr.client} size="sm" />
+            <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{pr.client}</span>
+            <ProjectStatus model={pr.model} rate={pr.rate} price={pr.price} billing={pr.billing} size="sm" />
+          </div>
+          <Card padding="md" style={{ marginBottom: 14 }}>
+            <BillingProgress
+              model={pr.model}
+              currency={IV.business.currency}
+              price={pr.price}
+              billed={pr.billed}
+              rate={pr.rate}
+              trackedMinutes={pr.trackedMinutes}
+              billedMinutes={pr.billedMinutes}
+              height={10}
+              showLegend
+            />
+          </Card>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
+            <KpiCard label="Tracked" icon="clock" value={<Duration minutes={pr.trackedMinutes} size="lg" />} />
+            <KpiCard label="Unbilled" tint="butter" value={<Money amount={IV.unbilledValue(pr)} size="lg" showCents={false} />} />
+          </div>
+          <div style={{ ...label, marginBottom: 8 }}>Recent time</div>
+          <Card padding="none" style={{ overflow: 'hidden', marginBottom: 16 }}>
+            {IV.entries.filter((e) => e.project === pr.id).slice(0, 4).map((e) => (
+              <HoldRow key={e.id} onHold={() => entrySheet(e)}>
+                <TimeEntryRow description={e.description} project={pr.name} tint={pr.tint} minutes={e.running ? minutes : e.minutes} billable={e.billable} billed={e.billed} running={e.running && running} onEdit={() => entrySheet(e)} />
+              </HoldRow>
+            ))}
+          </Card>
+          <Button fullWidth iconLeft="file-text" disabled={!IV.unbilledValue(pr)} onClick={() => say('Invoices are drafted on the desktop')}>Create invoice</Button>
+        </React.Fragment>
+      );
+    }
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {IV.projects.map((pr) => (
+          <HoldRow key={pr.id} onHold={() => projectSheet(pr)}>
+            <ProjectCard {...pr} running={running && pr.id === 'wr'} onOpen={() => setSub({ kind: 'project', id: pr.id })} onStart={() => { setRunning(true); say('Timer started on ' + pr.name, 'success'); }} />
+          </HoldRow>
+        ))}
+      </div>
+    );
+  };
+
+  const clientBody = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {IV.clients.map((c) => (
+        <ClientCard key={c.id} name={c.name} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => say(c.name + ' · ' + c.projects + ' projects')} />
+      ))}
+    </div>
+  );
+
+  const invoiceBody = () => {
+    if (sub && sub.kind === 'invoice') {
+      const inv = IV.invoices.filter((i) => i.id === sub.id)[0];
+      return (
+        <React.Fragment>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+            <InvoiceStatus status={inv.status} daysOverdue={inv.daysOverdue} dueInDays={inv.dueInDays} />
+            <span style={{ flex: 1 }} />
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>issued {inv.issued}</span>
+          </div>
+          <Card padding="lg" style={{ marginBottom: 16 }}>
+            <div style={{ ...label, marginBottom: 6 }}>Total</div>
+            <Money amount={inv.total} size="xl" />
+            <div style={{ marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{inv.client} · {inv.project}</div>
+            <Divider spacing={16} />
+            {inv.lines.map((l, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '7px 0' }}>
+                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)', color: 'var(--text-body)', textWrap: 'pretty' }}>{l.description}</span>
+                <Money amount={l.amount} size="sm" />
+              </div>
+            ))}
+          </Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Button fullWidth iconLeft="download" onClick={() => say(inv.id + '.pdf saved to Files', 'success')}>Export PDF</Button>
+            <Button fullWidth variant="secondary" iconLeft="circle-check" disabled={inv.status === 'paid'} onClick={() => say(inv.id + ' marked as paid', 'success')}>Mark as paid</Button>
+            {inv.status === 'draft' ? <Button fullWidth variant="ghost" iconLeft="check" onClick={() => say(inv.id + ' marked as sent', 'success')}>Mark as sent</Button> : null}
+          </div>
+        </React.Fragment>
+      );
+    }
+    const shown = IV.invoices.filter((i) => invFilter === 'All' || i.status === invFilter.toLowerCase());
+    return (
+      <React.Fragment>
+        {overdue.length ? <Alert tone="warning" title="One invoice is overdue" actionLabel="Open it" onAction={() => setSub({ kind: 'invoice', id: overdue[0].id })} style={{ marginBottom: 14 }}>{overdue[0].id} · {overdue[0].client}</Alert> : null}
+        <div style={{ display: 'flex', gap: 7, marginBottom: 12, flexWrap: 'wrap' }}>
+          {['All', 'Draft', 'Sent', 'Paid', 'Overdue'].map((f) => (
+            <Tag key={f} selected={invFilter === f} onClick={() => setInvFilter(f)}>{f}</Tag>
+          ))}
+        </div>
+        {shown.length === 0 ? (
+          <EmptyState icon="file-text" tint="sage" title="Nothing here yet" description="No invoices with that status." />
+        ) : (
+          <Card padding="none" style={{ overflow: 'hidden' }}>
+            {shown.map((inv) => <InvoiceLine key={inv.id} inv={inv} onOpen={() => setSub({ kind: 'invoice', id: inv.id })} onHold={() => invoiceSheet(inv)} />)}
+          </Card>
+        )}
+      </React.Fragment>
+    );
+  };
+
+  const reportBody = () => (
+    <React.Fragment>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
+        <KpiCard label="Billed" value={<Money amount={24792.5} size="lg" showCents={false} />} caption="6 months" />
+        <KpiCard label="Unbilled" tint="butter" value={<Money amount={unbilled} size="lg" showCents={false} />} caption="ready to invoice" />
+        <KpiCard label="Tracked" icon="clock" value={<Duration minutes={5895} size="lg" />} caption="all projects" />
+        <KpiCard label="Rate" value={<Money amount={68.4} size="lg" />} caption="per tracked hour" />
+      </div>
+      <div style={sectionTitle}>Billed by month</div>
+      <Card padding="md"><RevenueSummary data={IV.revenue} currency={IV.business.currency} height={132} legend /></Card>
+    </React.Fragment>
+  );
+
+  const settingsBody = () => (
+    <React.Fragment>
+      <Card padding="md" style={{ marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Avatar name="Mira Alvarez" size="md" shape="circle" tint="lavender" />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Mira Alvarez</span>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>mira@involets.com</span>
+          </span>
+        </div>
+      </Card>
+      <Card padding="none" style={{ overflow: 'hidden' }}>
+        {[
+          { label: 'Business details', icon: 'building-2', hint: 'Berlin' },
+          { label: 'Invoicing', icon: 'file-text', hint: 'VAT 19%' },
+          { label: 'Time tracking', icon: 'clock', hint: 'Reminders on' },
+          { label: 'Payment details', icon: 'landmark', hint: 'IBAN ···2051' },
+          { label: 'Log out', icon: 'log-out', danger: true },
+        ].map((row, i) => (
+          <button
+            key={row.label}
+            type="button"
+            onClick={() => say(row.danger ? 'Signed out' : row.label + ' opens on the desktop')}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 'var(--touch-min)', padding: '0 14px', border: 'none', borderTop: i ? '1px solid var(--border-hairline)' : 'none', background: 'transparent', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: row.danger ? 'var(--ink-coral)' : 'var(--text-body)', textAlign: 'left', cursor: 'pointer' }}
+          >
+            <Icon name={row.icon} size={18} color={row.danger ? 'var(--ink-coral)' : 'var(--text-muted)'} />
+            <span style={{ flex: 1 }}>{row.label}</span>
+            {row.hint ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>{row.hint}</span> : null}
+            {!row.danger ? <Icon name="chevron-right" size={16} color="var(--text-faint)" /> : null}
+          </button>
+        ))}
+      </Card>
+    </React.Fragment>
+  );
+
+  const bodyFor = (id) => {
+    if (id === 'time') return timeBody();
+    if (id === 'projects') return projectBody();
+    if (id === 'clients') return clientBody();
+    if (id === 'invoices') return invoiceBody();
+    if (id === 'reports') return reportBody();
+    /* Support is a whole system on the desk and was missing here. The phone
+       mounts the same component rather than growing a second one: it already
+       reflows to this width, and a ticket has to be one thread everywhere. */
+    if (id === 'support') {
+      return window.IVSUPUI
+        ? <window.IVSUPUI.SupportScreen embedded user={window.IV_SESSION} />
+        : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Opening…</span>;
+    }
+    return settingsBody();
+  };
+
+  const subTitle = () => {
+    if (!sub) return null;
+    if (sub.kind === 'project') { const pr = IV.projectById(sub.id); return pr ? pr.name : null; }
+    return sub.id;
+  };
+
+  const meta = app ? APPS[app] : null;
+
+  return (
+    <Phone>
+      <Wallpaper tints={['lavender', 'sky']}>
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }}>
+          <StatusBar />
+
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '2px 20px 14px', flex: '0 0 auto' }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span
+                role="img"
+                aria-label="Involets"
+                style={{
+                  display: 'inline-block', flex: '0 0 auto',
+                  height: 19, width: Math.round(19 * (1481 / 298)),
+                  background: 'currentColor',
+                  WebkitMaskImage: 'url(app/logo/involets-full.svg)', maskImage: 'url(app/logo/involets-full.svg)',
+                  WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
+                  WebkitMaskPosition: 'center', maskPosition: 'center',
+                  WebkitMaskSize: 'contain', maskSize: 'contain',
+                }}
+              />
+              <span style={{ display: 'block', marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>Monday 7 September · good afternoon, Mira</span>
+            </span>
+          </div>
+
+          {/* the timer is the reason to open Involets on a phone */}
+          <div style={{ padding: '0 16px', flex: '0 0 auto' }}>
+            <HoldRow onHold={timerSheet}>
+              <div style={{ padding: 16, borderRadius: 'var(--radius-lg)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', border: '1px solid rgb(var(--shadow-ink) / .10)', boxShadow: 'var(--highlight-top), var(--shadow-sm)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 7, flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 600, opacity: 0.78 }}>
+                    {running ? <span className="iv-pulse" style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} /> : null}
+                    {running ? 'Tracking' : 'Timer'}
+                  </span>
+                  <IconButton icon="ellipsis" label="Timer actions" variant="ghost" size="md" onClick={timerSheet} />
+                </div>
+                <Duration minutes={minutes} size="timer" format="clock" style={{ display: 'block', marginBottom: 10 }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 600 }}>{p.name}</span>
+                    <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', opacity: 0.75 }}>{p.client}</span>
+                  </span>
+                  <TimerButton running={running} onClick={() => setRunning(!running)} />
+                </div>
+              </div>
+            </HoldRow>
+          </div>
+
+          {/* two glances, then the apps */}
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px 130px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
+              <button type="button" onClick={() => openApp('invoices')} style={{ padding: 14, textAlign: 'left', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-glass-strong)', backdropFilter: 'blur(var(--blur-glass-strong))', WebkitBackdropFilter: 'blur(var(--blur-glass-strong))', boxShadow: 'var(--highlight-top), var(--shadow-xs)', cursor: 'pointer' }}>
+                <span style={{ ...label, display: 'block', marginBottom: 5 }}>Unbilled</span>
+                <Money amount={unbilled} size="md" showCents={false} />
+              </button>
+              <button type="button" onClick={() => openApp('time')} style={{ padding: 14, textAlign: 'left', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-glass-strong)', backdropFilter: 'blur(var(--blur-glass-strong))', WebkitBackdropFilter: 'blur(var(--blur-glass-strong))', boxShadow: 'var(--highlight-top), var(--shadow-xs)', cursor: 'pointer' }}>
+                <span style={{ ...label, display: 'block', marginBottom: 5 }}>Today</span>
+                <Duration minutes={todayMinutes} size="lg" />
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '20px 8px', justifyItems: 'center' }}>
+              {Object.keys(APPS).map((id) => (
+                <HoldRow key={id} onHold={() => setSheet({ title: APPS[id].label, items: appSheetActions(id).concat([{ label: 'Open ' + APPS[id].label, icon: APPS[id].icon, onSelect: () => openApp(id) }]) })}>
+                  <AppTile label={APPS[id].label} icon={APPS[id].icon} tint={APPS[id].tint} badge={id === 'invoices' && overdue.length ? overdue.length : undefined} onOpen={() => openApp(id)} />
+                </HoldRow>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* an app, as a full-height sheet */}
+        {app ? (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', background: 'var(--bg-page)', animation: 'iv-enter-up var(--dur-slow) var(--ease-out-soft) both' }}>
+            <StatusBar />
+            <header style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '4px 10px 12px 14px', borderBottom: '1px solid var(--border-hairline)' }}>
+              {sub ? (
+                <IconButton icon="chevron-left" label="Back" variant="ghost" size="lg" onClick={() => setSub(null)} />
+              ) : (
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 'var(--radius-sm)', background: 'var(--paper-' + meta.tint + ')', color: 'var(--ink-' + meta.tint + ')', border: '1px solid rgb(var(--shadow-ink) / .10)' }}>
+                  <Icon name={meta.icon} size={18} />
+                </span>
+              )}
+              <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {sub ? subTitle() : meta.label}
+              </span>
+              {!sub ? <IconButton icon="ellipsis" label={meta.label + ' actions'} variant="ghost" size="lg" onClick={() => setSheet({ title: meta.label, items: appSheetActions(app) })} /> : null}
+              <IconButton icon="x" label="Close" variant="ghost" size="lg" onClick={() => { setApp(null); setSub(null); }} />
+            </header>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 122px' }}>{bodyFor(app)}</div>
+          </div>
+        ) : null}
+
+        {/* the dock stays, exactly as on the desktop */}
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, display: 'flex', justifyContent: 'center', zIndex: 80 }}>
+          <Dock
+            activeId={app}
+            onOpen={openApp}
+            style={{ padding: '8px 10px', gap: 8 }}
+            items={[
+              { id: 'time', label: 'Time', icon: 'clock', tint: 'sky', running: running },
+              { id: 'projects', label: 'Projects', icon: 'folder', tint: 'butter' },
+              { id: 'invoices', label: 'Invoices', icon: 'file-text', tint: 'sage' },
+              { id: 'settings', label: 'Settings', icon: 'settings', tint: 'cream' },
+            ]}
+          />
+        </div>
+
+        <ActionSheet sheet={sheet} onClose={() => setSheet(null)} />
+
+        <FormSheet
+          open={!!form}
+          title={form === 'new' ? 'Add time' : 'Edit time entry'}
+          saveLabel={form === 'new' ? 'Add entry' : 'Save entry'}
+          onClose={() => setForm(null)}
+          onSave={() => { setForm(null); say(form === 'new' ? 'Time entry added' : 'Time entry updated', 'success'); }}
+        >
+          <TimeEntryEditor
+            projects={IV.projectOptions}
+            project={entryForm.project}
+            description={entryForm.description}
+            date={entryForm.date}
+            duration={entryForm.duration}
+            billable={entryForm.billable}
+            onChange={(k, v) => setEntryForm(Object.assign({}, entryForm, { [k]: v }))}
+          />
+        </FormSheet>
+
+        <ConfirmDialog
+          open={!!confirm}
+          title={confirm ? confirm.title : ''}
+          description={confirm ? confirm.description : ''}
+          confirmLabel="Delete"
+          cancelLabel="Keep it"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => { const c = confirm; setConfirm(null); if (c && c.onConfirm) c.onConfirm(); }}
+        />
+
+        {toast ? (
+          <div style={{ position: 'absolute', left: 12, right: 12, bottom: 112, display: 'flex', justifyContent: 'center', zIndex: 300 }}>
+            <Toast tone={toast.tone} message={toast.message} onDismiss={() => setToast(null)} />
+          </div>
+        ) : null}
+      </Wallpaper>
+    </Phone>
+  );
+}
+
+Object.assign(window, { MobileApp: MobileApp });
+})();

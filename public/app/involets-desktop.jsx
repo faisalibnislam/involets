@@ -1,0 +1,3070 @@
+/* Involets — The window manager and the desk itself — window.IVS.Desktop.
+
+   Split out of the single 1,092 KB involets-app.113.jsx on 18 September 2026.
+   Each of these files is one of that file’s own IIFEs, unchanged: they never
+   shared a lexical scope, only window globals, which is what made the split
+   safe.
+
+   The guards below are the one addition. Every namespace these files share is
+   pre-created, and each defining file fills its own IN PLACE rather than
+   assigning a fresh object — so a module that captures `window.IVC` at
+   evaluation time holds the same object the chrome file fills a moment later,
+   and the order the seventeen fetches settle in cannot matter. Replacing one
+   of these with `window.IVC = {…}` reintroduces the race. */
+window.IVC = window.IVC || {};
+window.IVCUR = window.IVCUR || {};
+window.IVS = window.IVS || {};
+window.IVICONS = window.IVICONS || {};
+window.IVAV = window.IVAV || {};
+window.IVBOOT = window.IVBOOT || {};
+window.IVDELIGHT = window.IVDELIGHT || {};
+window.IVASSIST = window.IVASSIST || {};
+window.IVGAMES = window.IVGAMES || {};
+window.IVWIDGETS = window.IVWIDGETS || {};
+window.IVPAY = window.IVPAY || {};
+window.IVADD = window.IVADD || {};
+window.IVADD2W = window.IVADD2W || {};
+window.IVSTORE = window.IVSTORE || {};
+window.IVDRAFT = window.IVDRAFT || {};
+window.IVADMIN = window.IVADMIN || {};
+window.IVADMINPAGE = window.IVADMINPAGE || {};
+
+
+/* ===== desktop.jsx =====
+   The window manager. Geometry is derived from the desktop furniture (see the
+   constants below), never hand-picked, and every window's size now lives in
+   the manager's state so it can be dragged, resized and reset.
+
+   Touch parity: everything that a mouse reaches by right-clicking is also
+   reachable by touch and hold, by a visible "⋯" button on the object, and from
+   the menu bar — so the same desktop works on an iPad. */
+(function () {
+const DS = window.DaylineDesignSystem_8d2489;
+const { Wallpaper, Duration, Money, Button, IconButton, TimerButton, Icon, Logo, Avatar, Modal, ConfirmDialog, Input, MoneyInput, Textarea, Radio, Combobox, StatusIndicator, Toast, Card, Field, SegmentedControl, Alert, EmptyState } = DS;
+const C = window.IVC;
+const S = window.IVS;
+const D = window.IVDELIGHT;
+const AS = window.IVASSIST;
+
+/* Defaults for the three optional companions. Every one is on by default and
+   every one can be turned off, because a thing that appears on your desk
+   uninvited had better be easy to dismiss. */
+const ASSIST_DEFAULT = { on: true, who: 'duck', onTop: false, hideUntil: 0 };
+const APPS = {
+  dashboard: { solo: true, label: 'Overview', icon: 'layout-dashboard', tint: 'lavender', w: 980, h: 620 },
+  time: { solo: true, label: 'Timesheet', icon: 'clock', tint: 'sky', w: 940, h: 600 },
+  projects: { solo: true, label: 'Projects', icon: 'folder', tint: 'butter', w: 960, h: 600 },
+  clients: { solo: true, label: 'Clients', icon: 'building-2', tint: 'peach', w: 940, h: 580 },
+  invoices: { solo: true, label: 'Invoices', icon: 'file-text', tint: 'sage', w: 980, h: 620 },
+  reports: { solo: true, label: 'Reports', icon: 'chart-no-axes-column', tint: 'cream', w: 940, h: 600 },
+  settings: { solo: true, label: 'Settings', icon: 'settings', tint: 'cream', w: 900, h: 580 },
+  /* Full-screen rather than windowed: a gallery you arrange from and close,
+     so it never takes a window of its own. */
+  widgets: { solo: true, fullscreen: true, label: 'Widgets', icon: 'layout-dashboard', tint: 'sage', w: 0, h: 0 },
+  brand: { solo: true, label: 'Brand', icon: 'palette', tint: 'peach', w: 1040, h: 660 },
+  trash: { solo: true, label: 'Trash', icon: 'trash-2', tint: 'cream', w: 880, h: 600 },
+  appstore: { solo: true, label: 'App Store', icon: 'store', tint: 'sky', w: 1020, h: 700 },
+  /* Support and the two legal documents are part of the product, not a link
+     off it: signed in, they open as ordinary windows and cannot be
+     uninstalled. Signed out, the same documents are public pages at their own
+     URLs. They stay out of DOCK_ALL because a permanent fixture is not
+     something to pin, unpin or remove. */
+  /* Support is a conversation with Involets, so it is an app on the desk like
+     any other — pinnable, in the drawer, and carrying the thread. The two
+     legal documents stay out of DOCK_ALL: a permanent fixture is not
+     something to pin, unpin or remove. */
+  support: { solo: true, label: 'Support', icon: 'life-buoy', tint: 'sage', w: 880, h: 680 },
+  privacy: { solo: true, label: 'Privacy policy', icon: 'shield', tint: 'sky', w: 800, h: 660 },
+  terms: { solo: true, label: 'Terms of service', icon: 'scale', tint: 'cream', w: 800, h: 660 },
+
+  projectDetail: { icon: 'folder', tint: 'sky', label: 'Project', w: 940, h: 620, title: (r) => (r ? r.name : 'Project') },
+  clientDetail: { icon: 'building-2', tint: 'peach', label: 'Client', w: 940, h: 600, title: (r) => (r ? r.name : 'Client') },
+  createInvoice: { icon: 'file-plus', tint: 'butter', label: 'New invoice', w: 1000, h: 660, title: (r) => (r ? 'New invoice — ' + r.name : 'New invoice') },
+  /* wide and tall enough for the sheet at Fit scale plus the 300px rail */
+  invoicePreview: { icon: 'receipt-text', tint: 'cream', label: 'Invoice', w: 1180, h: 780, title: (r) => (r ? r.id : 'Invoice') },
+};
+
+const DOC_APPS = ['support', 'privacy', 'terms'];
+
+/* The documents live in their own file, because the public pages at
+   /privacy, /terms and /support render exactly the same components. It
+   arrives as a separate script, so the window waits for it rather than
+   assuming it is already there. */
+function DocWindow({ kind, onOpen }) {
+  const [, bump] = React.useState(0);
+  React.useEffect(() => {
+    if (window.IVPAGES) return undefined;
+    const t = setInterval(() => { if (window.IVPAGES) { clearInterval(t); bump((n) => n + 1); } }, 120);
+    return () => clearInterval(t);
+  }, []);
+  const P = window.IVPAGES;
+  if (!P) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        Opening…
+      </div>
+    );
+  }
+  const View = kind === 'privacy' ? P.Privacy : kind === 'terms' ? P.Terms : P.Support;
+  return <View embedded onOpen={onOpen} />;
+}
+
+const ALIAS = { 'create-invoice': 'createInvoice', 'project-detail': 'projectDetail', 'client-detail': 'clientDetail', 'invoice-preview': 'invoicePreview' };
+
+function titleFor(app, record) {
+  const meta = APPS[app];
+  if (!meta) return 'Involets';
+  return meta.title ? meta.title(record) : meta.label;
+}
+
+/* Furniture geometry — everything else is derived from these. */
+const GRID = 8;
+const WIDGETS = { x: 24, width: 226, gutter: 24, top: 24 };
+const SPAWN_X = WIDGETS.x + WIDGETS.width + WIDGETS.gutter;
+const PINNED = { width: 84, right: 18, gutter: 24 };
+const PINNED_RESERVE = PINNED.width + PINNED.right + PINNED.gutter;
+const CONTENT_FLOOR = window.MIN.invoiceRowCompact + 72 + 2;
+/* Above this a window manager is usable; at or below it a phone shell is.
+   560 rather than 768, because a 700px tablet window still drags and stacks
+   comfortably — it is the one-hand reach that fails, not the width. */
+const PHONE_MAX = 560;
+
+const MIN_DESKTOP = SPAWN_X + CONTENT_FLOOR + PINNED_RESERVE;
+const DOCK = { bottom: 12, height: 88 };
+const DOCK_RESERVE = DOCK.bottom + DOCK.height;
+const WIDGET_H = [330, 221, 137];
+const WIDGET_GAP = 30;
+const WIDGET_SLOTS = WIDGET_H.reduce((acc, h, i) => acc.concat([i ? acc[i - 1] + WIDGET_H[i - 1] + WIDGET_GAP : 24]), []);
+const BAR_H = 38;
+/* How far a window sits from the menu bar above and the dock below. */
+const WINDOW_INSET = 15;
+
+/* A desk in a room takes the colour of the light in it. Four moods, chosen by
+   the hour, laid over the wallpaper at 7–13% — enough that a late session feels
+   different from a morning one, never enough to touch legibility. The window
+   surfaces are untouched: this is the light in the room, not a theme. */
+const DAY_MOODS = [
+  { id: 'night', from: 22, wash: 'radial-gradient(120% 90% at 50% 110%, rgba(60,66,120,.30) 0%, rgba(20,22,40,.18) 60%, rgba(0,0,0,0) 100%)', a: 0.13, note: 'Late' },
+  { id: 'dawn', from: 5, wash: 'radial-gradient(120% 80% at 12% 0%, rgba(240,178,140,.34) 0%, rgba(240,200,170,.12) 55%, rgba(0,0,0,0) 100%)', a: 0.10, note: 'Early' },
+  { id: 'day', from: 10, wash: 'radial-gradient(120% 80% at 30% 0%, rgba(255,252,244,.5) 0%, rgba(255,250,238,.1) 60%, rgba(0,0,0,0) 100%)', a: 0.07, note: 'Midday' },
+  { id: 'dusk', from: 17, wash: 'radial-gradient(130% 90% at 82% 8%, rgba(232,150,96,.30) 0%, rgba(214,140,120,.12) 58%, rgba(0,0,0,0) 100%)', a: 0.12, note: 'Evening' },
+];
+function moodFor(hour) {
+  if (hour >= 22 || hour < 5) return DAY_MOODS[0];
+  if (hour < 10) return DAY_MOODS[1];
+  if (hour < 17) return DAY_MOODS[2];
+  return DAY_MOODS[3];
+}
+/* Desktop icons live on their own lattice — free to drag, but they land on it. */
+const ICON_CELL = { w: 100, h: 106 };
+const lattice = (v, step) => Math.max(8, Math.round((v - 8) / step) * step + 8);
+const iconHome = (n, w) => ({ x: lattice((w || 1200) - 100, ICON_CELL.w), y: lattice(24 + n * ICON_CELL.h, ICON_CELL.h) });
+
+/* Retired: peach-cream, halftone, depth. A desk still set to one of them
+   falls back to the default rather than showing a blank ground. */
+const RETIRED_WALLS = ['peach-cream', 'halftone', 'depth', 'grid', 'lagoon', 'custom', 'sage-butter'];
+
+/* ---- the desk's colour reaches the controls ----
+   Sampling a wallpaper's pixels would give an unpredictable hue, and the
+   accent is not decoration: it is the action colour, carrying white on filled
+   buttons, coloured text on links, and the focus ring. So each wallpaper
+   DECLARES its accent — taken from its own dominant hue, then chosen so it
+   clears contrast at both jobs.
+
+   Two rules the picks obey. Never land on a status hue at status strength —
+   paid is sage, overdue coral, unbilled butter, and a primary button matching
+   one of those would make a badge and a button read as the same thing. And
+   the neutral papers keep the house periwinkle: a desk with no colour of its
+   own should not invent one. */
+/* Twenty folder colours: the seven stationery tints plus thirteen more in the
+   same warm register, so a full grid is legible without any two reading as
+   the same folder. */
+const FOLDER_HEX = {};
+/* an icon ground built from a project's own folder colour */
+function folderGround(tint) {
+  const hex = FOLDER_HEX[tint];
+  if (!hex) return null;
+  const n = parseInt(hex.slice(1), 16);
+  const dim = (v) => Math.max(0, Math.round(v * 0.9)).toString(16).padStart(2, '0');
+  return [hex, '#' + dim((n >> 16) & 255) + dim((n >> 8) & 255) + dim(n & 255)];
+}
+
+const FOLDER_COLOURS = [
+  { id: 'sky', hex: '#4C9EE8' }, { id: 'lavender', hex: '#7C86E0' }, { id: 'sage', hex: '#4CAE74' },
+  { id: 'butter', hex: '#E2B03C' }, { id: 'peach', hex: '#E8925A' }, { id: 'coral', hex: '#E86D5C' },
+  { id: 'cream', hex: '#C0B49C' }, { id: 'teal', hex: '#33A9A0' }, { id: 'indigo', hex: '#5A65D6' },
+  { id: 'plum', hex: '#A063C4' }, { id: 'rose', hex: '#DE6E92' }, { id: 'clay', hex: '#B4785A' },
+  { id: 'moss', hex: '#7A9E4B' }, { id: 'ocean', hex: '#2F7EB5' }, { id: 'amber', hex: '#D98A2B' },
+  { id: 'slate', hex: '#6C7A8C' }, { id: 'mint', hex: '#5EC29A' }, { id: 'wine', hex: '#A9506B' },
+  { id: 'olive', hex: '#95893F' }, { id: 'ink', hex: '#5A5346' },
+];
+FOLDER_COLOURS.forEach((c) => { FOLDER_HEX[c.id] = c.hex; });
+const folderHex = (id) => (FOLDER_COLOURS.filter((c) => c.id === id)[0] || FOLDER_COLOURS[0]).hex;
+const randomFolder = () => FOLDER_COLOURS[Math.floor(Math.random() * FOLDER_COLOURS.length)].id;
+
+const WALL_ACCENT = {
+  'lavender-sky': '#4F5CB2',   /* the house colour */
+  ruled: '#4F5CB2',
+  sunrise: '#B85C22',          /* burnt orange, clear of coral-as-overdue */
+  clouds: '#2E7CC8',
+  mist: '#3A6FD8',
+  meridian: '#4166C8',         /* the cool half of the horizon */
+  seaglass: '#2E7F73',
+};
+
+/* One base colour becomes the whole family. Every step is a mix of that hue
+   toward black, white or the page — never a second hue — which is what keeps
+   a derived palette from looking assembled. */
+function accentFamily(hex) {
+  const n = parseInt(String(hex).slice(1), 16);
+  const base = { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lum = (o) => 0.2126 * lin(o.r) + 0.7152 * lin(o.g) + 0.0722 * lin(o.b);
+  const mix = (a, b, t) => ({ r: Math.round(a.r + (b.r - a.r) * t), g: Math.round(a.g + (b.g - a.g) * t), b: Math.round(a.b + (b.b - a.b) * t) });
+  const rgb = (o) => 'rgb(' + o.r + ' ' + o.g + ' ' + o.b + ')';
+  const PAPER = { r: 250, g: 247, b: 241 };
+  const INKY = { r: 0, g: 0, b: 0 };
+
+  /* Solve the mix for a target luminance rather than a fixed ratio: equal mix
+     ratios do not produce equal perceived lightness, so a rail tinted 88%
+     toward paper looks warm on orange and muddy on teal. Twenty bisections
+     land every hue at the same apparent lightness. */
+  const toward = (dest, target) => {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 20; i += 1) {
+      const mid = (lo + hi) / 2;
+      if ((lum(dest) > lum(base)) === (lum(mix(base, dest, mid)) < target)) lo = mid; else hi = mid;
+    }
+    return mix(base, dest, (lo + hi) / 2);
+  };
+  const at = (t) => rgb(toward(PAPER, t));
+  const ink = (t) => rgb(toward(INKY, t));
+
+  return {
+    '--accent': rgb(base),
+    '--accent-rgb': base.r + ' ' + base.g + ' ' + base.b,
+    '--accent-surface': at(0.86),
+    '--accent-edge': at(0.72),
+    '--accent-wash': at(0.905),
+    /* Every hover in the product resolves to this one token — rows, ghost
+       buttons, menu items — so tinting it is what ties the whole interface to
+       the desk. Kept very close to paper: it has to read as a lift, not a
+       selection, and selection is --accent-surface just below it. */
+    /* Mixed by ratio rather than solved for luminance: the solve is tuned to
+       equalise apparent lightness across hues, which at this end of the ramp
+       drains almost all the colour out. A hover has to be recognisably the
+       desk's colour, so it takes a flat tenth of the accent. */
+    '--surface-sunken': rgb(mix(base, PAPER, 0.9)),
+    /* Fields are the other surface a person touches all day, so they carry the
+       desk's colour too — at half the strength of a hover, which has to stay
+       the stronger of the two when the pointer crosses a field. */
+    '--field-bg': rgb(mix(base, PAPER, 0.94)),
+    '--accent-ink': ink(0.16),
+    '--border-focus': rgb(base),
+    '--text-link': ink(0.14),
+    '--text-link-hover': ink(0.08),
+    '--ring': '0 0 0 3px rgb(' + base.r + ' ' + base.g + ' ' + base.b + ' / .26)',
+    '--btn-primary-bg': rgb(base),
+    '--border-selected': at(0.6),
+    '--status-running': rgb(base),
+
+    /* the lavender family was the house accent, so it follows the desk */
+    '--paper-lavender': at(0.84),
+    '--edge-lavender': at(0.7),
+    '--mount-lavender': at(0.42),
+    '--ink-lavender': ink(0.17),
+  };
+}
+
+const WALLPAPERS = [
+  { id: 'mist', label: 'Mist', kind: 'mist', tints: ['sky', 'cream'], isDefault: true },
+  { id: 'lavender-sky', label: 'Lavender & sky', kind: 'wash', tints: ['lavender', 'sky'] },
+  { id: 'ruled', label: 'Ruled paper', kind: 'ruled', tints: ['cream', 'cream'] },
+  { id: 'sunrise', label: 'Sunrise', kind: 'sunrise', tints: ['butter', 'peach'] },
+  { id: 'clouds', label: 'Clouds', kind: 'clouds', tints: ['sky', 'sky'] },
+  { id: 'meridian', label: 'Meridian', kind: 'meridian', tints: ['butter', 'sky'] },
+  { id: 'seaglass', label: 'Sea glass', kind: 'seaglass', tints: ['sage', 'sky'] },
+];
+
+/* Every wallpaper is built from the palette — washes, ruled or graph paper, or
+   a dark ground with two glows and a vignette. The same layers render the
+   desktop and the chooser's thumbnails, so a preview cannot drift. */
+function WallLayers({ w }) {
+  const layer = { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' };
+  const c0 = 'var(--paper-' + w.tints[0] + ')';
+  const c1 = 'var(--paper-' + (w.tints[1] || w.tints[0]) + ')';
+  return (
+    <React.Fragment>
+      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.kind === 'ruled' ? 'var(--warm-50)' : 'var(--bg-page-deep)' }} />
+      {['ruled', 'sunrise', 'clouds', 'mist', 'meridian', 'seaglass'].indexOf(w.kind) !== -1 ? null : (
+        <React.Fragment>
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(80% 60% at 12% 8%, ' + c0 + ' 0%, transparent 62%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(70% 55% at 92% 88%, ' + c1 + ' 0%, transparent 60%)' }} />
+        </React.Fragment>
+      )}
+      {/* Sunrise — one hot corner bleeding into warm paper, the way light
+          actually falls across a desk rather than a top-to-bottom ramp. */}
+      {w.kind === 'sunrise' ? (
+        <React.Fragment>
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(150deg, #FFFCF2 0%, #FFF3D0 42%, #FFE7C0 74%, #EAF6FB 100%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(58% 46% at 6% 62%, rgba(255,122,58,.62) 0%, rgba(255,170,80,.28) 38%, rgba(255,190,110,0) 70%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(70% 52% at 44% 44%, rgba(255,203,84,.5) 0%, rgba(255,214,120,0) 66%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(52% 40% at 96% 92%, rgba(150,222,240,.34) 0%, rgba(150,222,240,0) 70%)' }} />
+        </React.Fragment>
+      ) : null}
+
+      {/* Mist — almost white, with one saturated stroke entering from the top
+          right and a second, fainter one low left. The empty middle is the
+          point: it is where the windows sit. */}
+      {w.kind === 'mist' ? (
+        <React.Fragment>
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(30% 24% at 88% 22%, rgba(58,126,224,.72) 0%, rgba(96,152,231,.3) 44%, rgba(120,170,235,0) 74%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(44% 30% at 62% 34%, rgba(120,172,235,.34) 0%, rgba(120,172,235,0) 72%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(26% 24% at 14% 76%, rgba(132,180,238,.4) 0%, rgba(132,180,238,0) 74%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(20% 16% at 38% 36%, rgba(238,226,196,.4) 0%, rgba(238,226,196,0) 76%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.5, mixBlendMode: 'multiply' }} />
+        </React.Fragment>
+      ) : null}
+
+      {/* Meridian — one horizon across the middle, warm above and cool below.
+          A straight ramp, so the only interest is where the two meet. */}
+      {w.kind === 'meridian' ? (
+        <React.Fragment>
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(178deg, #FDF0C0 0%, #F7E08C 22%, #EFE3B4 44%, #B9C9E4 62%, #6F93D6 84%, #A8BEE2 100%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(64% 26% at 24% 12%, rgba(255,246,196,.62) 0%, rgba(255,246,196,0) 74%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(58% 30% at 78% 84%, rgba(70,120,208,.42) 0%, rgba(70,120,208,0) 72%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.46, mixBlendMode: 'overlay' }} />
+        </React.Fragment>
+      ) : null}
+
+      {/* Sea glass — three soft fields, sage and citron against a pale ground,
+          meeting near the centre without a hard edge anywhere. */}
+      {w.kind === 'seaglass' ? (
+        <React.Fragment>
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(140deg, #F3F8F2 0%, #EAF3F6 46%, #F6F8EC 100%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(46% 40% at 22% 24%, rgba(150,196,224,.6) 0%, rgba(150,196,224,0) 72%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(44% 36% at 84% 78%, rgba(206,222,110,.66) 0%, rgba(206,222,110,0) 72%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(40% 34% at 8% 62%, rgba(196,216,124,.44) 0%, rgba(196,216,124,0) 74%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(38% 30% at 56% 48%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 76%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.5, mixBlendMode: 'multiply' }} />
+        </React.Fragment>
+      ) : null}
+
+      {/* Clouds — soft forms built from stacked radial gradients, banked low
+          so the desk stays clear where the windows sit. */}
+      {w.kind === 'clouds' ? (
+        <React.Fragment>
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(180deg, #7FD6F2 0%, #A9E4F7 46%, #DFF4FB 100%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(30% 34% at 78% 26%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 68%), radial-gradient(24% 26% at 64% 34%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 70%), radial-gradient(20% 22% at 88% 36%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 70%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(34% 26% at 30% 74%, rgba(255,255,255,.92) 0%, rgba(255,255,255,0) 70%), radial-gradient(26% 20% at 12% 78%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 72%), radial-gradient(22% 18% at 52% 80%, rgba(255,255,255,.72) 0%, rgba(255,255,255,0) 74%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(16% 12% at 16% 16%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 74%), radial-gradient(12% 9% at 34% 42%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 76%)' }} />
+        </React.Fragment>
+      ) : null}
+
+      {w.kind === 'ruled' ? (
+        <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'repeating-linear-gradient(to bottom, transparent 0 27px, rgb(var(--shadow-ink) / .07) 27px 28px)' }} />
+      ) : null}
+      {['mist', 'meridian', 'seaglass'].indexOf(w.kind) !== -1 ? null : (
+        <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '160px 160px', opacity: 'var(--grain-opacity)', mixBlendMode: 'var(--grain-blend)' }} />
+      )}
+    </React.Fragment>
+  );
+}
+
+const BASE_DATE = new Date(2026, 8, 7, 14, 20, 0);
+
+/* Every app that can live on the dock, in drawer order. The dock holds a
+   subset; the drawer is the full set, so pinning is a membership question and
+   nothing can become unreachable. */
+/* One line each, for the drawer's list view — a grid of tiles does not need
+   them, a list of rows looks bare without them. */
+const PAY_SEED = [
+  { id: 'pay-bank', type: 'bank', default: true, bank: 'Berliner Sparkasse', holder: 'Mira Alvarez', iban: 'DE89 3704 0044 0532 0130 00', swift: 'BELADEBE', extra: 'Please use the invoice number as the payment reference.' },
+  { id: 'pay-wise', type: 'wise', link: 'wise.com/pay/mira-alvarez' },
+];
+
+const CORE_LINES = {
+  "admin": "Staff console",
+  "dashboard": "The day at a glance",
+  "trash": "Put back what you deleted",
+  "time": "Track and edit your hours",
+  "projects": "Folders, rates and billing",
+  "clients": "Everyone you invoice",
+  "invoices": "Drafts, sent, paid",
+  "reports": "Where the money came from",
+  "settings": "Your business and this desk",
+  "brand": "Logo, colours and type",
+  "wallpaper": "The desk behind it all",
+  "appstore": "Add more to the desk",
+  "widgets": "Choose what sits on your desk",
+  "support": "Write in, and read the replies"
+};
+
+/* Apps that belong to Involets rather than to the freelancer. The staff
+   console used to be the only one; it now lives at its own URL, off the
+   desktop entirely, so nothing here belongs to the desk any more. */
+const STAFF_ONLY = [];
+
+const DOCK_ALL = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore', 'widgets', 'settings', 'brand', 'support'];
+const PHONE_TABS = ['dashboard', 'time', 'projects', 'invoices'];
+
+const DOCK_DEFAULT = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore'];
+
+/* An installed app becomes a first-class window: same frame, same history,
+   same dock behaviour. Registering them in APPS at load is what makes that
+   true without a single special case in the window manager. */
+const registerAddon = (a) => {
+  APPS['addon:' + a.id] = { solo: true, label: a.name, icon: a.icon, tint: a.tint, w: a.w, h: a.h, addon: a.id, art: a.art || a.id };
+};
+((window.IVADD && window.IVADD.CATALOG) || []).forEach(registerAddon);
+/* A listing published or duplicated while the desk is running is a window the
+   manager has never heard of, so the registry follows the catalog rather than
+   being read once at load. */
+const watchCatalog = () => {
+  if (!window.IVMETA) { setTimeout(watchCatalog, 60); return; }
+  window.IVMETA.subscribe(() => ((window.IVADD && window.IVADD.CATALOG) || []).forEach(registerAddon));
+};
+watchCatalog();
+const UPDATE_MESSAGES = [
+  'Fetching the new version…',
+  'Checking what changed…',
+  'Swapping it in…',
+  'Almost ready…',
+];
+
+const INSTALL_MESSAGES = [
+  'Preparing files…',
+  'Setting things up…',
+  'Making some space on your desk…',
+  'Adding to your workspace…',
+  'Almost ready…',
+];
+
+const BRAND_DEFAULT = { mode: 'default', logo: 'none', logoName: '', primary: '#4F5CB2', accent: '#3B6E96', background: '#FAF7F1', heading: 'Recoleta', body: 'Public Sans' };
+
+/* Google Fonts, fetched once per family, so a custom brand's type is real
+   wherever it is applied — not only inside the Brand window. */
+function loadFont(family) {
+  if (!family || family === 'Recoleta' || family === 'Public Sans') return;
+  const id = 'gf-' + family.replace(/\s+/g, '-').toLowerCase();
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=' + family.replace(/\s+/g, '+') + ':wght@400;500;600;700&display=swap';
+  document.head.appendChild(link);
+}
+
+/* ---------- what the desktop remembers between visits ---------- */
+/* v2: the widget slots changed, so a v1 session would restore the old, cramped
+   column. Bumping the key retires it rather than migrating three numbers. */
+const STORE = 'involet.desktop.v7';
+function readSaved() {
+  try { const raw = window.localStorage.getItem(STORE); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+function refFor(app, record) {
+  if (!record) return null;
+  if (app === 'clientDetail') return { kind: 'client', id: record.id };
+  if (app === 'invoicePreview') return { kind: 'invoice', id: record.id };
+  return { kind: 'project', id: record.id };
+}
+function recordFrom(ref, clients) {
+  const IV = window.IV;
+  if (!ref) return undefined;
+  if (ref.kind === 'client') return (clients || IV.clients).filter((c) => c.id === ref.id)[0];
+  if (ref.kind === 'invoice') return IV.invoices.filter((i) => i.id === ref.id)[0];
+  return IV.projectById(ref.id) || undefined;
+}
+
+/* ---------- wallpaper chooser, as a window with real previews ---------- */
+/* Involets grounds only. A photo upload meant carrying a multi-megabyte
+   data URL in the session on every save, and a desk whose colour the app
+   cannot reason about — the accent is derived from the wallpaper now, and a
+   photo has no declared accent to derive from. */
+function WallpaperScreen({ current, onPick, embedded }) {
+
+  return (
+    <React.Fragment>
+      {embedded ? null : <S.ScreenHeader flows title="Wallpaper" />}
+      <S.Scroll width={860}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(228px,1fr))', gap: 18 }}>
+          {WALLPAPERS.map((w) => {
+            const on = w.id === current;
+            return (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => onPick(w.id)}
+                style={{
+                  display: 'block', width: '100%', padding: 10, textAlign: 'left',
+                  background: 'var(--surface-card)',
+                  border: '1px solid ' + (on ? 'var(--border-strong)' : 'var(--border-hairline)'),
+                  borderRadius: 'var(--radius-card)',
+                  boxShadow: on ? 'var(--highlight-soft), var(--shadow-md)' : 'var(--highlight-soft), var(--shadow-sm)',
+                  cursor: 'pointer', transition: 'var(--t-tactile)',
+                }}
+              >
+                <span style={{ display: 'block', position: 'relative', height: 128, borderRadius: 'var(--radius-md)', overflow: 'hidden', background: 'var(--bg-page-deep)' }}>
+                  <WallLayers w={w} />
+                  <span style={{ position: 'absolute', left: 10, top: 10, width: 52, height: 34, borderRadius: 6, background: 'var(--surface-glass-strong)', border: '1px solid var(--border-glass)', zIndex: 1 }} />
+                  <span style={{ position: 'absolute', left: 72, top: 16, right: 12, bottom: 26, borderRadius: 7, background: 'var(--surface-paper)', border: '1px solid var(--border-hairline)', boxShadow: 'var(--shadow-xs)', zIndex: 1 }} />
+                  <span style={{ position: 'absolute', left: '50%', bottom: 8, marginLeft: -34, width: 68, height: 14, borderRadius: 999, background: 'var(--surface-glass-strong)', border: '1px solid var(--border-glass)', zIndex: 1 }} />
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 4px 2px' }}>
+                  <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{w.label}</span>
+                  {w.isDefault ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Default</span> : null}
+                  {on ? <Icon name="check" size={16} color="var(--accent)" /> : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </S.Scroll>
+    </React.Fragment>
+  );
+}
+
+function spawnAt(n, deskW) {
+  const step = n % 6;
+  const wanted = SPAWN_X + step * 30;
+  const limit = deskW ? deskW - CONTENT_FLOOR - 16 : wanted;
+  return { x: Math.max(SPAWN_X, Math.min(wanted, limit)), y: WINDOW_INSET };
+}
+
+/* The desk cannot draw without these, and they arrive as separate files. */
+const NEEDS = [
+  ['IVC', 'WindowFrame2'], ['IVS', 'DashboardScreen'], ['IVICONS', 'AppIcon'],
+  ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'], ['IVASSIST', 'Assistant'],
+  ['IVDELIGHT', 'Printer'], ['IVWIDGETS', 'WidgetManager'], ['IVPAY', 'titleOf'],
+  ['IVADD', 'byId'], ['IVSTORE', 'AppStoreScreen'],
+];
+const ready = () => NEEDS.every(([ns, member]) => window[ns] && window[ns][member]);
+
+function Waiting() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', minHeight: 320, background: 'var(--bg-page)' }}>
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        Waking up your workspace…
+      </span>
+    </div>
+  );
+}
+
+function Desktop(props) {
+  /* Seventeen files load in parallel, so the desk may render before the ones
+     it calls into during its own first render have finished evaluating. It
+     waits rather than reaching into a half-filled namespace. */
+  const [armed, setArmed] = React.useState(ready);
+  React.useEffect(() => {
+    if (armed) return undefined;
+    const t = setInterval(() => { if (ready()) { clearInterval(t); setArmed(true); } }, 40);
+    return () => clearInterval(t);
+  }, [armed]);
+  if (!armed) return <Waiting />;
+  return <Desk {...props} />;
+}
+
+function Desk(props) {
+  const IV = window.IV;
+  /* A brand-new desk: no projects, no time, no clients, no invoices — and
+     nothing remembered from a previous sitting either, since a new user has no
+     previous sitting. The swap happens before anything below reads IV, and
+     nothing this session touches is written back to storage, so a real desk
+     survives being looked at this way. */
+  const blank = !!(props && props.fresh);
+  React.useMemo(() => {
+    if (IV.setData) IV.setData(blank ? 'empty' : 'seed');
+    /* Whoever just signed up. setData swaps the arrays but not the business —
+       a name and a currency are not data the way a project is — so the profile
+       is applied here, over a kept copy of the sample business, and that copy
+       goes back the moment a seeded desk mounts. */
+    const fresh = blank && window.IV_NEWACCOUNT;
+    if (fresh) {
+      IV.__bizStash = IV.__bizStash || Object.assign({}, IV.business);
+      const p = window.IV_NEWACCOUNT;
+      if (p.name) IV.business.name = p.name;
+      if (p.email) IV.business.email = p.email;
+      if (p.currencyCode && window.IVCUR) {
+        IV.business.currencyCode = p.currencyCode;
+        IV.business.currency = window.IVCUR.symbol(p.currencyCode);
+      }
+      if (p.taxLabel) IV.business.taxLabel = p.taxLabel;
+      if (p.taxRate != null) IV.business.taxRate = p.taxRate;
+    } else if (!blank && IV.__bizStash) {
+      Object.assign(IV.business, IV.__bizStash);
+    }
+    return blank;
+  }, [blank]);
+  const boot = (props && APPS[props.startApp] && APPS[props.startApp].solo) ? props.startApp : 'dashboard';
+  const [deskRef, , deskW, deskH, measured] = window.useFold();
+  /* read once: the desktop resumes exactly where it was left */
+  const saved = React.useRef(blank ? null : readSaved()).current;
+  const hydrated = React.useRef(false);
+  const firstProps = React.useRef(true);
+
+  const [wins, setWins] = React.useState([]);
+  const [focus, setFocus] = React.useState(null);
+  const [running, setRunning] = React.useState(blank ? false : (saved && typeof saved.running === 'boolean' ? saved.running : (!props || props.running !== false)));
+  /* One sitting, not one epoch: twelve hours is the most a single running
+     entry may claim, so it cannot grow past the day it belongs to and take
+     every total with it. */
+  const TIMER_CEILING = 720;
+  const [minutes, setMinutes] = React.useState(blank ? 0 : (saved && saved.minutes ? Math.min(TIMER_CEILING, saved.minutes) : 137));
+  /* When the running sitting began, in wall-clock time. Elapsed minutes are
+     derived from this rather than counted, which is what makes them real. */
+  const [startedAt, setStartedAt] = React.useState(() => {
+    if (blank) return Date.now();
+    if (saved && saved.startedAt) return saved.startedAt;
+    const seed = saved && saved.minutes ? Math.min(TIMER_CEILING, saved.minutes) : 137;
+    return Date.now() - seed * 60000;
+  });
+  /* Starting or resuming: the anchor is placed so the clock reads `seed` now
+     and grows from there in real time. */
+  const startClock = (seed) => {
+    const from = Math.max(0, Math.min(TIMER_CEILING, Math.round(seed || 0)));
+    setStartedAt(Date.now() - from * 60000);
+    setMinutes(from);
+  };
+  const [timerProject, setTimerProject] = React.useState(blank ? '' : ((saved && saved.timerProject) || 'wr'));
+  const [toast, setToast] = React.useState(null);
+
+  const [paper, setPaper] = React.useState(() => {
+    const p = (saved && saved.paper) || 'mist';
+    return RETIRED_WALLS.indexOf(p) === -1 ? p : 'seaglass';
+  });
+  const [sort, setSort] = React.useState((saved && saved.sort) || 'activity');
+  const [widgetPos, setWidgetPos] = React.useState((saved && saved.widgetPos) || {});
+  const [onTop, setOnTop] = React.useState((saved && saved.onTop) || {});
+  /* The desk's single timer editor. Every entry point — the menu bar, the
+     widget, a project, the timesheet — hands it a draft and nothing else. */
+  const [sheet, setSheet] = React.useState(null);
+  const liveEntry = () => IV.entries.filter((e) => e.running)[0] || null;
+  const openSheet = (spec) => setSheet(C.timerSheetDraft(spec));
+  /* Editing "the timer" means editing the entry it is running against; with
+     nothing running there is nothing to correct, so it starts one instead. */
+  /* Play on a sitting that exists resumes it; the desk's clock picks up where
+     that sitting left off rather than starting a second one beside it. */
+  const resumeEntry = (e) => {
+    if (!e) return;
+    IV.resumeEntry(e.id);
+    setTimerProject(e.project);
+    setTimerWhat(e.description || '');
+    startClock(e.minutes || 0);
+    setRunning(true);
+  };
+  const editTimer = (entry) => {
+    const e = entry || liveEntry();
+    openSheet(e ? { mode: 'edit', entry: e } : { mode: 'start', project: timerProject });
+  };
+  const submitSheet = (v) => {
+    const mins = C.sheetMinutes(v);
+    if (v.mode === 'start') {
+      IV.startTimer(v.project, v.description);
+      setTimerProject(v.project);
+      setTimerWhat(v.description);
+      startClock(0);
+      setRunning(true);
+      setToast({ tone: 'success', message: 'Timer started' });
+    } else if (v.id) {
+      const patch = { project: v.project, description: v.description, date: v.date, minutes: mins, billable: v.billable };
+      IV.updateEntry(v.id, patch);
+      setWhatFor((prev) => Object.assign({}, prev, { [v.id]: v.description }));
+      /* Editing the running entry's duration moves the anchor with it, so the
+         clock carries on from the figure that was just typed. */
+      if (v.running) { setTimerProject(v.project); setTimerWhat(v.description); startClock(mins); }
+      setToast({ tone: 'success', message: 'Time entry saved' });
+    } else {
+      IV.addEntry({ project: v.project, description: v.description, date: v.date, minutes: mins, billable: v.billable });
+      setToast({ tone: 'success', message: 'Time entry added' });
+    }
+    setSheet(null);
+  };
+  const [items, setItems] = React.useState(blank ? [] : ((saved && saved.items) || [
+    { id: 'c:northgate', kind: 'client', ref: 'northgate', label: 'Northgate Clinic', icon: 'building-2', tint: 'peach', activity: 2 },
+    { id: 'p:wr', kind: 'project', ref: 'wr', label: 'Website Rewrite', icon: 'folder', tint: 'sky', activity: 3 },
+  ]));
+  const [selected, setSelected] = React.useState(null);
+  const [itemPos, setItemPos] = React.useState((saved && saved.itemPos) || {});
+  const [menu, setMenu] = React.useState(null);
+  const [overview, setOverview] = React.useState(false);
+  const [newProject, setNewProject] = React.useState(false);
+  const [draft, setDraft] = React.useState({ name: '', client: blank ? '' : 'northgate', model: 'hourly', rate: '75.00', price: '', tint: randomFolder() });
+  /* Editing is the same sheet as creating, prefilled — a project has the same
+     four facts whether it is new or twenty invoices old. */
+  const [editing, setEditing] = React.useState(null);
+  const editProject = (pr) => {
+    setEditing(pr.id);
+    setDraft({ name: pr.name, client: pr.clientId, model: pr.model, rate: String(pr.rate || '75.00'), price: String(pr.price || ''), tint: pr.tint || randomFolder() });
+    setNewProject(true);
+  };
+  /* A copy carries the billing and the client, never the tracked time — the
+     point of duplicating is the setup, not the history. */
+  const duplicateProject = (pr, winKey) => {
+    const copy = IV.addProject({
+      name: pr.name + ' (copy)', clientId: pr.clientId, model: pr.model,
+      rate: pr.rate, price: pr.price, tint: pr.tint,
+    });
+    /* Land on the copy: a toast alone looks like nothing happened. */
+    if (winKey) navigate(winKey, 'projectDetail', copy);
+    else open('projectDetail', copy);
+    setToast({ tone: 'success', message: copy.name + ' created' });
+  };
+  const [extraClients, setExtraClients] = React.useState((saved && saved.extraClients) || []);
+  const [clientModal, setClientModal] = React.useState(null);
+  /* A project waiting for a client: the picker offers the ones that exist and
+     a way to make one when none do. */
+  const [clientPick, setClientPick] = React.useState(null);
+  const assignClient = (pr, cid) => {
+    IV.updateProject(pr.id, { clientId: cid });
+    const c = IV.clientById(cid);
+    setClientPick(null);
+    setToast({ tone: 'success', message: (c ? c.name : 'Client') + ' added to ' + pr.name });
+  };
+  const [clientDraft, setClientDraft] = React.useState({ name: '', contact: '', email: '', address: '', currency: 'USD' });
+  const [confirm, setConfirm] = React.useState(null);
+  const [readNotes, setReadNotes] = React.useState((saved && saved.readNotes) || []);
+  const [hoverNote, setHoverNote] = React.useState(null);
+  const [spotlight, setSpotlight] = React.useState(false);
+  const [projectState, setProjectState] = React.useState(
+    blank ? { archived: [], deleted: [] } : ((saved && saved.projectState) || { archived: ['p15', 'p22', 'p29'], deleted: [] })
+  );
+  const [biz, setBiz] = React.useState(() => {
+    const saved0 = (saved && saved.biz) || null;
+    if (!saved0) return { name: IV.business.name, address: IV.business.address, email: IV.business.email, phone: IV.business.phone };
+    /* sample data from before the rename, never edited by hand */
+    if (saved0.email === 'mira@involet.app') return Object.assign({}, saved0, { email: IV.business.email });
+    return saved0;
+  });
+  /* every screen reads IV.business, so the edited copy is published back to it */
+  React.useEffect(() => { Object.assign(IV.business, biz); }, [biz]);
+
+  const [brand, setBrand] = React.useState(Object.assign({}, BRAND_DEFAULT, (saved && saved.brand) || {}));
+  /* A dock arrangement is the user's, so it is never rebuilt — but an app that
+     did not exist when they arranged it has to arrive somewhere. New core apps
+     are appended once, tracked by a marker, so unpinning them stays sticky. */
+  const [dock, setDock] = React.useState(() => {
+    const saw = (saved && saved.dockSeen) || [];
+    let kept = ((saved && saved.dock) || DOCK_DEFAULT).filter((id) => DOCK_ALL.indexOf(id) !== -1);
+    DOCK_DEFAULT.forEach((id) => {
+      if (kept.indexOf(id) === -1 && saw.indexOf(id) === -1) kept = kept.concat([id]);
+    });
+    return kept.length ? kept : DOCK_DEFAULT;
+  });
+  const [drawer, setDrawer] = React.useState(false);
+  /* A caller can hand the projects screen a filter to open with — the unbilled
+     widget does, so its button lands on exactly those projects. */
+  const [projectFilter, setProjectFilter] = React.useState(null);
+  /* id → { text, share }. An override, so the sample data stays the sample
+     data and only what the user actually wrote is stored. */
+  const NOTES_KEY = 'involets.notes.v1';
+  /* The note a screen should show: what the user wrote if they wrote
+     anything, otherwise whatever the entry shipped with. */
+  /* Recently used is the whole reason a 160-row list stays usable, so it is
+     remembered with the session rather than per screen. */
+  const [recentCur, setRecentCur] = React.useState((saved && saved.recentCur) || ['USD']);
+  const useCurrency = (code) => {
+    IV.business.currencyCode = code;
+    IV.business.currency = window.IVCUR.symbol(code);
+    setRecentCur((prev) => [code].concat(prev.filter((x) => x !== code)).slice(0, 5));
+    setToast({ tone: 'success', message: window.IVCUR.get(code).name + ' set as your currency' });
+  };
+  /* One of the twenty is assigned on first run and then kept; a photo, once
+     uploaded, wins over it. */
+  const [avatar, setAvatar] = React.useState(() => {
+    /* A picture chosen during sign-up is the first thing the desk should
+       honour; after that it is whatever the desk was left with. */
+    const p = blank && window.IV_NEWACCOUNT;
+    if (p && p.avatar) return p.avatar;
+    return (saved && saved.avatar) || window.IVAV.pick();
+  });
+  const [avatarPhoto, setAvatarPhoto] = React.useState(() => {
+    const p = blank && window.IV_NEWACCOUNT;
+    if (p && p.avatarPhoto) return p.avatarPhoto;
+    return (saved && saved.avatarPhoto) || '';
+  });
+  /* Saved payment methods are reusable stationery. An invoice keeps its own
+     copy of whatever it was made with, so editing one of these never rewrites
+     a document that has already gone to a client. */
+  /* Two time-tracking preferences, and only two — both are honoured below. */
+  const [track, setTrack] = React.useState((saved && saved.track) || { billable: true, round: false });
+  const patchTrack = (patch) => setTrack((prev) => Object.assign({}, prev, patch));
+  /* The sheet draft is built by a helper outside this component, so the
+     preference is published rather than threaded through six call sites. */
+  React.useEffect(() => { window.IV_TRACK = track; }, [track]);
+  const [payMethods, setPayMethods] = React.useState(blank ? [] : ((saved && saved.payMethods) || PAY_SEED));
+  const [payDraft, setPayDraft] = React.useState(null);
+  const [payPicking, setPayPicking] = React.useState(false);
+  /* Shown once per page load, never again from a state change. */
+  const [booting, setBooting] = React.useState(true);
+  /* Every widget is removable, core ones included — so the desk keeps a list
+     of what it is holding rather than assuming the three it shipped with. */
+  const [coreOff, setCoreOff] = React.useState((saved && saved.coreOff) || []);
+  const [gallery, setGallery] = React.useState(false);
+  /* Events are the half of the centre that cannot be derived from data: an
+     install happened, and nothing in the catalog remembers when. */
+  const [events, setEvents] = React.useState((saved && saved.events) || []);
+  const [notif, setNotif] = React.useState(Object.assign({ on: true, overdue: true, unbilled: true, timer: true, apps: true, fromApps: true, badge: true, toast: true, assistant: true, keep: 150, mailWeekly: true, mailOverdue: true, mailPaid: true, mailNews: false }, (saved && saved.notif) || {}));
+  const logEvent = (e) => setEvents((prev) => [Object.assign({ id: 'ev' + Date.now() + Math.round(Math.random() * 999), when: 'just now' }, e)].concat(prev).slice(0, 60));
+  /* Rebuild the action from the stored reference, since a function cannot be
+     serialised — this is what makes a restored install notice still open its
+     app rather than doing nothing. */
+  const eventNotes = events.map((e) => {
+    let opens = e.opens;
+    if (!opens) {
+      const hit = window.IVADD.CATALOG.filter((a) => e.title && e.title.indexOf(a.name) === 0)[0];
+      if (hit) opens = 'addon:' + hit.id;
+    }
+    return Object.assign({}, e, { action: opens ? () => open(opens) : (e.action || (() => {})) });
+  });
+  /* An installed app remembers the version it was installed at, which is the
+     only way "an update is available" can be a fact rather than a flag. */
+  const [appVersions, setAppVersions] = React.useState((saved && saved.appVersions) || {});
+  /* The store is the one surface that genuinely depends on the network, so it
+     reads the real connection rather than pretending. */
+  /* One slot per moment. They are separate because they can legitimately
+     overlap — a first payment is a cha-ching AND a celebration — and because
+     each clears itself on its own clock. */
+  const [printing, setPrinting] = React.useState(null);
+  const [chaching, setChaching] = React.useState(null);
+  const [shredding, setShredding] = React.useState(null);
+  const [celebration, setCelebration] = React.useState(null);
+  /* Each sitting has its own description, so two rows on one project can be
+     told apart. Keyed by entry id, over the sample entries' own text. */
+  const [whatFor, setWhatFor] = React.useState((saved && saved.whatFor) || {});
+  const [timerWhat, setTimerWhat] = React.useState(() => {
+    const was = saved && saved.timerWhat;
+    return blank ? '' : (was ? was : 'Homepage hero revisions');
+  });
+  /* Firsts are only firsts once, so they are remembered with the session. */
+  const [milestones, setMilestones] = React.useState((saved && saved.milestones) || {});
+  /* a counter, so a shredded invoice re-renders every screen that lists them */
+  const [deletedTick, setDeletedTick] = React.useState(0);
+  const [assist, setAssist] = React.useState(() => {
+    const was = (saved && saved.assist) || {};
+    /* one-time: the character used to default to always-on-top and nobody
+       opted into it, so a session that still says so forgets it */
+    const fixed = was.v2 ? was : Object.assign({}, was, { onTop: false, v2: 1 });
+    return Object.assign({}, ASSIST_DEFAULT, fixed);
+  });
+  const [bubble, setBubble] = React.useState(null);
+  const [online, setOnline] = React.useState(typeof navigator === 'undefined' || navigator.onLine !== false);
+  const [shortcuts, setShortcuts] = React.useState(false);
+  const [note, setNote] = React.useState(null);
+  const [, forceRender] = React.useState(0);
+  const dockRef = React.useRef(null);
+  const [dockH, setDockH] = React.useState(DOCK.height);
+  /* Apps are removable; the core app is not. Everything about an app
+     lives in these three pieces of state, so uninstalling is a matter of
+     forgetting rather than unwinding. */
+  const [installed, setInstalled] = React.useState((saved && saved.installed) || []);
+  const [addonData, setAddonData] = React.useState((saved && saved.addonData) || {});
+  const [addonWidgets, setAddonWidgets] = React.useState((saved && saved.addonWidgets) || []);
+  const [installing, setInstalling] = React.useState(null);
+  const [sizes, setSizes] = React.useState((saved && saved.sizes) || {});
+  const [about, setAbout] = React.useState(null);
+  const [settingsTab, setSettingsTab] = React.useState('business');
+  /* Who this desk belongs to. The auth window records it on the way in; a desk
+     opened straight from the seed belongs to the sample account, which is also
+     the account the seeded support threads were written by. */
+  const session = React.useMemo(
+    () => window.IV_SESSION || { name: (IV.business && IV.business.name) || 'Mira Alvarez', email: 'mira@studio.com' },
+    []
+  );
+  /* null for a freelancer, 'support' or 'admin' for Involets staff. */
+  const [staffRole, setStaffRole] = React.useState(() => {
+    try {
+      if (/[?&]staff=1/.test(window.location.search)) return 'admin';
+    } catch (e) { /* no location in some hosts */ }
+    return saved && Object.prototype.hasOwnProperty.call(saved, 'staffRole') ? saved.staffRole : 'admin';
+  });
+  const [storeView, setStoreView] = React.useState(null);
+  const seq = React.useRef(10);
+
+  React.useEffect(() => {
+    if (!running) return undefined;
+    const read = () => setMinutes(Math.max(0, Math.min(TIMER_CEILING, Math.floor((Date.now() - startedAt) / 60000))));
+    read();
+    /* A second, so the minute turns over when it actually turns over. The
+       figure is read from the clock each time, so a throttled tick loses
+       nothing — and coming back to the tab reads it again immediately. */
+    const t = setInterval(read, 1000);
+    const back = () => { if (!document.hidden) read(); };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('focus', back);
+    };
+  }, [running, startedAt]);
+  /* Every screen reads window.IV directly, so one redraw here is enough for a
+     change made anywhere to show up everywhere. */
+  const [, restate] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => (IV.subscribe ? IV.subscribe(restate) : undefined), []);
+  React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3600); return () => clearTimeout(t); }, [toast]);
+  React.useEffect(() => {
+    /* the tweak drives the timer, but never overrides a resumed session */
+    if (firstProps.current) { firstProps.current = false; return; }
+    setRunning(!props || props.running !== false);
+  }, [props && props.running]);
+
+  React.useEffect(() => {
+    /* Losing a connection is worth saying once, plainly, and then getting out
+       of the way — the work is local either way. */
+    const up = () => {
+      setOnline((was) => {
+        if (was === false) setToast({ tone: 'success', icon: 'wifi', message: 'You are back online — everything is connected again' });
+        return true;
+      });
+    };
+    const down = () => {
+      setOnline((was) => {
+        if (was !== false) setToast({ tone: 'neutral', icon: 'cloud-off', message: 'You are offline — your workspace is still here' });
+        return false;
+      });
+    };
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
+  }, []);
+
+  React.useEffect(() => {
+    const el = dockRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h) setDockH(h);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const dockReserve = DOCK.bottom + dockH;
+  const mood = moodFor(BASE_DATE.getHours());
+
+  /* Advances only once the desk is genuinely ready; see boot.jsx. */
+  const bootStage = window.IVBOOT.useBootStage(() => setBooting(false));
+
+  /* One instance, for the life of the desk — see the note on Logo below. */
+  const logoMark = React.useMemo(
+    () => <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}><C.Wordmark height={18} /></span>,
+    []
+  );
+
+  const roomy = measured && deskW >= MIN_DESKTOP;
+  const phone = measured && deskW > 0 && deskW <= PHONE_MAX;
+  /* One packer for every widget on the desk, core and installed alike. */
+  const widgetLayout = React.useMemo(() => {
+    const out = {};
+    if (!measured) return out;
+    const maxY = deskH - dockReserve - 8;
+    const rightX = deskW - WIDGETS.width - WIDGETS.x;
+    const twoCol = rightX > WIDGETS.x + WIDGETS.width + WIDGET_GAP;
+    const cols = twoCol
+      ? [{ x: WIDGETS.x, y: WIDGETS.top }, { x: rightX, y: WIDGETS.top }]
+      : [{ x: WIDGETS.x, y: WIDGETS.top }];
+    const place = (key, h, prefer) => {
+      const c = cols[Math.min(prefer || 0, cols.length - 1)];
+      let use = c;
+      if (c.y + h > maxY) {
+        use = cols.filter((x) => x.y + h <= maxY)[0];
+        if (!use) { out[key] = null; return; }
+      }
+      out[key] = { x: use.x, y: use.y };
+      use.y += h + WIDGET_GAP;
+    };
+    /* the timer on the left, the two figures on the right */
+    if (coreOff.indexOf('timer') === -1) place('timer', WIDGET_H[0], 0);
+    if (coreOff.indexOf('today') === -1) place('today', WIDGET_H[2], 1);
+    if (coreOff.indexOf('unbilled') === -1) place('unbilled', WIDGET_H[1], 1);
+    addonWidgets.forEach((aid) => {
+      const a = window.IVADD.byId(aid);
+      if (a && a.widget && installed.indexOf(aid) !== -1) {
+        /* whichever column has more room left */
+        const prefer = cols.length > 1 && cols[1].y <= cols[0].y ? 1 : 0;
+        place('aw:' + aid, a.widgetH || 140, prefer);
+      }
+    });
+    return out;
+  }, [measured, deskW, deskH, dockReserve, addonWidgets, installed, coreOff]);
+
+  const slotFits = (i) => !!widgetLayout[['timer', 'unbilled', 'today'][i]];
+  const nextZ = (list) => list.reduce((m, x) => Math.max(m, x.z), 0) + 1;
+
+  const fitFor = (meta, spawn, app) => {
+    if (!roomy) return { x: spawn.x, y: spawn.y, w: meta.w, h: meta.h };
+    const kept = app && sizes[app];
+    /* A window's default box is the whole desk between the menu bar and the
+       dock, inset 15px from each. Height is therefore not a per-screen figure
+       at all — every screen scrolls, and a short window just wastes desk. The
+       cascade offsets horizontally only, because a full-height window has
+       nowhere to go vertically. */
+    const full = Math.max(300, deskH - dockReserve - WINDOW_INSET * 2);
+    const h = Math.min(kept ? kept.h : full, deskH - dockReserve - WINDOW_INSET);
+    const w = Math.min(kept ? kept.w : meta.w, Math.max(460, deskW - 32));
+    return {
+      w: w,
+      h: h,
+      x: Math.max(16, Math.min(spawn.x, deskW - w - 16)),
+      y: WINDOW_INSET,
+    };
+  };
+  const sizeFor = (meta, spawn) => fitFor(meta, spawn);
+
+
+  /* …and writes it back, debounced, so closing the tab loses nothing. */
+  React.useEffect(() => {
+    /* a first-run session is never written back over a real one */
+    if (!hydrated.current || blank) return;
+    const t = setTimeout(() => {
+      try {
+        window.localStorage.setItem(STORE, JSON.stringify({
+          wins: wins.map((w) => ({ key: w.key, app: w.app, ref: refFor(w.app, w.record), geom: w.geom, z: w.z, max: w.max, spawnIndex: w.spawnIndex, hist: w.hist, hi: w.hi, sized: w.sized })),
+          focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, items: items,
+          running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
+          projectState: projectState, brand: brand, biz: biz, itemPos: itemPos, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
+          milestones: milestones, assist: assist,
+          installed: installed, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
+        }));
+      } catch (e) { /* private mode, or a full quota — the desktop still works */ }
+    }, 320);
+    return () => clearTimeout(t);
+  }, [wins, focus, widgetPos, onTop, paper, sort, items, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, itemPos, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole]);
+
+  /* Archiving and deleting are the environment's business, because every screen
+     reads the same project list: keep the full set aside once, then publish the
+     visible one. Deleted projects leave the app; archived ones stay, flagged,
+     so their time and invoices remain readable. */
+  React.useEffect(() => {
+    /* the master is owned by the store; this only derives the view from it */
+    IV.projectsAll.forEach((pr) => { pr.archived = projectState.archived.indexOf(pr.id) !== -1; });
+    IV.projects = IV.projectsAll.filter((pr) => projectState.deleted.indexOf(pr.id) === -1);
+  }, [projectState]);
+
+
+  React.useEffect(() => {
+    if (brand.mode !== 'custom') return;
+    loadFont(brand.heading);
+    loadFont(brand.body);
+  }, [brand.mode, brand.heading, brand.body]);
+
+  /* ⌘K / Ctrl-K anywhere on the desktop. */
+  React.useEffect(() => {
+    const key = (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); setSpotlight(true); return; }
+      /* "?" opens the shortcut sheet, unless the person is typing */
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA)$/.test((e.target.tagName || ''))) { e.preventDefault(); setShortcuts((v) => !v); return; }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+  const raise = (key) => {
+    setFocus(key);
+    setWins((prev) => prev.map((x) => (x.key === key ? Object.assign({}, x, { z: nextZ(prev) }) : x)));
+  };
+
+  /* The single gate. Every route onto the desk passes through here or through
+     the two filters below, so no entry point has to remember the rule. */
+  const mayOpen = (app) => STAFF_ONLY.indexOf(app) === -1 || !!staffRole;
+
+  const open = (id, record) => {
+    const app = ALIAS[id] || id;
+    if (!mayOpen(app)) return;
+    if (app === 'mission') { setOverview(true); return; }
+    if (app === 'search') { setSpotlight(true); return; }
+    if (app === 'drawer') { setDrawer(true); return; }
+    /* the gallery is not a window: it takes the screen and hands it back */
+    if (app === 'widgets') { setGallery(true); return; }
+    const meta = APPS[app];
+    if (!meta) return;
+    const key = meta.solo ? app : app + ':' + ((record && (record.id || record.name)) || 'new');
+    setFocus(key);
+    setOverview(false);
+    setWins((prev) => {
+      if (prev.some((w) => w.key === key)) return prev.map((x) => (x.key === key ? Object.assign({}, x, { z: nextZ(prev) }) : x));
+      const g = fitFor(meta, spawnAt(prev.length, measured ? deskW : 0), app);
+      return prev.concat([{ key: key, app: app, record: record, z: nextZ(prev), max: false, geom: g, spawnIndex: prev.length, hist: [{ app: app, ref: refFor(app, record) }], hi: 0 }]);
+    });
+  };
+
+  /* Closing must hand focus on, or a cramped desktop — which only paints the
+     focused window — would go blank behind a stale key. */
+  const close = (key) => {
+    setWins((prev) => {
+      const next = prev.filter((x) => x.key !== key);
+      setFocus((f) => (f === key ? (next.length ? next.reduce((a, b) => (a.z > b.z ? a : b)).key : null) : f));
+      return next;
+    });
+  };
+  const closeAll = () => { setWins([]); setFocus(null); };
+  const patch = (key, k) => setWins((prev) => prev.map((x) => (x.key === key ? Object.assign({}, x, k) : x)));
+
+  /* A window keeps its own history, like a Finder window: navigating inside it
+     pushes an entry, back and forward walk it, and a breadcrumb is just another
+     way to go up. Entries store a record REFERENCE rather than the object, so a
+     restored session resolves them against current data. */
+  const entryOf = (app, record) => ({ app: app, ref: refFor(app, record) });
+  const keyOf = (app, record) => (APPS[app] && APPS[app].solo ? app : app + ':' + ((record && (record.id || record.name)) || 'new'));
+
+  const navigate = (key, app, record) => {
+    if (!APPS[app]) return;
+    const nextKey = keyOf(app, record);
+    setWins((prev) => {
+      const me = prev.filter((x) => x.key === key)[0];
+      if (!me) return prev;
+      if (prev.some((x) => x.key === nextKey && x.key !== key)) {
+        const top = prev.reduce((mx, x) => Math.max(mx, x.z), 0) + 1;
+        setFocus(nextKey);
+        return prev.filter((x) => x.key !== key).map((x) => (x.key === nextKey ? Object.assign({}, x, { z: top }) : x));
+      }
+      const base = me.hist || [entryOf(me.app, me.record)];
+      const hist = base.slice(0, (me.hi == null ? base.length - 1 : me.hi) + 1).concat([entryOf(app, record)]);
+      setFocus(nextKey);
+      return prev.map((x) => (x.key === key ? Object.assign({}, x, { key: nextKey, app: app, record: record, hist: hist, hi: hist.length - 1 }) : x));
+    });
+  };
+
+  const step = (key, delta) => {
+    setWins((prev) => {
+      const me = prev.filter((x) => x.key === key)[0];
+      if (!me || !me.hist) return prev;
+      const at = (me.hi == null ? me.hist.length - 1 : me.hi) + delta;
+      if (at < 0 || at >= me.hist.length) return prev;
+      const e = me.hist[at];
+      const record = recordFrom(e.ref, IV.clients.concat(extraClients));
+      const nextKey = keyOf(e.app, record);
+      if (prev.some((x) => x.key === nextKey && x.key !== key)) {
+        const top = prev.reduce((mx, x) => Math.max(mx, x.z), 0) + 1;
+        setFocus(nextKey);
+        return prev.filter((x) => x.key !== key).map((x) => (x.key === nextKey ? Object.assign({}, x, { z: top }) : x));
+      }
+      setFocus(nextKey);
+      return prev.map((x) => (x.key === key ? Object.assign({}, x, { key: nextKey, app: e.app, record: record, hi: at }) : x));
+    });
+  };
+
+  /* First window opens once the wallpaper has been measured, so its geometry is
+     derived from the real box rather than an optimistic first frame. A saved
+     session is restored here for the same reason. */
+  React.useEffect(() => {
+    if (!measured || wins.length || hydrated.current) return;
+    hydrated.current = true;
+    const clamp = (g) => ({
+      x: Math.max(0, Math.min(g.x, Math.max(0, deskW - 240))),
+      y: Math.max(0, Math.min(g.y, Math.max(0, deskH - dockReserve - 120))),
+      w: Math.max(460, Math.min(g.w, deskW - 8)),
+      h: Math.max(300, Math.min(g.h, deskH - dockReserve - 8)),
+    });
+    if (saved && saved.wins && saved.wins.length) {
+      const list = saved.wins
+        .filter((w) => APPS[w.app])
+        /* a staff window in an old session is dropped, not restored */
+        .filter((w) => STAFF_ONLY.indexOf(w.app) === -1 || !!staffRole)
+        .map((w) => {
+          /* Only a window the freelancer resized keeps its own box; every
+             other one comes back at the default, in the place it was left. */
+          const def = fitFor(APPS[w.app], spawnAt(w.spawnIndex || 0, deskW), w.app);
+          const geom = w.sized ? clamp(w.geom) : Object.assign({}, def, { x: clamp(w.geom).x });
+          return Object.assign({}, w, { geom: geom, record: recordFrom(w.ref, IV.clients.concat(extraClients)) });
+        });
+      if (list.length) {
+        setWins(list);
+        setFocus(saved.focus && list.some((w) => w.key === saved.focus) ? saved.focus : list.reduce((a, b) => (a.z > b.z ? a : b)).key);
+        return;
+      }
+    }
+    setWins([{ key: boot, app: boot, z: 1, max: false, geom: fitFor(APPS[boot], spawnAt(0, deskW), boot), spawnIndex: 0, hist: [{ app: boot, ref: null }], hi: 0 }]);
+    setFocus(boot);
+  }, [measured]);
+
+
+  const setGeom = (key, g) => setWins((prev) => prev.map((x) => {
+    if (x.key !== key) return x;
+    const geom = Object.assign({}, x.geom, g);
+    const resized = geom.w !== x.geom.w || geom.h !== x.geom.h;
+    if (resized) setSizes((prev) => Object.assign({}, prev, { [x.app]: { w: geom.w, h: geom.h } }));
+    return Object.assign({}, x, { geom: geom, sized: x.sized || resized });
+  }));
+  const resetGeom = (key) => setWins((prev) => prev.map((x) => {
+    if (x.key !== key) return x;
+    setSizes((prev) => { const next = Object.assign({}, prev); delete next[x.app]; return next; });
+    x = Object.assign({}, x, { sized: false });
+    return Object.assign({}, x, { max: false, geom: fitFor(APPS[x.app], spawnAt(x.spawnIndex || 0, measured ? deskW : 0), null) });
+  }));
+
+  const toLocal = (pt) => {
+    const r = deskRef.current ? deskRef.current.getBoundingClientRect() : { left: 0, top: 0 };
+    return { x: pt.x - r.left, y: pt.y - r.top };
+  };
+  const openMenu = (pt, spec) => {
+    /* These three own the desk and must be answered first. The drawer and the
+       store are browsable, and their rows carry menus of their own. */
+    if (newProject || confirm || clientModal) return;
+    setMenu(Object.assign({}, spec, toLocal(pt)));
+  };
+
+  const p = IV.projectById(timerProject) || IV.projectById('wr') || IV.projects[0] || { id: '', name: 'No project', client: '', tint: 'sky', model: 'hourly', rate: 0 };
+
+  /* Tracked minutes per calendar day. The sample data keys its entries to
+     relative days, so anchor those to BASE_DATE and let the rest of the month
+     answer honestly: nothing tracked. */
+  const dayTotals = React.useMemo(() => {
+    const map = {};
+    const key = (dt) => dt.getFullYear() + '-' + dt.getMonth() + '-' + dt.getDate();
+    IV.days.forEach((day, i) => {
+      const iso = IV.isoForDay(day.key);
+      const parsed = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(iso + 'T00:00:00') : null;
+      const dt = parsed && !isNaN(parsed)
+        ? parsed
+        : new Date(BASE_DATE.getFullYear(), BASE_DATE.getMonth(), BASE_DATE.getDate() - i);
+      const mins = IV.entries.filter((e) => e.day === day.key).reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
+      if (mins) map[key(dt)] = (map[key(dt)] || 0) + mins;
+    });
+    return map;
+  }, [minutes]);
+  const minutesOn = (dt) => dayTotals[dt.getFullYear() + '-' + dt.getMonth() + '-' + dt.getDate()] || 0;
+  const unbilledProjects = IV.projects.filter((x) => IV.unbilledValue(x) > 0);
+  const unbilled = IV.projects.reduce((s, x) => s + IV.unbilledValue(x), 0);
+  /* Today, counted rather than quoted: the widget carried a fixed 347 minutes,
+     which was wrong the moment anything was tracked and absurd on an empty
+     desk. */
+  const todayKey = (IV.days[0] || {}).key || 'today';
+  const todayEntries = IV.entries.filter((e) => e.day === todayKey);
+  const todayTracked = todayEntries.reduce((s, e) => s + (e.running && running ? minutes : e.minutes), 0);
+  const todayProjectCount = todayEntries.reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
+  const todayNonBillable = todayEntries.filter((e) => !e.billable).reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
+  const todayCaption = !todayTracked
+    ? 'Nothing tracked today'
+    : todayProjectCount + (todayProjectCount === 1 ? ' project' : ' projects')
+      + (todayNonBillable ? ' \u00b7 ' + (todayNonBillable >= 60 ? Math.floor(todayNonBillable / 60) + 'h ' : '') + (todayNonBillable % 60) + 'm non-billable' : '');
+  const overdue = IV.invoices.filter((i) => i.status === 'overdue');
+  const focused = wins.find((w) => w.key === focus);
+  /* z-order as a position in a band: the raise counter can grow forever, and a
+     window whose z-index passed 800 used to paint over the context menu. */
+  const zOrder = wins.slice().sort((a, b) => a.z - b.z).map((w) => w.key);
+  /* A window kept on top sits in the pinned band, above the ordinary stack. */
+  const windowZ = (w) => (onTop['win:' + w.app]
+    ? C.Z.widgetPinned - 1
+    : Math.min(C.Z.windowTop, C.Z.windowBase + Math.max(0, zOrder.indexOf(w.key))));
+  const openApps = wins.map((w) => w.app);
+  /* the dock only ever shows what this account may open */
+  const dockShown = dock.filter((id) => STAFF_ONLY.indexOf(id) === -1 || !!staffRole);
+  const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || WALLPAPERS[0];
+
+  const sortedItems = items.slice().sort((a, b) => (sort === 'name' ? a.label.localeCompare(b.label) : b.activity - a.activity));
+
+  /* A new icon takes the next free slot in the right-hand column; after that
+     its position is the user's, snapped to the icon lattice. */
+  React.useEffect(() => {
+    if (!measured) return;
+    setItemPos((prev) => {
+      let next = prev, changed = false;
+      sortedItems.forEach((it, n) => {
+        if (!next[it.id]) {
+          if (!changed) { next = Object.assign({}, prev); changed = true; }
+          next[it.id] = iconHome(n, deskW);
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [measured, items.length, deskW]);
+
+  const layoutIcons = (mode) => {
+    const list = items.slice().sort((a, b) => (mode === 'name' ? a.label.localeCompare(b.label) : b.activity - a.activity));
+    const map = {};
+    list.forEach((it, n) => { map[it.id] = iconHome(n, deskW); });
+    setItemPos(map);
+  };
+  const applySort = (mode) => { setSort(mode); layoutIcons(mode); };
+
+  /* Notifications: the four things that would actually make a freelancer act,
+     each one opening the record it is about. */
+  const coreNotes = [
+    overdue.length ? { id: 'n-overdue', kind: 'overdue', icon: 'clock-alert', tint: 'coral', title: overdue[0].id + ' is ' + overdue[0].daysOverdue + ' days late', body: overdue[0].client, when: 'today 09:00', action: () => open('invoicePreview', overdue[0]) } : null,
+    IV.invoices[3] ? { id: 'n-paid', icon: 'circle-check', tint: 'sage', title: 'INV-0139 was marked paid', body: '$856.80 · Northgate Clinic', when: 'yesterday 16:04', action: () => open('invoicePreview', IV.invoices[3]) } : null,
+    IV.projectById('wr') ? { id: 'n-unbilled', kind: 'unbilled', icon: 'circle-dashed', tint: 'butter', title: 'Website Rewrite has 8h 15m unbilled', body: '$618.75 ready to invoice', when: 'yesterday', action: () => open('createInvoice', IV.projectById('wr')) } : null,
+    running ? { id: 'n-timer', kind: 'timer', icon: 'timer', tint: 'lavender', title: 'The timer has been running ' + Math.floor(minutes / 60) + 'h ' + String(minutes % 60).padStart(2, '0') + 'm', body: p.name, when: 'now', action: () => open('time') } : null,
+  ].filter(Boolean);
+  /* A support reply belongs in the centre like anything else waiting on you,
+     and opens the thread it is about. */
+  const supportNotes = (window.IVSUP ? window.IVSUP.mine(session.email) : [])
+    .filter((t) => window.IVSUP.isUnread(t, 'user'))
+    .slice(0, 3)
+    .map((t) => {
+      const last = t.messages[t.messages.length - 1];
+      return {
+        id: 's-' + t.id + '-' + last.id, kind: 'support', icon: 'life-buoy', tint: 'sage',
+        title: 'Involets replied on ' + t.id,
+        body: last.body.length > 90 ? last.body.slice(0, 87) + '…' : last.body,
+        when: last.when,
+        action: () => open('support'),
+      };
+    });
+  /* An installed app may add one line to the centre — the same shape as the
+     core notices, so it reads as part of the app rather than a plug-in panel. */
+  const addonNotes = installed.map((id) => {
+    const a = window.IVADD.byId(id);
+    if (!a || !a.notify) return null;
+    const n = a.notify(addonData[id]);
+    return n ? Object.assign({ id: 'a-' + id, action: () => open('addon:' + id) }, n) : null;
+  }).filter(Boolean);
+  /* An available update is something waiting on you, so it reads as a notice
+     like any other — and opens the product page that can act on it. */
+  const updateNotes = installed.map((id) => {
+    const a = window.IVADD.byId(id);
+    if (!a || !a.update) return null;
+    if ((appVersions[id] || a.version) === a.update.version) return null;
+    return {
+      id: 'u-' + id, icon: 'circle-fading-arrow-up', tint: a.tint,
+      title: a.name + ' ' + a.update.version + ' is available',
+      body: a.update.notes[0],
+      when: a.update.updated,
+      action: () => { setStoreView(id); open('appstore'); },
+    };
+  }).filter(Boolean);
+  /* Each switch removes a source rather than hiding rows after the fact, so a
+     silenced category never counts toward the badge either. */
+  const notes = (notif.on === false ? [] : []
+    .concat(notif.apps === false ? [] : eventNotes)
+    .concat(supportNotes)
+    .concat(coreNotes.filter((n) => {
+      if (n.kind === 'overdue') return notif.overdue !== false;
+      if (n.kind === 'unbilled') return notif.unbilled !== false;
+      if (n.kind === 'timer') return notif.timer !== false;
+      return true;
+    }))
+    .concat(notif.apps === false ? [] : updateNotes)
+    .concat(notif.fromApps === false ? [] : addonNotes));
+  const fresh = notes.filter((n) => readNotes.indexOf(n.id) === -1).slice(0, 50);
+  const readList = notes.filter((n) => readNotes.indexOf(n.id) !== -1).slice(0, notif.keep || 150);
+  const unread = fresh.length;
+  const markRead = (id) => setReadNotes((prev) => (prev.indexOf(id) === -1 ? prev.concat([id]) : prev));
+
+  /* Clients can be created and edited from the desktop, including from inside
+     the new-project dialog — which steps aside and comes back with the new
+     client selected. */
+  const allClients = IV.clients.concat(extraClients);
+  const openClientModal = (spec) => {
+    const c = spec.client;
+    setClientDraft({
+      name: c ? c.name : (typeof spec.prefillName === 'string' ? spec.prefillName : ''),
+      contact: c && c.contact ? c.contact : '',
+      email: c && c.email ? c.email : '',
+      address: c && c.address ? c.address : '',
+      currency: (c && c.currency) || 'USD',
+    });
+    setClientModal({ mode: spec.mode, client: c || null, returnTo: spec.returnTo || null, forProject: spec.forProject || null });
+  };
+  const closeClientModal = () => {
+    const back = clientModal && clientModal.returnTo === 'project';
+    setClientModal(null);
+    if (back) setNewProject(true);
+  };
+  const saveClient = () => {
+    const spec = clientModal;
+    if (!spec) return;
+    if (spec.mode === 'new') {
+      const c = IV.addClient(clientDraft);
+      if (spec.returnTo === 'project') setDraft((d) => Object.assign({}, d, { client: c.id }));
+      if (spec.returnTo === 'assign' && spec.forProject) {
+        IV.updateProject(spec.forProject.id, { clientId: c.id });
+        setClientPick(null);
+        setToast({ tone: 'success', message: c.name + ' added to ' + spec.forProject.name });
+      } else {
+        setToast({ tone: 'success', message: c.name + ' added' });
+      }
+    } else {
+      if (spec.client) IV.updateClient(spec.client.id, clientDraft);
+      setToast({ tone: 'success', message: (clientDraft.name || 'Client') + ' updated' });
+    }
+    setClientModal(null);
+    if (spec.returnTo === 'project') setNewProject(true);
+  };
+
+  const pinItem = (it) => {
+    setItems((prev) => {
+      if (prev.some((x) => x.id === it.id)) return prev;
+      seq.current += 1;
+      return prev.concat([Object.assign({}, it, { activity: seq.current })]);
+    });
+  };
+  /* Pinning has to be visible to count as having happened: select the icon so
+     the eye lands on it, and say plainly when the desktop is too narrow to be
+     showing icons at all rather than reporting a success the user can't see. */
+  const pinFeedback = (id, name) => {
+    setSelected(id);
+    setToast(roomy
+      ? { tone: 'success', message: name + ' added to the desktop' }
+      : { tone: 'neutral', message: 'Added — desktop icons show on a wider window' });
+  };
+  const pinProject = (pr) => {
+    if (items.some((x) => x.id === 'p:' + pr.id)) { setSelected('p:' + pr.id); setToast({ tone: 'neutral', message: pr.name + ' is already on the desktop' }); return; }
+    pinItem({ id: 'p:' + pr.id, kind: 'project', ref: pr.id, label: pr.name, icon: 'folder', tint: pr.tint });
+    pinFeedback('p:' + pr.id, pr.name);
+  };
+  const unpin = (id) => setItems((prev) => prev.filter((x) => x.id !== id));
+  /* the record a pinned item points at, resolved live */
+  const recordOf = (it) => (
+    it.kind === 'project' ? IV.projectById(it.ref)
+      : it.kind === 'client' ? IV.clients.concat(extraClients).filter((c) => c.id === it.ref)[0]
+        : IV.invoices.filter((i) => i.id === it.ref)[0]
+  );
+  const faceOf = (it) => {
+    const rec = recordOf(it);
+    if (it.kind === 'project') return { label: (rec && rec.name) || it.label, icon: 'folder', tint: (rec && rec.tint) || it.tint || 'sky' };
+    if (it.kind === 'client') return { label: (rec && rec.name) || it.label, icon: 'building-2', tint: it.tint || 'peach' };
+    return { label: (rec && rec.id) || it.label, icon: 'receipt-text', tint: rec && rec.status === 'overdue' ? 'coral' : 'cream' };
+  };
+
+  const openItem = (it) => {
+    if (it.kind === 'project') open('projectDetail', IV.projectById(it.ref));
+    else if (it.kind === 'client') open('clientDetail', IV.clients.filter((c) => c.id === it.ref)[0] || IV.clients[0]);
+    else open('invoicePreview', IV.invoices.filter((i) => i.id === it.ref)[0]);
+  };
+
+  /* ---------- projects: archive, restore, delete ---------- */
+  const archiveProject = (pr) => {
+    setProjectState((st) => ({ archived: st.archived.indexOf(pr.id) === -1 ? st.archived.concat([pr.id]) : st.archived, deleted: st.deleted }));
+    setToast({ tone: 'neutral', message: pr.name + ' archived', actionLabel: 'Undo' });
+  };
+  const restoreProject = (pr) => {
+    setProjectState((st) => ({ archived: st.archived.filter((id) => id !== pr.id), deleted: st.deleted.filter((id) => id !== pr.id) }));
+    setToast({ tone: 'success', message: pr.name + ' restored' });
+  };
+  const deleteProject = (pr) => setConfirm({
+    title: 'Delete ' + pr.name + '?',
+    description: 'It moves to Recently deleted for 30 days. Its time entries and invoices stay on file until then.',
+    confirmLabel: 'Delete project',
+    cancelLabel: 'Keep it',
+    onConfirm: () => {
+      IV.trashAdd('project', { id: pr.id, name: pr.name, client: pr.client });
+      setProjectState((st) => ({ archived: st.archived.filter((id) => id !== pr.id), deleted: st.deleted.concat([pr.id]) }));
+      wins.filter((w) => w.record && w.record.id === pr.id).forEach((w) => close(w.key));
+      setItems((prev) => prev.filter((x) => x.id !== 'p:' + pr.id));
+      setToast({ tone: 'neutral', message: pr.name + ' deleted', actionLabel: 'Undo' });
+    },
+  });
+  const purgeProject = (pr) => setConfirm({
+    title: 'Delete ' + pr.name + ' for good?',
+    description: 'Its time entries go with it. This cannot be undone.',
+    confirmLabel: 'Delete for good',
+    cancelLabel: 'Keep it',
+    tone: 'danger',
+    onConfirm: () => {
+      IV.purgeProject(pr.id);
+      setProjectState((st) => ({ archived: st.archived.filter((id) => id !== pr.id), deleted: st.deleted.filter((id) => id !== pr.id) }));
+      setToast({ tone: 'neutral', message: pr.name + ' is gone' });
+    },
+  });
+
+  /* ---------- trash ----------
+     Restoring has to undo the deletion the same way it was made: an invoice
+     goes back into its list, a project comes off the deleted register, and a
+     client brings back the projects that went with it. */
+  const restoreTrash = (t) => {
+    const e = IV.trashTake(t.tid);
+    if (!e) return;
+    if (e.kind === 'invoice') IV.invoices.unshift(e.rec);
+    if (e.kind === 'client') {
+      IV.clients.push(e.rec);
+      if (e.projects && e.projects.length) {
+        setProjectState((st) => ({ archived: st.archived, deleted: st.deleted.filter((id) => e.projects.indexOf(id) === -1) }));
+      }
+    }
+    if (e.kind === 'project') {
+      setProjectState((st) => ({ archived: st.archived, deleted: st.deleted.filter((id) => id !== e.rec.id) }));
+    }
+    IV.recount();
+    IV.bump();
+    setToast({ tone: 'success', message: (e.rec.name || e.rec.id) + ' is back' });
+  };
+  const purgeTrash = (t) => setConfirm({
+    title: 'Delete ' + (t.rec.name || t.rec.id) + ' for good?',
+    description: 'This one cannot be undone.',
+    confirmLabel: 'Delete for good',
+    cancelLabel: 'Keep it',
+    tone: 'danger',
+    onConfirm: () => {
+      if (t.kind === 'project') IV.purgeProject(t.rec.id);
+      IV.trashPurge(t.tid);
+      setToast({ tone: 'neutral', message: (t.rec.name || t.rec.id) + ' is gone' });
+    },
+  });
+  const emptyTrash = () => setConfirm({
+    title: 'Empty the trash?',
+    description: (IV.trash || []).length + ((IV.trash || []).length === 1 ? ' item goes' : ' items go') + ' for good. This cannot be undone.',
+    confirmLabel: 'Empty trash',
+    cancelLabel: 'Keep it',
+    tone: 'danger',
+    onConfirm: () => {
+      (IV.trash || []).forEach((t) => {
+        if (t.kind === 'project') IV.purgeProject(t.rec.id);
+      });
+      IV.trashEmpty();
+      setToast({ tone: 'neutral', message: 'Trash emptied' });
+    },
+  });
+  const deleteClient = (c) => {
+    const own = (IV.projectsAll || IV.projects).filter((p) => p.clientId === c.id && projectState.deleted.indexOf(p.id) === -1);
+    setConfirm({
+      title: 'Delete ' + c.name + '?',
+      description: own.length
+        ? 'Its ' + own.length + (own.length === 1 ? ' project goes' : ' projects go') + ' to the trash too. You can put all of it back.'
+        : 'It moves to the trash. You can put it back.',
+      confirmLabel: 'Delete client',
+      cancelLabel: 'Keep it',
+      onConfirm: () => {
+        IV.trashAdd('client', c, { projects: own.map((p) => p.id) });
+        IV.clients = IV.clients.filter((x) => x.id !== c.id);
+        if (own.length) setProjectState((st) => ({ archived: st.archived, deleted: st.deleted.concat(own.map((p) => p.id)) }));
+        wins.filter((w) => w.record && w.record.id === c.id).forEach((w) => close(w.key));
+        IV.recount();
+        IV.bump();
+        setToast({ tone: 'neutral', message: c.name + ' moved to the trash' });
+      },
+    });
+  };
+
+  /* ---------- everything, searchable ---------- */
+  const activeProjects = (IV.projectsAll || IV.projects).filter((pr) => projectState.deleted.indexOf(pr.id) === -1);
+  const spotlightItems = []
+    .concat(['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'settings', 'brand'].map((id) => ({
+      id: 'app:' + id, kind: 'Apps', app: id, label: APPS[id].label, meta: 'Open the ' + APPS[id].label.toLowerCase() + ' window',
+      icon: APPS[id].icon, tint: APPS[id].tint, suggested: true, action: () => open(id),
+    })))
+    .concat(installed.map((id) => {
+      const a = window.IVADD.byId(id);
+      if (!a) return null;
+      return { id: 'addon:' + id, kind: 'Apps', app: 'addon:' + id, label: a.name, meta: a.tagline, icon: a.icon, tint: a.tint, action: () => open('addon:' + id) };
+    }).filter(Boolean))
+    .concat(activeProjects.map((pr) => ({
+      id: 'proj:' + pr.id, kind: 'Projects', label: pr.name + (pr.archived ? ' · archived' : ''), meta: pr.client + ' · ' + (pr.model === 'hourly' ? '$' + pr.rate + '/hour' : 'fixed $' + Number(pr.price).toLocaleString('en-US')),
+      icon: 'folder', tint: pr.tint, right: IV.unbilledValue(pr) ? '$' + Math.round(IV.unbilledValue(pr)).toLocaleString('en-US') : '',
+      suggested: pr.id === timerProject, action: () => open('projectDetail', pr),
+    })))
+    .concat(allClients.map((c) => ({
+      id: 'cl:' + c.id, kind: 'Clients', label: c.name, meta: (c.contact || '') + (c.email ? ' · ' + c.email : ''),
+      icon: 'building-2', tint: 'peach', action: () => open('clientDetail', c),
+    })))
+    .concat(IV.invoices.map((inv) => ({
+      id: 'inv:' + inv.id, kind: 'Invoices', label: inv.id + ' · ' + inv.client, meta: inv.project + ' · ' + inv.status,
+      icon: 'receipt-text', tint: inv.status === 'overdue' ? 'coral' : 'cream', right: '$' + inv.total.toLocaleString('en-US'),
+      suggested: inv.status === 'overdue', action: () => open('invoicePreview', inv),
+    })))
+    .concat(IV.entries.map((e) => {
+      const pr = IV.projectById(e.project) || { name: '', tint: 'sky' };
+      return {
+        id: 'ent:' + e.id, kind: 'Time', label: e.description, meta: pr.name + ' · ' + (IV.days.filter((d) => d.key === e.day)[0] || { label: '' }).label,
+        icon: 'clock', tint: pr.tint, right: Math.floor(e.minutes / 60) + 'h ' + String(e.minutes % 60).padStart(2, '0') + 'm',
+        action: () => open('time'),
+      };
+    }))
+    .concat([
+      { id: 'set:business', kind: 'Settings', label: 'Business details', meta: 'Name, address, contact', icon: 'building-2', tint: 'cream', action: () => open('settings') },
+      { id: 'set:invoicing', kind: 'Settings', label: 'Invoicing defaults', meta: 'Numbering, currency, tax, payment', icon: 'file-text', tint: 'cream', action: () => open('settings') },
+      { id: 'set:tracking', kind: 'Settings', label: 'Time tracking', meta: 'Billable default, rounding, formats', icon: 'clock', tint: 'cream', action: () => open('settings') },
+      { id: 'set:account', kind: 'Settings', label: 'Account and security', meta: 'Password, two-step, devices', icon: 'user', tint: 'cream', action: () => open('settings') },
+      { id: 'set:brand', kind: 'Settings', label: 'Brand and appearance', meta: 'Logo, colours, fonts', icon: 'palette', tint: 'peach', action: () => open('brand') },
+      { id: 'set:wall', kind: 'Settings', label: 'Change wallpaper', meta: 'Six grounds to choose from', icon: 'image', tint: 'lavender', action: () => { setSettingsTab('wallpaper'); open('settings'); } },
+    ]);
+
+  /* The host contract every app receives: real data, and the actions that
+     reach back into the core app. */
+  const addonCtx = {
+    get projects() { return IV.projects; },
+    get clients() { return allClients; },
+    get invoices() { return IV.invoices; },
+    currency: IV.business.currency,
+    today: '2026-09-09',
+    now: new Date(2026, 8, 9, 14, 20, 0).getTime(),
+    openClient: (c) => c && open('clientDetail', c),
+    openProject: (p) => p && open('projectDetail', p),
+    openInvoice: (i) => i && open('invoicePreview', i),
+    newInvoice: () => open('createInvoice'),
+    toast: setToast,
+    /* the whole data module, for apps that need business settings or the
+       derived helpers rather than just the three lists */
+    get IV() { return IV; },
+    /* window and timer control, used by Terminal */
+    open: (id, record) => open(id, record),
+    get running() { return running; },
+    get minutes() { return minutes; },
+    toggleTimer: () => toggleTimer(),
+  };
+  const addonState = (id) => {
+    if (installing && installing.id === id) return { phase: installing.phase, pct: installing.pct, message: installing.message, mode: installing.mode };
+    const app = window.IVADD.byId(id);
+    if (app && app.unavailable) return { phase: 'unavailable' };
+    if (installed.indexOf(id) === -1) return { phase: 'available' };
+    /* Installed, and possibly behind: the version on disk against the version
+       the catalog now publishes. */
+    const have = appVersions[id] || (app && app.version);
+    const stale = !!(app && app.update && have !== app.update.version);
+    return { phase: 'installed', version: have, update: stale ? app.update : null };
+  };
+  const dataFor = (id) => addonData[id];
+  const saveAddon = (id) => (next) => setAddonData((prev) => Object.assign({}, prev, { [id]: next }));
+
+  /* Installing is instant, and that is exactly why it is paced: a desktop app
+     that appears with no ceremony does not feel installed. Four to eight
+     seconds, with the messages a real installer would show.
+
+     One pipeline runs installs and updates, because they are the same job with
+     different copy and a different ending — and either can fail, so failure is
+     a phase of this machine rather than a special case bolted beside it. */
+  const runInstall = (app, mode) => {
+    const updating = mode === 'update';
+    const target = updating ? app.update : null;
+    const total = 4000 + Math.random() * 4000;
+    const started = Date.now();
+    /* An app that fetches on install cannot succeed with no connection. The
+       failure is decided up front but shown at a believable point, because a
+       real installer discovers it partway through. */
+    const failAt = (!online && app.needsNetwork) ? 55 + Math.random() * 20 : null;
+    setInstalling({ id: app.id, phase: updating ? 'updating' : 'installing', pct: 0, message: (updating ? UPDATE_MESSAGES : INSTALL_MESSAGES)[0], mode: mode });
+    const tick = setInterval(() => {
+      const t = Math.min(1, (Date.now() - started) / total);
+      /* eased, so the bar slows near the end rather than stalling at 100 */
+      const pct = Math.round((1 - Math.pow(1 - t, 2)) * 100);
+      const set = updating ? UPDATE_MESSAGES : INSTALL_MESSAGES;
+      const msg = set[Math.min(set.length - 1, Math.floor(t * set.length))];
+      if (failAt !== null && pct >= failAt) {
+        clearInterval(tick);
+        setInstalling({
+          id: app.id, phase: 'failed', pct: pct, mode: mode,
+          message: app.name + ' needs a connection to finish ' + (updating ? 'updating' : 'installing') + '.',
+        });
+        return;
+      }
+      setInstalling((cur) => (cur && cur.id === app.id ? Object.assign({}, cur, { pct: pct, message: msg }) : cur));
+      if (t >= 1) {
+        clearInterval(tick);
+        if (updating) {
+          setAppVersions((prev) => Object.assign({}, prev, { [app.id]: target.version }));
+          setInstalling(null);
+          setToast({ tone: 'success', message: app.name + ' updated to ' + target.version });
+          logEvent({ icon: app.icon, tint: app.tint, title: app.name + ' updated to ' + target.version, body: target.notes[0], opens: 'addon:' + app.id });
+        } else {
+          setInstalled((prev) => (prev.indexOf(app.id) === -1 ? prev.concat([app.id]) : prev));
+          setAppVersions((prev) => Object.assign({}, prev, { [app.id]: app.version }));
+          setInstalling(null);
+          setToast({ tone: 'success', message: app.name + ' installed · added to your App Drawer' });
+          logEvent({ icon: app.icon, tint: app.tint, title: app.name + ' installed', body: 'Added to your App Drawer · click to open', opens: 'addon:' + app.id });
+          say('installed', { name: app.name });
+        }
+      }
+    }, 220);
+  };
+
+  const installAddon = (app) => {
+    if (installing || installed.indexOf(app.id) !== -1) return;
+    if (!window.IVADD.installable(app)) return;
+    runInstall(app, 'install');
+  };
+  const updateAddon = (app) => {
+    if (installing || !app.update) return;
+    runInstall(app, 'update');
+  };
+  const retryInstall = () => {
+    if (!installing || installing.phase !== 'failed') return;
+    const app = window.IVADD.byId(installing.id);
+    const mode = installing.mode;
+    setInstalling(null);
+    /* a beat, so the retry reads as a new attempt rather than a stutter */
+    setTimeout(() => runInstall(app, mode), 160);
+  };
+  const dismissFailure = () => setInstalling(null);
+
+  const uninstallAddon = (app) => setConfirm({
+    title: 'Uninstall ' + app.name + '?',
+    description: 'You can install it again anytime from the App Store.',
+    confirmLabel: 'Uninstall',
+    cancelLabel: 'Keep it',
+    onConfirm: () => {
+      setInstalling({ id: app.id, phase: 'uninstalling', pct: 100, message: 'Removing…' });
+      setTimeout(() => {
+        setInstalled((prev) => prev.filter((x) => x !== app.id));
+        setAddonWidgets((prev) => prev.filter((x) => x !== app.id));
+        setDock((prev) => prev.filter((x) => x !== 'addon:' + app.id));
+        wins.filter((w) => w.app === 'addon:' + app.id).forEach((w) => close(w.key));
+        setInstalling(null);
+        setToast({ tone: 'neutral', message: app.name + ' uninstalled' });
+      }, 700);
+    },
+  });
+
+  const toggleAddonWidget = (id) => setAddonWidgets((prev) => {
+    const on = prev.indexOf(id) !== -1;
+    const app = window.IVADD.byId(id);
+    setToast({ tone: 'neutral', message: on ? app.name + ' widget removed' : app.name + ' widget added to the desk' });
+    return on ? prev.filter((x) => x !== id) : prev.concat([id]);
+  });
+
+  /* A tile's menu is derived from the tile: only an installed app can be
+     uninstalled, only a widget-bearing one offers a widget, and the last
+     dock tile cannot be removed. */
+  const tileMenuFor = (a) => {
+    const items = [
+      { id: 'open', label: 'Open ' + a.label, icon: a.icon, onSelect: () => { setDrawer(false); open(a.id); } },
+      { divider: true },
+      a.pinned
+        ? { id: 'unpin', label: 'Remove from Dock', icon: 'pin-off', disabled: dock.length <= 1, onSelect: () => unpinApp(a.id) }
+        : { id: 'pin', label: 'Add to Dock', icon: 'pin', onSelect: () => pinApp(a.id) },
+    ];
+    if (a.hasWidget) {
+      items.push({ id: 'widget', label: a.widgetOn ? 'Remove desk widget' : 'Add desk widget', icon: 'layout-dashboard', onSelect: () => toggleAddonWidget(a.addon) });
+    }
+    if (a.addon) {
+      items.push({ divider: true });
+      items.push({ id: 'uninstall', label: 'Uninstall', icon: 'trash-2', danger: true, onSelect: () => { setDrawer(false); uninstallAddon(window.IVADD.byId(a.addon)); } });
+    }
+    return items;
+  };
+
+  const pinApp = (id) => {
+    if (dock.indexOf(id) !== -1) return;
+    setDock((prev) => prev.concat([id]));
+    setToast({ tone: 'success', message: APPS[id].label + ' pinned to the dock' });
+  };
+  const unpinApp = (id) => {
+    if (dock.length <= 1) return;
+    setDock((prev) => prev.filter((x) => x !== id));
+    setToast({ tone: 'neutral', message: APPS[id].label + ' removed from the dock', actionLabel: 'Undo' });
+  };
+
+  /* The one sanctioned script moment in the app: when nothing is outstanding,
+     the desk says so in handwriting. It is not a badge and not a score — it
+     appears once, on the event, and is torn off. */
+  /* Marking an invoice paid is the best thing that happens in this product, so
+     it gets three things at once: the stamp on the document, coins into the
+     wallet, and — the first time ever, and again when a month beats every
+     month before it — a short celebration. */
+  const unmarkPaid = (inv) => {
+    IV.unmarkPaid(inv.id);
+    setToast({ tone: 'neutral', message: inv.id + ' is outstanding again' });
+  };
+  const markPaid = (inv) => {
+    const wasOutstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue');
+    const firstEver = !milestones.firstPayment;
+    inv.status = 'paid';
+    inv.paidOn = '9 Sep 2026';
+    if (IV.bump) IV.bump();
+    setToast({ tone: 'success', message: inv.id + ' marked paid' });
+    setChaching({ amount: inv.total, at: Date.now() });
+    say('paid');
+
+    /* the ledger clearing is its own quiet note, in handwriting */
+    if (wasOutstanding.length <= 1) setSettled(true);
+
+    if (firstEver) {
+      setMilestones((m) => Object.assign({}, m, { firstPayment: true }));
+      setTimeout(() => setCelebration({
+        icon: 'hand-coins', tint: 'sage',
+        title: 'Money received',
+        body: 'Someone actually paid you. Amazing how that works.',
+      }), 900);
+      return;
+    }
+
+    /* A personal record is a comparison, not a target — and it fires once per
+       month, on the payment that crosses it, never on a dashboard load. */
+    const month = IV.invoices.filter((i) => i.status === 'paid').reduce((s2, i) => s2 + i.total, 0);
+    const best = milestones.bestMonth || 0;
+    const key = 'record-2026-09';
+    if (month > best && milestones.lastRecord !== key && best > 0) {
+      setMilestones((m) => Object.assign({}, m, { bestMonth: month, lastRecord: key }));
+      setTimeout(() => setCelebration({
+        icon: 'trending-up', tint: 'butter',
+        title: 'A new record',
+        body: 'You have earned more this month than in any month before it.',
+      }), 900);
+    } else if (month > best) {
+      setMilestones((m) => Object.assign({}, m, { bestMonth: month }));
+    }
+  };
+
+  /* Exporting runs the printer first and the export after, so the document
+     genuinely leaves at the end of the animation rather than behind it. */
+  const exportInvoice = (inv, onDone) => {
+    if (printing) return;
+    setPrinting({ id: inv.id, done: onDone });
+  };
+  const finishPrinting = () => {
+    setPrinting((p) => {
+      if (p) {
+        setToast({ tone: 'success', message: p.id + '.pdf saved to your downloads' });
+        if (p.done) p.done();
+      }
+      return null;
+    });
+  };
+
+  /* Deleting an invoice keeps its question — it is irreversible — but asks it
+     with the object in view. */
+  const deleteInvoice = (inv) => setShredding(inv);
+  const confirmShred = () => {
+    setShredding((inv) => {
+      if (inv) {
+        IV.trashAdd('invoice', inv);
+        IV.invoices = IV.invoices.filter((i) => i.id !== inv.id);
+        if (IV.bump) IV.bump();
+        say('deleted');
+        wins.filter((w) => w.record && w.record.id === inv.id).forEach((w) => close(w.key));
+      }
+      return null;
+    });
+    setDeletedTick((n) => n + 1);
+  };
+
+  /* Creating an invoice: the first one is a moment worth marking. */
+  const noteInvoiceCreated = () => {
+    say('created');
+    if (milestones.firstInvoice) return;
+    setMilestones((m) => Object.assign({}, m, { firstInvoice: true }));
+    setCelebration({
+      icon: 'file-text', tint: 'sky',
+      title: 'Your first invoice',
+      body: 'The beginning of something beautiful.',
+    });
+  };
+
+  /* One entry point for everything the assistant might mention. It is a
+     no-op when the assistant is off or hidden, so callers never have to ask. */
+  const assistantHidden = () => {
+    if (!assist.on) return true;
+    if (assist.hideUntil === 'today') {
+      const today = new Date().toDateString();
+      return assist.hiddenDay === today;
+    }
+    return !!(assist.hideUntil && Date.now() < assist.hideUntil);
+  };
+  const say = (kind, ctx) => {
+    if (assistantHidden()) return;
+    const text = AS.lineFor(kind, ctx);
+    if (!text) return;
+    setBubble({ text: text, at: Date.now(), kind: kind });
+  };
+  React.useEffect(() => {
+    if (!bubble) return undefined;
+    const t = setTimeout(() => setBubble(null), 5400);
+    return () => clearTimeout(t);
+  }, [bubble]);
+
+  const patchAssist = (next) => setAssist((cur) => {
+    const merged = Object.assign({}, cur, next);
+    if (next.hideUntil === 'today') merged.hiddenDay = new Date().toDateString();
+    if (next.hideUntil && next.hideUntil !== 'today') merged.hiddenDay = null;
+    if (next.on) { merged.hideUntil = 0; merged.hiddenDay = null; }
+    return merged;
+  });
+
+
+  const toggleTimer = () => {
+    const stopping = running;
+    /* Time is tracked against a project. With none on the desk the store
+       drops the entry it is handed and the clock ticks against nothing, so
+       starting is refused and the first real move is offered instead. */
+    let pid = timerProject;
+    if (!stopping && !IV.projectById(pid)) {
+      if (!IV.projects.length) {
+        setNewProject(true);
+        setToast({ tone: 'neutral', message: 'Time is tracked against a project. Start one first.' });
+        return;
+      }
+      pid = IV.projects[0].id;
+      setTimerProject(pid);
+    }
+    setRunning(!running);
+    if (stopping) {
+      /* Rounding is a stop-time courtesy: a figure you typed yourself is left
+         exactly as you typed it. */
+      const kept = track.round ? Math.max(15, Math.round(minutes / 15) * 15) : minutes;
+      IV.commitTimer(pid, kept, timerWhat);
+      const dur = Math.floor(kept / 60) + 'h ' + String(kept % 60).padStart(2, '0') + 'm';
+      say('timerStop', { dur: dur });
+    } else {
+      IV.startTimer(pid, timerWhat);
+      startClock(0);
+      say('timerStart');
+    }
+  };
+
+  const P = window.IVWIDGETS;
+  const widgetGroups = React.useMemo(() => {
+    if (!P) return [];
+    const timerP = IV.projectById(timerProject) || IV.projects[0] || { id: '', name: 'No project', client: '', tint: 'sky', model: 'hourly', rate: 0 };
+    const todayMins = IV.entries.filter((e) => e.day === IV.days[0].key).reduce((s2, e) => s2 + (e.running ? minutes : e.minutes), 0);
+    const unbilledTotal = IV.projects.reduce((s2, pr) => s2 + IV.unbilledValue(pr), 0);
+    const unbilledCount = IV.projects.filter((pr) => IV.unbilledValue(pr) > 0).length;
+
+    const core = [
+      { app: 'Time', iconApp: 'time', tint: 'lavender', widgets: [{
+        id: 'timer', core: true, name: 'Timer', about: 'The running clock and what it is on.',
+        preview: (
+          <P.Preview tint="lavender" title={running ? 'Tracking' : 'Timer'} icon="clock" height={150}>
+            <Duration minutes={minutes} size="timer" format="clock" style={{ display: 'block', marginBottom: 10 }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-semibold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{timerP.name}</span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 11, opacity: .75 }}>{timerP.client}</span>
+              </span>
+              <TimerButton running={running} size="sm" />
+            </div>
+          </P.Preview>
+        ),
+      }] },
+      { app: 'Invoices', iconApp: 'invoices', tint: 'butter', widgets: [{
+        id: 'unbilled', core: true, name: 'Unbilled', about: 'What you could invoice right now.',
+        preview: (
+          <P.Preview tint="butter" title="Unbilled" icon="circle-dashed" height={150}>
+            <Money amount={unbilledTotal} size="lg" />
+            <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', opacity: .8 }}>across {unbilledCount} projects</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, height: 32, marginTop: 12, borderRadius: 'var(--radius-pill)', background: 'var(--surface-paper)', border: '1px solid rgb(var(--shadow-ink) / .10)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-semibold)' }}>
+              <Icon name="folder-open" size={14} />Unbilled projects
+            </div>
+          </P.Preview>
+        ),
+      }] },
+      { app: 'Overview', iconApp: 'dashboard', tint: 'sage', widgets: [{
+        id: 'today', core: true, name: 'Today', about: 'Hours tracked so far today.',
+        preview: (
+          <P.Preview tint="sage" title="Today" icon="calendar-days" height={150}>
+            <Duration minutes={todayMins} size="lg" />
+            <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', opacity: .8 }}>{IV.days[0].label}, {IV.days[0].date}</div>
+          </P.Preview>
+        ),
+      }] },
+    ];
+
+    /* an installed app's widget renders the real component, at its real size */
+    const fromApps = installed.map((aid) => {
+      const a = window.IVADD.byId(aid);
+      if (!a || !a.widget) return null;
+      const W = a.widget;
+      return {
+        app: a.name, iconApp: 'addon:' + aid, tint: a.tint, store: true,
+        widgets: [{
+          id: 'aw:' + aid, name: a.widgetTitle || a.name, about: a.tagline,
+          preview: (
+            <P.Preview tint={a.tint} title={a.widgetTitle || a.name} icon={a.widgetIcon || a.icon} height={Math.max(120, (a.widgetH || 140) + 10)}>
+              <W data={addonData[aid]} ctx={addonCtx} />
+            </P.Preview>
+          ),
+        }],
+      };
+    }).filter(Boolean);
+
+    return core.concat(fromApps);
+  }, [P, running, minutes, timerProject, installed, addonData, coreOff]);
+
+  const onDeskWidgets = ['timer', 'unbilled', 'today']
+    .filter((k) => coreOff.indexOf(k) === -1)
+    .concat(addonWidgets.map((aid) => 'aw:' + aid));
+
+  const addWidget = (w) => {
+    if (w.core) {
+      setCoreOff((prev) => prev.filter((k) => k !== w.id));
+      setToast({ tone: 'success', message: w.name + ' added to your desk' });
+      return;
+    }
+    const aid = w.id.slice(3);
+    setAddonWidgets((prev) => (prev.indexOf(aid) === -1 ? prev.concat([aid]) : prev));
+    setToast({ tone: 'success', message: w.name + ' added to your desk' });
+  };
+  const removeWidget = (w) => {
+    if (w.core) {
+      setCoreOff((prev) => (prev.indexOf(w.id) === -1 ? prev.concat([w.id]) : prev));
+      setToast({ tone: 'neutral', message: w.name + ' taken off your desk', actionLabel: 'Undo' });
+      return;
+    }
+    const aid = w.id.slice(3);
+    setAddonWidgets((prev) => prev.filter((x) => x !== aid));
+    setToast({ tone: 'neutral', message: w.name + ' taken off your desk', actionLabel: 'Undo' });
+  };
+
+  const savePayMethod = (m) => {
+    const id = m.id || 'pay-' + Math.random().toString(36).slice(2, 8);
+    const row = Object.assign({}, m, { id: id, save: undefined });
+    setPayMethods((prev) => (prev.some((x) => x.id === id) ? prev.map((x) => (x.id === id ? row : x)) : prev.concat([row])));
+    setToast({ tone: 'success', message: window.IVPAY.titleOf(row) + ' saved' });
+  };
+  const deletePayMethod = (m) => setConfirm({
+    title: 'Delete ' + window.IVPAY.titleOf(m) + '?',
+    description: 'Invoices you have already made keep the details they were made with. Only future invoices are affected.',
+    confirmLabel: 'Delete',
+    cancelLabel: 'Keep it',
+    onConfirm: () => {
+      setPayMethods((prev) => prev.filter((x) => x.id !== m.id));
+      setToast({ tone: 'neutral', message: window.IVPAY.titleOf(m) + ' deleted' });
+    },
+  });
+  const setPayDefault = (id) => setPayMethods((prev) => prev.map((x) => Object.assign({}, x, { default: x.id === id })));
+
+  const getExtension = () => {
+    try { window.open('Involets Extension.dc.html', '_blank', 'noopener,noreferrer'); } catch (e) {}
+    setToast({ tone: 'neutral', message: 'The extension opened in a new tab' });
+  };
+
+  const resetDesktop = () => {
+    setWidgetPos({});
+    setOnTop({});
+    layoutIcons(sort);
+    setToast({ tone: 'neutral', message: 'Widgets and icons back in place' });
+  };
+
+  /* ---------- menus ---------- */
+  const desktopMenuItems = [].concat([
+    { id: 'wall', label: 'Change wallpaper…', icon: 'image', onSelect: () => { setSettingsTab('wallpaper'); open('settings'); } },
+    { id: 'sort', label: 'Sort desktop by', icon: 'arrow-down-up', items: [
+      { id: 'name', label: 'Name', checked: sort === 'name', onSelect: () => applySort('name') },
+      { id: 'activity', label: 'Last activity', checked: sort === 'activity', onSelect: () => applySort('activity') },
+    ] },
+    { id: 'reset', label: 'Reset desktop', icon: 'grid-2x2', hint: 'snap to grid', onSelect: resetDesktop },
+    { divider: true },
+    { id: 'overview', label: 'Window overview', icon: 'layout-grid', onSelect: () => setOverview(true) },
+    { id: 'widgets', label: 'Widgets…', icon: 'layout-dashboard', onSelect: () => setGallery(true) },
+    { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'command', hint: '?', onSelect: () => setShortcuts(true) },
+    { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
+    { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
+  ]).filter(Boolean);
+
+  const itemMenu = (it) => [
+    { id: 'open', label: it.kind === 'project' ? 'Open project' : it.kind === 'client' ? 'Open client' : 'Open invoice', icon: faceOf(it).icon, onSelect: () => openItem(it) },
+    { id: 'remove', label: 'Remove from desktop', icon: 'trash-2', danger: true, onSelect: () => unpin(it.id) },
+  ];
+
+  const histAt = (w, delta) => {
+    if (!w.hist) return null;
+    const at = (w.hi == null ? w.hist.length - 1 : w.hi) + delta;
+    if (at < 0 || at >= w.hist.length) return null;
+    const e = w.hist[at];
+    return titleFor(e.app, recordFrom(e.ref, IV.clients.concat(extraClients)));
+  };
+  const backLabelFor = (w) => { const t = histAt(w, -1); return t ? 'Back to ' + t : 'Back'; };
+  const forwardLabelFor = (w) => { const t = histAt(w, 1); return t ? 'Forward to ' + t : 'Forward'; };
+
+  /* Every app can say what it is: the store's catalog entry for an installed
+     app, and the product's own version for the core screens. */
+  const aboutFor = (w) => {
+    const a = APPS[w.app] && APPS[w.app].addon ? window.IVADD.byId(APPS[w.app].addon) : null;
+    return a
+      ? { app: w.app, title: a.name, lines: [['Version', a.version], ['Last updated', a.updated], ['Size', a.size], ['Publisher', a.publisher], ['Category', a.category]], icon: a.icon, tint: a.tint, blurb: a.blurb }
+      : { app: w.app, title: (APPS[w.app] || {}).label || 'Involets', lines: [['Version', 'Involets 2.4.0'], ['Part of', 'Involets core'], ['Publisher', 'Involets'], ['Compatibility', 'Desktop and mobile']], icon: (APPS[w.app] || {}).icon || 'circle', tint: (APPS[w.app] || {}).tint || 'cream', blurb: 'A core part of Involets. Core apps cannot be uninstalled.' };
+  };
+  /* Which apps have settings of their own, and where those settings live. */
+  const SETTINGS_FOR = { dashboard: 'business', time: 'tracking', invoices: 'invoicing', clients: 'business', projects: 'business', reports: 'invoicing', brand: 'brand', wallpaper: 'wallpaper' };
+
+  const windowMenuItems = (w) => [
+    { id: 'back', label: backLabelFor(w), icon: 'chevron-left', disabled: !histAt(w, -1), onSelect: () => step(w.key, -1) },
+    { id: 'fwd', label: forwardLabelFor(w), icon: 'chevron-right', disabled: !histAt(w, 1), onSelect: () => step(w.key, 1) },
+    { divider: true },
+    { id: 'reset', label: 'Reset size', icon: 'minimize-2', onSelect: () => resetGeom(w.key) },
+    { id: 'max', label: w.max ? 'Restore' : 'Fill the desktop', icon: 'maximize-2', disabled: !roomy, onSelect: () => patch(w.key, { max: !w.max }) },
+    SETTINGS_FOR[w.app] ? { divider: true } : null,
+    SETTINGS_FOR[w.app] ? { id: 'prefs', label: ((APPS[w.app] || {}).label || 'App') + ' settings', icon: 'settings', onSelect: () => { setSettingsTab(SETTINGS_FOR[w.app]); open('settings'); } } : null,
+    { divider: true },
+    { id: 'about', label: 'About ' + ((APPS[w.app] || {}).label || 'this app'), icon: 'info', onSelect: () => setAbout(aboutFor(w)) },
+    { id: 'close', label: 'Close app', icon: 'x', danger: true, onSelect: () => close(w.key) },
+  ].filter(Boolean);
+
+  const screenFor = (w) => {
+    /* where the breadcrumb's parent lives for each detail screen */
+    const parent = { projectDetail: 'projects', clientDetail: 'clients', createInvoice: 'invoices', invoicePreview: 'invoices' }[w.app];
+    const back = () => (parent ? navigate(w.key, parent) : close(w.key));
+    if (w.app === 'time') return <S.TimeScreen onOpenSheet={openSheet} onResumeEntry={resumeEntry} onRowMenu={openMenu} onNewProject={() => setNewProject(true)} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} timerMinutes={minutes} running={running} onToggleRunning={toggleTimer} onToast={setToast} onConfirm={setConfirm} />;
+    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onPinProject={pinProject} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
+      { id: 'open', label: 'Open project', icon: 'folder', onSelect: () => navigate(w.key, 'projectDetail', pr) },
+      { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => open('projectDetail', pr) },
+      { divider: true },
+      { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
+      { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
+      { divider: true },
+      { id: 'pin', label: 'Add to desktop', icon: 'pin', onSelect: () => pinProject(pr) },
+      pr.archived
+        ? { id: 'restore', label: 'Restore project', icon: 'rotate-ccw', onSelect: () => restoreProject(pr) }
+        : { id: 'archive', label: 'Archive project', icon: 'archive', onSelect: () => archiveProject(pr) },
+      { id: 'delete', label: 'Delete project', icon: 'trash-2', danger: true, onSelect: () => deleteProject(pr) },
+    ] })} />;
+    if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} />;
+    if (w.app === 'brand') return <BrandScreen brand={brand} onChange={setBrand} onToast={setToast} />;
+    if (w.app === 'appstore') return (
+      <S.AppStoreScreen
+        view={storeView}
+        onView={setStoreView}
+        stateOf={addonState}
+        ctx={addonCtx}
+        dataFor={dataFor}
+        installing={installing}
+        online={online}
+        onInstall={installAddon}
+        onUpdate={updateAddon}
+        onRetry={retryInstall}
+        onDismissFailure={dismissFailure}
+        onOpen={(app) => open('addon:' + app.id)}
+        onUninstall={uninstallAddon}
+      />
+    );
+    if (APPS[w.app] && APPS[w.app].addon) {
+      const a = window.IVADD.byId(APPS[w.app].addon);
+      if (!a) return null;
+      const View = a.view;
+      const topKey = 'win:' + w.app;
+      const ctx = Object.assign({}, addonCtx, {
+        alwaysOnTop: () => !!onTop[topKey],
+        setAlwaysOnTop: (v) => setOnTop(Object.assign({}, onTop, { [topKey]: v })),
+      });
+      return <View data={addonData[a.id]} save={saveAddon(a.id)} ctx={ctx} />;
+    }
+    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
+    /* Support is a conversation now, not only a page: the threads, the emails
+       Involets sent, and the help articles that were already here. */
+    if (w.app === 'support' && window.IVSUPUI) {
+      return <window.IVSUPUI.SupportScreen user={session} onOpen={(k) => open(k)} />;
+    }
+    if (DOC_APPS.indexOf(w.app) !== -1) return <DocWindow kind={w.app} onOpen={(k) => open(k)} />;
+    if (w.app === 'trash') return <S.TrashScreen onRestore={restoreTrash} onPurge={purgeTrash} onEmpty={emptyTrash} onToast={setToast} />;
+    if (w.app === 'reports') return <S.ReportsScreen recentCur={recentCur} />;
+    if (w.app === 'settings') return (
+      <S.SettingsScreen
+        recentCur={recentCur}
+        onCurrency={useCurrency}
+        onToast={setToast}
+        onGetExtension={getExtension}
+        tab={settingsTab}
+        onTab={setSettingsTab}
+        biz={biz}
+        onBiz={(patch) => setBiz((cur) => Object.assign({}, cur, patch))}
+        brand={brand}
+        onBrand={setBrand}
+        assist={assist}
+        onAssist={patchAssist}
+        track={track}
+        onTrack={patchTrack}
+        avatar={avatar}
+        avatarPhoto={avatarPhoto}
+        onAvatar={(id) => { setAvatar(id); setAvatarPhoto(''); setToast({ tone: 'success', message: 'Picture changed' }); }}
+        onAvatarPhoto={(url) => { setAvatarPhoto(url); setToast({ tone: url ? 'success' : 'neutral', message: url ? 'Photo set' : 'Photo removed' }); }}
+        payMethods={payMethods}
+        onPayAdd={() => setPayPicking(true)}
+        onPayEdit={(m) => setPayDraft(Object.assign({}, m))}
+        onPayDelete={deletePayMethod}
+        onPayDefault={setPayDefault}
+        notif={notif}
+        onNotif={(patch) => {
+          if (patch.$markAll) { setReadNotes(notes.map((n) => n.id)); setToast({ tone: 'neutral', message: 'Everything marked read' }); return; }
+          if (patch.$clear) { setEvents([]); setReadNotes([]); setToast({ tone: 'neutral', message: 'Notification record cleared' }); return; }
+          setNotif((prev) => Object.assign({}, prev, patch));
+        }}
+        wallpaper={<WallpaperScreen current={paper} onPick={setPaper} embedded />}
+      />
+    );
+    if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
+    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} />;
+    if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
+    if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
+    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} />;
+  };
+
+  const barBtn = { display: 'inline-flex', alignItems: 'center', gap: 5, height: 22, padding: '0 7px', border: 'none', borderRadius: 'var(--radius-xs)', background: 'transparent', color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', whiteSpace: 'nowrap', cursor: 'pointer' };
+  const locked = newProject || !!confirm || !!clientModal;
+
+  /* A custom brand, when the freelancer asks for it in the app, comes down to
+     four tokens — everything else in the design system is derived from them. */
+  /* the desk's own colour — outranked by a brand the user has set */
+  const wallVars = accentFamily(WALL_ACCENT[paper] || '#4F5CB2');
+
+
+  const activeWin = wins.filter((w) => w.key === focus)[0] || wins[wins.length - 1];
+
+  const phoneShell = (
+    <div
+      data-phone-shell=""
+      style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--bg-page)' }}
+    >
+      {/* The status bar carries only what is worth interrupting for: a running
+          timer and anything unread. 390px has no room for chrome that is
+          merely nice to have. */}
+      <div
+        data-part="menubar"
+        style={{
+          position: 'relative', zIndex: 900, flex: '0 0 auto',
+          display: 'flex', alignItems: 'center', gap: 8,
+          minHeight: 48, padding: '0 10px 0 12px',
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+          background: 'var(--bar-bg, rgb(255 253 249 / .82))',
+          backdropFilter: 'blur(26px) saturate(1.8)', WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
+          borderBottom: '1px solid var(--border-hairline)',
+        }}
+      >
+        {activeWin && histAt(activeWin, -1) ? (
+          <button
+            type="button"
+            aria-label={backLabelFor(activeWin) || 'Back'}
+            onClick={() => step(activeWin.key, -1)}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, marginLeft: -6, flex: '0 0 auto', border: 'none', borderRadius: 'var(--radius-pill)', background: 'transparent', color: 'var(--text-title)', cursor: 'pointer' }}
+          >
+            <Icon name="chevron-left" size={20} />
+          </button>
+        ) : (
+          <C.Wordmark mark height={19} />
+        )}
+        <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {activeWin ? titleFor(activeWin.app, activeWin.record) : 'Involets'}
+        </span>
+
+        {running ? (
+          <button
+            type="button"
+            aria-label="Open the timesheet"
+            onClick={() => open('time')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 10px', flex: '0 0 auto', border: 'none', borderRadius: 'var(--radius-pill)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', cursor: 'pointer' }}
+          >
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--status-running)' }} />
+            <Duration minutes={minutes} format="clock" size="sm" />
+          </button>
+        ) : null}
+
+        <C.BarMenu
+          align="right"
+          panelWidth={296}
+          label={
+            <span style={{ position: 'relative', display: 'inline-flex', width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="bell" size={17} />
+              {unread && notif.badge !== false ? <span style={{ position: 'absolute', top: 2, right: 2, width: 8, height: 8, borderRadius: '50%', background: 'var(--status-overdue)', border: '2px solid var(--surface-paper)' }} /> : null}
+            </span>
+          }
+          render={(dismiss) => (
+            <C.NotificationCentre
+              fresh={fresh}
+              read={readList}
+              onOpen={(n) => { markRead(n.id); n.action(); dismiss(); }}
+              onMarkAll={() => setReadNotes(notes.map((n) => n.id))}
+            />
+          )}
+        />
+      </div>
+
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {activeWin ? (
+          <div key={activeWin.key} data-phone-screen="" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            {screenFor(activeWin)}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Four apps a freelancer opens daily, and everything else behind More —
+          five 44px targets is what fits the thumb, not eleven dock tiles. */}
+      <nav
+        data-part="tabbar"
+        aria-label="Apps"
+        style={{
+          flex: '0 0 auto', display: 'flex', alignItems: 'stretch', zIndex: 800,
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          background: 'var(--bar-bg, rgb(255 253 249 / .82))',
+          backdropFilter: 'blur(26px) saturate(1.8)', WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
+          borderTop: '1px solid var(--border-hairline)',
+        }}
+      >
+        {PHONE_TABS.concat(['__more']).map((id) => {
+          const more = id === '__more';
+          const on = !more && activeWin && activeWin.app === id;
+          const label = more ? 'More' : APPS[id].label;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-label={more ? 'All apps' : label}
+              aria-current={on ? 'page' : undefined}
+              onClick={() => (more ? setDrawer(true) : open(id))}
+              style={{
+                flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                gap: 3, minHeight: 56, padding: '7px 2px', border: 'none', background: 'transparent', cursor: 'pointer',
+                color: on ? 'var(--text-title)' : 'var(--text-muted)',
+              }}
+            >
+              <window.IVICONS.AppIcon app={more ? 'drawer' : id} size={26} style={{ opacity: on ? 1 : 0.62 }} />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: on ? 'var(--fw-semibold)' : 'var(--fw-regular)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+
+  return (
+    <div data-phone={phone ? '' : undefined} data-boot={booting ? bootStage : undefined} style={Object.assign({ position: 'relative', display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--bg-page-deep)' }, wallVars, phone ? { '--screen-gutter': '16px' } : null)}>
+      {phone ? phoneShell : null}
+      {booting ? <window.IVBOOT.BootCaption stage={bootStage} /> : null}
+
+      {/* The widget gallery is a full-screen app, not a window: it takes the
+          whole screen, menu bar included, and hands it back on close. */}
+      {gallery && P ? (
+        <P.WidgetManager
+          groups={widgetGroups}
+          onDesk={onDeskWidgets}
+          full={roomy}
+          onAdd={addWidget}
+          onRemove={removeWidget}
+          onStore={() => { setGallery(false); open('appstore'); }}
+          onClose={() => setGallery(false)}
+        />
+      ) : null}
+      {/* The room's art, full height, painted once behind BOTH the bar and the
+          window area. The bar looked solid because it is a flex sibling above
+          the wallpaper — deliberately, so a window can never slide under it —
+          which left only flat page colour behind its glass. Windows are still
+          confined to the wallpaper child, so that guarantee is unchanged. */}
+      {phone ? null : (
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+          <WallLayers w={wall} />
+        </div>
+      )}
+
+      {/* ---------- menu bar ---------- */}
+      {phone ? null : (
+      <div data-part="menubar" style={{
+        position: 'relative', zIndex: 900, display: 'flex', alignItems: 'center', gap: 14,
+        height: BAR_H, padding: '0 12px 0 14px', flex: '0 0 auto',
+        background: 'rgb(255 253 249 / .38)',
+        backdropFilter: 'blur(26px) saturate(1.8)',
+        WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
+        borderBottom: '1px solid var(--border-glass)',
+        boxShadow: 'var(--highlight-top), var(--bar-drop, 0 1px 0 rgb(var(--shadow-ink) / .024), 0 10px 20px -12px rgb(var(--shadow-ink) / .18))',
+        fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)',
+        userSelect: 'none', opacity: locked ? 0.5 : 1, pointerEvents: locked ? 'none' : 'auto',
+      }}>
+        <C.BarMenu
+          label={logoMark}
+          panelWidth={228}
+          render={(dismiss) => <C.MenuItems items={desktopMenuItems} onClose={dismiss} />}
+        />
+
+        {/* the focused window, not a generic File / Edit / View row */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+          {focused ? (
+            <span aria-hidden="true" style={{ width: 1, height: 15, flex: '0 0 auto', background: 'var(--border-subtle)' }} />
+          ) : null}
+          {focused ? (
+            <C.BarMenu
+              active
+              label={<span style={{ display: 'inline-flex', alignItems: 'center' }}>{titleFor(focused.app, focused.record)}</span>}
+              panelWidth={222}
+              render={(dismiss) => <C.MenuItems items={windowMenuItems(focused)} onClose={dismiss} />}
+            />
+          ) : null}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {/* timer */}
+          <C.BarMenu
+            align="right"
+            panelWidth={330}
+            flushPanel
+            label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontVariantNumeric: 'tabular-nums', color: running ? 'var(--status-running)' : 'var(--text-secondary)' }}>
+              {running ? <span className="iv-pulse" style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} /> : <Icon name="clock" size={13} />}
+              {Math.floor(minutes / 60)}:{String(minutes % 60).padStart(2, '0')}
+            </span>}
+            onOpenChange={() => {}}
+            render={(dismiss) => (
+              <div style={{ padding: 12 }}>
+                {(
+                  <C.TimerPanel what={timerWhat} whatFor={whatFor}
+                    onNewProject={() => setNewProject(true)}
+                    running={running}
+                    minutes={minutes}
+                    project={timerProject}
+                    onToggle={toggleTimer}
+                    onPick={(id) => { openSheet({ mode: 'start', project: id }); dismiss(); }}
+                    onResume={resumeEntry}
+                    onEdit={(row) => { editTimer(row && row.target); dismiss(); }}
+                    onAdd={(pid, iso) => { openSheet({ mode: 'add', project: pid, date: iso }); dismiss(); }}
+                    onOpenTime={() => { open('time'); dismiss(); }}
+                    onDeleteEntry={(e, p) => setConfirm({
+                      title: 'Delete this time entry?',
+                      description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + p.name + '. This can\u2019t be undone.',
+                      confirmLabel: 'Delete',
+                      cancelLabel: 'Keep it',
+                      onConfirm: () => { IV.deleteEntry(e.id); setToast({ tone: 'neutral', message: 'Time entry deleted' }); },
+                    })}
+                  />
+                )}
+              </div>
+            )}
+          />
+
+          {/* notifications */}
+          <C.BarMenu
+            align="right"
+            panelWidth={306}
+            label={<span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+              <Icon name="bell" size={15} />
+              {unread && notif.badge !== false ? <span style={{ position: 'absolute', top: -3, right: -5, minWidth: 15, height: 15, padding: '0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--status-overdue)', color: 'var(--surface-paper)', fontSize: 9, fontWeight: 'var(--fw-semibold)' }}>{unread}</span> : null}
+            </span>}
+            render={(dismiss) => (
+              <C.NotificationCentre
+                fresh={fresh}
+                read={readList}
+                onOpen={(n) => { markRead(n.id); n.action(); dismiss(); }}
+                onMarkAll={() => setReadNotes(notes.map((n) => n.id))}
+              />
+            )}
+          />
+
+          {/* clock */}
+          <C.BarMenu
+            align="right"
+            panelWidth={252}
+            label={<span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>Mon 7 Sep  14:20</span>}
+            render={(dismiss) => (
+              <div style={{ padding: 12 }}>
+                <C.AnalogClock base={BASE_DATE} />
+                <div style={{ height: 1, background: 'var(--border-hairline)', margin: '14px 0' }} />
+                <C.MiniCalendar base={BASE_DATE} minutesFor={minutesOn} onOpenDay={() => { open('time'); dismiss(); }} />
+              </div>
+            )}
+          />
+
+          {/* account */}
+          <C.BarMenu
+            align="right"
+            panelWidth={214}
+            label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={20} />
+              <span style={{ color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>{String(IV.business.name || '').trim().split(' ')[0] || 'You'}</span>
+            </span>}
+            render={(dismiss) => (
+              <React.Fragment>
+                <div style={{ padding: '6px 10px 8px', borderBottom: '1px solid var(--border-hairline)', marginBottom: 4 }}>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{IV.business.name}</div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{IV.business.email}</div>
+                </div>
+                <C.MenuItems
+                  onClose={dismiss}
+                  items={[
+                    { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
+                    { divider: true },
+    { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
+                    { id: 'support', label: 'Support', icon: 'life-buoy', onSelect: () => open('support') },
+                    { id: 'privacy', label: 'Privacy policy', icon: 'shield', onSelect: () => open('privacy') },
+                    { id: 'terms', label: 'Terms of service', icon: 'scale', onSelect: () => open('terms') },
+                    { divider: true },
+                    { id: 'closeall', label: 'Close all apps', icon: 'layers', disabled: !wins.length, onSelect: closeAll },
+                    { id: 'logout', label: 'Log out', icon: 'log-out', danger: true, onSelect: () => (props.onSignOut ? props.onSignOut() : setToast({ tone: 'neutral', message: 'Signed out' })) },
+                  ]}
+                />
+              </React.Fragment>
+            )}
+          />
+        </div>
+      </div>
+      )}
+
+      {/* ---------- wallpaper ---------- */}
+      <div
+        data-part="wallpaper"
+        ref={deskRef}
+        style={phone
+          ? { position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }
+          : { position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', isolation: 'isolate' }}
+        onContextMenu={(e) => {
+          if (e.target.closest('section,[data-widget],[data-desk-item]')) return;
+          e.preventDefault();
+          setSelected(null);
+          openMenu({ x: e.clientX, y: e.clientY }, { items: desktopMenuItems });
+        }}
+        onPointerDown={(e) => { if (!e.target.closest('section,[data-widget],[data-desk-item]')) setSelected(null); }}
+        onDragOver={(e) => { if (e.dataTransfer.types.indexOf('application/x-involet-project') !== -1) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
+        onDrop={(e) => {
+          const id = e.dataTransfer.getData('application/x-involet-project');
+          if (!id) return;
+          e.preventDefault();
+          const pr = IV.projectById(id);
+          if (pr) pinProject(pr);
+        }}
+      >
+        {/* the light in the room */}
+        <span aria-hidden="true" data-part="daylight" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: mood.wash, opacity: mood.a, transition: 'opacity 1.2s var(--ease-standard)' }} />
+        {/* timer widget */}
+        {roomy && widgetLayout.timer ? (
+          <div data-widget="timer">
+            <C.DesktopWidget2
+              title={running ? 'Tracking' : 'Timer'}
+              icon="clock"
+              pos={widgetPos.timer || widgetLayout.timer}
+              width={WIDGETS.width}
+              tint="lavender"
+              grid={GRID}
+              bounds={{ w: deskW, h: deskH }}
+              zIndex={sheet ? C.Z.widgetActive : (onTop.timer ? C.Z.widgetPinned : C.Z.widget)}
+              pinned={!!onTop.timer}
+              onPin={() => setOnTop(Object.assign({}, onTop, { timer: !onTop.timer }))}
+              onMove={(pos) => setWidgetPos(Object.assign({}, widgetPos, { timer: pos }))}
+              onMenu={(pt) => openMenu(pt, { title: 'Timer', items: [
+                { id: 'edit', label: 'Change project or time', icon: 'pencil', onSelect: () => editTimer() },
+                { id: 'toggle', label: running ? 'Stop the timer' : 'Start the timer', icon: running ? 'square' : 'play', onSelect: toggleTimer },
+                { id: 'top', label: onTop.timer ? 'Stop keeping on top' : 'Always on top', icon: 'pin', onSelect: () => setOnTop(Object.assign({}, onTop, { timer: !onTop.timer })) },
+                { divider: true },
+                { id: 'open', label: 'Open Timesheet', icon: 'clock', onSelect: () => open('time') },
+                { divider: true }, { id: 'off', label: 'Remove from desktop', icon: 'minus', onSelect: () => removeWidget({ id: 'timer', core: true, name: 'Timer' }) }, { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) },
+              ] })}
+              actions={<IconButton icon="pencil" label="Change project or time" variant="ghost" size="sm" onClick={() => editTimer()} />}
+            >
+              <Duration minutes={minutes} size="timer" format="clock" style={{ display: 'block', marginBottom: 4 }} />
+              <span style={{ display: 'block', marginBottom: 10, fontFamily: 'var(--font-sans)', fontSize: 11, opacity: 0.75, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {running && p.id ? p.name + ' · ' + p.client : 'Nothing running'}
+              </span>
+              <C.TimerPanel what={timerWhat} whatFor={whatFor}
+                onNewProject={() => setNewProject(true)}
+                compact
+                dense
+                running={running}
+                minutes={minutes}
+                project={timerProject}
+                onToggle={toggleTimer}
+                onPick={(id) => openSheet({ mode: 'start', project: id })}
+                onResume={resumeEntry}
+                onEdit={(row) => editTimer(row && row.target)}
+                onAdd={(pid, iso) => openSheet({ mode: 'add', project: pid, date: iso })}
+                onOpenTime={() => open('time')}
+                onRowMenu={openMenu}
+                    onDeleteEntry={(e, p) => setConfirm({
+                  title: 'Delete this time entry?',
+                  description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + p.name + '. This can\u2019t be undone.',
+                  confirmLabel: 'Delete',
+                  cancelLabel: 'Keep it',
+                  onConfirm: () => { IV.deleteEntry(e.id); setToast({ tone: 'neutral', message: 'Time entry deleted' }); },
+                })}
+              />
+
+
+            </C.DesktopWidget2>
+          </div>
+        ) : null}
+
+        {roomy && widgetLayout.unbilled ? (
+          <div data-widget="unbilled">
+            <C.DesktopWidget2
+              title="Unbilled" icon="circle-dashed" pos={widgetPos.unbilled || widgetLayout.unbilled} width={WIDGETS.width} grid={GRID}
+              bounds={{ w: deskW, h: deskH }} zIndex={onTop.unbilled ? C.Z.widgetPinned : C.Z.widget} pinned={!!onTop.unbilled}
+              onPin={() => setOnTop(Object.assign({}, onTop, { unbilled: !onTop.unbilled }))}
+              onMove={(pos) => setWidgetPos(Object.assign({}, widgetPos, { unbilled: pos }))}
+              onMenu={(pt) => openMenu(pt, { title: 'Unbilled', items: unbilledProjects.map((pr) => ({ id: pr.id, icon: 'folder', label: pr.name, hint: '$' + Math.round(IV.unbilledValue(pr)).toLocaleString('en-US'), onSelect: () => open('projectDetail', pr) })).concat([{ divider: true }, { id: 'off', label: 'Remove from desktop', icon: 'minus', onSelect: () => removeWidget({ id: 'unbilled', core: true, name: 'Unbilled' }) }, { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) }]).concat([{ divider: true }, { id: 'inv', icon: 'file-text', label: 'Create invoice', onSelect: () => open('createInvoice') }]) })}
+            >
+              <Money amount={unbilled} size="lg" />
+              <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                {unbilledProjects.length
+                  ? 'across ' + unbilledProjects.length + (unbilledProjects.length === 1 ? ' project' : ' projects')
+                  : IV.projects.length ? 'everything is billed' : 'nothing tracked to bill'}
+              </div>
+              {unbilledProjects.length ? (
+                <Button size="sm" variant="secondary" fullWidth iconLeft="folder-open" style={{ marginTop: 12 }} onClick={() => { setProjectFilter('Unbilled'); open('projects'); }}>Unbilled projects</Button>
+              ) : !IV.projects.length ? (
+                <Button size="sm" variant="secondary" fullWidth iconLeft="plus" style={{ marginTop: 12 }} onClick={() => setNewProject(true)}>New project</Button>
+              ) : null}
+            </C.DesktopWidget2>
+          </div>
+        ) : null}
+
+        {roomy && widgetLayout.today ? (
+          <div data-widget="today">
+            <C.DesktopWidget2
+              title="Today" icon="calendar-days" pos={widgetPos.today || widgetLayout.today} width={WIDGETS.width} grid={GRID}
+              bounds={{ w: deskW, h: deskH }} zIndex={onTop.today ? C.Z.widgetPinned : C.Z.widget} pinned={!!onTop.today}
+              onPin={() => setOnTop(Object.assign({}, onTop, { today: !onTop.today }))}
+              onMove={(pos) => setWidgetPos(Object.assign({}, widgetPos, { today: pos }))}
+              onMenu={(pt) => openMenu(pt, { title: 'Today', items: [{ id: 'time', icon: 'clock', label: 'Open Timesheet', onSelect: () => open('time') }, { id: 'reports', icon: 'chart-no-axes-column', label: 'Open Reports', onSelect: () => open('reports') }, { divider: true }, { id: 'off', label: 'Remove from desktop', icon: 'minus', onSelect: () => removeWidget({ id: 'today', core: true, name: 'Today' }) }, { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) }] })}
+            >
+              <Duration minutes={todayTracked} size="lg" />
+              <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{todayCaption}</div>
+            </C.DesktopWidget2>
+          </div>
+        ) : null}
+
+        {/* pinned records */}
+        {roomy ? sortedItems.map((it, n) => (
+          <C.DesktopIcon2
+            key={it.id}
+            label={faceOf(it).label}
+            icon={faceOf(it).icon}
+            tint={faceOf(it).tint}
+            art={it.kind === 'project' ? 'projects' : it.kind === 'client' ? 'clients' : 'invoices'}
+            selected={selected === it.id}
+            pos={itemPos[it.id] || iconHome(n, deskW)}
+            cell={ICON_CELL}
+            bounds={{ w: deskW, h: deskH - dockReserve }}
+            onMove={(p) => setItemPos(Object.assign({}, itemPos, { [it.id]: p }))}
+            onSelect={() => setSelected(it.id)}
+            onOpen={() => openItem(it)}
+            onMenu={(pt) => { setSelected(it.id); openMenu(pt, { title: it.label, items: itemMenu(it) }); }}
+          />
+        )) : null}
+
+        {/* windows */}
+        {(phone ? [] : roomy ? wins : wins.filter((w) => w.key === focus)).map((w) => (
+          <C.WindowFrame2
+            key={w.key}
+            title={w.app === 'admin' ? <StaffTitle /> : titleFor(w.app, w.record)}
+            icon={APPS[w.app].icon}
+            geom={w.geom}
+            bounds={{ w: deskW, h: deskH }}
+            active={focus === w.key}
+            zIndex={windowZ(w)}
+            maximized={w.max || !roomy}
+            snug={!roomy && !w.max}
+            bottomInset={DOCK_RESERVE}
+            resizable={roomy}
+            app={w.app}
+            onFocus={() => raise(w.key)}
+            onClose={() => close(w.key)}
+            onGeom={(g) => setGeom(w.key, g)}
+            onReset={() => resetGeom(w.key)}
+            onMenu={(pt) => openMenu(pt, { title: titleFor(w.app, w.record), items: windowMenuItems(w) })}
+            canBack={!!histAt(w, -1)}
+            canForward={!!histAt(w, 1)}
+            backLabel={backLabelFor(w)}
+            forwardLabel={forwardLabelFor(w)}
+            onBack={() => step(w.key, -1)}
+            onForward={() => step(w.key, 1)}
+          >
+            {screenFor(w)}
+          </C.WindowFrame2>
+        ))}
+
+        {/* window overview */}
+        {overview ? (
+          <C.MissionControl
+            wins={wins.slice().sort((a, b) => b.z - a.z)}
+            titleFor={titleFor}
+            appFor={(a) => APPS[a] || {}}
+            renderScreen={screenFor}
+            onFocus={(k) => { raise(k); setOverview(false); }}
+            onClose={close}
+            onCloseAll={() => { closeAll(); setOverview(false); }}
+            onDismiss={() => setOverview(false)}
+          />
+        ) : null}
+
+        {/* One timer editor for the whole desk: start a timer, add time by hand,
+            or correct an entry — same panel, different primary action. */}
+        {sheet ? (
+          <C.TimerSheet
+            draft={sheet}
+            liveMinutes={minutes}
+            onCancel={() => setSheet(null)}
+            onSubmit={submitSheet}
+          />
+        ) : null}
+        {menu ? <C.ContextMenu menu={menu} bounds={{ w: deskW, h: deskH }} onClose={() => setMenu(null)} /> : null}
+
+        {/* About: one shape for every app, whether it shipped with Involets or
+            came from the store. */}
+        <div data-plate="about" style={{ position: 'absolute', inset: 0, zIndex: C.Z.modal + 20, pointerEvents: about ? 'auto' : 'none' }}>
+        <Modal open={!!about} onClose={() => setAbout(null)} title={about ? 'About ' + about.title : ''} size="sm">
+          {about ? (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
+                {about.app && window.IVICONS && window.IVICONS.hasIcon(about.app) ? (
+                  <window.IVICONS.AppIcon app={about.app} size={58} />
+                ) : (
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 54, height: 54, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--paper-' + about.tint + ')', color: 'var(--ink-' + about.tint + ')', border: '1px solid rgb(var(--shadow-ink) / .10)', boxShadow: 'var(--highlight-soft)' }}>
+                    <Icon name={about.icon} size={26} />
+                  </span>
+                )}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)' }}>{about.title}</span>
+                  <span style={{ display: 'block', marginTop: 3, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{about.blurb}</span>
+                </span>
+              </div>
+              {about.lines.map((row) => (
+                <div key={row[0]} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '8px 0', borderTop: '1px solid var(--border-hairline)' }}>
+                  <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{row[0]}</span>
+                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textAlign: 'right' }}>{row[1]}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </Modal>
+        </div>
+
+        {spotlight ? <C.Spotlight items={spotlightItems} onClose={() => setSpotlight(false)} /> : null}
+
+        {/* the delight layer: each piece clears itself */}
+        {printing ? <D.Printer invoiceId={printing.id} onDone={finishPrinting} /> : null}
+        {chaching ? <D.ChaChing key={chaching.at} amount={chaching.amount} currency={IV.business.currency} onDone={() => setChaching(null)} /> : null}
+        {shredding ? <D.Shredder invoice={shredding} onCancel={() => setShredding(null)} onShred={confirmShred} /> : null}
+        {/* the companions: the assistant on the desk, the screensaver over
+            everything */}
+        {!phone && assist.on && !assistantHidden() ? (
+          <AS.Assistant
+            settings={assist}
+            bubble={bubble}
+            bounds={{ w: deskW, h: deskH }}
+            onSettings={patchAssist}
+            onDismissBubble={() => setBubble(null)}
+          />
+        ) : null}
+
+
+        {celebration ? <D.Celebration icon={celebration.icon} tint={celebration.tint} title={celebration.title} body={celebration.body} onDone={() => setCelebration(null)} /> : null}
+
+        {shortcuts ? <C.Shortcuts onClose={() => setShortcuts(false)} /> : null}
+
+        {note ? <C.DeskNote text={note} onClose={() => setNote(null)} /> : null}
+
+        <div style={{ position: 'fixed', inset: 0, zIndex: 4200, pointerEvents: payPicking || payDraft ? 'auto' : 'none' }}>
+        <window.IVPAY.MethodPicker
+          open={payPicking}
+          onClose={() => setPayPicking(false)}
+          onPick={(type) => { setPayPicking(false); setPayDraft({ type: type, id: null }); }}
+          onUseSaved={() => setPayPicking(false)}
+        />
+        <window.IVPAY.MethodForm
+          open={!!payDraft}
+          draft={payDraft}
+          onChange={setPayDraft}
+          onClose={() => setPayDraft(null)}
+          onSave={() => { savePayMethod(payDraft); setPayDraft(null); }}
+        />
+        </div>
+
+        {drawer ? (
+          <C.AppDrawer
+            apps={DOCK_ALL.map((id) => ({ id: id, label: APPS[id].label, tagline: CORE_LINES[id], icon: APPS[id].icon, tint: APPS[id].tint, pinned: dock.indexOf(id) !== -1, running: openApps.indexOf(id) !== -1 }))}
+            addons={installed.map((aid) => {
+              const key = 'addon:' + aid;
+              const a = window.IVADD.byId(aid);
+              return { id: key, label: a.name, tagline: a.tagline, icon: a.icon, tint: a.tint, pinned: dock.indexOf(key) !== -1, running: openApps.indexOf(key) !== -1, addon: aid, hasWidget: !!a.widget, widgetOn: addonWidgets.indexOf(aid) !== -1 };
+            })}
+            onStore={() => { setDrawer(false); open('appstore'); }}
+            onUninstall={(aid) => { setDrawer(false); uninstallAddon(window.IVADD.byId(aid)); }}
+            onToggleWidget={toggleAddonWidget}
+            onTileMenu={(a, pt) => openMenu(pt, { title: a.label, items: tileMenuFor(a) })}
+            canUnpin={dock.length > 1}
+            onOpen={(id) => { setDrawer(false); open(id); }}
+            onPin={pinApp}
+            onUnpin={unpinApp}
+            onReset={() => { setDock(DOCK_DEFAULT); setToast({ tone: 'neutral', message: 'Dock reset' }); }}
+            onClose={() => setDrawer(false)}
+          />
+        ) : null}
+
+        {toast ? (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: DOCK_RESERVE + 12, display: 'flex', justifyContent: 'center', zIndex: C.Z.toast }}>
+            <Toast tone={toast.tone} message={toast.message} actionLabel={toast.actionLabel} onDismiss={() => setToast(null)} />
+          </div>
+        ) : null}
+
+        {/* App widgets: optional, removable, and stacked below the core
+            three on the same lattice, so the column stays a column. */}
+        {addonWidgets.map((aid) => {
+          const a = window.IVADD.byId(aid);
+          if (!a || !a.widget || installed.indexOf(aid) === -1) return null;
+          const key = 'aw:' + aid;
+          const home = widgetLayout[key];
+          const pos = widgetPos[key] || home;
+          if (!pos) return null;
+          const W = a.widget;
+          return (
+            <div key={key} data-widget={key}>
+              <C.DesktopWidget2
+                title={a.widgetTitle || a.name}
+                icon={a.widgetIcon || a.icon}
+                pos={pos}
+                width={WIDGETS.width}
+                tint={a.tint}
+                grid={GRID}
+                bounds={{ w: deskW, h: deskH }}
+                zIndex={onTop[key] ? C.Z.widgetPinned : C.Z.widget}
+                pinned={!!onTop[key]}
+                onPin={() => setOnTop(Object.assign({}, onTop, { [key]: !onTop[key] }))}
+                onMove={(p) => setWidgetPos(Object.assign({}, widgetPos, { [key]: p }))}
+                onMenu={(pt) => openMenu(pt, { title: a.widgetTitle || a.name, items: [
+                  { id: 'open', label: 'Open ' + a.name, icon: a.icon, onSelect: () => open('addon:' + aid) },
+                  { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) },
+                  { divider: true },
+                  { id: 'remove', label: 'Remove this widget', icon: 'trash-2', danger: true, onSelect: () => toggleAddonWidget(aid) },
+                ] })}
+              >
+                <W data={addonData[aid]} save={saveAddon(aid)} ctx={addonCtx} />
+              </C.DesktopWidget2>
+            </div>
+          );
+        })}
+
+        {phone ? null : (
+        <div ref={dockRef} data-part="dock" style={{ position: 'absolute', left: 0, right: 0, bottom: DOCK.bottom, display: 'flex', justifyContent: 'center', zIndex: C.Z.dock, opacity: locked ? 0.5 : 1, pointerEvents: locked ? 'none' : 'auto' }}>
+          <C.Dock2
+            activeId={focused ? focused.app : null}
+            onOpen={open}
+            onItemMenu={(it, pt) => {
+              if (it.id === 'mission') { openMenu(pt, { title: 'Windows', items: [{ id: 'ov', label: 'Open the overview', icon: 'layout-grid', onSelect: () => setOverview(true) }, { id: 'closeall', label: 'Close all windows', icon: 'x', disabled: !wins.length, danger: true, onSelect: closeAll }] }); return; }
+              if (it.id === 'drawer') { openMenu(pt, { title: 'All apps', items: [{ id: 'open', label: 'Show all apps', icon: 'grid-2x2', onSelect: () => setDrawer(true) }, { id: 'reset', label: 'Reset the dock', icon: 'rotate-ccw', onSelect: () => { setDock(DOCK_DEFAULT); setToast({ tone: 'neutral', message: 'Dock reset' }); } }] }); return; }
+              if (it.id === 'search') { openMenu(pt, { title: 'Search', items: [{ id: 'open', label: 'Search everything', icon: 'search', hint: '⌘K', onSelect: () => setSpotlight(true) }] }); return; }
+              if (it.id === 'trash') { openMenu(pt, { title: 'Trash', items: [{ id: 'open', label: 'Open the trash', icon: 'trash-2', onSelect: () => open('trash') }, { id: 'empty', label: 'Empty the trash', icon: 'trash-2', disabled: !(IV.trash || []).length, danger: true, onSelect: emptyTrash }] }); return; }
+              const openOnes = wins.filter((w) => w.app === it.id);
+              openMenu(pt, { title: it.label, items: [
+                { id: 'open', label: openOnes.length ? 'Bring to front' : 'Open ' + it.label, icon: it.icon, onSelect: () => open(it.id) },
+                { divider: true },
+                dock.indexOf(it.id) === -1
+        ? { id: 'pin', label: 'Keep in dock', icon: 'pin', onSelect: () => pinApp(it.id) }
+        : { id: 'unpin', label: 'Remove from dock', icon: 'pin-off', disabled: dock.length <= 1, onSelect: () => unpinApp(it.id) },
+                { id: 'close', label: 'Close app', icon: 'x', disabled: !openOnes.length, danger: true, onSelect: () => openOnes.forEach((w) => close(w.key)) },
+              ] });
+            }}
+            onReorder={setDock}
+            items={(function () {
+              /* A window onto one record is that record on the dock: its own
+                 name under the tile, its own colour behind the icon. */
+              const RECORD = { projectDetail: 1, clientDetail: 1, invoicePreview: 1 };
+              /* a window opened without a record shows the first of its kind,
+                 so the tile names that one rather than falling back to "Project" */
+              const standIn = { projectDetail: IV.projects[0], clientDetail: IV.clients[0], invoicePreview: IV.invoices[0] };
+              const tileFor = (id) => ({ id: id, label: APPS[id].label, icon: APPS[id].icon, tint: APPS[id].tint, running: openApps.indexOf(id) !== -1, badge: id === 'invoices' && overdue.length ? overdue.length : undefined });
+              const opened = [];
+              wins.forEach((w) => {
+                if (!APPS[w.app] || dock.indexOf(w.app) !== -1) return;
+                /* Trash keeps a permanent tile in the dock's own furniture, so
+                   an open trash window must not raise a second one beside it. */
+                if (w.app === 'trash') return;
+                const rec = RECORD[w.app] ? (w.record || standIn[w.app]) : null;
+                if (rec) {
+                  /* The record's own identity, so a second window onto the same
+                     project raises no second folder. */
+                  const key = 'w:' + w.app + ':' + (rec.id || rec.name || 'new');
+                  if (opened.some((x) => x.key === key)) return;
+                  const tint = rec.tint || APPS[w.app].tint;
+                  opened.push({ key: key, id: w.app, label: rec.name || rec.id || APPS[w.app].label, icon: APPS[w.app].icon, tint: tint, ground: folderGround(tint), running: true });
+                } else if (!opened.some((x) => x.id === w.app)) {
+                  opened.push(tileFor(w.app));
+                }
+              });
+              return dockShown.map(tileFor)
+              .concat(opened.filter((x) => x.id.indexOf('addon:') !== 0))
+              .concat(opened.filter((x) => x.id.indexOf('addon:') === 0))
+              .concat([
+                { divider: true },
+                { id: 'drawer', label: 'All apps', icon: 'grid-2x2', tint: 'cream', fixed: true, running: drawer },
+                { id: 'search', label: 'Search', icon: 'search', tint: 'lavender', fixed: true, running: spotlight },
+                { id: 'mission', label: 'Windows', icon: 'layout-grid', tint: 'lavender', fixed: true, running: overview },
+                { id: 'trash', label: 'Trash', icon: 'trash-2', tint: 'cream', fixed: true, running: openApps.indexOf('trash') !== -1 },
+              ]);
+            })()}
+          />
+        </div>
+        )}
+
+        {/* Desktop-level dialogs: they belong to the environment, not to the
+            window that asked for them, and they lock everything behind them. */}
+        {/* Screens portal their own dialogs in here (see C.DeskModal). */}
+        <div id="iv-desk-modals" style={{ position: 'absolute', inset: 0, zIndex: C.Z.modal, pointerEvents: 'none' }}></div>
+        <div style={{ position: 'absolute', inset: 0, zIndex: C.Z.modal, pointerEvents: newProject ? 'auto' : 'none' }}>
+        <Modal
+          open={newProject}
+          title={editing ? 'Edit project' : 'New project'}
+          description={editing ? 'Changing how it bills does not touch invoices already made.' : 'Pick how it bills — you can change this later.'}
+          onClose={() => { setNewProject(false); setEditing(null); }}
+          width={480}
+          style={{ zIndex: C.Z.modal }}
+          footer={
+            <React.Fragment>
+              <Button variant="secondary" onClick={() => { setNewProject(false); setEditing(null); }}>Cancel</Button>
+              <Button onClick={() => {
+                const patch = {
+                  name: draft.name, tint: draft.tint, model: draft.model,
+                  clientId: draft.client,
+                  rate: draft.model === 'hourly' ? draft.rate : undefined,
+                  price: draft.model === 'fixed' ? draft.price : undefined,
+                };
+                if (editing) IV.updateProject(editing, patch);
+                else IV.addProject(patch);
+                setNewProject(false);
+                setToast({ tone: 'success', message: editing ? 'Project saved' : (draft.name || 'Project') + ' created' });
+                setEditing(null);
+                setDraft({ name: '', client: draft.client, model: 'hourly', rate: '75.00', price: '', tint: randomFolder() });
+              }}>{editing ? 'Save changes' : 'Create project'}</Button>
+            </React.Fragment>
+          }
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <Input id="np-name" label="Project name" placeholder="Manuscript edit" value={draft.name} onChange={(e) => setDraft(Object.assign({}, draft, { name: e.target.value }))} />
+            <Combobox id="np-client" label="Client" value={draft.client} onChange={(v) => setDraft(Object.assign({}, draft, { client: v }))} allowCreate onCreate={(v) => { setNewProject(false); openClientModal({ mode: 'new', prefillName: v, returnTo: 'project' }); }}
+              options={allClients.map((c) => {
+                /* counted from the same active list the Projects screen groups
+                   by, so the figure here matches the heading there */
+                const st = projectState || { archived: [], deleted: [] };
+                const n = (IV.projectsAll || IV.projects).filter((p) => p.clientId === c.id
+                  && st.archived.indexOf(p.id) === -1
+                  && st.deleted.indexOf(p.id) === -1).length;
+                return { value: c.id, label: c.name, meta: n + (n === 1 ? ' project' : ' projects') };
+              })} />
+            <div>
+              <span style={{ display: 'block', marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Folder colour</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 7 }}>
+                {FOLDER_COLOURS.map((c) => {
+                  const on = (draft.tint || 'sky') === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-label={c.id}
+                      onClick={() => setDraft(Object.assign({}, draft, { tint: c.id }))}
+                      style={{
+                        width: '100%', aspectRatio: '1', padding: 0, borderRadius: 'var(--radius-sm)',
+                        background: c.hex, cursor: 'pointer',
+                        border: '2px solid ' + (on ? 'var(--text-title)' : 'transparent'),
+                        boxShadow: on ? 'var(--shadow-sm)' : 'inset 0 1px 0 rgb(255 255 255 / .3)',
+                        transition: 'var(--t-tactile)',
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            <Radio value={draft.model} onChange={(v) => setDraft(Object.assign({}, draft, { model: v }))} options={[
+              { value: 'hourly', label: 'Hourly', description: 'Bill tracked time at a rate' },
+              { value: 'fixed', label: 'Fixed price', description: 'Bill against a total project value' },
+            ]} />
+            {draft.model === 'hourly'
+              ? <MoneyInput id="np-rate" label="Hourly rate" value={draft.rate} onChange={(e) => setDraft(Object.assign({}, draft, { rate: e.target.value }))} suffix="/hour" />
+              : <MoneyInput id="np-price" label="Project value" value={draft.price} onChange={(e) => setDraft(Object.assign({}, draft, { price: e.target.value }))} placeholder="3,000.00" />}
+          </div>
+        </Modal>
+        </div>
+
+        <div style={{ position: 'absolute', inset: 0, zIndex: C.Z.modal, pointerEvents: clientPick ? 'auto' : 'none' }}>
+        <Modal
+          open={!!clientPick}
+          title="Add a client"
+          description={clientPick ? 'Whoever pays for ' + clientPick.name + '. It prints on every invoice for this project.' : ''}
+          onClose={() => setClientPick(null)}
+          width={480}
+          style={{ zIndex: C.Z.modal }}
+          footer={
+            <React.Fragment>
+              <Button variant="secondary" onClick={() => setClientPick(null)}>Cancel</Button>
+              <Button
+                iconLeft="plus"
+                onClick={() => openClientModal({ mode: 'new', returnTo: 'assign', forProject: clientPick })}
+              >
+                New client
+              </Button>
+            </React.Fragment>
+          }
+        >
+          {allClients.length === 0 ? (
+            <EmptyState
+              icon="users"
+              tint="sky"
+              title="No clients yet"
+              description="Make the first one and it lands on this project."
+            />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', maxHeight: 340, overflowY: 'auto', margin: '0 -4px' }}>
+              {allClients.map((c, i) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => clientPick && assignClient(clientPick, c.id)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '11px 12px',
+                    border: 'none', borderTop: i ? '1px solid var(--border-hairline)' : 'none',
+                    background: 'transparent', borderRadius: 'var(--radius-sm)',
+                    textAlign: 'left', cursor: 'pointer', color: 'inherit',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface-sunken)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                >
+                  <Avatar name={c.name} size="sm" />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', textWrap: 'pretty' }}>{c.name}</span>
+                    <span style={{ display: 'block', marginTop: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                      {c.contact || c.email || 'No contact on file'}
+                    </span>
+                  </span>
+                  <Icon name="chevron-right" size={15} color="var(--text-faint)" />
+                </button>
+              ))}
+            </div>
+          )}
+        </Modal>
+      </div>
+
+      <div style={{ position: 'absolute', inset: 0, zIndex: C.Z.modal, pointerEvents: clientModal ? 'auto' : 'none' }}>
+        <Modal
+          open={!!clientModal}
+          title={clientModal && clientModal.mode === 'edit' ? 'Edit client' : 'New client'}
+          description={clientModal && clientModal.mode === 'edit' ? 'Changes apply to future invoices.' : 'Only the name is required — the rest can wait.'}
+          onClose={closeClientModal}
+          width={520}
+          style={{ zIndex: C.Z.modal }}
+          footer={
+            <React.Fragment>
+              <Button variant="secondary" onClick={closeClientModal}>Cancel</Button>
+              <Button onClick={saveClient}>{clientModal && clientModal.mode === 'edit' ? 'Save client' : 'Add client'}</Button>
+            </React.Fragment>
+          }
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <Input id="cl-name" label="Client name" placeholder="Northgate Clinic" value={clientDraft.name} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { name: e.target.value }))} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(196px,1fr))', gap: 16 }}>
+              <Input id="cl-contact" label="Contact person" placeholder="Ivy Chen" value={clientDraft.contact} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { contact: e.target.value }))} />
+              <Input id="cl-email" label="Email" placeholder="ivy@northgate.co" value={clientDraft.email} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { email: e.target.value }))} />
+            </div>
+            <Textarea id="cl-addr" label="Billing address" rows={3} value={clientDraft.address} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { address: e.target.value }))} />
+            <C.PickerField
+              id="cl-currency"
+              label="Billing currency"
+              hint="Every invoice for this client is issued in it"
+              value={clientDraft.currency}
+              onChange={(v) => setClientDraft(Object.assign({}, clientDraft, { currency: v }))}
+              options={C.currencyOptions}
+              searchable
+            />
+          </div>
+        </Modal>
+        </div>
+
+        <div style={{ position: 'absolute', inset: 0, zIndex: C.Z.modal + 10, pointerEvents: confirm ? 'auto' : 'none' }}>
+        <ConfirmDialog
+          open={!!confirm}
+          title={confirm ? confirm.title : ''}
+          description={confirm ? confirm.description : ''}
+          confirmLabel={confirm ? confirm.confirmLabel : 'Delete'}
+          cancelLabel={confirm ? confirm.cancelLabel || 'Keep it' : 'Keep it'}
+          tone={confirm ? confirm.tone : undefined}
+          style={{ zIndex: C.Z.modal + 10 }}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => { const c = confirm; setConfirm(null); if (c && c.onConfirm) c.onConfirm(); }}
+        />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StaffTitle() {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      Admin
+      <span style={{ display: 'inline-flex', alignItems: 'center', height: 16, padding: '0 6px', borderRadius: 'var(--radius-xs)', background: '#14161B', color: '#C3C8F8', fontFamily: 'var(--font-sans)', fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)' }}>
+        Staff
+      </span>
+    </span>
+  );
+}
+
+Object.assign(window, { Desktop, APPS });
+Object.assign(window.IVS, {
+  Desktop: Desktop, APPS: APPS,
+  /* so the landing page can paint the app's real wallpaper rather than an
+     imitation of it */
+  WallLayers: WallLayers, WALLPAPERS: WALLPAPERS,
+  defaultWall: WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0],
+  /* and so the logged-out desk derives its accent from that wallpaper exactly
+     as the desk does, rather than declaring a second blue beside it */
+  wallVars: (id) => accentFamily(WALL_ACCENT[id] || WALL_ACCENT['lavender-sky']),
+  /* a 0×0 mount, so the login screen can load this module without mounting a
+     desk — it needs the wallpaper, the accent and the currency table */
+  Loader: () => null,
+});
+})();

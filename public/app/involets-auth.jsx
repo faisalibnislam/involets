@@ -1,0 +1,1387 @@
+/* ===== involets-auth.jsx =====
+   The desk before anyone signs in — which is also the landing page.
+
+   Involets is a desktop environment, so its landing page is not a web page
+   about the app: it is the app's own desk, logged out. The same menu bar, the
+   same wallpaper and derived accent, live widgets down the left, and a dock
+   that opens the product's REAL screens against sample data. The marketing
+   copy lives in a window, because on this desk that is what a document is.
+
+   Nothing here is a picture of the app. Every screen the dock opens is the
+   component the signed-in desk renders, reached through window.IVS, so a
+   change to the product cannot leave the landing page describing an older
+   one. What the demo windows lack is not fidelity but consequence: their
+   navigation handlers are inert, and nothing is written back.
+
+   Signing in mounts the desk proper; signing up mounts the empty one. */
+(function () {
+const DS = window.DaylineDesignSystem_8d2489;
+const { Button, Input, Checkbox, Icon, Logo, Badge, Card, Duration, Money, TimerButton, StatusIndicator } = DS;
+
+const AUTH_W = 428;
+const BASE_DATE = new Date(2026, 8, 7, 14, 20, 0);
+/* One column, one gutter: every widget sits this far from the desk's edge and
+   this far from the one above it. */
+const WIDGET_LEFT = 24;
+const WIDGET_TOP = 24;
+const WIDGET_GAP = 24;
+const DOCK = { bottom: 12, height: 88 };
+const DOCK_RESERVE = DOCK.bottom + DOCK.height;
+const WIDGET_ORDER = ['timer', 'week'];
+/* The right rail: a widget that belongs beside the windows rather than above
+   them, as on the signed-in desk. It only appears once the desk is wide
+   enough to give it a column of its own. */
+const WIDGET_RAIL = ['unpaid'];
+const RAIL_MIN = 1360;
+/* Only until the real height arrives — see Widget's ref callback. */
+const WIDGET_EST = 172;
+/* Below this the desk stops pretending: the widget column and the dock's
+   labels go, and a window takes the whole desk. The app derives the same
+   figure from the same three parts — widget column, narrowest useful window,
+   pinned reserve. */
+const FOLD = 820;
+/* Above this the dock has room to name its apps, the way the signed-in dock
+   does. Below it the tiles stand alone. */
+const ROOMY = 1014;
+
+/* ---------------------------------------------------------------- copy ---
+   Lifted verbatim from involet.app rather than rewritten, so the landing desk
+   and the marketing site cannot drift into two voices. */
+const HERO = {
+  eyebrow: 'For freelancers and remote workers',
+  headline: ['Free invoicing.', 'Simple time tracking.'],
+  sub: 'Track your hours, send professional invoices, and spend more time doing what you love.',
+  marks: [['gift', 'Free, with every feature and no limits'], ['credit-card', 'No card required']],
+};
+
+const FEATURES = [
+  ['timer', 'Time tracking', 'A timer on your desk, a week at a glance, and entries you can edit after the fact.', 'sky'],
+  ['folder', 'Projects & billing', 'Hourly or fixed price, with tracked hours and remaining value on the same folder.', 'butter'],
+  ['file-text', 'Invoices & PDF', 'Build it from tracked work, export a real PDF, send it however you like.', 'sage'],
+  ['building-2', 'Clients', 'A directory, not a CRM. A name, a contact, and what they owe you.', 'peach'],
+  ['chart-no-axes-column', 'Reports', 'Billed, outstanding, and the rate you actually earned per hour worked.', 'cream'],
+  ['layout-dashboard', 'A desk, not a dashboard', 'Windows, widgets and a dock. Arrange it once and it stays where you put it.', 'lavender'],
+];
+
+const STEPS = [
+  ['clock', 'Track it once', 'One timer, one project. Stop thinking about time tracking — the widget on your desk is the whole interface.'],
+  ['file-text', 'Bill what you tracked', 'Pick the unbilled hours and they become the invoice lines, at the project\u2019s own rate. Fixed-price work bills against what is left.'],
+  ['landmark', 'Tell them how to pay', 'Your bank details or your own payment link, printed on the invoice. Involets never touches the money.'],
+  ['circle-check', 'Mark it paid', 'The figure moves out of unbilled and into your reports, in the currency it was issued in.'],
+];
+
+const NOT = ['ERP', 'CRM pipeline', 'approval chains', 'seat licences', 'chart of accounts', 'onboarding call'];
+
+/* the apps the dock offers, in the order the signed-in dock keeps them */
+const DEMO_APPS = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore'];
+/* Signed out, the two legal documents are public pages at their own addresses
+   rather than windows on somebody's desk — so they open in a tab of their own,
+   from the dock and from the logo menu alike. */
+const PUBLIC_PAGES = [
+  { id: 'privacy', label: 'Privacy', icon: 'shield', tint: 'sky', href: 'Involets Privacy.dc.html' },
+  { id: 'terms', label: 'Terms', icon: 'scale', tint: 'cream', href: 'Involets Terms.dc.html' },
+];
+const openPage = (id) => {
+  const p = PUBLIC_PAGES.filter((x) => x.id === id)[0];
+  if (p) window.open(p.href, '_blank', 'noopener');
+};
+
+/* ---------- small type roles, used in more than one place ---------- */
+const eyebrowCss = { fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' };
+const bodyCss = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' };
+
+/* Eyebrow, heading and standfirst in one block, so both sections below are
+   set to the same rhythm instead of each inventing its own margins. */
+function SectionHead({ eyebrow, title, sub }) {
+  return (
+    <div style={{ maxWidth: 560, marginBottom: 22 }}>
+      <div style={eyebrowCss}>{eyebrow}</div>
+      <h2 style={{ margin: '10px 0 0', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 1.18, fontWeight: 'var(--fw-regular)', letterSpacing: 'var(--ls-title-lg)', color: 'var(--text-title)', textWrap: 'pretty' }}>{title}</h2>
+      {sub ? <p style={{ margin: '10px 0 0', ...bodyCss }}>{sub}</p> : null}
+    </div>
+  );
+}
+
+function Pill({ icon, children }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 26, padding: '0 11px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-paper)', border: '1px solid var(--border-hairline)', boxShadow: 'var(--highlight-soft), var(--shadow-xs)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-secondary)' }}>
+      {icon ? <Icon name={icon} size={13} color="var(--text-faint)" /> : null}
+      {children}
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------- the auth card ---
+   One window, five views. Only the primary action changes between creating and
+   returning, so the fields, the order and the chrome stay put. */
+const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim());
+
+function strengthOf(pw) {
+  const s = String(pw || '');
+  if (!s) return null;
+  if (s.length < 8) return { n: 0, word: 'Too short', tip: 'Eight characters at least', tone: 'coral' };
+  let n = 1;
+  if (/[a-z]/.test(s) && /[A-Z]/.test(s)) n += 1;
+  if (/\d/.test(s)) n += 1;
+  if (/[^A-Za-z0-9]/.test(s)) n += 1;
+  const missing = !/[A-Z]/.test(s) ? 'Try a capital' : !/\d/.test(s) ? 'Try a number' : !/[^A-Za-z0-9]/.test(s) ? 'Try a symbol' : 'That will hold';
+  return { n: n, word: n === 1 ? 'Weak' : n === 2 ? 'Fair' : n === 3 ? 'Good' : 'Strong', tip: missing, tone: n === 1 ? 'coral' : n === 2 ? 'butter' : 'sage' };
+}
+
+function Strength({ pw }) {
+  const s = strengthOf(pw);
+  return (
+    <div style={{ marginTop: 9, minHeight: 30 }}>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: s && i < s.n ? 'var(--mount-' + s.tone + ')' : 'var(--surface-sunken)', boxShadow: 'var(--shadow-inset-hairline)', transition: 'background var(--dur-fast) var(--ease-standard)' }} />
+        ))}
+      </div>
+      {s ? (
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 6 }}>
+          <span style={eyebrowCss}>{s.word}</span>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{s.tip}</span>
+        </div>
+      ) : (
+        <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Eight characters at least.</div>
+      )}
+    </div>
+  );
+}
+
+function CodeRow({ value, onChange, invalid }) {
+  const refs = React.useRef([]);
+  const digits = String(value || '').padEnd(6, ' ').slice(0, 6).split('');
+  const put = (i, ch) => {
+    const next = digits.slice();
+    next[i] = ch || ' ';
+    onChange(next.join('').replace(/\s/g, ''));
+  };
+  return (
+    <div style={{ display: 'flex', gap: 8 }} onPaste={(e) => {
+      const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      if (!t) return;
+      e.preventDefault();
+      onChange(t);
+      const at = Math.min(5, t.length);
+      if (refs.current[at]) refs.current[at].focus();
+    }}>
+      {digits.map((d, i) => (
+        <input
+          key={i}
+          ref={(el) => { refs.current[i] = el; }}
+          inputMode="numeric"
+          maxLength={1}
+          aria-label={'Digit ' + (i + 1)}
+          value={d.trim()}
+          onChange={(e) => {
+            const ch = (e.target.value || '').replace(/\D/g, '').slice(-1);
+            put(i, ch);
+            if (ch && refs.current[i + 1]) refs.current[i + 1].focus();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace' && !e.target.value && refs.current[i - 1]) refs.current[i - 1].focus();
+            if (e.key === 'ArrowLeft' && refs.current[i - 1]) refs.current[i - 1].focus();
+            if (e.key === 'ArrowRight' && refs.current[i + 1]) refs.current[i + 1].focus();
+          }}
+          style={{
+            flex: 1, minWidth: 0, height: 52, padding: 0, textAlign: 'center',
+            fontFamily: 'var(--font-sans)', fontSize: 21, fontWeight: 'var(--fw-medium)', fontVariantNumeric: 'tabular-nums',
+            color: 'var(--text-title)', background: 'var(--surface-paper)',
+            border: '1px solid ' + (invalid ? 'var(--danger)' : 'var(--border-subtle)'),
+            borderRadius: 'var(--radius-input)', boxShadow: 'var(--shadow-inset-hairline)', outline: 'none',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Quiet({ onClick, children }) {
+  const [on, setOn] = React.useState(false);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      onMouseEnter={() => setOn(true)}
+      onMouseLeave={() => setOn(false)}
+      onFocus={() => setOn(true)}
+      onBlur={() => setOn(false)}
+      style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--accent)', textDecoration: on ? 'underline' : 'none' }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function AuthHead({ title, sub }) {
+  return (
+    <div style={{ marginBottom: 18 }}>
+      <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.016em', color: 'var(--text-title)' }}>{title}</h1>
+      {sub ? <p style={{ margin: '7px 0 0', ...bodyCss }}>{sub}</p> : null}
+    </div>
+  );
+}
+
+function AuthFoot({ children }) {
+  return (
+    <div style={{ marginTop: 18, paddingTop: 15, borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
+      {children}
+    </div>
+  );
+}
+
+function AuthCard({ start, onDone, onHeight }) {
+  const [view, setView] = React.useState(start === 'signup' ? 'signup' : 'login');
+  const [email, setEmail] = React.useState('');
+  const [pw, setPw] = React.useState('');
+  const [showPw, setShowPw] = React.useState(false);
+  const [name, setName] = React.useState('');
+  const [stay, setStay] = React.useState(true);
+  const [code, setCode] = React.useState('');
+  const [resent, setResent] = React.useState(false);
+  /* The gate's own state: whether the address was confirmed in this sitting. */
+  const [confirmed, setConfirmed] = React.useState(false);
+  /* One of the sixteen is offered to begin with — a chosen picture beats a
+     grey circle, and an uploaded one beats both. */
+  const [avatar, setAvatar] = React.useState(() => (window.IVAV ? window.IVAV.pick() : 'av-01'));
+  const [avatarPhoto, setAvatarPhoto] = React.useState('');
+  const photoInput = React.useRef(null);
+  const takePhoto = (file) => {
+    if (!file || !/^image\//.test(file.type)) return;
+    const r = new FileReader();
+    r.onload = () => setAvatarPhoto(String(r.result));
+    r.readAsDataURL(file);
+  };
+  const [cur, setCur] = React.useState('USD');
+  const [taxName, setTaxName] = React.useState('Tax');
+  const [taxRate, setTaxRate] = React.useState('0%');
+  const [err, setErr] = React.useState({});
+  const [busy, setBusy] = React.useState(false);
+
+  const go = (next) => { setErr({}); setBusy(false); setView(next); };
+
+  const finish = (skip) => {
+    const rate = parseFloat(String(taxRate).replace(/[^0-9.]/g, '')) || 0;
+    window.IV_SESSION = { name: name.trim(), email: String(email).trim().toLowerCase() };
+    window.IV_NEWACCOUNT = skip
+      ? { name: name.trim(), email: email.trim() }
+      : { name: name.trim(), email: email.trim(), currencyCode: cur, taxLabel: String(taxName).trim() || 'Tax', taxRate: rate };
+    window.IV_NEWACCOUNT.avatar = avatar;
+    window.IV_NEWACCOUNT.avatarPhoto = avatarPhoto;
+    setBusy(true);
+    setTimeout(() => onDone && onDone({ mode: 'fresh' }), 520);
+  };
+
+  const submit = (e) => {
+    if (e) e.preventDefault();
+    if (busy) return;
+    const bad = {};
+    if (view === 'login') {
+      if (!emailOk(email)) bad.email = 'That address looks incomplete';
+      else if (!pw) bad.pw = 'Your password is missing';
+      if (Object.keys(bad).length) { setErr(bad); return; }
+      const A = window.IVACC;
+      /* An account that has never proved its address does not get a desk. The
+         refusal is a screen with the one action that fixes it, not an error
+         on the password field. */
+      if (A && !A.isVerified(email)) {
+        if (!A.pendingVerification(email)) A.sendVerification(email);
+        setConfirmed(false);
+        setResent(false);
+        go('gate');
+        return;
+      }
+      if (A) A.ensure(email, '', true);
+      window.IV_SESSION = { name: (A && A.find(email) && A.find(email).name) || '', email: String(email).trim().toLowerCase() };
+      setBusy(true);
+      setTimeout(() => onDone && onDone({ mode: 'seeded' }), 520);
+      return;
+    }
+    if (view === 'gate') { go('login'); return; }
+    if (view === 'signup') {
+      if (!name.trim()) bad.name = 'Your name goes on your invoices';
+      else if (!emailOk(email)) bad.email = 'That address looks incomplete';
+      else if (String(pw).length < 8) bad.pw = 'Eight characters at least';
+      if (Object.keys(bad).length) { setErr(bad); return; }
+      setBusy(true);
+      if (window.IVACC) window.IVACC.sendVerification(email, name.trim());
+      setTimeout(() => go('verify'), 520);
+      return;
+    }
+    if (view === 'verify') {
+      if (code.length < 6) { setErr({ code: 'Six digits' }); return; }
+      setBusy(true);
+      if (window.IVACC) window.IVACC.markVerified(email);
+      setTimeout(() => go('picture'), 520);
+      return;
+    }
+    if (view === 'picture') { go('setup'); return; }
+    if (view === 'setup') { finish(); return; }
+    if (view === 'forgot') {
+      if (!emailOk(email)) { setErr({ email: 'That address looks incomplete' }); return; }
+      setBusy(true);
+      setTimeout(() => go('sent'), 520);
+      return;
+    }
+    if (view === 'sent') go('login');
+  };
+
+  const pwField = (label) => (
+    <Input
+      id="auth-pw"
+      label={label}
+      type={showPw ? 'text' : 'password'}
+      autoComplete={view === 'login' ? 'current-password' : 'new-password'}
+      value={pw}
+      error={err.pw}
+      onChange={(e) => { setPw(e.target.value); if (err.pw) setErr({}); }}
+      suffix={
+        <button type="button" onClick={() => setShowPw(!showPw)} aria-label={showPw ? 'Hide password' : 'Show password'} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-muted)' }}>
+          {showPw ? 'Hide' : 'Show'}
+        </button>
+      }
+    />
+  );
+
+  let body = null;
+  if (view === 'login') {
+    body = (
+      <React.Fragment>
+        <AuthHead title="Welcome back" sub="Sign in to your desk." />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
+          {pwField('Password')}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Checkbox id="auth-stay" checked={stay} onChange={setStay} label="Stay signed in" />
+            <Quiet onClick={() => go('forgot')}>Forgot password?</Quiet>
+          </div>
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Opening your desk…' : 'Log in'}</Button>
+        </div>
+        <AuthFoot>
+          <span>New to Involet?</span>
+          <Quiet onClick={() => go('signup')}>Create an account</Quiet>
+        </AuthFoot>
+      </React.Fragment>
+    );
+  } else if (view === 'signup') {
+    body = (
+      <React.Fragment>
+        <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 1 of 4</div>
+        <AuthHead title="Create your desk" sub="Invoicing and time tracking for one person." />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Input id="auth-name" label="Your name" hint="This is the name your clients see on an invoice" autoComplete="name" placeholder="Mira Alvarez" value={name} error={err.name} onChange={(e) => { setName(e.target.value); if (err.name) setErr({}); }} />
+          <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
+          <div>
+            {pwField('Password')}
+            <Strength pw={pw} />
+          </div>
+          <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
+            By creating an account you agree to our <a href="#terms" style={{ color: 'var(--accent)' }}>terms of service</a> and <a href="#privacy" style={{ color: 'var(--accent)' }}>privacy policy</a>.
+          </p>
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</Button>
+        </div>
+        <AuthFoot>
+          <span>Already have an account?</span>
+          <Quiet onClick={() => go('login')}>Log in</Quiet>
+        </AuthFoot>
+      </React.Fragment>
+    );
+  } else if (view === 'verify') {
+    body = (
+      <React.Fragment>
+        <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 2 of 4</div>
+        <AuthHead title="Check your inbox" sub={'We sent a six-digit code to ' + (email || 'your address') + '.'} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <CodeRow value={code} onChange={(v) => { setCode(v); if (err.code) setErr({}); }} invalid={!!err.code} />
+          {err.code ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--danger)' }}>All six digits, please</span> : null}
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Checking…' : 'Verify email'}</Button>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
+            {resent ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}><Icon name="check" size={13} />Sent again just now</span>
+            ) : (
+              <React.Fragment><span>Nothing arrived?</span><Quiet onClick={() => setResent(true)}>Send it again</Quiet></React.Fragment>
+            )}
+          </div>
+        </div>
+        <AuthFoot><Quiet onClick={() => go('signup')}>Use a different email</Quiet></AuthFoot>
+      </React.Fragment>
+    );
+  } else if (view === 'gate') {
+    const pending = window.IVACC ? window.IVACC.pendingVerification(email) : null;
+    body = (
+      <React.Fragment>
+        <AuthHead
+          title={confirmed ? 'That address is confirmed' : 'Confirm your email to sign in'}
+          sub={confirmed
+            ? 'Your desk is ready. Sign in with your password.'
+            : 'We cannot open a desk for ' + (email || 'that address') + ' until it has been confirmed.'}
+        />
+        {confirmed ? (
+          <Button type="button" fullWidth size="lg" onClick={() => go('login')}>Log in</Button>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* The message as it was sent. Nothing leaves this browser, so the
+                inbox is shown here rather than implied. */}
+            <div style={{ padding: '14px 15px 15px', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingBottom: 10, marginBottom: 11, borderBottom: '1px solid var(--border-hairline)' }}>
+                <Icon name="mail" size={14} color="var(--text-muted)" />
+                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {pending ? pending.subject : 'Confirm your email address'}
+                </span>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>Involets</span>
+              </div>
+              {(pending ? pending.lines : ['Confirm this address is yours and your desk is ready.']).map((l) => (
+                <p key={l} style={{ margin: '0 0 8px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{l}</p>
+              ))}
+              <Button
+                type="button"
+                size="sm"
+                iconLeft="circle-check"
+                onClick={() => { if (window.IVACC) window.IVACC.markVerified(email); setConfirmed(true); }}
+              >
+                Verify my email
+              </Button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
+              {resent ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}><Icon name="check" size={13} />Sent again just now</span>
+              ) : (
+                <React.Fragment>
+                  <span>Nothing arrived?</span>
+                  <Quiet onClick={() => { if (window.IVACC) window.IVACC.sendVerification(email); setResent(true); }}>Send the link again</Quiet>
+                </React.Fragment>
+              )}
+            </div>
+          </div>
+        )}
+        <AuthFoot><Quiet onClick={() => go('login')}>Use a different address</Quiet></AuthFoot>
+      </React.Fragment>
+    );
+  } else if (view === 'picture') {
+    const AV = window.IVAV;
+    body = (
+      <React.Fragment>
+        <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 3 of 4</div>
+        <AuthHead title="Pick a picture" sub="Only you see it — it sits on your desk, not on your invoices." />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            {AV ? <AV.UserAvatar round id={avatar} photo={avatarPhoto} size={64} /> : null}
+            <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Button type="button" variant="secondary" size="sm" iconLeft="upload" onClick={() => photoInput.current && photoInput.current.click()}>
+                  {avatarPhoto ? 'Choose another' : 'Upload a photo'}
+                </Button>
+                {avatarPhoto ? <Button type="button" variant="ghost" size="sm" onClick={() => setAvatarPhoto('')}>Remove</Button> : null}
+              </div>
+              <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                Square JPG or PNG, at least 240px. Your own photo wins over the set below.
+              </div>
+            </div>
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/*"
+              aria-label="Upload a profile photo"
+              onChange={(e) => takePhoto(e.target.files && e.target.files[0])}
+              style={{ display: 'none' }}
+            />
+          </div>
+
+          {AV ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(62px, 1fr))', gap: 10 }}>
+              {AV.LIST.map((a) => {
+                const on = !avatarPhoto && a.id === avatar;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => { setAvatar(a.id); setAvatarPhoto(''); }}
+                    aria-pressed={on}
+                    aria-label={'Picture ' + a.n}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 4,
+                      background: on ? 'var(--accent-surface)' : 'transparent',
+                      border: '1.5px solid ' + (on ? 'var(--accent)' : 'transparent'),
+                      borderRadius: 'var(--radius-md)', cursor: 'pointer',
+                      transition: 'background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard)',
+                    }}
+                  >
+                    <AV.UserAvatar round id={a.id} size={44} />
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <Button type="submit" fullWidth size="lg">Continue</Button>
+        </div>
+      </React.Fragment>
+    );
+  } else if (view === 'setup') {
+    const CP = window.IVCUR && window.IVCUR.CurrencyPicker;
+    body = (
+      <React.Fragment>
+        <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 4 of 4</div>
+        <AuthHead title="Money and tax" sub="What your invoices are written in. Both change later in Settings." />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {CP ? <CP id="auth-cur" label="Currency" hint="Held as an ISO code, so a shared symbol is never ambiguous" value={cur} recent={['USD', 'EUR', 'GBP']} onChange={setCur} /> : null}
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
+            <Input id="auth-taxname" label="Tax name" placeholder="VAT" value={taxName} onChange={(e) => setTaxName(e.target.value)} />
+            <Input id="auth-taxrate" label="Tax rate" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} />
+          </div>
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Setting up your desk…' : 'Open my desk'}</Button>
+        </div>
+      </React.Fragment>
+    );
+  } else if (view === 'forgot') {
+    body = (
+      <React.Fragment>
+        <AuthHead title="Reset your password" sub="We will email you a link that signs you in once." />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</Button>
+        </div>
+        <AuthFoot><Quiet onClick={() => go('login')}>Back to log in</Quiet></AuthFoot>
+      </React.Fragment>
+    );
+  } else {
+    body = (
+      <React.Fragment>
+        <AuthHead title="Check your inbox" sub={'The link is on its way to ' + (email || 'your address') + '. It works once, and expires in an hour.'} />
+        <Button type="submit" fullWidth size="lg">Back to log in</Button>
+      </React.Fragment>
+    );
+  }
+
+  /* Each view is a different length — login is short, sign-up carries a
+     strength meter and a terms line — so the window is told what this one
+     needs rather than holding one height that fits the tallest. */
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (!ref.current || !onHeight) return undefined;
+    const report = () => onHeight(ref.current.offsetHeight);
+    report();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(report);
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, [view]);
+
+  return (
+    <form ref={ref} onSubmit={submit} aria-label={view === 'signup' || view === 'verify' || view === 'picture' || view === 'setup' ? 'Create an Involet account' : 'Sign in to Involet'} style={{ padding: '22px 28px 24px' }}>
+      {body}
+    </form>
+  );
+}
+
+/* --------------------------------------------------------- the marketing ---
+   A document in a window. It scrolls inside its own frame the way every
+   Involets screen does, so reading the page and using the app are the same
+   gesture.
+
+   The page is set as full-bleed bands rather than one column on white: the
+   tint changes where the subject changes, which is what tells you a new
+   section has started without a rule to announce it. Two grounds and paper,
+   no more — the app must stay quiet even when it is selling itself. */
+function Band({ tint, wash, children, last }) {
+  return (
+    <section
+      style={{
+        position: 'relative',
+        background: tint ? 'var(--paper-' + tint + ')' : 'transparent',
+        borderTop: tint ? '1px solid var(--edge-' + tint + ')' : 'none',
+        borderBottom: tint && !last ? '1px solid var(--edge-' + tint + ')' : 'none',
+      }}
+    >
+      {wash ? (
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute', inset: 0, pointerEvents: 'none',
+            background: 'radial-gradient(90% 80% at 12% 0%, var(--paper-lavender) 0%, rgba(0,0,0,0) 62%), radial-gradient(70% 70% at 96% 8%, var(--paper-sky) 0%, rgba(0,0,0,0) 58%)',
+            opacity: 0.85,
+          }}
+        />
+      ) : null}
+      <div style={{ position: 'relative', maxWidth: 700, margin: '0 auto', padding: '34px 30px 38px' }}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function WelcomeBody({ onSignup, onLogin, onDemo }) {
+  return (
+    <div>
+      <Band tint="cream" wash>
+        <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}>
+          {window.IVC && window.IVC.Wordmark ? <window.IVC.Wordmark height={26} /> : null}
+        </span>
+        <h1 style={{ margin: '20px 0 0', fontFamily: 'var(--font-serif)', fontSize: 'clamp(30px, 4.4vw, 44px)', lineHeight: 1.06, letterSpacing: '-0.022em', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', textWrap: 'pretty' }}>
+          {HERO.headline[0]}<br />{HERO.headline[1]}
+        </h1>
+        <p style={{ margin: '16px 0 0', fontFamily: 'var(--font-sans)', fontSize: 17, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty', maxWidth: 520 }}>{HERO.sub}</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 24 }}>
+          <Button size="lg" iconRight="arrow-right" onClick={onSignup}>Sign up</Button>
+          <Button size="lg" variant="secondary" onClick={onLogin}>Log in</Button>
+        </div>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 18 }}>
+          {HERO.marks.map(([ic, t]) => (
+            <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              <Icon name={ic} size={14} color="var(--text-faint)" />{t}
+            </span>
+          ))}
+        </div>
+
+        {/* the dock below is the demo, so the page points at it rather than
+            carrying a second copy of the app inside itself */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 26, padding: '14px 16px', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
+          <span style={{ flex: 1, minWidth: 210 }}>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>The dock at the bottom is live</span>
+            <span style={{ display: 'block', marginTop: 3, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>Open any app and use it with sample data.</span>
+          </span>
+          <Button size="sm" variant="secondary" iconLeft="clock" onClick={() => onDemo('time')}>Open the timesheet</Button>
+        </div>
+      </Band>
+
+      <Band>
+        <SectionHead
+          eyebrow="What is in it"
+          title="Six things, done properly."
+          sub="Everything a one-person business bills with. Nothing an accounting department would need."
+        />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(212px, 1fr))', gap: 12 }}>
+          {FEATURES.map(([ic, t, body, tint]) => (
+            <div
+              key={t}
+              style={{
+                display: 'flex', flexDirection: 'column', gap: 10, padding: '16px 16px 18px',
+                background: 'var(--paper-' + tint + ')',
+                border: '1px solid var(--edge-' + tint + ')',
+                borderRadius: 'var(--radius-card)',
+                boxShadow: 'var(--highlight-soft)',
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid var(--edge-' + tint + ')', color: 'var(--ink-' + tint + ')' }}>
+                <Icon name={ic} size={16} />
+              </span>
+              <span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{t}</span>
+                <span style={{ display: 'block', marginTop: 5, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{body}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </Band>
+
+      <Band tint="cream">
+        <SectionHead
+          eyebrow="How it works"
+          title="From a running timer to a paid invoice."
+          sub="Four steps, and three of them are one click. The point is what is missing: no re-entry, no export, no reconciling two tools that disagree."
+        />
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
+          {STEPS.map(([ic, t, body], i) => (
+            <li key={t} style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
+              {/* the rail: a numbered marker and the line to the next step */}
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: '0 0 auto', width: 38 }}>
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, flex: '0 0 auto', borderRadius: 'var(--radius-pill)', background: 'var(--surface-paper)', border: '1px solid var(--edge-cream)', boxShadow: 'var(--highlight-soft), var(--shadow-xs)', fontFamily: 'var(--font-serif)', fontSize: 17, fontVariantNumeric: 'tabular-nums', color: 'var(--accent)' }}>
+                  {i + 1}
+                </span>
+                {i < STEPS.length - 1 ? (
+                  <span aria-hidden="true" style={{ flex: 1, width: 1, minHeight: 18, background: 'var(--edge-cream)' }} />
+                ) : null}
+              </span>
+              <span style={{ flex: 1, minWidth: 0, paddingBottom: i < STEPS.length - 1 ? 22 : 0 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38 }}>
+                  <Icon name={ic} size={15} color="var(--text-muted)" />
+                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{t}</span>
+                </span>
+                <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty', maxWidth: 480 }}>{body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Band>
+
+      <Band>
+        <SectionHead
+          eyebrow="Why it exists"
+          title="Built for people who work for themselves."
+          sub="Most invoicing software is built for a company and sold to you with the company parts switched off. Involets is not that. It has no"
+        />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+          {NOT.map((t) => (
+            <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 11px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-sunken)', border: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              <Icon name="x" size={12} color="var(--text-faint)" />
+              <span style={{ textDecoration: 'line-through', textDecorationColor: 'var(--text-faint)' }}>{t}</span>
+            </span>
+          ))}
+        </div>
+      </Band>
+
+      <Band tint="sage" last>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-xl)', lineHeight: 1, color: 'var(--text-title)' }}>Free</span>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', color: 'var(--text-secondary)' }}>the whole workspace</span>
+          <span style={{ flex: 1 }} />
+          {/* On the sage band the success badge would be painting sage on sage —
+             its own surface colour — so it takes a paper ground, the way the
+             feature tiles put their icon on paper inside the tint. */}
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 28, padding: '0 12px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-paper)', border: '1px solid var(--edge-sage)', boxShadow: 'var(--highlight-soft)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--ink-sage)' }}>
+            <Icon name="check" size={13} />No card
+          </span>
+        </div>
+        <p style={{ margin: '16px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty', maxWidth: 520 }}>
+          Some apps in the store may be paid one day. Nothing you use today will start charging.
+        </p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
+          <Button size="lg" iconRight="arrow-right" onClick={onSignup}>Sign up</Button>
+          <Button size="lg" variant="secondary" onClick={onLogin}>Log in</Button>
+        </div>
+      </Band>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------- the demo ---
+   The product's own screens, with every navigation handler inert. A demo that
+   navigates away from itself is not a demo of the screen you opened. */
+const noop = () => {};
+/* Inert: they only change what the open screen is showing. */
+const DEMO_INERT = { onToast: noop, onConfirm: noop, onBack: noop, onRowMenu: noop, onProjectMenu: noop };
+/* Every one of these is an offer to do something to somebody's data. */
+const DEMO_LOCKED = [
+  'onView', 'onOpenProject', 'onOpenInvoice', 'onOpenClient', 'onOpenInNewWindow',
+  'onNewProject', 'onNewClient', 'onEditClient', 'onCreateInvoice', 'onPreview',
+  'onCreated', 'onExport', 'onArchive', 'onRestore', 'onDelete', 'onPurge',
+  'onNewFirst', 'onToggleRunning', 'onResumeEntry', 'onOpenSheet', 'onStartTimer',
+  'onAddTime', 'onCurrency', 'onGetExtension',
+];
+const demoProps = (onLocked) => {
+  const p = Object.assign({}, DEMO_INERT, {
+    running: true, timerMinutes: 137, projectState: { archived: [], deleted: [] },
+  });
+  DEMO_LOCKED.forEach((k) => { p[k] = () => onLocked && onLocked(); });
+  return p;
+};
+const DEMO_SCREEN = {
+  dashboard: 'DashboardScreen', time: 'TimeScreen', projects: 'ProjectsScreen',
+  clients: 'ClientsScreen', invoices: 'InvoicesScreen', reports: 'ReportsScreen',
+  appstore: 'AppStoreScreen',
+};
+/* The store takes its own contract — an install state per app and a context to
+   read from — so it is browsable here without anything actually installing. */
+/* The same host contract a signed-in app receives, minus consequence: every
+   app's page renders a live preview of itself, so a partial context (one that
+   carries `IV` alone) takes the whole desk down the moment a preview reads
+   `ctx.projects`. */
+const demoCtx = () => ({
+  get projects() { return (window.IV && window.IV.projects) || []; },
+  get clients() { return (window.IV && window.IV.clients) || []; },
+  get invoices() { return (window.IV && window.IV.invoices) || []; },
+  currency: (window.IV && window.IV.business && window.IV.business.currency) || '$',
+  today: '2026-09-09',
+  now: new Date(2026, 8, 9, 14, 20, 0).getTime(),
+  openClient: noop, openProject: noop, openInvoice: noop, newInvoice: noop,
+  toast: noop, open: noop, toggleTimer: noop,
+  running: true, minutes: 137,
+  get IV() { return window.IV; },
+});
+const STORE_PROPS = {
+  online: true, installing: null,
+  /* 'locked' renders no install control at all — there is no desk to install
+     onto yet. Every app's own page still opens. */
+  stateOf: () => ({ phase: 'locked' }),
+  dataFor: () => undefined,
+  onInstall: noop, onUpdate: noop, onRetry: noop, onDismissFailure: noop,
+  onOpen: noop, onUninstall: undefined,
+};
+
+function DemoBody({ app, onSignup, onLocked }) {
+  const S = window.IVS;
+  const Screen = S && S[DEMO_SCREEN[app]];
+  /* Which app's page the store is showing — its own state, so browsing the
+     store in the demo works exactly as it does signed in. */
+  const [storeView, setStoreView] = React.useState(null);
+  const extra = app === 'appstore'
+    ? Object.assign({}, STORE_PROPS, { ctx: demoCtx(), view: storeView, onView: setStoreView })
+    : null;
+  return (
+    <React.Fragment>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '0 0 auto', padding: '8px 14px', background: 'var(--paper-butter)', borderBottom: '1px solid var(--edge-butter)' }}>
+        <Icon name="eye" size={14} color="var(--ink-butter)" />
+        <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
+          Sample data. Nothing here is saved.
+        </span>
+        <Button size="sm" onClick={onSignup}>Sign up</Button>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {Screen ? <Screen {...demoProps(onLocked)} {...(extra || {})} /> : null}
+      </div>
+    </React.Fragment>
+  );
+}
+
+/* ------------------------------------------------------------- widgets ---
+   Chromeless cards on the wallpaper, exactly as on the signed-in desk — and
+   the timer one actually runs, because a still picture of a timer is the one
+   thing that cannot demonstrate a timer. */
+/* Every widget on this desk is the desk's own DesktopWidget2 — so it drags,
+   snaps to the same 24px grid, pins above windows and carries the same ⋯
+   menu. Only the bodies below are local. */
+function Widget({ id, title, icon, tint, pos, bounds, z, pinned, onPin, onMove, onMenu, actions, onHeight, note = true, children }) {
+  const C = window.IVC;
+  const ro = React.useRef(null);
+  /* The widget itself is absolutely positioned, so the wrapper has no height
+     of its own — the child is what gets measured. */
+  const attach = React.useCallback((el) => {
+    if (ro.current) { ro.current.disconnect(); ro.current = null; }
+    const box = el && (el.firstElementChild || el);
+    if (!box || !onHeight) return;
+    onHeight(box.offsetHeight);
+    if (typeof ResizeObserver === 'undefined') return;
+    ro.current = new ResizeObserver(() => onHeight(box.offsetHeight));
+    /* border-box, not the default content-box: offsetHeight is what the stack
+       below is spaced from, and that includes padding and borders. */
+    try { ro.current.observe(box, { box: 'border-box' }); } catch (e) { ro.current.observe(box); }
+  }, []);
+  if (!C || !C.DesktopWidget2) return null;
+  return (
+    <div ref={attach} data-widget={id}>
+      <C.DesktopWidget2
+        title={title}
+        icon={icon}
+        tint={tint}
+        pos={pos}
+        width={226}
+        grid={24}
+        bounds={bounds}
+        zIndex={z}
+        pinned={pinned}
+        onPin={onPin}
+        onMove={onMove}
+        onMenu={onMenu}
+        actions={actions}
+      >
+        {children}
+        {/* Nothing on this desk is anybody's real work — say so on the widget
+            rather than leaving the figures to be taken at face value. */}
+        {note ? (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 10, paddingTop: 9, borderTop: '1px solid rgb(var(--shadow-ink) / .08)', fontFamily: 'var(--font-sans)', fontSize: 12, letterSpacing: '0.01em', color: 'currentColor' }}>
+            <Icon name="info" size={12} />Sample data
+          </span>
+        ) : null}
+      </C.DesktopWidget2>
+    </div>
+  );
+}
+
+function TimerWidget({ onSignup, frame }) {
+  const [mins, setMins] = React.useState(137);
+  const [run, setRun] = React.useState(true);
+  React.useEffect(() => {
+    if (!run) return undefined;
+    const t = setInterval(() => setMins((m) => Math.min(720, m + 1)), 5000);
+    return () => clearInterval(t);
+  }, [run]);
+  return (
+    <Widget {...frame} note={false} title={run ? 'Tracking' : 'Paused'} icon="clock" tint="lavender">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span className="iv-timer" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 30, fontWeight: 'var(--fw-medium)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em', color: 'var(--text-title)' }}>
+            {Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0')}
+          </span>
+          <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            Website Rewrite
+          </span>
+        </span>
+        <TimerButton running={run} size="md" onClick={() => setRun(!run)} label={run ? 'Stop timer' : 'Start timer'} />
+      </div>
+      <Button size="sm" variant="ghost" fullWidth iconLeft="plus" style={{ marginTop: 10 }} onClick={onSignup}>Track your own</Button>
+    </Widget>
+  );
+}
+
+function WeekWidget({ frame }) {
+  const days = [['M', 318], ['T', 262], ['W', 401], ['T', 137], ['F', 0], ['S', 0], ['S', 0]];
+  const peak = 401;
+  const total = days.reduce((a, d) => a + d[1], 0);
+  return (
+    <Widget {...frame} title="This week" icon="chart-no-axes-column" tint="sky">
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 50 }}>
+        {days.map(([d, m], i) => (
+          <span key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
+            <span style={{ width: '100%', height: Math.max(3, Math.round((m / peak) * 40)), borderRadius: 3, background: m ? 'var(--mount-sky)' : 'var(--surface-sunken)', boxShadow: 'var(--shadow-inset-hairline)' }} />
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{d}</span>
+          </span>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border-hairline)' }}>
+        <span style={eyebrowCss}>Tracked</span>
+        <Duration minutes={total} size="lg" />
+      </div>
+    </Widget>
+  );
+}
+
+function UnpaidWidget({ onDemo, frame }) {
+  const rows = [['Foldwell Logistics', 2380, 'sent'], ['Palewood Press', 1800, 'overdue']];
+  return (
+    <Widget {...frame} title="Waiting on" icon="circle-dashed" tint="sage">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {rows.map(([who, amt, st]) => (
+          <span key={who} style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</span>
+              <StatusIndicator status={st} size="sm" />
+            </span>
+            <Money amount={amt} currency="$" size="sm" />
+          </span>
+        ))}
+      </div>
+      <Button size="sm" variant="ghost" fullWidth iconLeft="file-text" style={{ marginTop: 10 }} onClick={() => onDemo('invoices')}>See invoices</Button>
+    </Widget>
+  );
+}
+
+/* ----------------------------------------------------------- the menu bar ---
+   The signed-in bar itself: the same 38px glass strip, the same C.Wordmark at
+   the left, and every item a C.BarMenu — so they hover, open, dismiss on
+   Escape and outside click, and clamp their panels against the same
+   data-part="menubar" ceiling every popover on the desk measures from.
+
+   What changes is what the bar offers. There is no timer to show and no
+   account to manage, so the items are the page, the demo and the two ways
+   in. */
+function Bar({ onNav, onDemo, onLogin, onSignup }) {
+  const C = window.IVC || {};
+  const APPS = (window.IVS && window.IVS.APPS) || {};
+  /* One instance, for the life of the desk, as on the signed-in bar — but
+     keyed to the chrome being present: memoising on [] froze whatever was
+     available at the first render, which on a cold load was the fallback. */
+  const logoMark = React.useMemo(
+    () => <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}><C.Wordmark height={18} /></span>,
+    [!!C.Wordmark]
+  );
+  const BM = C.BarMenu;
+  const MI = C.MenuItems;
+  if (!BM || !MI) return null;
+
+  return (
+    <div data-part="menubar" style={{
+      position: 'relative', zIndex: 900, display: 'flex', alignItems: 'center', gap: 14,
+      height: 38, padding: '0 12px 0 14px', flex: '0 0 auto',
+      background: 'rgb(255 253 249 / .38)',
+      backdropFilter: 'blur(26px) saturate(1.8)',
+      WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
+      borderBottom: '1px solid var(--border-glass)',
+      boxShadow: 'var(--highlight-top), var(--bar-drop, 0 1px 0 rgb(var(--shadow-ink) / .024), 0 10px 20px -12px rgb(var(--shadow-ink) / .18))',
+      fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)',
+      userSelect: 'none',
+    }}>
+      <BM
+        label={logoMark}
+        panelWidth={228}
+        render={(dismiss) => (
+          <MI
+            onClose={dismiss}
+            items={[
+              { id: 'top', label: 'Overview', icon: 'feather', onSelect: () => onNav('welcome') },
+              { id: 'features', label: 'What is in it', icon: 'layout-dashboard', onSelect: () => onNav('features') },
+              { id: 'loop', label: 'How it works', icon: 'clock', onSelect: () => onNav('loop') },
+              { id: 'price', label: 'Pricing', icon: 'gift', onSelect: () => onNav('pricing') },
+              { divider: true },
+              { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: onSignup },
+              { id: 'login', label: 'Log in', icon: 'log-in', onSelect: onLogin },
+              { divider: true },
+              { id: 'privacy', label: 'Privacy policy', icon: 'shield', hint: 'New tab', onSelect: () => openPage('privacy') },
+              { id: 'terms', label: 'Terms of service', icon: 'scale', hint: 'New tab', onSelect: () => openPage('terms') },
+            ]}
+          />
+        )}
+      />
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 0 }}>
+        <span aria-hidden="true" style={{ width: 1, height: 15, flex: '0 0 auto', marginRight: 10, background: 'var(--border-subtle)' }} />
+        <BM
+          label="Live demo"
+          panelWidth={236}
+          render={(dismiss) => (
+            <MI
+              onClose={dismiss}
+              items={DEMO_APPS.map((id) => ({
+                id: id,
+                label: (APPS[id] && APPS[id].label) || id,
+                icon: (APPS[id] && APPS[id].icon) || 'square',
+                onSelect: () => onDemo(id),
+              })).concat([
+                { divider: true },
+                { id: 'note', label: 'All of it runs on sample data', icon: 'eye', disabled: true },
+              ])}
+            />
+          )}
+        />
+        <BM
+          label="Pricing"
+          panelWidth={244}
+          render={(dismiss) => (
+            <div style={{ padding: '4px 6px 6px' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, padding: '4px 6px 8px' }}>
+                <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', color: 'var(--text-title)' }}>Free</span>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>the whole workspace</span>
+              </div>
+              <MI
+                onClose={dismiss}
+                items={[
+                  { id: 'card', label: 'No card, no trial clock', icon: 'gift', disabled: true },
+                  { divider: true },
+                  { id: 'read', label: 'Read the detail', icon: 'arrow-down', onSelect: () => onNav('pricing') },
+                  { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: onSignup },
+                ]}
+              />
+            </div>
+          )}
+        />
+      </div>
+
+      <BM
+        align="right"
+        panelWidth={252}
+        label={<span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>Mon 7 Sep&nbsp; 14:20</span>}
+        render={() => (
+          <div style={{ padding: 12 }}>
+            {C.AnalogClock ? <C.AnalogClock base={BASE_DATE} /> : null}
+            {C.MiniCalendar ? (
+              <React.Fragment>
+                <div style={{ height: 1, background: 'var(--border-hairline)', margin: '14px 0' }} />
+                <C.MiniCalendar base={BASE_DATE} minutesFor={() => 0} onOpenDay={() => onDemo('time')} />
+              </React.Fragment>
+            ) : null}
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- dock ----
+   The desk's own dock: it names its apps, compresses rather than clipping,
+   reorders by drag and carries a menu per tile. */
+function DeskDock({ open, onItemMenu, activeId, order, onReorder, hidden }) {
+  const C = window.IVC;
+  const APPS = (window.IVS && window.IVS.APPS) || {};
+  if (!C || !C.Dock2) return null;
+  const items = order.map((id) => ({
+    id: id,
+    label: (APPS[id] && APPS[id].label) || id,
+    icon: (APPS[id] && APPS[id].icon) || 'square',
+    tint: (APPS[id] && APPS[id].tint) || 'sky',
+    running: activeId === id,
+  })).concat([{ divider: true }], PUBLIC_PAGES.map((p) => ({
+    id: p.id, label: p.label, icon: p.icon, tint: p.tint, fixed: true,
+  })));
+  return (
+    <div
+      data-part="dock"
+      aria-hidden={hidden ? 'true' : undefined}
+      style={{
+        position: 'absolute', left: 0, right: 0, bottom: DOCK.bottom,
+        display: 'flex', justifyContent: 'center',
+        zIndex: (C.Z && C.Z.dock) || 520,
+        opacity: hidden ? 0 : 1,
+        pointerEvents: hidden ? 'none' : 'auto',
+        transform: hidden ? 'translateY(8px)' : 'none',
+        transition: 'opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard)',
+      }}
+    >
+      <C.Dock2 items={items} activeId={activeId} onOpen={open} onItemMenu={onItemMenu} onReorder={onReorder} />
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------- the desk ----- */
+/* The desk measures itself rather than reading the viewport: this desk sits
+   inside a preview pane, and the fold that matters is its own width. Declared
+   locally so the hook count never depends on whether the app module has
+   finished loading. */
+function useChrome() {
+  const ready = () => (window.IVC && window.IVC.WindowFrame2 ? window.IVC : null);
+  const [C, setC] = React.useState(ready);
+  React.useEffect(() => {
+    if (C) return undefined;
+    let raf = 0;
+    const look = () => {
+      const now = ready();
+      if (now) { setC(now); return; }
+      raf = requestAnimationFrame(look);
+    };
+    raf = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(raf);
+  }, [C]);
+  return C;
+}
+
+function useBox() {
+  const ref = React.useRef(null);
+  const [box, setBox] = React.useState({ w: 0, h: 0 });
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setBox({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+  return [ref, box.w, box.h];
+}
+
+let SEQ = 1;
+
+function LandingDesk({ onDone }) {
+  const C = useChrome() || {};
+  const APPS = (window.IVS && window.IVS.APPS) || {};
+  const [deskRef, measuredW, measuredH] = useBox();
+  const deskW = measuredW || 1280;
+  const deskH = measuredH || 760;
+  const wide = deskW >= FOLD;
+  const roomy = deskW >= ROOMY;
+
+  const geomFor = (kind, app, nth) => {
+    const railL = wide ? 274 : 18;
+    const railR = railed ? 274 : (wide ? 32 : 36);
+    const availW = Math.max(300, deskW - railL - railR);
+    const availH = Math.max(280, deskH - 22 - DOCK_RESERVE);
+    if (kind === 'auth') {
+      /* titlebar plus the frame's own two 1px edges — leave those out and the
+         card is two pixels short of fitting and scrolls for no reason. */
+      const want = (authH || 470) + 40;
+      const h = Math.min(want, Math.max(280, deskH - 10));
+      return {
+        x: Math.max(12, Math.round((deskW - AUTH_W) / 2)),
+        y: Math.max(5, Math.round((deskH - h) / 2)),
+        w: Math.min(AUTH_W, deskW - 24),
+        h: h,
+      };
+    }
+    if (kind === 'welcome') {
+      const w = Math.min(760, availW);
+      const h = Math.min(650, availH);
+      return { x: Math.min(railL + Math.max(0, Math.round((availW - w) / 2)), Math.max(railL, deskW - w - railR)), y: 22, w: w, h: h };
+    }
+    const a = APPS[app] || { w: 940, h: 600 };
+    const w = Math.min(a.w, availW);
+    const h = Math.min(a.h, availH);
+    const step = ((nth || 0) % 3) * 16;
+    /* The cascade offsets within the gutter it was given, never past it: a
+       window already as wide as the desk allows has nowhere to step to. */
+    const gutter = railed ? 274 : (wide ? 16 : 18);
+    const x = Math.min(railL + Math.max(0, Math.round((availW - w) / 2)) + step, Math.max(railL, deskW - w - gutter));
+    return { x: x, y: Math.min(22 + (((nth || 0) % 3) * 14), Math.max(12, deskH - h - DOCK_RESERVE)), w: w, h: h };
+  };
+
+  /* One window on arrival: the page itself. */
+  const [wins, setWins] = React.useState([{ id: 'welcome', kind: 'welcome', nth: 0, z: 100 }]);
+  const [focus, setFocus] = React.useState('welcome');
+  /* Only what the visitor has moved or resized. Everything else is derived. */
+  const [geoms, setGeoms] = React.useState({});
+  /* The page is one document, so Pricing scrolls to its foot rather than
+     opening a second window that says the same thing. */
+  const pageRef = React.useRef(null);
+  /* Widgets are furniture: where they were put is state, and so is whether
+     they were pinned above the windows. */
+  const [widgetPos, setWidgetPos] = React.useState({});
+  const [onTop, setOnTop] = React.useState({});
+  const [widgetH, setWidgetH] = React.useState({});
+  /* Where a widget sits if it has not been dragged: one column, one constant
+     gap, each start measured from the one above rather than from a declared
+     height that goes stale the moment a body changes. */
+  const railed = deskW >= RAIL_MIN;
+  const homeFor = (id) => {
+    if (WIDGET_RAIL.indexOf(id) !== -1) {
+      return { x: Math.max(WIDGET_LEFT, deskW - 226 - WIDGET_LEFT), y: WIDGET_TOP };
+    }
+    let y = WIDGET_TOP;
+    for (let i = 0; i < WIDGET_ORDER.length; i += 1) {
+      if (WIDGET_ORDER[i] === id) break;
+      y += (widgetH[WIDGET_ORDER[i]] || WIDGET_EST) + WIDGET_GAP;
+    }
+    return { x: WIDGET_LEFT, y: y };
+  };
+  const reportH = (id) => (h) => setWidgetH((p) => (Math.abs((p[id] || 0) - h) > 1 ? Object.assign({}, p, { [id]: h }) : p));
+  const showWidget = (id) => {
+    if (widgetPos[id]) return true;
+    if (WIDGET_RAIL.indexOf(id) !== -1 && !railed) return false;
+    return homeFor(id).y + (widgetH[id] || WIDGET_EST) <= deskH - DOCK_RESERVE;
+  };
+  /* What the auth card says it needs, so its window has no dead space under
+     the last button. */
+  const [authH, setAuthH] = React.useState(0);
+  const [dockOrder, setDockOrder] = React.useState(DEMO_APPS);
+  const [menu, setMenu] = React.useState(null);
+  const toLocal = (pt) => {
+    const r = deskRef.current ? deskRef.current.getBoundingClientRect() : { left: 0, top: 0 };
+    return { x: pt.x - r.left, y: pt.y - r.top };
+  };
+  const openMenu = (pt, spec) => setMenu(Object.assign({}, spec, toLocal(pt)));
+  const widgetFrame = (id, label) => ({
+    id: id,
+    onHeight: reportH(id),
+    pos: widgetPos[id] || homeFor(id),
+    bounds: { w: deskW, h: deskH },
+    z: onTop[id] ? ((C.Z && C.Z.widgetPinned) || 300) : ((C.Z && C.Z.widget) || 20),
+    pinned: !!onTop[id],
+    onPin: () => setOnTop((p) => Object.assign({}, p, { [id]: !p[id] })),
+    onMove: (pos) => setWidgetPos((p) => Object.assign({}, p, { [id]: pos })),
+    onMenu: (pt) => openMenu(pt, { title: label, items: [
+      { id: 'top', label: onTop[id] ? 'Stop keeping on top' : 'Always on top', icon: 'pin', onSelect: () => setOnTop((p) => Object.assign({}, p, { [id]: !p[id] })) },
+      { divider: true },
+      { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: () => openAuth('signup') },
+    ] }),
+  });
+
+  const raise = (id) => {
+    setFocus(id);
+    setWins((p) => p.map((w) => (w.id === id ? Object.assign({}, w, { z: 100 + (SEQ += 1) }) : w)));
+  };
+  const close = (id) => {
+    setWins((p) => p.filter((w) => w.id !== id));
+  };
+  const openWin = (kind, app) => {
+    const id = kind === 'auth' || kind === 'welcome' ? kind : 'demo:' + app;
+    setWins((p) => {
+      if (p.some((w) => w.id === id)) return p.map((w) => (w.id === id ? Object.assign({}, w, { z: 100 + (SEQ += 1) }) : w));
+      SEQ += 1;
+      return p.concat([{ id: id, kind: kind, app: app, nth: p.length, z: 100 + SEQ }]);
+    });
+    setFocus(id);
+  };
+
+  const openAuth = (start) => {
+    SEQ += 1;
+    /* a reopened sign-in window is laid out fresh, not where it was left */
+    setGeoms((g) => { const next = Object.assign({}, g); delete next.auth; return next; });
+    setWins((p) => p.filter((w) => w.id !== 'auth').concat([{ id: 'auth', kind: 'auth', start: start, nth: 0, z: 100 + SEQ }]));
+    setFocus('auth');
+  };
+
+  const nav = (where) => {
+    if (where === 'demo') { openWin('demo', 'time'); return; }
+    openWin('welcome');
+    if (where === 'pricing') {
+      setTimeout(() => { if (pageRef.current) pageRef.current.scrollTop = pageRef.current.scrollHeight; }, 80);
+    }
+  };
+
+  const wall = (window.IVS && window.IVS.defaultWall) || null;
+  const WL = window.IVS && window.IVS.WallLayers;
+  const vars = (window.IVS && window.IVS.wallVars && wall) ? window.IVS.wallVars(wall.id) : null;
+
+  return (
+    <div
+      data-part="auth-desk"
+      style={Object.assign({
+        position: 'relative', display: 'flex', flexDirection: 'column',
+        height: '100%', minHeight: 520, overflow: 'hidden',
+        background: 'var(--bg-page-deep)',
+      }, vars || {})}
+    >
+      {/* The wallpaper is painted once behind the WHOLE desk, bar included. The
+          bar's glass had nothing behind it to blur while the wallpaper lived in
+          the sibling below it, which is exactly why it read as a flat colour.
+          Windows stay confined to the desk child, so they still cannot slide
+          under the bar. */}
+      {WL && wall ? (
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+          <WL w={wall} />
+        </div>
+      ) : null}
+
+      <Bar onNav={nav} onDemo={(a) => openWin('demo', a)} onLogin={() => openAuth('login')} onSignup={() => openAuth('signup')} />
+
+      <div ref={deskRef} style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+
+        {wide ? (
+          <React.Fragment>
+            {showWidget('timer') ? <TimerWidget onSignup={() => openAuth('signup')} frame={widgetFrame('timer', 'Timer')} /> : null}
+            {showWidget('week') ? <WeekWidget frame={widgetFrame('week', 'This week')} /> : null}
+            {showWidget('unpaid') ? <UnpaidWidget onDemo={(a) => openWin('demo', a)} frame={widgetFrame('unpaid', 'Waiting on')} /> : null}
+          </React.Fragment>
+        ) : null}
+
+        {C.WindowFrame2 ? wins.map((w) => {
+          const g = geoms[w.id] || geomFor(w.kind, w.app, w.nth || 0);
+          const active = focus === w.id;
+          const title = w.kind === 'welcome' ? 'Welcome to Involet'
+            : w.kind === 'auth' ? (w.start === 'signup' ? 'Create an account' : 'Sign in')
+            : (APPS[w.app] && APPS[w.app].label) || w.app;
+          return (
+            <div key={w.id} data-win={w.id}>
+              <C.WindowFrame2
+                title={title}
+                icon={w.kind === 'welcome' ? 'feather' : w.kind === 'auth' ? 'lock' : (APPS[w.app] && APPS[w.app].icon)}
+                app={w.kind === 'demo' ? w.app : undefined}
+                geom={g}
+                bounds={{ w: deskW, h: deskH }}
+                minWidth={w.kind === 'auth' ? 320 : 420}
+                minHeight={280}
+                bottomInset={DOCK_RESERVE}
+                active={active}
+                zIndex={w.z}
+                resizable={roomy}
+                onFocus={() => raise(w.id)}
+                closable={w.kind !== 'welcome'}
+                onClose={w.kind === 'welcome' ? undefined : () => close(w.id)}
+                onGeom={(patch) => setGeoms((prev) => Object.assign({}, prev, { [w.id]: Object.assign({}, g, patch) }))}
+                onReset={() => setGeoms((prev) => { const next = Object.assign({}, prev); delete next[w.id]; return next; })}
+                onMenu={(pt) => openMenu(pt, { items: [
+                  { id: 'front', label: 'Bring to front', icon: 'square-arrow-up', onSelect: () => raise(w.id) },
+                  { id: 'reset', label: 'Reset the size', icon: 'rotate-ccw', onSelect: () => setGeoms((prev) => { const next = Object.assign({}, prev); delete next[w.id]; return next; }) },
+                ].concat(w.kind === 'welcome' ? [] : [{ id: 'close', label: 'Close', icon: 'x', danger: true, onSelect: () => close(w.id) }]) })}
+              >
+                {w.kind === 'welcome' ? (
+                  <div ref={pageRef} data-scroll style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+                    <WelcomeBody
+                      onSignup={() => openAuth('signup')}
+                      onLogin={() => openAuth('login')}
+                      onDemo={(a) => openWin('demo', a)}
+                    />
+                  </div>
+                ) : w.kind === 'auth' ? (
+                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                    <AuthCard start={w.start} onDone={onDone} onHeight={setAuthH} />
+                  </div>
+                ) : (
+                  <DemoBody app={w.app} onSignup={() => openAuth('signup')} onLocked={() => openAuth('login')} />
+                )}
+              </C.WindowFrame2>
+            </div>
+          );
+        }) : null}
+
+        <DeskDock
+          hidden={wins.some((w) => w.kind === 'auth')}
+          open={(a) => (PUBLIC_PAGES.some((p) => p.id === a) ? openPage(a) : openWin('demo', a))}
+          activeId={focus && focus.indexOf('demo:') === 0 ? focus.slice(5) : null}
+          order={dockOrder}
+          onReorder={setDockOrder}
+          onItemMenu={(it, pt) => openMenu(pt, { title: it.label, items: [
+            PUBLIC_PAGES.some((p) => p.id === it.id)
+              ? { id: 'open', label: 'Open ' + it.label, icon: it.icon, hint: 'New tab', onSelect: () => openPage(it.id) }
+              : { id: 'open', label: 'Open ' + it.label, icon: it.icon, onSelect: () => openWin('demo', it.id) },
+            { divider: true },
+            { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: () => openAuth('signup') },
+          ] })}
+        />
+        {menu && C.ContextMenu ? <C.ContextMenu menu={menu} bounds={{ w: deskW, h: deskH }} onClose={() => setMenu(null)} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function Loader() { return null; }
+
+/* AuthDesk is the name the app mounts; the desk it opens is the landing page. */
+window.IVAUTH = { AuthDesk: LandingDesk, LandingDesk: LandingDesk, Loader: Loader, strengthOf: strengthOf };
+})();

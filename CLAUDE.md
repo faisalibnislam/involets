@@ -1,0 +1,209 @@
+# Involets — project notes
+
+This project is built and maintained in **Claude Code** from here on. Treat the repository as
+the source of truth and keep changes reviewable: small commits, no bulk reformatting, no
+rewriting of files you were not asked to touch.
+
+## What this is
+
+Involets is invoicing and time tracking for one person, drawn as a **desktop environment**:
+wallpaper, menu bar, dock, widgets, draggable windows. Every screen opens in a window. There is
+a signed-out landing desk, a live desk, a staff console and an in-app App Store of add-on apps.
+
+## Entry points
+
+| File | What it is |
+| --- | --- |
+| `Involets App.dc.html` | The product. Landing desk (signed out), auth, live desk, mobile. |
+| `Involets Admin.dc.html` | The staff console (dark scope). |
+| `Involets Terms.dc.html`, `Involets Privacy.dc.html`, `Involets Support.dc.html` | Static pages. |
+| `Involets Extension.dc.html` | The browser extension: a popup that mounts the desk's own `IVC.TimerPanel`. |
+| `Baby Duck.dc.html` | The assistant, on its own. |
+
+Each `.dc.html` is a Design Component: a template, a logic class, and a `data-props` JSON block.
+It opens directly in a browser. The design system is bound at
+`_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/` and loaded in every DC's
+`<helmet>`; compose with its components (`window.DaylineDesignSystem_8d2489`) rather than
+restyling raw HTML, and style against its tokens (`var(--*)`), never raw hex.
+
+## Where the code lives
+
+| File | What it holds |
+| --- | --- |
+| `app/involets-store.jsx` | `window.IV` — the working store: every write to the data, and the derived figures. |
+| `app/involets-chrome.jsx` | `window.IVC` — desktop chrome: window frames, menus, the timer panel, the Z map. |
+| `app/involets-currency.jsx` | `window.IVCUR` — every ISO 4217 code and the picker. |
+| `app/involets-screens.jsx` | The seven core screens, the shell they share, and Settings. Publishes into `window.IVS`. |
+| `app/involets-icons.jsx` | `window.IVICONS` (the drawn app icons) and `window.IVAV` (the sixteen avatars). |
+| `app/involets-boot.jsx` | `window.IVBOOT` and `window.IVDELIGHT`. |
+| `app/involets-assistant.jsx` | `window.IVASSIST` — the assistant on the desk. |
+| `app/involets-games.jsx` | `window.IVGAMES` — the three games in the store. |
+| `app/involets-widgets.jsx` | `window.IVWIDGETS` — the widget gallery. |
+| `app/involets-payments.jsx` | `window.IVPAY` — how a client is told to pay. |
+| `app/involets-addons.jsx`, `app/involets-addons2.jsx` | The App Store apps in two waves, and `window.IVADD` (the joined catalog). |
+| `app/involets-appstore.jsx` | `window.IVSTORE` — the store's two screens. |
+| `app/involets-brand.jsx` | Brand and appearance. |
+| `app/involets-admin.jsx` | `window.IVADMIN` — the staff console. |
+| `app/involets-desktop.jsx` | `window.IVS.Desktop` — the window manager and the desk. |
+| `app/involets-adminpage.jsx` | `window.IVADMINPAGE` — the console as its own page. |
+| `app/involets-accounts.js` | `window.IVACC` (accounts, email verification, the 2FA record) and `window.IVMAIL` (the outbox — also the user's inbox preview). |
+| `app/involets-support-store.js` | `window.IVSUP` — support tickets: threads, statuses, notes, per-side unread marks. |
+| `app/involets-support.jsx` | `window.IVSUPUI` — the Support app on the desk, the console's queue and thread, and the console bell. |
+| `app/involets-2fa.jsx` | `window.IV2FA` — real TOTP (base32 + HMAC-SHA1 via Web Crypto), enrolment, recovery codes, and the gate. |
+| `app/involets-workbench.jsx` | `window.IVWB` — the console's app workbench (see below). |
+| `app/involets-appbuild.jsx` | `window.IVBUILD` — the Add-new-app workflow: the prompt, the build plan, the generation progress, the status vocabulary, the publish confirmation and the version history. |
+| `app/involets-auth.jsx` | Landing desk, marketing bands, login/sign-up/reset, landing widgets. |
+| `app/involets-store-meta.js` | `window.IVMETA` — the store's editable layer (see below). |
+| `app/data.9.js` | `window.IV` — the data layer and its seed: 8 projects across 5 clients, 23 entries over two working weeks. Deliberately small and dense; see the note at the top of the file before adding records. |
+| `app/involets-pages.8.jsx`, `app/duck.jsx`, `app/involets-mobile.jsx` | Static pages, the assistant, the phone build. |
+
+**Numbered files are history.** Only the file a DC actually imports is live — today
+`involets-app.113.jsx` and `data.9.js`. The unreferenced lower-numbered copies were deleted on
+18 September 2026 (159 files: `involets-app.27…112`, every `involets-landing.*` and
+`involets-marketing.*`, `data.7`, `data.8`, `store.js`, `store.1.js`, `involets-admin-page.1.jsx`
+and `app/src/`). `app/` now holds only live modules — keep it that way: bumping a filename to
+force a reload is the old way, and it is what produced the pile.
+
+In Claude Code, edit in place and leave the filename alone; if a rename is needed, update every
+`from=`/`src=` reference in the DC files in the same change.
+
+## Conventions that matter
+
+- **Inline styles only.** No stylesheets or CSS classes in DC templates. The only CSS lives in
+  each DC's `<helmet><style>` — resets, `@keyframes`, `@font-face`, and a long block of
+  deliberate overrides against the design system. Read that block before fighting a style.
+- **Globals, not modules.** These files are plain scripts loaded in order; each IIFE reads what
+  it needs off `window` (`IVS`, `IVC`, `IVADD`, `IVMETA`, `IVICONS`, `IVADMIN`, `IVSTORE`,
+  `IVDRAFT`, `IVGAMES`). No imports, no bundler.
+- **Every shared namespace is pre-created and then filled IN PLACE.** Each of the seventeen files
+  opens with a block of `window.IVC = window.IVC || {};` lines, and every defining file uses
+  `Object.assign(window.IVC, {…})` rather than `window.IVC = {…}`. That is what makes seventeen
+  parallel loads safe: a file that captures `window.IVC` at evaluation time holds the same object
+  the chrome file fills a moment later. Replacing one of those with a wholesale assignment
+  reintroduces a race that shows up as an intermittent white screen. `IVADD.CATALOG` is a getter,
+  so it is installed with `Object.defineProperty` — `Object.assign` would read it once and copy a
+  frozen array. `IVADD2` is an array and is assigned wholesale, which is safe only because every
+  read of it is `(window.IVADD2 || [])` at call time.
+- **A guard makes the object exist, not its members.** `IVS.Desktop` therefore waits: it checks
+  one known member of each namespace it calls during its own first render (`NEEDS` in
+  `involets-desktop.jsx`) and shows "Waking up your workspace…" until they are all there. Adding
+  a first-render dependency on another module means adding it to that list.
+- **Read shared state off `window` at call time**, not at module load: this file is imported
+  while the page is still assembling, and a captured reference can freeze the wrong instance.
+  The sharpest version of this: the **design system bundle publishes its own template screens
+  under the same global names we use** (`DashboardScreen`, `CreateInvoiceScreen`, …). A file that
+  snapshots `window.DashboardScreen` at its own evaluation time can therefore capture the design
+  system's demo screen instead of the app's — it renders, and looks subtly wrong (a play button
+  on a project card, an older invoice summary). Each screen publishes itself into `window.IVS`
+  at the end of its own IIFE in `involets-screens.jsx`; never re-export one by reading the global.
+- **Money and time go through `Money` and `Duration`.** Never format a figure by hand.
+- **localStorage keys carry a version** (`involet.data.v4`, `involet.store.meta.v1`,
+  `involet.accounts.v1`, `involet.mail.v1`, `involet.support.v1`, `involet.desktop.v*`). Changing
+  the shape of what is stored means bumping the key, not migrating in place. Never clear a key
+  you did not write.
+- **Dates** are formatted through the store helper (`shortDate`), not per screen.
+- Copy is sentence case, second person, present tense. No emoji anywhere.
+- **Involets is free.** No subscription, no card, no paid tier, and no donation ask — the Coffee app and
+  the console's Donations pane were removed deliberately. The legal pages in `app/involets-pages.8.jsx`
+  say so; keep them true if the commercial model ever changes.
+
+## Accounts, support and two-factor
+
+**One theme.** The console is not dark any more — staff and freelancers read the same paper. The
+empty `SCOPE` object at the two console roots is where a console-only token would go.
+
+**Email verification.** `IVACC.isVerified(email)` gates sign-in: a known account that never
+confirmed its address gets the gate screen (resend + a working verify button that reads the
+pending message out of `IVMAIL`) instead of a desk. An address nobody signed up with is not
+blocked — there is nothing to verify. Seeded: `mira@studio.com` confirmed, `sam@northgate.co`
+not. The signed-in identity is `window.IV_SESSION` (`{name, email}`), written by the auth window.
+
+**Nothing sends mail.** Every notification is an `IVMAIL.send(…)` entry with a `kind`
+(`verify` | `ticket` | `reply` | `security` | `notice`). The freelancer reads them in Support →
+Emails; staff read the same list in Emails → Outbox. Keep it that way rather than implying
+delivery.
+
+**Support is one thread, two surfaces.** `IVSUP` owns the tickets; `IVSUPUI` draws them for both
+sides (bubbles, attachments, canned replies, internal notes, status/priority/assignee, reopen).
+Status is written from the reader's point of view: `us`, `you`, `closed`. Each side keeps its own
+read mark, which is what the badges and the console bell count.
+
+**Two-factor is real.** A 20-byte base32 secret, the standard `otpauth://` URI (QR drawn by
+`qrcode-generator`, loaded in the App DC's helmet; the typed key is the fallback), and codes
+verified with HMAC-SHA1 through `crypto.subtle`, accepting the previous and next 30-second step.
+Sign-in is deliberately NOT a second step — the gate is asked at the two acts that cannot be
+undone (export everything, delete account) through `IV2FA.useGate()`. Recovery codes are ten
+single-use strings; the console can see whether 2FA is on, never the secret.
+
+## The App Store
+
+The catalog compiled into `involets-addons.jsx` (`CATALOG`, `window.IVADD2` in `involets-addons2.jsx`,
+`window.IVGAMES.CATALOG`, joined as `CATALOG_ALL`) is what Involets **published**. Anything a
+person changes about a listing lives in `window.IVMETA` instead — local storage, key
+`involet.store.meta.v1`:
+
+- `version[id]` — per-listing version; everything defaults to `1.0`.
+- `beta[id]` — the Beta badge; **on** unless explicitly turned off.
+- `extra[]` — listings made in the product: `kind: 'copy'` (a duplicate pointing at the same
+  build) and `kind: 'new'` (published from a brief, rendered by `window.IVDRAFT`).
+- `spec[id]` — the workbench's listing override: `name`, `tagline`, `category`, `icon`, `tint`,
+  `brief`, `notes[]`, `updated`. Applied by `withMeta`, so it wins over the bundle.
+- `queue[id]` — change requests, in words, waiting to be carried out here.
+- `state[id]` — the lifecycle: `generating` | `draft` | `testing` | `ready` | `published` |
+  `unlisted` | `archived`. Bundle apps default to `published`, anything built in the console to
+  `unlisted`.
+- `ident[id]` — the permanent `app_…` identifier, minted once and never changed. It is what a
+  later change request should name, not the app's title.
+- `history[id]` — version history: `{v, note, kind: 'ai'|'admin', when}`.
+
+**Claude Code builds; the administrator publishes.** The Add-new-app flow
+(`IVBUILD.NewApp`) reads a prompt, shows a build plan derived from it, runs the generation steps
+and registers the listing as **unlisted** with history `v0.1`. Nothing in the build path may set
+`published` — that transition happens only in the workbench's Publish tab, behind
+`IVBUILD.PublishDialog`. Keep that rule when extending this: a build may reach `unlisted` and no
+further.
+
+`window.IVADD.CATALOG` is a **getter** that joins the two and is memoised on `IVMETA.rev`. Both
+the store and the console read it, so neither can show a stale listing. New listings register
+themselves with the window manager through `registerAddon`, which follows the catalog rather
+than being read once at load.
+
+A catalog entry is: `id, name, tagline, category, icon, tint, w, h, view, widget?, widgetTitle?,
+widgetIcon?, widgetH?, version, updated, size, publisher, blurb, overview, features[], uses[],
+integration[], demo?, update?, notify?`. `view` is a React component taking
+`{ data, save, ctx }`; `ctx` is the host contract (projects, clients, invoices, currency, today,
+and the actions that reach back into the app).
+
+## The app workbench (console → App Store → click an app)
+
+`app/involets-workbench.jsx` opens one app in its own draggable window over the console list.
+Five tabs, and the split between them is the contract with this repository:
+
+| Tab | What it does |
+| --- | --- |
+| Preview | Runs the real `view` against the app's own `demo` data at six sizes (as published, 600×420, 1200×800, 834 tablet, 390×844 phone, 226 widget column) plus a free resize handle. If the app has a `widget`, it renders beside the app in a 226px column on real wallpaper. |
+| Listing | Edits name, tagline, category, icon, tint and a brief. Saved into `IVMETA.spec[id]`, so the store shows it immediately. Only the DIFFERENCE from the bundle is stored (`app.base` holds the published values). |
+| Changes | A queue of change requests written in words (`IVMETA.queue[id]`). Nothing runs them — the browser cannot edit this repository. |
+| Publish | One commit of: version step (patch/minor/major), store state, beta badge off, release notes, `updated` set to today, and an audit line. |
+| Claude Code | A prompt box: type the change in plain words and it becomes a copy-ready instruction naming the file, the catalog entry, the listing edits, the queued requests and the spec JSON to write. "Copy and queue it" also records the request on the app — recorded first, so a rejected clipboard write never loses it. |
+
+**The spec file is the handoff artifact.** The workbench asks for `app/apps/<id>.spec.json`
+(constant `SPEC_DIR` in the workbench). When a pasted block arrives:
+
+1. Apply the change to the app in whichever file holds it — `involets-addons.jsx`,
+   `involets-addons2.jsx` or `involets-games.jsx`; the handoff block names it (catalog entry
+   and `view`).
+2. Write `app/apps/<id>.spec.json` with the JSON from the block, so the repository records what
+   the store is showing.
+3. If the block carries listing edits, fold them into the catalog entry itself — then the
+   `IVMETA.spec` override becomes redundant and the person can press "Reset to published".
+
+The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` of
+`IVWB.Loader`; the console guards on `window.IVWB` so the list still works without it.
+
+## Verifying a change
+
+Open the DC in a browser. The console should be silent — the Babel 500 KB note is gone with the
+split, so a new warning means something you just did. The App DC loads all seventeen modules
+through 0×0 `IVS.Loader` mounts; adding a module means adding one of those (and to the console
+and extension documents too, if they need it).

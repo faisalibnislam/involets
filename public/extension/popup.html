@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Involets</title>
+<!--
+  A loadable stub, so `Load unpacked` works on day one.
+
+  The real popup is specified by `Involets Extension.dc.html` in the project
+  root: open it and you get the popup at its true 380px width with every state
+  reachable. It mounts the desk's own timer panel (IVC.TimerPanel) plus the
+  four pieces that belong to a browser — the header, the offline strip, the
+  saved/Undo row, and the away question. See README.md for the message
+  contract this page speaks to background.js.
+-->
+<style>
+  :root {
+    --paper: #FFFDF9;
+    --page: #FAF7F1;
+    --ink: #12100C;
+    --muted: #6B6252;
+    --edge: rgb(18 16 12 / .08);
+    --accent: #4F5CB2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    width: 380px;
+    margin: 0;
+    padding: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Public Sans", -apple-system, system-ui, "Segoe UI", sans-serif;
+    font-size: 14px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--edge);
+  }
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--paper);
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .name { flex: 1; font-weight: 600; letter-spacing: -0.01em; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  main { padding: 18px 14px 20px; }
+  p { margin: 0 0 10px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+  code {
+    font-family: inherit;
+    font-size: 0.94em;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--page);
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="mark" aria-hidden="true">I</span>
+    <span class="name">Involets</span>
+    <a href="https://app.involet.app" target="_blank" rel="noopener">Open</a>
+  </header>
+  <main>
+    <p><strong>The popup is not built yet.</strong> The shell around it is: the
+    manifest, and a service worker that owns the badge, the idle record and the
+    keyboard toggle.</p>
+    <p>The design is finished and interactive — open
+    <code>Involets Extension.dc.html</code> in the project root to see the popup
+    at its real width, with every state.</p>
+    <p>Build this page against the contract in <code>README.md</code>:
+    <code>sendMessage({ type: 'state' })</code> for what is on the clock, and
+    <code>start</code> / <code>stop</code> / <code>trim</code> to change it.</p>
+  </main>
+</body>
+</html>
