@@ -887,6 +887,86 @@ window.IVDB = window.IVDB || {};
       return true;
     },
 
+    /* ---- the console's own tables ---- */
+
+    flags: async function () {
+      var r = await sb.from('feature_flags').select('*').order('label');
+      if (r.error) throw new Error(r.error.message);
+      return (r.data || []).map(function (x) {
+        return { id: x.key, key: x.key, name: x.label, label: x.label, note: x.description, state: x.state, pct: x.pct };
+      });
+    },
+    setFlag: async function (key, patch) {
+      var row = { key: key, updated_at: new Date().toISOString(), updated_by: (me && (me.name || me.email)) || '' };
+      if (patch.state) row.state = patch.state;
+      if (patch.pct != null) row.pct = Math.max(0, Math.min(100, Number(patch.pct) || 0));
+      var r = await sb.from('feature_flags').update(row).eq('key', key);
+      if (r.error) throw new Error(r.error.message);
+      return true;
+    },
+
+    announcements: async function () {
+      var r = await sb.from('announcements').select('*').order('posted_at', { ascending: false }).limit(50);
+      if (r.error) throw new Error(r.error.message);
+      return (r.data || []).map(function (a) {
+        return { id: a.id, title: a.title, body: a.body, who: a.audience, when: a.posted_at, by: a.posted_by, state: a.live ? 'live' : 'draft' };
+      });
+    },
+    postAnnouncement: async function (a) {
+      var r = await sb.from('announcements').insert({
+        title: String(a.title || '').slice(0, 160),
+        body: String(a.body || '').slice(0, 4000),
+        audience: a.who || 'Everyone',
+        posted_by: (me && (me.name || me.email)) || '',
+        live: a.state !== 'draft',
+      }).select().single();
+      if (r.error) throw new Error(r.error.message);
+      return r.data;
+    },
+
+    audit: async function () {
+      var r = await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(100);
+      if (r.error) throw new Error(r.error.message);
+      return (r.data || []).map(function (x) {
+        return { id: x.id, icon: x.icon, what: x.what, who: x.actor, role: x.actor_role, target: x.target, when: x.at };
+      });
+    },
+    /* Append only — the table has no update or delete policy, so a line that
+       is written cannot be quietly tidied up afterwards. */
+    recordAudit: async function (entry) {
+      if (!session) return false;
+      var r = await sb.from('audit_log').insert({
+        actor: (me && (me.name || me.email)) || 'unknown',
+        actor_role: (me && me.role) || 'admin',
+        icon: entry.icon || 'scroll-text',
+        what: String(entry.what || '').slice(0, 300),
+        target: entry.target ? String(entry.target).slice(0, 120) : null,
+      });
+      return !r.error;
+    },
+
+    /* The templates that actually send. They live in the repository and are
+       pushed to Supabase by CI, so the console shows them and says where they
+       are edited rather than offering a box that changes nothing. */
+    emailTemplates: async function () {
+      var names = [
+        ['confirmation', 'Confirm your email address', 'Sent when somebody signs up.'],
+        ['recovery', 'Reset your password', 'Sent when somebody asks to reset.'],
+        ['email_change', 'Confirm your new email address', 'Sent to both addresses when one is changed.'],
+      ];
+      var out = [];
+      for (var i = 0; i < names.length; i += 1) {
+        var n = names[i];
+        try {
+          var res = await fetch('/email-templates/' + n[0] + '.html');
+          out.push({ id: n[0], name: n[1], note: n[2], html: res.ok ? await res.text() : null, ok: res.ok });
+        } catch (e) {
+          out.push({ id: n[0], name: n[1], note: n[2], html: null, ok: false });
+        }
+      }
+      return out;
+    },
+
     verifyCode: async function (email, token, type) {
       await ready;
       var r = await sb.auth.verifyOtp({
