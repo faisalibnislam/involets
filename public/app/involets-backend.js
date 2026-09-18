@@ -222,6 +222,10 @@ window.IVDB = window.IVDB || {};
 
     if (biz.data) IV.business = fromBusinessRow(biz.data);
 
+    /* Before the desk reads localStorage, not after. */
+    await pullDeskState();
+    watchDeskState();
+
     /* THE CRASH THIS FIXES.
        The seed also ships week, activity and revenue — a fortnight of sample
        rows naming Website Rewrite and Northgate Clinic. Replacing only
@@ -263,6 +267,9 @@ window.IVDB = window.IVDB || {};
 
     if (typeof IV.recount === 'function') IV.recount();
     if (typeof IV.bump === 'function') IV.bump();
+
+    /* The arrays are the account's now, so writing them back is safe. */
+    hydrated = true;
   }
 
   /* `totals` is the project_totals row, which is where tracked minutes come
@@ -369,9 +376,23 @@ window.IVDB = window.IVDB || {};
      asking thirty screens to start reporting what they touched. */
   var writing = null;
   var pushing = false;
+  /* Nothing may be written before the first read has finished.
+
+     IV.persist() can fire from the desk mounting while pull() is still in
+     flight, and at that moment window.IV is still the SAMPLE — so the first
+     write uploaded Mira Alvarez's business record, her bank details and her
+     projects into a real account, and every later read faithfully returned
+     them. The database had "Mira Alvarez / mira@involets.com" under a real
+     person's id because of this.
+
+     One flag, and it is deliberately never reset on error: a failed pull must
+     leave the account untouched rather than overwrite it with whatever the
+     browser happens to be holding. */
+  var hydrated = false;
 
   async function mirror() {
     if (!sb || !session) return;
+    if (!hydrated) return;
     var IV = window.IV;
     if (!IV || !IV.__seeded) return;
     if (pushing) return;
@@ -424,6 +445,87 @@ window.IVDB = window.IVDB || {};
     await q;
   }
   function quote(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
+
+  /* ------------------------------------------------- the desk's own state ---
+
+     Two tables were created and never used, and everything they were for
+     stayed in this browser: the brand and its logo, the payment methods an
+     invoice snapshots, the profile photo, the wallpaper, which add-ons are
+     installed, and where the windows sit.
+
+     That is why an uploaded logo never reached an invoice, and why a real
+     invoice carried Mira Alvarez's bank details — with nothing saved,
+     payMethods falls back to the seed.
+
+     The desk reads these keys from localStorage as it mounts, so the server
+     copy is written there BEFORE it does, and mirrored back on every save. */
+
+  var DESK_KEYS = {
+    /* Versioned by the modules that own them — see CLAUDE.md on why the
+       version is in the key. If either module bumps its key, bump it here in
+       the same change or the desk silently stops syncing. */
+    'involet.desktop.v7': { table: 'desktop_state', column: 'state' },
+    'involet.store.meta.v1': { table: 'store_meta', column: 'meta' },
+  };
+
+  async function pullDeskState() {
+    if (!sb || !session) return;
+    var uid = session.user.id;
+
+    var rows = await Promise.all(Object.keys(DESK_KEYS).map(function (key) {
+      var t = DESK_KEYS[key];
+      return sb.from(t.table).select(t.column).eq('user_id', uid).maybeSingle();
+    }));
+
+    Object.keys(DESK_KEYS).forEach(function (key, i) {
+      var t = DESK_KEYS[key];
+      var value = rows[i] && rows[i].data ? rows[i].data[t.column] : null;
+      try {
+        if (value && Object.keys(value).length) {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } else if (key === 'involet.desktop.v7') {
+          /* Nothing saved yet. Write an empty desk rather than leaving the key
+             absent: absent means "no saved state", and the desk answers that
+             with the seed — which is how somebody else's IBAN ends up on a
+             real invoice. */
+          window.localStorage.setItem(key, JSON.stringify({ payMethods: [], brand: {}, installed: [] }));
+        } else {
+          window.localStorage.removeItem(key);
+        }
+      } catch (e) { /* storage blocked; the desk still runs, it just forgets */ }
+    });
+  }
+
+  /* Saves come from inside the desk, which knows nothing about any of this and
+     should not have to. Wrapping setItem keeps that true: the desk writes
+     where it always wrote, and the write is forwarded. */
+  var deskWrites = {};
+  function watchDeskState() {
+    if (window.IVDB.__watchingDesk) return;
+    window.IVDB.__watchingDesk = true;
+
+    var native = window.localStorage.setItem.bind(window.localStorage);
+    window.localStorage.setItem = function (key, value) {
+      native(key, value);
+      if (!DESK_KEYS[key] || !session) return;
+      if (deskWrites[key]) clearTimeout(deskWrites[key]);
+      /* The desk saves on every drag frame; a push per frame would be one
+         request per pixel. */
+      deskWrites[key] = setTimeout(function () {
+        deskWrites[key] = null;
+        var t = DESK_KEYS[key];
+        var parsed;
+        try { parsed = JSON.parse(value); } catch (e) { return; }
+        var row = { user_id: session.user.id };
+        row[t.column] = parsed;
+        sb.from(t.table).upsert(row, { onConflict: 'user_id' }).then(function (r) {
+          if (r && r.error && window.console) {
+            console.warn('Involets: could not save the desk —', r.error.message);
+          }
+        });
+      }, 800);
+    };
+  }
 
   /* ------------------------------------------------------------ install --- */
 
@@ -701,6 +803,7 @@ window.IVDB = window.IVDB || {};
     signOut: async function () {
       await sb.auth.signOut();
       session = null; me = null;
+      hydrated = false;
       window.IVDB.recovering = false;
       window.IV_SESSION = null;
       if (window.IV && window.IV.forget) window.IV.forget();

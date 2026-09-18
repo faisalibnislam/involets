@@ -588,6 +588,14 @@ function Desk(props) {
      nothing this session touches is written back to storage, so a real desk
      survives being looked at this way. */
   const blank = !!(props && props.fresh);
+  /* The desk seeds itself from the sample whenever nothing is saved: a timer
+     reading 2:17 against project 'wr', desktop folders for Website Rewrite and
+     Northgate Clinic, and Mira Alvarez's bank details in payMethods — which
+     then get SAVED, so a real invoice carries somebody else's IBAN.
+     `blank` was always the flag for "no sample, please"; it just never knew
+     about a server. With one, the account is the truth and there is no sample
+     to fall back to. */
+  const noSample = blank || !!(window.IVDB && window.IVDB.online);
   React.useMemo(() => {
     if (IV.setData) IV.setData(blank ? 'empty' : 'seed');
     /* Whoever just signed up. setData swaps the arrays but not the business —
@@ -620,12 +628,12 @@ function Desk(props) {
 
   const [wins, setWins] = React.useState([]);
   const [focus, setFocus] = React.useState(null);
-  const [running, setRunning] = React.useState(blank ? false : (saved && typeof saved.running === 'boolean' ? saved.running : (!props || props.running !== false)));
+  const [running, setRunning] = React.useState(blank ? false : (saved && typeof saved.running === 'boolean' ? saved.running : (noSample ? false : (!props || props.running !== false))));
   /* One sitting, not one epoch: twelve hours is the most a single running
      entry may claim, so it cannot grow past the day it belongs to and take
      every total with it. */
   const TIMER_CEILING = 720;
-  const [minutes, setMinutes] = React.useState(blank ? 0 : (saved && saved.minutes ? Math.min(TIMER_CEILING, saved.minutes) : 137));
+  const [minutes, setMinutes] = React.useState(blank ? 0 : (saved && saved.minutes ? Math.min(TIMER_CEILING, saved.minutes) : (noSample ? 0 : 137)));
   /* When the running sitting began, in wall-clock time. Elapsed minutes are
      derived from this rather than counted, which is what makes them real. */
   const [startedAt, setStartedAt] = React.useState(() => {
@@ -641,7 +649,7 @@ function Desk(props) {
     setStartedAt(Date.now() - from * 60000);
     setMinutes(from);
   };
-  const [timerProject, setTimerProject] = React.useState(blank ? '' : ((saved && saved.timerProject) || 'wr'));
+  const [timerProject, setTimerProject] = React.useState(blank ? '' : ((saved && saved.timerProject) || (noSample ? '' : 'wr')));
   const [toast, setToast] = React.useState(null);
 
   const [paper, setPaper] = React.useState(() => {
@@ -695,16 +703,16 @@ function Desk(props) {
     }
     setSheet(null);
   };
-  const [items, setItems] = React.useState(blank ? [] : ((saved && saved.items) || [
+  const [items, setItems] = React.useState(blank ? [] : ((saved && saved.items) || (noSample ? [] : [
     { id: 'c:northgate', kind: 'client', ref: 'northgate', label: 'Northgate Clinic', icon: 'building-2', tint: 'peach', activity: 2 },
     { id: 'p:wr', kind: 'project', ref: 'wr', label: 'Website Rewrite', icon: 'folder', tint: 'sky', activity: 3 },
-  ]));
+  ])));
   const [selected, setSelected] = React.useState(null);
   const [itemPos, setItemPos] = React.useState((saved && saved.itemPos) || {});
   const [menu, setMenu] = React.useState(null);
   const [overview, setOverview] = React.useState(false);
   const [newProject, setNewProject] = React.useState(false);
-  const [draft, setDraft] = React.useState({ name: '', client: blank ? '' : 'northgate', model: 'hourly', rate: '75.00', price: '', tint: randomFolder() });
+  const [draft, setDraft] = React.useState({ name: '', client: noSample ? '' : 'northgate', model: 'hourly', rate: '75.00', price: '', tint: randomFolder() });
   /* Editing is the same sheet as creating, prefilled — a project has the same
      four facts whether it is new or twenty invoices old. */
   const [editing, setEditing] = React.useState(null);
@@ -807,7 +815,7 @@ function Desk(props) {
   /* The sheet draft is built by a helper outside this component, so the
      preference is published rather than threaded through six call sites. */
   React.useEffect(() => { window.IV_TRACK = track; }, [track]);
-  const [payMethods, setPayMethods] = React.useState(blank ? [] : ((saved && saved.payMethods) || PAY_SEED));
+  const [payMethods, setPayMethods] = React.useState(blank ? [] : ((saved && saved.payMethods) || (noSample ? [] : PAY_SEED)));
   const [payDraft, setPayDraft] = React.useState(null);
   const [payPicking, setPayPicking] = React.useState(false);
   /* Shown once per page load, never again from a state change. */
