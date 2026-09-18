@@ -82,6 +82,16 @@ window.IVDB = window.IVDB || {};
     var got = await sb.auth.getSession();
     session = got.data.session || null;
 
+    /* Two ways to arrive holding a recovery session, and only one of them
+       announces itself. Clicking the link in a reset email straight from
+       Supabase fires PASSWORD_RECOVERY, handled below. Coming back from
+       /confirm does not — that page already spent the token and merely
+       navigated here, so the session restores as an ordinary one and the desk
+       would open as if nothing had happened. The hash is what it left behind. */
+    try {
+      if (/(^|#)reset\b/.test(window.location.hash || '')) window.IVDB.recovering = true;
+    } catch (e) { /* no location */ }
+
     sb.auth.onAuthStateChange(function (event, next) {
       session = next || null;
       if (event === 'SIGNED_OUT') { me = null; bump(); return; }

@@ -42,6 +42,14 @@ pass = "env(RESEND_API_KEY)"
 admin_email = "no-reply@involets.com"
 sender_name = "Involets"
 
+# Supabase drops a project to 30 auth emails an hour the moment it switches to
+# custom SMTP, to protect a sender nobody has a reputation for yet. 100 is
+# still conservative for a verified domain and leaves room for a launch day.
+# Raise it further only with a reason: this is the ceiling on how fast an
+# address-enumeration or mail-bomb attempt can burn through the domain.
+[auth.rate_limit]
+email_sent = 100
+
 # The code length is declared so it cannot drift away from the screen that
 # collects it. involets-backend.js publishes the same number as
 # IVDB.OTP_LENGTH and the auth desk draws that many boxes — a six-box row

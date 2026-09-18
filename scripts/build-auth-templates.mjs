@@ -32,11 +32,24 @@ const APP_URL = process.env.APP_URL || 'https://involets.vercel.app';
    standing footnote about notification settings would be a lie on all three. */
 const FOOT = 'You are getting this because somebody used this address to sign in to Involets. If that was not you, ignore this message and nothing happens.';
 
-/* confirmation and recovery carry {{ .Token }} as well as the link, because
-   both are one-time URLs a mail scanner can spend before the reader clicks.
-   email_change does not: it needs a token from each of the two addresses and
-   the desk has no screen that collects them, so printing a code there would
-   be an instruction nobody can follow. */
+/* WHY THE LINK DOES NOT GO STRAIGHT TO SUPABASE.
+
+   {{ .ConfirmationURL }} points at /auth/v1/verify, and fetching that URL
+   spends the token. A corporate mail scanner fetches every URL in an incoming
+   message, so it confirms the account and the person is then told their link
+   expired. Printing {{ .Token }} beside it does not rescue this — measured,
+   not assumed: the link and the code are ONE token, and whichever is used
+   first wins.
+
+   So confirmation and recovery link to /confirm on our own site, carrying
+   only {{ .TokenHash }}. Fetching that page confirms nothing; the token is
+   spent by a button, on a click, which a scanner does not make. The code
+   stays as a second way in — and now it actually survives, because nothing
+   spent it on the way.
+
+   email_change still links straight to Supabase and carries no code: it needs
+   a token from each of the two addresses, and neither /confirm nor the desk
+   has a screen that collects them. */
 const TEMPLATES = {
   confirmation: {
     subject: 'Confirm your email address',
@@ -44,7 +57,7 @@ const TEMPLATES = {
       'Confirm this address is yours and your desk is ready.',
       'The link below works once, and expires in an hour.',
     ],
-    action: { label: 'Confirm my email address', href: '{{ .ConfirmationURL }}' },
+    action: { label: 'Confirm my email address', href: '{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=signup' },
     code: '{{ .Token }}',
   },
 
@@ -55,7 +68,7 @@ const TEMPLATES = {
       'The link below works once, and expires in an hour.',
       'If it was not you, ignore this. Nothing has changed and your password stays as it is.',
     ],
-    action: { label: 'Choose a new password', href: '{{ .ConfirmationURL }}' },
+    action: { label: 'Choose a new password', href: '{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=recovery' },
     code: '{{ .Token }}',
   },
 
@@ -81,7 +94,18 @@ for (const [name, spec] of Object.entries(TEMPLATES)) {
 
   /* A template that lost its link would be a dead end that still looks right,
      so the generator refuses rather than writing one. */
-  if (!html.includes('{{ .ConfirmationURL }}')) {
+  /* Each template has to carry exactly one way in, and the right one. */
+  const wantsOwnPage = Boolean(spec.code);
+  if (wantsOwnPage) {
+    if (!html.includes('{{ .TokenHash }}')) {
+      throw new Error(`${name}: the token hash did not survive rendering`);
+    }
+    /* The regression this guards against is the whole point of the page: a
+       raw {{ .ConfirmationURL }} here is a link a scanner can spend. */
+    if (html.includes('{{ .ConfirmationURL }}')) {
+      throw new Error(`${name}: links straight to Supabase — a scanner would spend this`);
+    }
+  } else if (!html.includes('{{ .ConfirmationURL }}')) {
     throw new Error(`${name}: the confirmation URL did not survive rendering`);
   }
   /* A relative logo src would resolve against the mail client, not the site,
