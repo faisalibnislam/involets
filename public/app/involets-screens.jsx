@@ -949,7 +949,21 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
         ) : shown.length === 0 ? (
           IV.entries.length === 0 ? (
             <window.IVDELIGHT.PlayfulEmpty kind={noProjects ? 'timeFirst' : 'time'} onAction={noProjects ? onNewProject : onStartTimer} />
-          ) : <EmptyState icon="timer" tint="lavender" title="Nothing tracked for that project" description="Clear the filter, or add the time you already worked." action={<Button variant="secondary" onClick={() => setFilter(null)}>Clear filter</Button>} />
+          ) : filter ? (
+            <EmptyState icon="timer" tint="lavender" title="Nothing tracked for that project" description="Clear the filter, or add the time you already worked." action={<Button variant="secondary" onClick={() => setFilter(null)}>Clear filter</Button>} />
+          ) : (
+            /* No filter is set, so there is nothing to clear — the day is
+               simply empty. Offering "Clear filter" here was a button that
+               could not do anything: it read as broken, when the honest answer
+               is that nothing was tracked and the way forward is to add some. */
+            <EmptyState
+              icon="timer"
+              tint="lavender"
+              title="Nothing tracked that day"
+              description="A quiet day. Add the time you already worked, or pick another day above."
+              action={<Button variant="secondary" iconLeft="plus" onClick={openNew}>Add time</Button>}
+            />
+          )
         ) : (
           days.map((d, di) => {
             const rows = shown.filter((e) => e.day === d.key);

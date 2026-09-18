@@ -5,6 +5,9 @@
    so a quiet week does not open a tall empty box. */
 html, body {
   margin: 0;
+  /* Square, because Chrome's popup window is. Anything rounded here only
+     insets the paper and shows the corners of whatever is behind it. */
+  border-radius: 0;
   width: 380px;
   background: var(--surface-paper);
   color: var(--text-body);

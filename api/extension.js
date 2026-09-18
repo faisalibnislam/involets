@@ -38,14 +38,26 @@ export default async function handler(req, res) {
     return iso(d);
   });
 
-  const [projects, entries] = await Promise.all([
-    who.db.from('projects').select('id, name, client_id, archived').order('name'),
+  const [projects, entries, clients] = await Promise.all([
+    /* The popup draws a project the way the desk does — its colour, how it
+       bills and at what rate — so it needs the same columns the desk reads.
+       Asking for id and name alone is what left every project in the toolbar
+       priced at $0/h. */
+    who.db.from('projects')
+      .select('id, name, client_id, tint, model, rate, price, billed, billed_minutes, history_minutes, archived')
+      .order('name'),
     who.db.from('entries').select('id, project_id, description, minutes, day, running, started_at, billable')
       .gte('day', days[0]).lte('day', days[6]),
+    /* A row says who the work is for, and client_id is not a name. */
+    who.db.from('clients').select('id, name'),
   ]);
 
   if (projects.error) return send(res, 500, { error: projects.error.message });
   if (entries.error) return send(res, 500, { error: entries.error.message });
+  if (clients.error) return send(res, 500, { error: clients.error.message });
+
+  const clientName = {};
+  (clients.data || []).forEach((c) => { clientName[c.id] = c.name; });
 
   const rows = entries.data || [];
 
@@ -66,7 +78,19 @@ export default async function handler(req, res) {
     })),
     projects: (projects.data || [])
       .filter((p) => !p.archived)
-      .map((p) => ({ id: p.id, name: p.name, client: p.client_id })),
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        clientId: p.client_id || '',
+        client: clientName[p.client_id] || '',
+        tint: p.tint,
+        model: p.model,
+        rate: Number(p.rate),
+        price: Number(p.price),
+        billed: Number(p.billed),
+        billedMinutes: p.billed_minutes || 0,
+        historyMinutes: p.history_minutes || 0,
+      })),
     entries: rows.map((e) => ({
       id: e.id, project: e.project_id, description: e.description || '',
       minutes: live(e), day: e.day, running: !!e.running, billable: e.billable !== false,
