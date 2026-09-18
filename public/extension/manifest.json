@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Involets",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The timer, one click from any tab. Start, stop and see today's total without leaving what you are doing.",
   "action": {
     "default_title": "Involets",
@@ -29,12 +29,21 @@
     "idle"
   ],
   "host_permissions": [
-    "https://app.involet.app/*"
+    "https://involets.vercel.app/*",
+    "https://mdksrpqiefikjaniolky.supabase.co/*"
   ],
   "commands": {
     "toggle-timer": {
-      "suggested_key": { "default": "Alt+Shift+T", "mac": "Alt+Shift+T" },
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
       "description": "Start or stop the timer"
     }
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://involets.vercel.app/*"
+    ]
   }
 }

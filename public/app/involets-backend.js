@@ -105,6 +105,8 @@ window.IVDB = window.IVDB || {};
       if (next) adopt(next).then(bump);
     });
 
+    if (cfg.env === 'staging') banner();
+
     install();
     if (session) await adopt(session);
 
@@ -117,8 +119,20 @@ window.IVDB = window.IVDB || {};
      It is written here so the auth window, the console and the Support app all
      agree on who is at the desk. */
   async function adopt(s) {
-    var q = await sb.from('profiles').select('id, email, name, role, twofa_on, twofa_since').eq('id', s.user.id).single();
-    me = q.data || { id: s.user.id, email: s.user.email, name: '', role: 'user' };
+    var q = await sb.from('profiles').select('id, email, name, role, twofa_on, twofa_since').eq('id', s.user.id).maybeSingle();
+
+    /* No profile row means the account is gone: the row is written by a
+       trigger the moment auth.users gains one, so its absence is a deletion,
+       not a race. The stored session outlives the account and would otherwise
+       open an empty desk that silently fails every write — so end it here. */
+    if (!q.data) {
+      try { await sb.auth.signOut(); } catch (e) { /* already gone */ }
+      session = null; me = null;
+      window.IV_SESSION = null;
+      return null;
+    }
+
+    me = q.data;
     window.IV_SESSION = { name: me.name || '', email: me.email, staff: me.role === 'staff' };
     await pull();
     return me;
@@ -137,6 +151,27 @@ window.IVDB = window.IVDB || {};
     return out;
   }
 
+  /* Staging runs against production's database on purpose, so the only thing
+     standing between a test and somebody's real invoice is knowing which one
+     you are looking at. Drawn in the page rather than the design system: it
+     has to survive a module failing to load, which is exactly when somebody
+     is poking at staging. */
+  function banner() {
+    try {
+      var bar = document.createElement('div');
+      bar.setAttribute('role', 'status');
+      bar.textContent = 'STAGING \u2014 this is the live database. Email goes to a test address, not to anybody.';
+      bar.style.cssText = [
+        'position:fixed', 'inset:0 0 auto 0', 'z-index:2147483647',
+        'padding:5px 12px', 'text-align:center',
+        'font:600 12px/1.4 ui-sans-serif,-apple-system,BlinkMacSystemFont,sans-serif',
+        'letter-spacing:.02em', 'color:#12100C', 'background:#F6C54A',
+        'box-shadow:0 1px 0 rgba(18,16,12,.18)', 'pointer-events:none',
+      ].join(';');
+      document.documentElement.appendChild(bar);
+    } catch (e) { /* a desk without a banner is still better than no desk */ }
+  }
+
   /* ------------------------------------------------- the working store --- */
 
   /* Rows in, arrays out. The screens read IV.projectsAll / IV.entries /
@@ -153,7 +188,7 @@ window.IVDB = window.IVDB || {};
       sb.from('entries').select('*').eq('user_id', uid),
       sb.from('invoices').select('*').eq('user_id', uid),
       sb.from('trash').select('*').eq('user_id', uid),
-      sb.from('business_settings').select('*').eq('user_id', uid).single(),
+      sb.from('business_settings').select('*').eq('user_id', uid).maybeSingle(),
       sb.from('client_totals').select('*').eq('user_id', uid),
     ]);
 
@@ -220,6 +255,7 @@ window.IVDB = window.IVDB || {};
       date: e.entry_date, start: e.start_time, minutes: e.minutes,
       billable: e.billable, billed: e.billed, running: e.running,
       note: e.note || undefined, share: e.share,
+      startedAt: e.started_at || undefined,
     };
   }
   function toEntryRow(e, uid) {
@@ -230,6 +266,10 @@ window.IVDB = window.IVDB || {};
       minutes: int(e.minutes), billable: e.billable !== false,
       billed: !!e.billed, running: !!e.running,
       note: e.note || null, share: !!e.share,
+      /* Carried through rather than recomputed. Dropping it on a sync would
+         reset the clock on a timer the extension started, and the entry would
+         quietly bank the wrong figure when it stopped. */
+      started_at: e.running ? (e.startedAt || new Date().toISOString()) : null,
     };
   }
 

@@ -9,7 +9,12 @@
  * closed laptop, a reloaded popup and a second browser all agree.
  */
 
-const API = 'https://app.involet.app/api';
+/* app.involet.app was never a real domain, and the token this file read from
+   storage was never written by anything — the extension has never actually
+   talked to a backend. Both halves land here: the connect page on the site
+   hands over a Supabase session (see public/connect.html), and everything
+   below runs against the deployment it came from. */
+const SITE = 'https://involets.vercel.app';
 const ALARM = 'involets-tick';
 /* Chrome's minimum is 15 seconds; a minute is the resolution the product
    shows, so a minute is what we ask for. */
@@ -19,33 +24,92 @@ const IDLE_SECONDS = 600;
 
 /* ---------- the running entry ---------- */
 
-async function token() {
-  const { token: t } = await chrome.storage.local.get('token');
-  return t || null;
+/* ---------- the session ----------
+ *
+ * An access token lasts an hour. A popup that stops working after an hour is
+ * a popup nobody trusts, so the refresh token comes across too and is spent
+ * here — a minute early, because a token that expires mid-request is the same
+ * failure as an expired one.
+ */
+
+async function session() {
+  const { session: s } = await chrome.storage.local.get('session');
+  if (!s || !s.accessToken) return null;
+
+  const expiresInMs = (s.expiresAt || 0) * 1000 - Date.now();
+  if (expiresInMs > 60000) return s;
+  if (!s.refreshToken || !s.supabaseUrl || !s.supabaseKey) return s;
+
+  try {
+    const res = await fetch(s.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: s.supabaseKey },
+      body: JSON.stringify({ refresh_token: s.refreshToken }),
+    });
+    if (!res.ok) throw new Error('refresh ' + res.status);
+    const next = await res.json();
+    const updated = {
+      ...s,
+      accessToken: next.access_token,
+      refreshToken: next.refresh_token || s.refreshToken,
+      expiresAt: next.expires_at,
+    };
+    await chrome.storage.local.set({ session: updated });
+    return updated;
+  } catch (e) {
+    /* A refresh that fails is a sign-in that has ended. Say so by clearing it,
+       so the popup asks to reconnect instead of retrying forever. */
+    await chrome.storage.local.remove('session');
+    return null;
+  }
 }
 
 async function api(path, init) {
-  const t = await token();
-  if (!t) return null;
-  const res = await fetch(API + path, {
+  const s = await session();
+  if (!s) return null;
+  const res = await fetch((s.apiBase || SITE) + '/api' + path, {
     ...init,
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t, ...(init && init.headers) },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.accessToken, ...(init && init.headers) },
   });
   if (res.status === 401) {
-    await chrome.storage.local.remove('token');
+    await chrome.storage.local.remove('session');
     return null;
   }
-  if (!res.ok) throw new Error(path + ' → ' + res.status);
+  if (!res.ok) throw new Error(path + ' \u2192 ' + res.status);
   return res.json();
 }
+
+/* The handoff. The site is listed in externally_connectable, so the connect
+   page — and only that origin — can reach this. */
+chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
+  if (!msg || msg.type !== 'involets:session') { reply({ ok: false }); return false; }
+  /* Belt and braces: the manifest already restricts the origin, and this
+     refuses anything that slipped past a future manifest edit. */
+  if (!sender || !sender.url || sender.url.indexOf(SITE) !== 0) { reply({ ok: false }); return false; }
+
+  chrome.storage.local.set({
+    session: {
+      accessToken: msg.accessToken,
+      refreshToken: msg.refreshToken,
+      expiresAt: msg.expiresAt,
+      email: msg.email,
+      apiBase: msg.apiBase || SITE,
+      supabaseUrl: msg.supabaseUrl,
+      supabaseKey: msg.supabaseKey,
+    },
+  }).then(() => paintBadge()).then(() => reply({ ok: true }));
+
+  return true;
+});
 
 /* The entry on the clock, or null. Cached so the badge survives a worker
    restart without a request. */
 async function running() {
   try {
-    const live = await api('/timer');
-    await chrome.storage.local.set({ running: live || null, at: Date.now() });
-    return live || null;
+    const res = await api('/timer');
+    const live = res && res.running ? res.running : null;
+    await chrome.storage.local.set({ running: live, at: Date.now() });
+    return live;
   } catch (e) {
     const { running: cached } = await chrome.storage.local.get('running');
     return cached || null;
@@ -121,9 +185,23 @@ chrome.commands.onCommand.addListener(async (command) => {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   (async () => {
     if (msg.type === 'state') {
+      const s = await session();
+      /* Without this the popup cannot tell "nothing is running" from "you
+         have never connected", and those want opposite screens. */
+      if (!s) { reply({ connected: false }); return; }
       const entry = await running();
       const { awaySince, awayKind } = await chrome.storage.local.get(['awaySince', 'awayKind']);
-      reply({ entry, minutes: minutesOf(entry), awaySince: awaySince || null, awayKind: awayKind || null });
+      reply({
+        connected: true, email: s.email || null,
+        entry, minutes: minutesOf(entry),
+        awaySince: awaySince || null, awayKind: awayKind || null,
+      });
+      return;
+    }
+    if (msg.type === 'disconnect') {
+      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind']);
+      await chrome.action.setBadgeText({ text: '' });
+      reply({ ok: true });
       return;
     }
     if (msg.type === 'clearAway') {

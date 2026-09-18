@@ -18,6 +18,16 @@ const FROM = process.env.MAIL_FROM || 'Involets <notifications@involets.com>';
 const REPLY_TO = process.env.MAIL_REPLY_TO || 'support@involets.com';
 const APP_URL = process.env.APP_URL || '';
 
+/* Staging shares production's database, which is a deliberate trade — but mail
+   is where that sharing stops being harmless. A ticket opened while testing
+   would otherwise land in a real person's inbox, from the real domain, saying
+   something real. So on staging every recipient is rewritten to Resend's test
+   address, which accepts and reports delivered without an inbox behind it.
+   The intended recipient is kept in the subject so the outbox still shows who
+   it was for. */
+const IS_STAGING = process.env.INVOLETS_ENV === 'staging';
+const SINK = 'delivered@resend.dev';
+
 const KINDS = ['ticket', 'reply', 'security', 'notice'];
 
 export default async function handler(req, res) {
@@ -65,6 +75,9 @@ export default async function handler(req, res) {
 
   const payload = { subject, name: body.name, lines, action, appUrl: APP_URL };
 
+  const recipient = IS_STAGING ? SINK : to;
+  const outSubject = IS_STAGING ? `[staging → ${to}] ${subject}` : subject;
+
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -76,12 +89,12 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         from: FROM,
-        to: [to],
+        to: [recipient],
         reply_to: REPLY_TO,
-        subject,
+        subject: outSubject,
         html: render(payload),
         text: plain(payload),
-        tags: [{ name: 'kind', value: kind }],
+        tags: [{ name: 'kind', value: kind }, { name: 'env', value: IS_STAGING ? 'staging' : 'production' }],
       }),
     });
 
@@ -116,7 +129,7 @@ async function mayWriteTo(who, to, ref) {
       .from('support_tickets')
       .select('id, who')
       .eq('id', ref)
-      .single();
+      .maybeSingle();
     return String(ticket?.who?.email || '').toLowerCase() === to;
   }
 

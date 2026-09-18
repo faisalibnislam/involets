@@ -31,5 +31,9 @@ export default function handler(req, res) {
     supabaseKey: key,
     appUrl: process.env.APP_URL || '',
     mail: Boolean(process.env.RESEND_API_KEY),
+    /* Staging shares production's database. The desk says so, loudly, because
+       the one thing worse than a shared database is not knowing you are in
+       it — see the banner in involets-backend.js. */
+    env: process.env.INVOLETS_ENV === 'staging' ? 'staging' : 'production',
   });
 }

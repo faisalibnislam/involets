@@ -40,7 +40,7 @@ export async function caller(req) {
     .from('profiles')
     .select('id, email, name, role')
     .eq('id', data.user.id)
-    .single();
+    .maybeSingle();
 
   return {
     db,

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect the extension · Involets</title>
+
+<!--
+  Handing the extension a session.
+
+  The extension had no way to sign in at all — background.js read a bearer
+  token out of chrome.storage.local that nothing ever wrote. This is the
+  missing half: the desk is where you are already signed in, so the session is
+  passed from here rather than asking for a password a second time in a popup.
+
+  chrome.runtime.sendMessage to a specific extension id, which is allowed
+  because the extension lists this origin in externally_connectable. The id
+  arrives in the query string because an unpacked extension's id is assigned
+  at load time and cannot be known in advance.
+
+  Nothing is stored on this page and nothing is sent anywhere else.
+-->
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/fonts.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/colors.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/typography.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/radius.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/shadows.css">
+<link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/base.css">
+<style>
+  html, body { height: 100%; margin: 0; background: var(--bg-page-deep); }
+  body { display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .sheet { width: 100%; max-width: 420px; padding: 28px 30px 26px;
+    background: var(--surface-paper); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card); box-shadow: var(--highlight-soft), var(--shadow-md); }
+  .logo { display: block; width: 116px; margin-bottom: 20px; }
+  h1 { margin: 0 0 10px; font-family: var(--font-display); font-size: 22px; line-height: 1.3;
+       font-weight: 600; color: var(--text-title); }
+  p { margin: 0 0 14px; font-family: var(--font-sans); font-size: var(--fs-body);
+      line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
+  button { width: 100%; padding: 12px 18px; border: none; border-radius: var(--radius-input);
+    background: var(--ink-lavender); color: #FFFDF9; cursor: pointer;
+    font-family: var(--font-sans); font-size: var(--fs-body); font-weight: 600; }
+  button:disabled { opacity: .6; cursor: default; }
+  a { color: var(--ink-lavender); }
+  .bad { color: var(--danger); }
+  .quiet { font-size: var(--fs-body-sm); color: var(--text-muted); }
+</style>
+</head>
+<body>
+  <main class="sheet">
+    <img class="logo" src="app/logo/involets-full.svg" alt="Involets">
+    <h1 id="title">Connect the extension</h1>
+    <p id="body">One moment.</p>
+    <button id="go" hidden>Connect</button>
+    <p class="quiet" id="foot" hidden></p>
+  </main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(async function () {
+  var q = new URLSearchParams(location.search);
+  var extId = q.get('ext') || '';
+  var title = document.getElementById('title');
+  var body = document.getElementById('body');
+  var go = document.getElementById('go');
+  var foot = document.getElementById('foot');
+
+  function fail(msg, hint) {
+    title.textContent = 'Not connected';
+    body.textContent = msg; body.className = 'bad';
+    go.hidden = true;
+    if (hint) { foot.hidden = false; foot.innerHTML = hint; }
+  }
+
+  if (!extId) {
+    return fail('This page has to be opened from the extension itself.',
+      'Open the Involets popup and press Connect there.');
+  }
+  /* An extension id is 32 lowercase letters. Anything else is somebody
+     handing this page an id of their choosing. */
+  if (!/^[a-p]{32}$/.test(extId)) {
+    return fail('That does not look like an extension id.', null);
+  }
+  if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) {
+    return fail('This browser cannot talk to extensions.',
+      'Chrome, Edge or Brave — the extension is a Chrome extension.');
+  }
+
+  var cfg = await (await fetch('/api/config')).json();
+  if (!cfg.configured) return fail('The backend is not configured on this deployment.', null);
+
+  var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
+
+  var got = await sb.auth.getSession();
+  var session = got.data.session;
+
+  if (!session) {
+    return fail('Sign in to Involets first, then come back to this page.',
+      'Open <a href="/">your desk</a>, sign in, and press Connect in the popup again.');
+  }
+
+  title.textContent = 'Connect the extension';
+  body.textContent = 'This gives the Involets extension access to your timer — starting it, stopping it, and reading what is running. Nothing else.';
+  go.hidden = false;
+
+  go.addEventListener('click', function () {
+    go.disabled = true;
+    go.textContent = 'Connecting…';
+    /* The refresh token goes with it: an access token lasts an hour, and a
+       popup that stops working after an hour is a popup nobody trusts. */
+    chrome.runtime.sendMessage(extId, {
+      type: 'involets:session',
+      accessToken: session.access_token,
+      refreshToken: session.refresh_token,
+      expiresAt: session.expires_at,
+      email: session.user && session.user.email,
+      apiBase: location.origin,
+      supabaseUrl: cfg.supabaseUrl,
+      supabaseKey: cfg.supabaseKey,
+    }, function (reply) {
+      if (chrome.runtime.lastError || !reply || !reply.ok) {
+        return fail('The extension did not answer.',
+          'Make sure it is installed and enabled, then try again.');
+      }
+      title.textContent = 'Connected';
+      body.className = '';
+      body.textContent = 'The timer is in your toolbar now. You can close this tab.';
+      go.hidden = true;
+    });
+  });
+})();
+</script>
+</body>
+</html>

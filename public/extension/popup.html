@@ -2,87 +2,72 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Involets</title>
 <!--
-  A loadable stub, so `Load unpacked` works on day one.
+  The timer, one click from any tab.
 
-  The real popup is specified by `/extension` in the project
-  root: open it and you get the popup at its true 380px width with every state
-  reachable. It mounts the desk's own timer panel (IVC.TimerPanel) plus the
-  four pieces that belong to a browser — the header, the offline strip, the
-  saved/Undo row, and the away question. See README.md for the message
-  contract this page speaks to background.js.
+  This page is a view and nothing else. It owns no state: background.js is
+  asked what is on the clock and told what to change, so a second window, a
+  keyboard shortcut and the badge cannot disagree with it. The message
+  contract is in README.md — state / start / stop / trim / clearAway /
+  disconnect.
+
+  Elapsed minutes are derived from startedAt, never counted here. A popup is
+  closed most of the time; anything it counted would be wrong.
 -->
 <style>
   :root {
-    --paper: #FFFDF9;
-    --page: #FAF7F1;
-    --ink: #12100C;
-    --muted: #6B6252;
-    --edge: rgb(18 16 12 / .08);
-    --accent: #4F5CB2;
+    --paper: #FFFDF9; --page: #FAF7F1; --ink: #12100C; --muted: #6B6252;
+    --edge: rgb(18 16 12 / .08); --accent: #4F5CB2; --danger: #A8453A;
   }
   * { box-sizing: border-box; }
   body {
-    width: 380px;
-    margin: 0;
-    padding: 0;
-    background: var(--page);
-    color: var(--ink);
-    font-family: "Public Sans", -apple-system, system-ui, "Segoe UI", sans-serif;
-    font-size: 14px;
+    width: 380px; margin: 0; padding: 0; background: var(--paper); color: var(--ink);
+    font: 400 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   }
   header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 14px;
-    background: var(--paper);
-    border-bottom: 1px solid var(--edge);
+    display: flex; align-items: center; gap: 9px;
+    padding: 12px 16px; border-bottom: 1px solid var(--edge); background: var(--page);
   }
   .mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: var(--accent);
-    color: var(--paper);
-    font-weight: 600;
-    font-size: 12px;
+    width: 20px; height: 20px; border-radius: 6px; background: var(--accent); color: #FFFDF9;
+    display: grid; place-items: center; font-weight: 700; font-size: 12px;
   }
-  .name { flex: 1; font-weight: 600; letter-spacing: -0.01em; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  main { padding: 18px 14px 20px; }
+  .name { font-weight: 600; flex: 1; }
+  header a, header button.link {
+    color: var(--accent); text-decoration: none; font-size: 13px;
+    background: none; border: none; padding: 0; cursor: pointer; font: inherit;
+  }
+  main { padding: 16px; }
   p { margin: 0 0 10px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
-  code {
-    font-family: inherit;
-    font-size: 0.94em;
-    padding: 1px 4px;
-    border-radius: 3px;
-    background: var(--page);
+  .figure { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .what { font-weight: 600; margin-top: 2px; }
+  .where { color: var(--muted); font-size: 13px; }
+  button.action {
+    width: 100%; margin-top: 14px; padding: 11px 16px; border: none; border-radius: 9px;
+    background: var(--accent); color: #FFFDF9; font: 600 14px/1 inherit; cursor: pointer;
   }
+  button.action.secondary { background: var(--page); color: var(--ink); border: 1px solid var(--edge); }
+  button.action:disabled { opacity: .6; cursor: default; }
+  input[type=text] {
+    width: 100%; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--edge);
+    border-radius: 9px; font: inherit; background: var(--page); color: var(--ink);
+  }
+  .away { margin-top: 14px; padding: 12px 13px; background: var(--page); border: 1px solid var(--edge); border-radius: 10px; }
+  .away p { margin: 0 0 9px; color: var(--ink); font-size: 13px; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; margin-top: 0; }
+  .bad { color: var(--danger); font-size: 13px; margin-top: 10px; }
 </style>
 </head>
 <body>
   <header>
     <span class="mark" aria-hidden="true">I</span>
     <span class="name">Involets</span>
-    <a href="https://app.involet.app" target="_blank" rel="noopener">Open</a>
+    <a id="open" href="https://involets.vercel.app" target="_blank" rel="noopener">Open</a>
   </header>
-  <main>
-    <p><strong>The popup is not built yet.</strong> The shell around it is: the
-    manifest, and a service worker that owns the badge, the idle record and the
-    keyboard toggle.</p>
-    <p>The design is finished and interactive — open
-    <code>/extension</code> in the project root to see the popup
-    at its real width, with every state.</p>
-    <p>Build this page against the contract in <code>README.md</code>:
-    <code>sendMessage({ type: 'state' })</code> for what is on the clock, and
-    <code>start</code> / <code>stop</code> / <code>trim</code> to change it.</p>
-  </main>
+  <main id="main"><p>Checking…</p></main>
+
+<script src="popup.js"></script>
 </body>
 </html>
