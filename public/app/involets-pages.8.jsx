@@ -12,7 +12,7 @@
 const DS = window.DaylineDesignSystem_8d2489;
 const { Icon, Logo, Button, Card, Field, Input, Textarea, Select, Divider, Alert } = DS;
 
-const PAGES = { privacy: 'Involets Privacy.dc.html', terms: 'Involets Terms.dc.html', support: 'Involets Support.dc.html' };
+const PAGES = { privacy: '/privacy', terms: '/terms', support: '/support' };
 const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
 
 /* The desk's own blue, derived from the wallpaper Involets opens on. Read live
@@ -71,7 +71,7 @@ function Shell({ children, page }) {
           borderBottom: '1px solid var(--border-hairline)',
         }}
       >
-        <a href="Involets App.dc.html" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, flex: '0 0 auto', color: 'var(--text-title)' }}>
+        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, flex: '0 0 auto', color: 'var(--text-title)' }}>
           <Logo variant="mark" height={20} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />
           <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)' }}>Involet</span>
         </a>
@@ -95,15 +95,15 @@ function Shell({ children, page }) {
             </a>
           ))}
         </nav>
-        <a href="Involets App.dc.html" style={{ flex: '0 0 auto', textDecoration: 'none' }}>
+        <a href="/" style={{ flex: '0 0 auto', textDecoration: 'none' }}>
           <Button size="sm" iconRight="arrow-right">Sign in</Button>
         </a>
       </header>
       <main style={{ maxWidth: 760, margin: '0 auto', padding: '46px 22px 90px' }}>{children}</main>
       <footer style={{ maxWidth: 760, margin: '0 auto', padding: '0 22px 54px', display: 'flex', gap: 18, flexWrap: 'wrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-        <a href="Involets Privacy.dc.html">Privacy</a>
-        <a href="Involets Terms.dc.html">Terms</a>
-        <a href="Involets Support.dc.html">Support</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/support">Support</a>
         <span style={{ flex: 1 }}></span>
         <span>Involet · involet.app</span>
       </footer>

@@ -2001,7 +2001,7 @@ function Desk(props) {
   const setPayDefault = (id) => setPayMethods((prev) => prev.map((x) => Object.assign({}, x, { default: x.id === id })));
 
   const getExtension = () => {
-    try { window.open('Involets Extension.dc.html', '_blank', 'noopener,noreferrer'); } catch (e) {}
+    try { window.open('/extension', '_blank', 'noopener,noreferrer'); } catch (e) {}
     setToast({ tone: 'neutral', message: 'The extension opened in a new tab' });
   };
 

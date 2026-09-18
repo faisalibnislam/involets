@@ -50,7 +50,7 @@ function Head({ right, onClose }) {
       {/* A real link, not a callback: the one thing this control does is
           leave for the desk. */}
       <a
-        href="Involets App.dc.html"
+        href="/"
         aria-label="Open Involets"
         title="Open Involets"
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)' }}
@@ -156,7 +156,7 @@ function Popup({ state, onState, width, live, onClose }) {
   const phase = state;
   const running = phase === 'running' || phase === 'offline';
   const go = (next) => onState && onState(next);
-  const app = () => { try { window.location.href = 'Involets App.dc.html'; } catch (e) {} };
+  const app = () => { try { window.location.href = '/'; } catch (e) {} };
 
   React.useEffect(() => {
     if (!live || !running) return undefined;
@@ -207,7 +207,7 @@ function Popup({ state, onState, width, live, onClose }) {
             <Button size="sm" variant="secondary" fullWidth onClick={() => go('idle')}>Sign up</Button>
           </div>
           <div style={{ marginTop: 12 }}>
-            <Link variant="quiet" href="Involets App.dc.html" style={{ fontSize: 'var(--fs-body-sm)' }}>Or open Involets in a tab</Link>
+            <Link variant="quiet" href="/" style={{ fontSize: 'var(--fs-body-sm)' }}>Or open Involets in a tab</Link>
           </div>
         </div>
       </Shell>

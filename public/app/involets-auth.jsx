@@ -78,8 +78,8 @@ const DEMO_APPS = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'repo
    rather than windows on somebody's desk — so they open in a tab of their own,
    from the dock and from the logo menu alike. */
 const PUBLIC_PAGES = [
-  { id: 'privacy', label: 'Privacy', icon: 'shield', tint: 'sky', href: 'Involets Privacy.dc.html' },
-  { id: 'terms', label: 'Terms', icon: 'scale', tint: 'cream', href: 'Involets Terms.dc.html' },
+  { id: 'privacy', label: 'Privacy', icon: 'shield', tint: 'sky', href: '/privacy' },
+  { id: 'terms', label: 'Terms', icon: 'scale', tint: 'cream', href: '/terms' },
 ];
 const openPage = (id) => {
   const p = PUBLIC_PAGES.filter((x) => x.id === id)[0];

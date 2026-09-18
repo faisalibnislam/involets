@@ -123,7 +123,7 @@ function AdminPage() {
         <span style={{ flex: 1 }}></span>
         {window.IVSUPUI ? <window.IVSUPUI.Bell onOpenSupport={() => setTab('support')} /> : null}
         <a
-          href="Involets App.dc.html"
+          href="/"
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 7,
             fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
