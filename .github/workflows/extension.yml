@@ -39,6 +39,13 @@ jobs:
         with:
           node-version: '24'
 
+      # The build had no dependencies until the popup started carrying React
+      # and the design system in. It has three now, and they are `dependencies`
+      # rather than `devDependencies` on purpose: this build runs on the deploy,
+      # and a missing build input there fails the whole site, not one download.
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
       # A full checkout is NOT what Vercel builds from. This runs the build
       # against the repository minus .vercelignore, which is what the deploy
       # actually receives — the check that was missing when `scripts/` was

@@ -58,6 +58,13 @@ if [ ! -d extension ]; then
   exit 1
 fi
 
+# Vercel installs before it builds, and since the extension's popup carries
+# React and the design system in, the build has real dependencies for the first
+# time. Installing HERE rather than copying the root's node_modules is the
+# point: it proves the lockfile resolves from the files Vercel is given, which
+# copying would quietly skip.
+npm ci --no-audit --no-fund
+
 npm run vercel-build
 
 test -f public/involets-extension.zip
