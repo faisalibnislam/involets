@@ -2019,9 +2019,13 @@ const pretty = (v) => {
   return d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()] + ' ' + d.getFullYear();
 };
 
-/* The calendar is 300x330-ish; enough to know whether it fits below. */
+/* The calendar's own width, and a first guess at its height used only to
+   decide which side of the field to open on. The height is measured for real
+   as soon as it is on screen — see `place` — because a guess that is too
+   large opens it too early, and a guess used for POSITIONING would leave a
+   gap exactly as wide as the guess was wrong. */
 const CAL_W = 296;
-const CAL_H = 340;
+const CAL_H_GUESS = 300;
 
 function DateField({ id, label, hint, error, value, onChange, align, disabled, size }) {
   const [open, setOpen] = React.useState(false);
@@ -2048,15 +2052,30 @@ function DateField({ id, label, hint, error, value, onChange, align, disabled, s
     if (!el) return;
     const b = el.getBoundingClientRect();
     const below = window.innerHeight - b.bottom;
-    const up = below < CAL_H + 12 && b.top > below;
+    /* Its real height once it exists; the guess only for the first frame. */
+    const tall = (pop.current && pop.current.firstChild && pop.current.firstChild.getBoundingClientRect().height) || CAL_H_GUESS;
+    const up = below < tall + 12 && b.top > below;
     const left = align === 'right' ? b.right - CAL_W : b.left;
     setAt({
-      top: up ? Math.max(8, b.top - CAL_H - 6) : b.bottom + 6,
+      /* Opening upwards anchors the popover's BOTTOM edge to just above the
+         field rather than computing a top from an assumed height — which is
+         what left it floating a long way off, by exactly the amount the
+         assumption was wrong. Anchored this way the gap is 6px whatever the
+         calendar turns out to measure. */
+      top: up ? 'auto' : b.bottom + 6,
+      bottom: up ? Math.max(8, window.innerHeight - b.top + 6) : 'auto',
       left: Math.max(8, Math.min(left, window.innerWidth - CAL_W - 8)),
     });
   }, [align]);
 
-  React.useLayoutEffect(() => { if (open) place(); }, [open, place]);
+  /* Twice: once to put it somewhere, and again once it is on screen and can
+     be measured. The second pass is what turns the guess into the truth. */
+  React.useLayoutEffect(() => {
+    if (!open) return undefined;
+    place();
+    const t = window.requestAnimationFrame(place);
+    return () => window.cancelAnimationFrame(t);
+  }, [open, place]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -2111,7 +2130,7 @@ function DateField({ id, label, hint, error, value, onChange, align, disabled, s
           <div
             ref={pop}
             style={{
-              position: 'fixed', top: at.top, left: at.left, width: CAL_W,
+              position: 'fixed', top: at.top, bottom: at.bottom, left: at.left, width: CAL_W,
               /* Above the timer sheet, which sits at Z.modal + 40: a field's
                  own popover belongs over the dialog that contains it. */
               zIndex: Z.modal + 80,
