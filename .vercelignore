@@ -1,4 +1,14 @@
 # Design-chat attachments and the local dev server: neither is part of the site.
 uploads/
-scripts/
 design_handoff_involets/
+
+# scripts/* rather than scripts/, so the one script the BUILD needs can be let
+# back in. gitignore syntax cannot re-include a file whose parent directory is
+# excluded, and `scripts/` excluded the directory itself — so vercel-build died
+# with MODULE_NOT_FOUND and took the whole deploy with it.
+scripts/*
+!scripts/build-extension.mjs
+
+# extension/ is deliberately NOT ignored: build-extension.mjs reads it. Nothing
+# here is served either way — vercel.json sets outputDirectory to public, so the
+# site is only ever what that folder contains.

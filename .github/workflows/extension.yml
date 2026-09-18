@@ -15,13 +15,17 @@ on:
     paths:
       - 'extension/**'
       - 'scripts/build-extension.mjs'
+      - 'scripts/check-vercel-build.sh'
       - 'package.json'
+      - '.vercelignore'
       - '.github/workflows/extension.yml'
   pull_request:
     paths:
       - 'extension/**'
       - 'scripts/build-extension.mjs'
+      - 'scripts/check-vercel-build.sh'
       - 'package.json'
+      - '.vercelignore'
       - '.github/workflows/extension.yml'
   workflow_dispatch:
 
@@ -35,7 +39,14 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Build it the way Vercel does
+      # A full checkout is NOT what Vercel builds from. This runs the build
+      # against the repository minus .vercelignore, which is what the deploy
+      # actually receives — the check that was missing when `scripts/` was
+      # ignored and the deploy died with MODULE_NOT_FOUND.
+      - name: Build from what Vercel is actually given
+        run: bash scripts/check-vercel-build.sh
+
+      - name: Build it again on the full checkout
         run: npm run vercel-build
 
       - name: The archive is valid and has the manifest at its root
