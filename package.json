@@ -4,12 +4,15 @@
   "private": true,
   "description": "Invoicing and time tracking for one person, drawn as a desktop environment.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vercel dev",
     "deploy": "vercel deploy --prod"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.45.0"
+    "@supabase/supabase-js": "^2.45.0",
+    "@vercel/analytics": "^2.0.1"
   }
 }
