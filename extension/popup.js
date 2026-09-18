@@ -67,6 +67,24 @@
     if (IV.bump) IV.bump();
   }
 
+  /* Where the person is sent to sign the extension in.
+
+     There is no password field in this popup on purpose: the desk is already
+     signed in, so the connect page hands the session over instead of asking
+     for it twice. It needs this extension's own id — an unpacked extension is
+     given one at load time, so it cannot be written into the page. */
+  var SITE = 'https://www.involets.com';
+  function openTab(url) {
+    try { chrome.tabs.create({ url: url }); window.close(); }
+    catch (e) { /* no tabs permission: nothing sensible to fall back to */ }
+  }
+  function connect() {
+    var id = '';
+    try { id = chrome.runtime.id || ''; } catch (e) { /* not an extension */ }
+    openTab(SITE + '/connect' + (id ? '?id=' + encodeURIComponent(id) : ''));
+  }
+  function openApp() { openTab(SITE + '/'); }
+
   /* ---- the screen ---- */
 
   function App() {
@@ -108,10 +126,19 @@
     };
 
     if (phase === 'loading') return null;
+
     if (phase === 'signedout' || !EXT || !EXT.Popup) {
-      return React.createElement(EXT && EXT.Popup ? EXT.Popup : 'div', EXT && EXT.Popup
-        ? { state: 'signedout', width: 380, onState: () => {} }
-        : { style: { padding: 16 } }, EXT && EXT.Popup ? null : 'Open Involets and sign in.');
+      if (!EXT || !EXT.Popup) {
+        return React.createElement('div', { style: { padding: 16 } }, 'Open Involets and sign in.');
+      }
+      return React.createElement(EXT.Popup, {
+        state: 'signedout',
+        width: 380,
+        onState: function () {},
+        onConnect: connect,
+        onOpenApp: openApp,
+        onClose: function () { window.close(); },
+      });
     }
 
     return React.createElement(EXT.Popup, {
@@ -125,7 +152,7 @@
       onTrim: (minutes) => act('trim', { minutes }),
       onClearAway: () => ask('clearAway').then(load),
       onUndo: () => { const s = saved; setSaved(null); if (s) act('start', { project: s.project, description: s.what }); },
-      onOpenApp: () => { chrome.tabs.create({ url: 'https://involets.com/' }); window.close(); },
+      onOpenApp: openApp,
       onClose: () => window.close(),
     });
   }

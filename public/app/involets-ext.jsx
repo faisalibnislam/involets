@@ -143,7 +143,7 @@ function AddSheet({ draft, onCancel, onSubmit }) {
 }
 
 /* ---------- the popup, in any of its states ---------- */
-function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp }) {
+function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect }) {
   const IV = window.IV;
   const C = window.IVC;
   /* One entry can be running at a time — entries_one_running is a unique index
@@ -210,12 +210,17 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
           <span style={{ display: 'block', marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
             The extension tracks against the projects on your desk, so it needs to know whose desk it is.
           </span>
+          {/* These called go('idle') — the prototype's own state flip, which
+              is exactly right in the design document and does nothing at all
+              in an installed extension. There is no password to type here:
+              the desk is where you are already signed in, so both buttons open
+              the connect page, which hands the session over. */}
           <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-            <Button size="sm" fullWidth onClick={() => go('idle')}>Log in</Button>
-            <Button size="sm" variant="secondary" fullWidth onClick={() => go('idle')}>Sign up</Button>
+            <Button size="sm" fullWidth onClick={() => (onConnect ? onConnect() : go('idle'))}>Connect</Button>
+            <Button size="sm" variant="secondary" fullWidth onClick={() => (onOpenApp ? onOpenApp() : go('idle'))}>Open Involets</Button>
           </div>
-          <div style={{ marginTop: 12 }}>
-            <Link variant="quiet" href="/" style={{ fontSize: 'var(--fs-body-sm)' }}>Or open Involets in a tab</Link>
+          <div style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+            Signed in on the desk already? Connect picks that up.
           </div>
         </div>
       </Shell>

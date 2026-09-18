@@ -81,7 +81,15 @@ function Phone({ children }) {
      app fills the screen and the browser's own chrome is the frame. */
   if (useRealPhone()) {
     return (
-      <div style={{ position: 'relative', width: '100%', height: '100dvh', minHeight: 480, overflow: 'hidden', background: 'var(--bg-page)' }}>
+      /* Same layout context as the framed one below — a flex column. The
+         children are built as a header, a scrolling body and a dock; handed a
+         plain block they have nothing to divide, which is how the device that
+         matters most got the one branch that did not lay out. */
+      <div style={{
+        position: 'relative', width: '100%', height: '100dvh', minHeight: 480,
+        overflow: 'hidden', background: 'var(--bg-page)',
+        display: 'flex', flexDirection: 'column',
+      }}>
         {children}
       </div>
     );

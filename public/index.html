@@ -210,6 +210,20 @@ button:disabled, [aria-disabled="true"] { cursor: var(--cur-no), not-allowed !im
   0%   { transform: translateX(-120%); }
   100% { transform: translateX(220%); }
 }
+/* The phone build in a desktop window is a phone ON a desk: bezel, rounded
+   corner, room around it. On the device itself it is just the app — the
+   browser's own chrome is the frame, and 24px of padding around a 100dvh
+   child is 24px of overflow. */
+.iv-phone-host {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px 0;
+  background: var(--bg-page-deep);
+}
+@media (max-width: 640px) {
+  .iv-phone-host { min-height: 100dvh; padding: 0; display: block; background: var(--bg-page); }
+}
+
 /* The one thing on the bar that says a change has not landed yet. */
 @keyframes iv-spin { to { transform: rotate(360deg); } }
 .iv-spin { animation: iv-spin 720ms linear infinite; }
@@ -1166,12 +1180,12 @@ section > div > header { position: relative; z-index: 20; }
 </div>
 </sc-if>
 <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
-<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 0; background: var(--bg-page-deep)">
+<div class="iv-phone-host">
   <x-import component-from-global-scope="MobileApp" from="./app/involets-mobile.jsx" hint-size="390px,820px"></x-import>
 </div>
 </sc-if>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;desktop&quot;,&quot;tsType&quot;:&quot;'desktop' | 'mobile'&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;startApp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dashboard&quot;,&quot;time&quot;,&quot;projects&quot;,&quot;clients&quot;,&quot;invoices&quot;,&quot;reports&quot;,&quot;settings&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;timerRunning&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;newAccount&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;signedOut&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;auto&quot;,&quot;tsType&quot;:&quot;'auto' | 'desktop' | 'mobile'&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;startApp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dashboard&quot;,&quot;time&quot;,&quot;projects&quot;,&quot;clients&quot;,&quot;invoices&quot;,&quot;reports&quot;,&quot;settings&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;timerRunning&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;newAccount&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;signedOut&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;}}">
 class Component extends DCLogic {
   state = { session: null, out: false, narrow: false, backend: null, authed: false, needsSetup: false, hydrated: false };
 
@@ -1221,8 +1235,14 @@ class Component extends DCLogic {
   }
 
   renderVals() {
-    /* The tweak wins when it is set to something; otherwise the viewport
-       decides. Both routes reach the same two builds. */
+    /* The tweak wins when it NAMES a build; otherwise the viewport decides.
+
+       This read correctly and did the opposite, because the prop's default was
+       'desktop' — a real value, not absence. `asked` was therefore always
+       'desktop', the viewport branch below was dead, and a phone got the
+       desktop desk squeezed into 375px: the whole reason the phone build
+       exists, never reached. The default is 'auto' now, which is the state
+       the sentence above was describing all along. */
     const asked = this.props.platform;
     const platform = asked === 'mobile' || asked === 'desktop'
       ? asked
