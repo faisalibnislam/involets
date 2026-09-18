@@ -416,8 +416,27 @@ function Extension() {
           {open ? <Popup live state={state} onState={setState} onClose={() => setOpen(false)} /> : null}
         </Browser>
 
+        {/* The page used to be the whole of it: a drawing of a popup, with no
+            way to get the thing itself. This is the extension. */}
+        <div style={{ margin: '18px 0 8px', padding: '16px 18px', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <Button size="sm" iconLeft="download" onClick={() => { window.location.href = '/involets-extension.zip'; }}>
+              Download the extension
+            </Button>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              Chrome, Edge or Brave. Not on the Web Store yet, so it installs unpacked.
+            </span>
+          </div>
+          <ol style={{ margin: '13px 0 0', paddingLeft: 19, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
+            <li>Unzip it somewhere you will not delete by accident.</li>
+            <li>Open <strong>chrome://extensions</strong> and turn on <strong>Developer mode</strong>, top right.</li>
+            <li><strong>Load unpacked</strong>, and choose the folder you unzipped.</li>
+            <li>Open the popup and press <strong>Connect</strong> \u2014 it hands the extension your session from the desk, so there is no second password.</li>
+          </ol>
+        </div>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: 9, margin: '14px 0 34px', flexWrap: 'wrap' }}>
-          <span style={Object.assign({}, label, { color: 'var(--text-secondary)' })}>Try it</span>
+          <span style={Object.assign({}, label, { color: 'var(--text-secondary)' })}>Try the design</span>
           {STATES.map(([id, name]) => (
             <Button key={id} size="sm" variant={state === id ? 'primary' : 'secondary'} onClick={() => { setState(id); setOpen(true); }}>{name}</Button>
           ))}

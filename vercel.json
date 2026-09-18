@@ -17,6 +17,23 @@
   ],
   "headers": [
     {
+      "source": "/involets-extension.zip",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/zip"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"involets-extension.zip\""
+        }
+      ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Involets",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "The timer, one click from any tab. Start, stop and see today's total without leaving what you are doing.",
   "action": {
     "default_title": "Involets",
@@ -20,8 +20,7 @@
     "128": "icons/icon-128.png"
   },
   "background": {
-    "service_worker": "background.js",
-    "type": "module"
+    "service_worker": "background.js"
   },
   "permissions": [
     "storage",
@@ -29,6 +28,8 @@
     "idle"
   ],
   "host_permissions": [
+    "https://www.involets.com/*",
+    "https://involets.com/*",
     "https://involets.vercel.app/*",
     "https://mdksrpqiefikjaniolky.supabase.co/*"
   ],
@@ -43,6 +44,8 @@
   },
   "externally_connectable": {
     "matches": [
+      "https://www.involets.com/*",
+      "https://involets.com/*",
       "https://involets.vercel.app/*"
     ]
   }

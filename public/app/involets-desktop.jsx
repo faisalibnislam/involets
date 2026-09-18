@@ -372,7 +372,22 @@ function WallLayers({ w }) {
   );
 }
 
-const BASE_DATE = new Date(2026, 8, 7, 14, 20, 0);
+/* "Now", for a desk that has to be two things.
+ *
+ * This was a constant — 7 September 2026, 14:20 — and everything dated on the
+ * desk hangs off it: the menu bar, the clock face, the calendar's today, the
+ * greeting, and which day an entry counts towards. Frozen is right for a
+ * design that must look identical in every screenshot, and wrong for somebody
+ * tracking time on a Tuesday in another timezone: the clock read 2:20 PM, the
+ * calendar highlighted a day in September 2026, and the dropdown quoted a
+ * "today" total belonging to the sample.
+ *
+ * So it stays frozen where there is no backend — off disk, in the design host
+ * — and is the reader's own clock everywhere else. Called rather than read,
+ * because "now" that was captured when a module evaluated is just a slower
+ * kind of frozen. */
+const FROZEN_DATE = new Date(2026, 8, 7, 14, 20, 0);
+const baseDate = () => ((window.IVDB && window.IVDB.online) ? new Date() : FROZEN_DATE);
 
 /* Every app that can live on the dock, in drawer order. The dock holds a
    subset; the drawer is the full set, so pinning is a membership question and
@@ -940,7 +955,7 @@ function Desk(props) {
     return () => ro.disconnect();
   }, []);
   const dockReserve = DOCK.bottom + dockH;
-  const mood = moodFor(BASE_DATE.getHours());
+  const mood = moodFor(baseDate().getHours());
 
   /* Advances only once the desk is genuinely ready; see boot.jsx. */
   const bootStage = window.IVBOOT.useBootStage(() => setBooting(false));
@@ -1206,7 +1221,7 @@ function Desk(props) {
   const p = IV.projectById(timerProject) || IV.projectById('wr') || IV.projects[0] || { id: '', name: 'No project', client: '', tint: 'sky', model: 'hourly', rate: 0 };
 
   /* Tracked minutes per calendar day. The sample data keys its entries to
-     relative days, so anchor those to BASE_DATE and let the rest of the month
+     relative days, so anchor those to baseDate() and let the rest of the month
      answer honestly: nothing tracked. */
   const dayTotals = React.useMemo(() => {
     const map = {};
@@ -1216,7 +1231,7 @@ function Desk(props) {
       const parsed = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(iso + 'T00:00:00') : null;
       const dt = parsed && !isNaN(parsed)
         ? parsed
-        : new Date(BASE_DATE.getFullYear(), BASE_DATE.getMonth(), BASE_DATE.getDate() - i);
+        : (function (b) { return new Date(b.getFullYear(), b.getMonth(), b.getDate() - i); })(baseDate());
       const mins = IV.entries.filter((e) => e.day === day.key).reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
       if (mins) map[key(dt)] = (map[key(dt)] || 0) + mins;
     });
@@ -2417,9 +2432,9 @@ function Desk(props) {
             label={window.IVC && window.IVC.LiveClock ? <window.IVC.LiveClock /> : null}
             render={(dismiss) => (
               <div style={{ padding: 12 }}>
-                <C.AnalogClock base={BASE_DATE} />
+                <C.AnalogClock base={baseDate()} />
                 <div style={{ height: 1, background: 'var(--border-hairline)', margin: '14px 0' }} />
-                <C.MiniCalendar base={BASE_DATE} minutesFor={minutesOn} onOpenDay={() => { open('time'); dismiss(); }} />
+                <C.MiniCalendar base={baseDate()} minutesFor={minutesOn} onOpenDay={() => { open('time'); dismiss(); }} />
               </div>
             )}
           />

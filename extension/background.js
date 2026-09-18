@@ -14,7 +14,15 @@
    talked to a backend. Both halves land here: the connect page on the site
    hands over a Supabase session (see public/connect.html), and everything
    below runs against the deployment it came from. */
-const SITE = 'https://involets.vercel.app';
+/* Every origin the desk answers on. involets.com redirects to www, and the
+   vercel.app host stays reachable — a sender check against one of them would
+   refuse the handoff from the other two. */
+const ORIGINS = [
+  'https://www.involets.com',
+  'https://involets.com',
+  'https://involets.vercel.app',
+];
+const SITE = ORIGINS[0];
 const ALARM = 'involets-tick';
 /* Chrome's minimum is 15 seconds; a minute is the resolution the product
    shows, so a minute is what we ask for. */
@@ -85,7 +93,7 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
   if (!msg || msg.type !== 'involets:session') { reply({ ok: false }); return false; }
   /* Belt and braces: the manifest already restricts the origin, and this
      refuses anything that slipped past a future manifest edit. */
-  if (!sender || !sender.url || sender.url.indexOf(SITE) !== 0) { reply({ ok: false }); return false; }
+  if (!sender || !sender.url || !ORIGINS.some(function (o) { return sender.url.indexOf(o + '/') === 0; })) { reply({ ok: false }); return false; }
 
   chrome.storage.local.set({
     session: {

@@ -2578,6 +2578,7 @@ const SETTINGS_SECTIONS = [
 ];
 
 function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: tabProp, onTab, brand, onBrand, wallpaper , assist, onAssist, track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
+  const photoInput = React.useRef(null);
   const IV = window.IV;
   /* The two acts that cannot be undone ask for a second factor, if one is set. */
   const gate = window.IV2FA ? window.IV2FA.useGate() : { request: (w, run) => run(), node: null };
@@ -2836,8 +2837,33 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={64} />
                 <div style={{ flex: '1 1 220px' }}>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <Button variant="secondary" size="sm" iconLeft="upload" onClick={() => onAvatarPhoto && onAvatarPhoto('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=240&h=240&fit=crop')}>Upload a photo</Button>
+                    {/* This was hardcoded to a stock photo of somebody else —
+                        a placeholder that looked like it had worked. The
+                        sign-up flow has had a real picker all along; this is
+                        the same one. */}
+                    <Button variant="secondary" size="sm" iconLeft="upload" onClick={() => photoInput.current && photoInput.current.click()}>
+                      {avatarPhoto ? 'Choose another' : 'Upload a photo'}
+                    </Button>
                     {avatarPhoto ? <Button variant="ghost" size="sm" onClick={() => onAvatarPhoto('')}>Remove</Button> : null}
+                    <input
+                      ref={photoInput}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Upload a profile photo"
+                      onChange={(e) => {
+                        const file = e.target.files && e.target.files[0];
+                        /* Reset first: choosing the same file twice fires no
+                           change event otherwise, and the picker looks dead. */
+                        e.target.value = '';
+                        if (!file || !/^image\//.test(file.type)) return;
+                        /* A data URL, because the picture is kept with the
+                           account rather than uploaded anywhere. */
+                        const r = new FileReader();
+                        r.onload = () => onAvatarPhoto && onAvatarPhoto(String(r.result));
+                        r.readAsDataURL(file);
+                      }}
+                      style={{ display: 'none' }}
+                    />
                   </div>
                   <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Square JPG or PNG, at least 240px</div>
                 </div>

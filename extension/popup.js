@@ -1,7 +1,7 @@
 /* The popup's behaviour. Separate file because the manifest's content security
    policy forbids inline script in an extension page. */
 
-const SITE = 'https://involets.vercel.app';
+const SITE = 'https://www.involets.com';
 const main = document.getElementById('main');
 
 function ask(msg) {

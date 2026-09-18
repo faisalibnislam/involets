@@ -349,7 +349,13 @@ function AnalogClock({ base, width, height }) {
   const w = width || 214, h = height || 130;
   const [now, setNow] = React.useState(() => new Date(base.getTime()));
   React.useEffect(() => {
-    const t = setInterval(() => setNow((d) => new Date(d.getTime() + 1000)), 1000);
+    /* A live desk re-reads the machine every tick rather than adding a second
+       to the last value — a backgrounded tab gets throttled, and a face that
+       counts its own ticks comes back minutes behind. A frozen desk has no
+       machine to read, so it advances from where it was handed. */
+    const t = setInterval(() => setNow((d) => (
+      (window.IVDB && window.IVDB.online) ? new Date() : new Date(d.getTime() + 1000)
+    )), 1000);
     return () => clearInterval(t);
   }, []);
   const sec = now.getSeconds(), min = now.getMinutes(), hr = now.getHours() % 12;
