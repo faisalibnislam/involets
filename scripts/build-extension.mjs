@@ -149,6 +149,28 @@ for (const rel of [...new Set(referenced)]) {
   catch { problems.push(`manifest names ${rel}, which is not in extension/`); }
 }
 
+/* Exported icons arrived carrying a 5.7 KB private chunk of the design tool's
+   own notes — on a 16x16 PNG whose image data is 225 bytes. Four of them, in
+   every download. It is invisible, so nothing would ever have reported it;
+   this does, rather than trusting whoever re-exports next to remember. */
+for (const [, rel] of Object.entries(manifest.icons || {})) {
+  try {
+    const buf = await readFile(path.join(SRC, rel));
+    let p = 8, extra = 0;
+    const KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'iCCP']);
+    while (p < buf.length) {
+      const len = buf.readUInt32BE(p);
+      const type = buf.toString('ascii', p + 4, p + 8);
+      if (!KEEP.has(type)) extra += len + 12;
+      if (type === 'IEND') break;
+      p += 12 + len;
+    }
+    if (extra > 1024) {
+      problems.push(`${rel} carries ${(extra / 1024).toFixed(1)}KB of metadata chunks — strip it before committing`);
+    }
+  } catch { /* the missing-file check above already reported it */ }
+}
+
 /* An icon whose real dimensions differ from its key is silently rescaled or
    rejected depending on the surface, which is worse than either. */
 for (const [size, rel] of Object.entries(manifest.icons || {})) {

@@ -18,6 +18,11 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.jsx': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
+  /* vercel.json sets this in production. Without it here the manifest was
+     served as octet-stream and the PWA would not install locally — the deploy
+     and the dev server disagreeing about a file is the whole reason
+     check-vercel-build.sh exists. */
+  '.webmanifest': 'application/manifest+json',
   '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ttf': 'font/ttf',
   '.woff2': 'font/woff2', '.ico': 'image/x-icon',
 };
