@@ -182,7 +182,7 @@ window.IVDB = window.IVDB || {};
     if (!sb || !session) return;
     var uid = session.user.id;
 
-    var [clients, projects, entries, invoices, trash, biz, totals] = await Promise.all([
+    var [clients, projects, entries, invoices, trash, biz, totals, ptotals] = await Promise.all([
       sb.from('clients').select('*').eq('user_id', uid),
       sb.from('projects').select('*').eq('user_id', uid),
       sb.from('entries').select('*').eq('user_id', uid),
@@ -190,6 +190,7 @@ window.IVDB = window.IVDB || {};
       sb.from('trash').select('*').eq('user_id', uid),
       sb.from('business_settings').select('*').eq('user_id', uid).maybeSingle(),
       sb.from('client_totals').select('*').eq('user_id', uid),
+      sb.from('project_totals').select('*').eq('user_id', uid),
     ]);
 
     var IV = window.IV;
@@ -208,7 +209,10 @@ window.IVDB = window.IVDB || {};
       };
     });
 
-    IV.projectsAll = (projects.data || []).map(fromProjectRow);
+    var pt = {};
+    (ptotals.data || []).forEach(function (t) { pt[t.id] = t; });
+
+    IV.projectsAll = (projects.data || []).map(function (p) { return fromProjectRow(p, pt[p.id]); });
     IV.projects = IV.projectsAll.slice();
     IV.entries = (entries.data || []).map(fromEntryRow);
     IV.invoices = (invoices.data || []).map(fromInvoiceRow);
@@ -217,6 +221,37 @@ window.IVDB = window.IVDB || {};
     });
 
     if (biz.data) IV.business = fromBusinessRow(biz.data);
+
+    /* THE CRASH THIS FIXES.
+       The seed also ships week, activity and revenue — a fortnight of sample
+       rows naming Website Rewrite and Northgate Clinic. Replacing only
+       projects/clients/entries/invoices left those three pointing at records
+       that are no longer in the store, so the dashboard drew them and looking
+       one up returned undefined: `undefined.trackedMinutes` on a project card,
+       `undefined.contact` on a new invoice.
+
+       IV.setData('empty') — the prototype's own empty desk — clears ten
+       arrays, not five. This is that list, applied to a desk whose truth is
+       now the server. None of the three has a table behind it yet, so they
+       are emptied rather than filled with something invented; the screens
+       already draw their own empty states. */
+    IV.days = (IV.days && IV.days.length) ? IV.days : [{ key: 'today', label: 'Today', date: '' }];
+    IV.week = { days: (IV.week && IV.week.days) || [], rows: [] };
+    IV.activity = [];
+    IV.revenue = [];
+
+    /* The counts beside Projects, Clients and Invoices in the sidebar are
+       seeded too, and read as the truth about a desk they know nothing about. */
+    if (Array.isArray(IV.nav)) {
+      var counts = {
+        projects: IV.projectsAll.filter(function (p) { return !p.archived; }).length,
+        clients: IV.clients.length,
+        invoices: IV.invoices.length,
+      };
+      IV.nav = IV.nav.map(function (item) {
+        return (item && item.id in counts) ? Object.assign({}, item, { count: counts[item.id] }) : item;
+      });
+    }
 
     /* __empty meant one thing in the prototype: this is the fresh-account
        demo, so nothing it touches may overwrite the work saved from a real
@@ -230,11 +265,26 @@ window.IVDB = window.IVDB || {};
     if (typeof IV.bump === 'function') IV.bump();
   }
 
-  function fromProjectRow(p) {
+  /* `totals` is the project_totals row, which is where tracked minutes come
+     from — the view counts them, nothing stores them. Leaving trackedMinutes
+     undefined here is what put `undefined.trackedMinutes` on screen. */
+  function fromProjectRow(p, totals) {
+    var t = totals || {};
+    var tracked = Number(t.tracked_minutes || 0);
+    var billedMinutes = p.billed_minutes || 0;
     return {
       id: p.id, name: p.name, clientId: p.client_id, tint: p.tint, model: p.model,
       rate: Number(p.rate), price: Number(p.price), billed: Number(p.billed),
-      billedMinutes: p.billed_minutes, historyMinutes: p.history_minutes,
+      billedMinutes: billedMinutes, historyMinutes: p.history_minutes,
+      trackedMinutes: tracked,
+      /* recount() reads this to work out a project's opening figure; without
+         it the first recount treats all of history as newly tracked. */
+      baseMinutes: p.history_minutes || 0,
+      /* Every screen that draws a project status reads it, and ProjectStatus
+         renders nothing legible for undefined. */
+      billing: (p.model === 'fixed'
+        ? (Number(p.billed) >= Number(p.price) && Number(p.price) > 0)
+        : (billedMinutes >= tracked && tracked > 0)) ? 'billed' : 'unbilled',
       archived: p.archived,
       client: (window.IV.clients.filter(function (c) { return c.id === p.client_id; })[0] || {}).name || '',
     };
