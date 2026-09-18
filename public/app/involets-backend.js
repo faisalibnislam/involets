@@ -119,7 +119,7 @@ window.IVDB = window.IVDB || {};
      It is written here so the auth window, the console and the Support app all
      agree on who is at the desk. */
   async function adopt(s) {
-    var q = await sb.from('profiles').select('id, email, name, role, twofa_on, twofa_since').eq('id', s.user.id).maybeSingle();
+    var q = await sb.from('profiles').select('id, email, name, role, twofa_on, twofa_since, onboarded_at').eq('id', s.user.id).maybeSingle();
 
     /* No profile row means the account is gone: the row is written by a
        trigger the moment auth.users gains one, so its absence is a deletion,
@@ -807,6 +807,44 @@ window.IVDB = window.IVDB || {};
        `type` is 'signup' for a confirmation and 'recovery' for a reset; both
        return a session, but a recovery session is only good for setting a
        password. */
+    /* Null means setup never finished — which is what happens when somebody
+       confirms by the link in the email instead of typing the code, because
+       that route skips the last two steps entirely. */
+    needsOnboarding: function () { return !!(me && !me.onboarded_at); },
+
+    /* Called when setup finishes. Writes what was chosen to the account
+       rather than to a global that dies with the tab — currency, tax and the
+       picture were collected and then dropped. */
+    completeOnboarding: async function (setup) {
+      if (!session) throw new Error('Sign in first');
+      var uid = session.user.id;
+      var s = setup || {};
+
+      var biz = {
+        user_id: uid,
+        name: s.name || (me && me.name) || '',
+        email: (me && me.email) || '',
+      };
+      if (s.currency) biz.currency = s.currency;
+      if (s.taxLabel) biz.tax_label = s.taxLabel;
+      if (s.taxRate != null) biz.tax_rate = Number(s.taxRate) || 0;
+      if (s.timeZone) biz.time_zone = s.timeZone;
+
+      await sb.from('business_settings').upsert(biz, { onConflict: 'user_id' });
+
+      var prof = { onboarded_at: new Date().toISOString() };
+      if (s.name) prof.name = s.name;
+      if (s.avatar) prof.avatar = s.avatar;
+      await sb.from('profiles').update(prof).eq('id', uid);
+
+      if (me) { me.onboarded_at = prof.onboarded_at; if (s.name) me.name = s.name; }
+      window.IV_SESSION = { name: (me && me.name) || '', email: (me && me.email) || '', staff: !!(me && me.role === 'staff') };
+
+      await pull();
+      bump();
+      return true;
+    },
+
     verifyCode: async function (email, token, type) {
       await ready;
       var r = await sb.auth.verifyOtp({

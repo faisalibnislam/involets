@@ -243,7 +243,11 @@ function AuthFoot({ children }) {
 }
 
 function AuthCard({ start, onDone, onHeight }) {
-  const [view, setView] = React.useState(start === 'signup' ? 'signup' : 'login');
+  /* 'picture' is how the desk asks an account that got in by the email link
+     to finish the two steps that route skipped. */
+  const [view, setView] = React.useState(
+    start === 'signup' ? 'signup' : (start === 'picture' ? 'picture' : 'login')
+  );
   const [email, setEmail] = React.useState('');
   const [pw, setPw] = React.useState('');
   const [showPw, setShowPw] = React.useState(false);
@@ -284,14 +288,34 @@ function AuthCard({ start, onDone, onHeight }) {
 
   const finish = (skip) => {
     const rate = parseFloat(String(taxRate).replace(/[^0-9.]/g, '')) || 0;
-    window.IV_SESSION = { name: name.trim(), email: String(email).trim().toLowerCase() };
+    const who = { name: name.trim() || (window.IV_SESSION && window.IV_SESSION.name) || '', email: String(email).trim().toLowerCase() };
+    window.IV_SESSION = Object.assign({}, window.IV_SESSION, who);
     window.IV_NEWACCOUNT = skip
-      ? { name: name.trim(), email: email.trim() }
-      : { name: name.trim(), email: email.trim(), currencyCode: cur, taxLabel: String(taxName).trim() || 'Tax', taxRate: rate };
+      ? { name: who.name, email: who.email }
+      : { name: who.name, email: who.email, currencyCode: cur, taxLabel: String(taxName).trim() || 'Tax', taxRate: rate };
     window.IV_NEWACCOUNT.avatar = avatar;
     window.IV_NEWACCOUNT.avatarPhoto = avatarPhoto;
     setBusy(true);
-    setTimeout(() => onDone && onDone({ mode: 'fresh' }), 520);
+
+    /* Everything above wrote to a global that dies with the tab. With an
+       account behind it, the currency, the tax label and the picture are
+       written to the account — they were collected and then dropped. */
+    const done = () => setTimeout(() => onDone && onDone({ mode: 'fresh' }), 520);
+    if (ONLINE() && window.IVDB.auth.completeOnboarding) {
+      window.IVDB.auth.completeOnboarding(skip ? { name: who.name, avatar: avatar } : {
+        name: who.name, avatar: avatar,
+        /* The rest of the app stores a SYMBOL here, not a code — the seed
+           holds '$'. Writing 'USD' renders money as "USD150.00". */
+        currency: (window.IVCUR && window.IVCUR.symbol ? window.IVCUR.symbol(cur) : null) || '$',
+        currencyCode: cur,
+        taxLabel: String(taxName).trim() || 'Tax',
+        taxRate: rate,
+      }).catch((e) => {
+        if (window.console) console.warn('Involets: setup was not saved —', e.message);
+      }).then(done);
+      return;
+    }
+    done();
   };
 
   const submit = (e) => {
@@ -1247,7 +1271,7 @@ function useBox() {
 
 let SEQ = 1;
 
-function LandingDesk({ onDone }) {
+function LandingDesk({ onDone, start }) {
   const C = useChrome() || {};
   const APPS = (window.IVS && window.IVS.APPS) || {};
   const [deskRef, measuredW, measuredH] = useBox();
@@ -1373,6 +1397,16 @@ function LandingDesk({ onDone }) {
     setWins((p) => p.filter((w) => w.id !== 'auth').concat([{ id: 'auth', kind: 'auth', start: start, nth: 0, z: 100 + SEQ }]));
     setFocus('auth');
   };
+
+  /* An account that got in by the email link is signed in but has never been
+     asked the last two questions. The desk opens on the step it stopped at
+     rather than showing it the marketing page it has already bought. */
+  const askedForStart = React.useRef(false);
+  React.useEffect(() => {
+    if (!start || askedForStart.current) return;
+    askedForStart.current = true;
+    openAuth(start);
+  }, [start]);
 
   const nav = (where) => {
     if (where === 'demo') { openWin('demo', 'time'); return; }
