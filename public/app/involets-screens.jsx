@@ -2315,8 +2315,10 @@ function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPa
               business={IV.business}
               client={client}
               number={inv.id}
-              issued={inv.issued + ' 2026'}
-              due={inv.due + ' 2026'}
+              {/* The year was appended to whatever the field held, so an
+                  invoice without dates read "null 2026". */}
+              issued={inv.issued || '\u2014'}
+              due={inv.due || '\u2014'}
               status={inv.status}
               currency={IV.business.currency}
               lines={docLines}

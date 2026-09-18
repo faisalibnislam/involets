@@ -857,6 +857,8 @@ function Desk(props) {
      overlap — a first payment is a cha-ching AND a celebration — and because
      each clears itself on its own clock. */
   const [printing, setPrinting] = React.useState(null);
+  /* A4 unless the Document panel says otherwise. */
+  const [docPageSize, setDocPageSize] = React.useState('A4');
   const [chaching, setChaching] = React.useState(null);
   const [shredding, setShredding] = React.useState(null);
   const [celebration, setCelebration] = React.useState(null);
@@ -1820,16 +1822,39 @@ function Desk(props) {
 
   /* Exporting runs the printer first and the export after, so the document
      genuinely leaves at the end of the animation rather than behind it. */
+  /* The animation is the same; what changed is that a file now comes out of
+     it. This used to raise "INV-0142.pdf saved to your downloads" having
+     produced nothing at all. */
   const exportInvoice = (inv, onDone) => {
     if (printing) return;
-    setPrinting({ id: inv.id, done: onDone });
+    const live = IV.invoices.filter((i) => i.id === inv.id)[0] || inv;
+    setPrinting({ id: live.id, done: onDone, record: live });
   };
   const finishPrinting = () => {
     setPrinting((p) => {
-      if (p) {
-        setToast({ tone: 'success', message: p.id + '.pdf saved to your downloads' });
+      if (!p) return null;
+      const inv = p.record || IV.invoices.filter((i) => i.id === p.id)[0];
+      if (!inv || !window.IVPDF) {
+        setToast({ tone: 'danger', message: 'The PDF could not be built' });
         if (p.done) p.done();
+        return null;
       }
+      window.IVPDF.download(inv, {
+        business: IV.business,
+        brand: brand,
+        client: IV.clients.filter((c) => c.id === inv.clientId)[0] || {},
+        payMethods: payMethods,
+        pageSize: docPageSize,
+        currencySymbol: (IV.business && IV.business.currency) || '$',
+        issued: inv.issued,
+        due: inv.due,
+      }).then(() => {
+        setToast({ tone: 'success', message: p.id + '.pdf saved to your downloads' });
+      }).catch((e) => {
+        /* Named, because "something went wrong" on an invoice a client is
+           waiting for is not an answer. */
+        setToast({ tone: 'danger', message: 'The PDF could not be built — ' + (e && e.message ? e.message : 'unknown error') });
+      }).then(() => { if (p.done) p.done(); });
       return null;
     });
   };

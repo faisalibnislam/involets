@@ -59,6 +59,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
      this document still opens straight off disk on local storage. -->
 <script src="app/involets-backend.js"></script>
 <script src="app/involets-support-sync.js"></script>
+<!-- The invoice PDF. Pulls pdf-lib from a CDN the first time an export
+     is asked for, so a session that never exports pays nothing for it. -->
+<script src="app/involets-pdf.js"></script>
 <style>
 html, body { height: 100%; margin: 0; background: var(--bg-page-deep); }
 a { color: var(--ink-lavender); text-decoration: none; }
