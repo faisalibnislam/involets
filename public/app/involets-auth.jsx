@@ -149,9 +149,20 @@ function Strength({ pw }) {
   );
 }
 
-function CodeRow({ value, onChange, invalid }) {
+/* The number of boxes is not a constant here any more: Supabase mints the
+   code, and the project is set to eight digits. Reading the length from the
+   caller rather than baking six in means the screen and the server cannot
+   disagree — a six-box row against an eight-digit code is a screen nobody can
+   complete. */
+/* Both are read at CALL time, never captured: this file evaluates while the
+   page is still assembling, and involets-backend.js resolves whether there is
+   a server a moment later. A snapshot taken here would freeze "offline". */
+const ONLINE = () => !!(window.IVDB && window.IVDB.online);
+const CODE_LEN = () => (window.IVDB && window.IVDB.OTP_LENGTH) || 6;
+
+function CodeRow({ value, onChange, invalid, length = 6 }) {
   const refs = React.useRef([]);
-  const digits = String(value || '').padEnd(6, ' ').slice(0, 6).split('');
+  const digits = String(value || '').padEnd(length, ' ').slice(0, length).split('');
   const put = (i, ch) => {
     const next = digits.slice();
     next[i] = ch || ' ';
@@ -159,11 +170,11 @@ function CodeRow({ value, onChange, invalid }) {
   };
   return (
     <div style={{ display: 'flex', gap: 8 }} onPaste={(e) => {
-      const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, length);
       if (!t) return;
       e.preventDefault();
       onChange(t);
-      const at = Math.min(5, t.length);
+      const at = Math.min(length - 1, t.length);
       if (refs.current[at]) refs.current[at].focus();
     }}>
       {digits.map((d, i) => (
@@ -261,6 +272,16 @@ function AuthCard({ start, onDone, onHeight }) {
 
   const go = (next) => { setErr({}); setBusy(false); setView(next); };
 
+  /* Clicking the link in a reset email lands here with a recovery session
+     already adopted, and nothing on screen asking for a password — which is
+     how a reset used to complete and change nothing at all. */
+  React.useEffect(() => {
+    if (!window.IVDB || !window.IVDB.ready) return undefined;
+    const check = () => { if (window.IVDB.recovering) go('newpassword'); };
+    window.IVDB.ready.then(check);
+    return window.IVDB.subscribe ? window.IVDB.subscribe(check) : undefined;
+  }, []);
+
   const finish = (skip) => {
     const rate = parseFloat(String(taxRate).replace(/[^0-9.]/g, '')) || 0;
     window.IV_SESSION = { name: name.trim(), email: String(email).trim().toLowerCase() };
@@ -292,9 +313,21 @@ function AuthCard({ start, onDone, onHeight }) {
         go('gate');
         return;
       }
+      setBusy(true);
+      if (ONLINE()) {
+        window.IVDB.auth.signIn(email, pw)
+          .then(() => onDone && onDone({ mode: 'seeded' }))
+          .catch((e) => {
+            setBusy(false);
+            /* An unconfirmed account is the one failure worth naming, because
+               there is an action that fixes it. */
+            if (e.needsVerification) { setConfirmed(false); setResent(false); go('gate'); return; }
+            setErr({ pw: e.message });
+          });
+        return;
+      }
       if (A) A.ensure(email, '', true);
       window.IV_SESSION = { name: (A && A.find(email) && A.find(email).name) || '', email: String(email).trim().toLowerCase() };
-      setBusy(true);
       setTimeout(() => onDone && onDone({ mode: 'seeded' }), 520);
       return;
     }
@@ -305,15 +338,48 @@ function AuthCard({ start, onDone, onHeight }) {
       else if (String(pw).length < 8) bad.pw = 'Eight characters at least';
       if (Object.keys(bad).length) { setErr(bad); return; }
       setBusy(true);
+      if (ONLINE()) {
+        window.IVDB.auth.signUp(email, pw, name.trim())
+          .then(() => go('verify'))
+          .catch((e) => { setBusy(false); setErr({ email: e.message }); });
+        return;
+      }
       if (window.IVACC) window.IVACC.sendVerification(email, name.trim());
       setTimeout(() => go('verify'), 520);
       return;
     }
     if (view === 'verify') {
-      if (code.length < 6) { setErr({ code: 'Six digits' }); return; }
+      if (code.length < CODE_LEN()) { setErr({ code: 'All of it, please' }); return; }
       setBusy(true);
+      /* With a server the code is spent against Supabase; without one this
+         stays the prototype's own step, so the DC still walks end to end off
+         disk. */
+      if (ONLINE()) {
+        window.IVDB.auth.verifyCode(email, code, 'signup')
+          .then(() => go('picture'))
+          .catch((e) => { setBusy(false); setErr({ code: e.message }); });
+        return;
+      }
       if (window.IVACC) window.IVACC.markVerified(email);
       setTimeout(() => go('picture'), 520);
+      return;
+    }
+    /* The reset code, typed for the same reason as the sign-up one. */
+    if (view === 'sent') {
+      if (!code) { go('login'); return; }
+      if (code.length < CODE_LEN()) { setErr({ code: 'All of it, please' }); return; }
+      setBusy(true);
+      window.IVDB.auth.verifyCode(email, code, 'recovery')
+        .then(() => go('newpassword'))
+        .catch((e) => { setBusy(false); setErr({ code: e.message }); });
+      return;
+    }
+    if (view === 'newpassword') {
+      if (String(pw).length < 8) { setErr({ pw: 'Eight characters at least' }); return; }
+      setBusy(true);
+      window.IVDB.auth.setPassword(pw)
+        .then(() => { setPw(''); go('login'); })
+        .catch((e) => { setBusy(false); setErr({ pw: e.message }); });
       return;
     }
     if (view === 'picture') { go('setup'); return; }
@@ -321,10 +387,15 @@ function AuthCard({ start, onDone, onHeight }) {
     if (view === 'forgot') {
       if (!emailOk(email)) { setErr({ email: 'That address looks incomplete' }); return; }
       setBusy(true);
+      if (ONLINE()) {
+        /* The answer is the same whether or not the address has an account —
+           this screen must not become a way to ask which addresses exist. */
+        window.IVDB.auth.resetPassword(email).catch(() => {}).then(() => { setCode(''); go('sent'); });
+        return;
+      }
       setTimeout(() => go('sent'), 520);
       return;
     }
-    if (view === 'sent') go('login');
   };
 
   const pwField = (label) => (
@@ -391,16 +462,22 @@ function AuthCard({ start, onDone, onHeight }) {
     body = (
       <React.Fragment>
         <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 2 of 4</div>
-        <AuthHead title="Check your inbox" sub={'We sent a six-digit code to ' + (email || 'your address') + '.'} />
+        <AuthHead
+          title="Check your inbox"
+          sub={'We sent a link and a ' + CODE_LEN() + '-digit code to ' + (email || 'your address') + '. Either one works.'}
+        />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <CodeRow value={code} onChange={(v) => { setCode(v); if (err.code) setErr({}); }} invalid={!!err.code} />
-          {err.code ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--danger)' }}>All six digits, please</span> : null}
+          <CodeRow value={code} onChange={(v) => { setCode(v); if (err.code) setErr({}); }} invalid={!!err.code} length={CODE_LEN()} />
+          {err.code ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--danger)' }}>{err.code}</span> : null}
           <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Checking…' : 'Verify email'}</Button>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
             {resent ? (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}><Icon name="check" size={13} />Sent again just now</span>
             ) : (
-              <React.Fragment><span>Nothing arrived?</span><Quiet onClick={() => setResent(true)}>Send it again</Quiet></React.Fragment>
+              <React.Fragment><span>Nothing arrived?</span><Quiet onClick={() => {
+                setResent(true);
+                if (ONLINE()) window.IVDB.auth.resend(email, 'signup').catch((e) => { setResent(false); setErr({ code: e.message }); });
+              }}>Send it again</Quiet></React.Fragment>
             )}
           </div>
         </div>
@@ -545,11 +622,42 @@ function AuthCard({ start, onDone, onHeight }) {
         <AuthFoot><Quiet onClick={() => go('login')}>Back to log in</Quiet></AuthFoot>
       </React.Fragment>
     );
+  } else if (view === 'newpassword') {
+    /* Reached two ways: clicking the link in the email, which hands back a
+       recovery session, or typing the code on the screen before this one.
+       Either way the session is good for exactly this. */
+    body = (
+      <React.Fragment>
+        <AuthHead title="Choose a new password" sub="This replaces the old one everywhere. You stay signed in on this desk." />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {pwField('New password')}
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Saving…' : 'Save the password'}</Button>
+        </div>
+        <AuthFoot><Quiet onClick={() => { setPw(''); go('login'); }}>Back to log in</Quiet></AuthFoot>
+      </React.Fragment>
+    );
   } else {
     body = (
       <React.Fragment>
-        <AuthHead title="Check your inbox" sub={'The link is on its way to ' + (email || 'your address') + '. It works once, and expires in an hour.'} />
-        <Button type="submit" fullWidth size="lg">Back to log in</Button>
+        <AuthHead
+          title="Check your inbox"
+          sub={'We sent a link and a ' + CODE_LEN() + '-digit code to ' + (email || 'your address') + '. Either one works, once, within the hour.'}
+        />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* The code is here because the link does not always survive the
+              journey: corporate mail scanners follow every URL in an incoming
+              message, which spends a one-time token before anybody has read
+              the email. The code is the way through when that happens. */}
+          {ONLINE() ? (
+            <React.Fragment>
+              <CodeRow value={code} onChange={(v) => { setCode(v); if (err.code) setErr({}); }} invalid={!!err.code} length={CODE_LEN()} />
+              {err.code ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--danger)' }}>{err.code}</span> : null}
+            </React.Fragment>
+          ) : null}
+          <Button type="submit" fullWidth size="lg" disabled={busy}>
+            {busy ? 'Checking…' : (code ? 'Choose a new password' : 'Back to log in')}
+          </Button>
+        </div>
       </React.Fragment>
     );
   }

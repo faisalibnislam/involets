@@ -85,6 +85,13 @@ window.IVDB = window.IVDB || {};
     sb.auth.onAuthStateChange(function (event, next) {
       session = next || null;
       if (event === 'SIGNED_OUT') { me = null; bump(); return; }
+
+      /* A reset link does not sign you in to work — it hands over a session
+         whose only purpose is choosing a new password. Without this the desk
+         opened as if nothing had happened and the person was never asked,
+         which is how a password reset silently does nothing. */
+      if (event === 'PASSWORD_RECOVERY') { window.IVDB.recovering = true; }
+
       if (next) adopt(next).then(bump);
     });
 
@@ -538,9 +545,49 @@ window.IVDB = window.IVDB || {};
       return me;
     },
 
+    /* The typed code, for when the link is gone.
+
+       Corporate mail scanners fetch every URL in an incoming message, which
+       spends a one-time token before the person has read the email — they
+       click and are told the link expired. The code in the same message is
+       the way through, and this is what spends it.
+
+       `type` is 'signup' for a confirmation and 'recovery' for a reset; both
+       return a session, but a recovery session is only good for setting a
+       password. */
+    verifyCode: async function (email, token, type) {
+      await ready;
+      var r = await sb.auth.verifyOtp({
+        email: String(email || '').trim().toLowerCase(),
+        token: String(token || '').replace(/\D/g, ''),
+        type: type || 'signup',
+      });
+      if (r.error) {
+        if (/expired/i.test(r.error.message)) throw new Error('That code has expired. Ask for a new one.');
+        throw new Error('That code does not match. Check the message and try again.');
+      }
+      session = r.data.session;
+      if (type === 'recovery') window.IVDB.recovering = true;
+      await adopt(session);
+      return me;
+    },
+
+    /* Sending the code again. Supabase will not do this faster than
+       auth.email.max_frequency, and says so rather than pretending. */
+    resend: async function (email, type) {
+      await ready;
+      var r = await sb.auth.resend({
+        type: type || 'signup',
+        email: String(email || '').trim().toLowerCase(),
+      });
+      if (r.error) throw new Error(r.error.message);
+      return true;
+    },
+
     signOut: async function () {
       await sb.auth.signOut();
       session = null; me = null;
+      window.IVDB.recovering = false;
       window.IV_SESSION = null;
       if (window.IV && window.IV.forget) window.IV.forget();
       bump();
@@ -558,6 +605,8 @@ window.IVDB = window.IVDB || {};
     setPassword: async function (password) {
       var r = await sb.auth.updateUser({ password: password });
       if (r.error) throw new Error(r.error.message);
+      /* The recovery session has done its one job. */
+      window.IVDB.recovering = false;
       return true;
     },
 
@@ -565,6 +614,12 @@ window.IVDB = window.IVDB || {};
     me: function () { return me; },
     isStaff: function () { return !!(me && me.role === 'staff'); },
   };
+
+  /* How many boxes the code screen draws. Supabase mints the code, so this
+     has to match auth.email.otp_length in supabase/config.toml — the desk
+     cannot ask the server, and a six-box row against an eight-digit code is a
+     screen nobody can finish. Change both together. */
+  window.IVDB.OTP_LENGTH = 8;
 
   window.IVDB.ready = ready;
   window.IVDB.online = false;

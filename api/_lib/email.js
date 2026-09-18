@@ -50,7 +50,24 @@ function logo(appUrl) {
      style="display:block;width:120px;height:24px;border:0;outline:none;text-decoration:none;">`;
 }
 
-export function render({ subject, name, lines = [], action = null, appUrl, footnote }) {
+/* The code, set in the figures face, under the button.
+
+   It is not decoration. Corporate mail scanners fetch every URL in an
+   incoming message, which spends a one-time token before the person has read
+   the email — they click and are told the link has expired. The code is the
+   way through, so it has to be in the same message, legible and selectable. */
+function codeBlock(code, sans) {
+  if (!code) return '';
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 2px;">
+    <tr><td style="padding:12px 18px;background:#F6F2EA;border:1px solid #E8E1D4;border-radius:10px;">
+      <div style="font:400 12px/1.4 ${sans};color:#756E63;margin-bottom:4px;">Or type this code instead</div>
+      <div style="font:600 22px/1.2 ${sans};letter-spacing:0.14em;color:#211E19;
+                  font-variant-numeric:tabular-nums;">${esc(code)}</div>
+    </td></tr>
+  </table>`;
+}
+
+export function render({ subject, name, lines = [], action = null, appUrl, footnote, code = null }) {
   const greeting = name ? `Hello ${esc(name.split(' ')[0])},` : 'Hello,';
 
   const body = lines
@@ -66,6 +83,8 @@ export function render({ subject, name, lines = [], action = null, appUrl, footn
          </td></tr>
        </table>`
     : '';
+
+  const codeHtml = codeBlock(code, SANS);
 
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
@@ -83,6 +102,7 @@ export function render({ subject, name, lines = [], action = null, appUrl, footn
       <p style="margin:0 0 14px;font:400 15px/1.62 ${SANS};color:${T.ink};">${greeting}</p>
       ${body}
       ${button}
+      ${codeHtml}
     </td></tr>
     <tr><td style="padding:24px 32px 28px;">
       <hr style="border:none;border-top:1px solid ${T.rule};margin:0 0 14px;">
@@ -117,12 +137,13 @@ function actionUrl(action, appUrl) {
 
 /* The plain-text part is not a courtesy — a message with no text/plain lands
    in spam far more often. */
-export function plain({ subject, name, lines = [], action = null, appUrl }) {
+export function plain({ subject, name, lines = [], action = null, appUrl, code = null }) {
   const out = [];
   out.push(subject, '');
   out.push(name ? `Hello ${name.split(' ')[0]},` : 'Hello,', '');
   lines.forEach((l) => out.push(l, ''));
   if (action) out.push(`${action.label}: ${actionUrl(action, appUrl)}`, '');
+  if (code) out.push(`Or type this code instead: ${code}`, '');
   out.push('—', 'Involets — invoicing and time tracking for one person. Free, with no paid tier.');
   return out.join('\n');
 }

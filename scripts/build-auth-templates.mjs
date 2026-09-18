@@ -32,6 +32,11 @@ const APP_URL = process.env.APP_URL || 'https://involets.vercel.app';
    standing footnote about notification settings would be a lie on all three. */
 const FOOT = 'You are getting this because somebody used this address to sign in to Involets. If that was not you, ignore this message and nothing happens.';
 
+/* confirmation and recovery carry {{ .Token }} as well as the link, because
+   both are one-time URLs a mail scanner can spend before the reader clicks.
+   email_change does not: it needs a token from each of the two addresses and
+   the desk has no screen that collects them, so printing a code there would
+   be an instruction nobody can follow. */
 const TEMPLATES = {
   confirmation: {
     subject: 'Confirm your email address',
@@ -40,6 +45,7 @@ const TEMPLATES = {
       'The link below works once, and expires in an hour.',
     ],
     action: { label: 'Confirm my email address', href: '{{ .ConfirmationURL }}' },
+    code: '{{ .Token }}',
   },
 
   recovery: {
@@ -50,6 +56,7 @@ const TEMPLATES = {
       'If it was not you, ignore this. Nothing has changed and your password stays as it is.',
     ],
     action: { label: 'Choose a new password', href: '{{ .ConfirmationURL }}' },
+    code: '{{ .Token }}',
   },
 
   email_change: {
@@ -81,6 +88,11 @@ for (const [name, spec] of Object.entries(TEMPLATES)) {
      and quietly show nothing in every inbox. */
   if (!html.includes(`${APP_URL}/involets-email-logo.png`)) {
     throw new Error(`${name}: the logo is not an absolute URL`);
+  }
+  /* A template that promises a code and prints none leaves the reader stuck
+     when the link has already been spent — the exact case it exists for. */
+  if (spec.code && !html.includes('{{ .Token }}')) {
+    throw new Error(`${name}: the fallback code did not survive rendering`);
   }
 
   await writeFile(path.join(OUT, `${name}.html`), html);
