@@ -19,12 +19,16 @@ on:
     branches: [main]
     paths:
       - 'supabase/**'
+      - 'public/email-templates/**'
       - '.github/workflows/supabase-config.yml'
   pull_request:
     paths:
       - 'supabase/**'
       - 'api/_lib/email.js'
       - 'scripts/build-auth-templates.mjs'
+      # The console's previews come out of the same generator now, so a hand
+      # edit to one of them has to be caught here like any other drift.
+      - 'public/email-templates/**'
   workflow_dispatch:
 
 concurrency:
@@ -53,7 +57,7 @@ jobs:
       - name: Rebuild and check nothing drifted
         run: |
           node scripts/build-auth-templates.mjs
-          if ! git diff --exit-code --stat -- supabase/templates; then
+          if ! git diff --exit-code --stat -- supabase/templates public/email-templates; then
             echo
             echo "::error::supabase/templates is not what the generator produces."
             echo "Edit the copy in scripts/build-auth-templates.mjs, run it, and commit the result."

@@ -368,7 +368,9 @@ window.IVDB = window.IVDB || {};
 
   function fromBusinessRow(b) {
     return {
-      name: b.name, ownerName: b.owner_name || '', occupation: b.occupation || '', address: b.address, email: b.email, phone: b.phone,
+      name: b.name, ownerName: b.owner_name || '', occupation: b.occupation || '',
+      contactName: b.contact_name || '', contactTitle: b.contact_title || '',
+      address: b.address, email: b.email, phone: b.phone,
       accent: b.accent, currency: b.currency, currencyCode: b.currency_code || '', taxLabel: b.tax_label,
       taxRate: Number(b.tax_rate), payment: b.payment, footer: b.footer,
       timeZone: b.time_zone || '',
@@ -443,7 +445,9 @@ window.IVDB = window.IVDB || {};
       if (IV.business) {
         var b = IV.business;
         await sb.from('business_settings').upsert({
-          user_id: uid, name: b.name || '', owner_name: b.ownerName || '', occupation: b.occupation || '', address: b.address || '', email: b.email || '',
+          user_id: uid, name: b.name || '', owner_name: b.ownerName || '', occupation: b.occupation || '',
+          contact_name: b.contactName || '', contact_title: b.contactTitle || '',
+          address: b.address || '', email: b.email || '',
           phone: b.phone || '', accent: b.accent || '#4F5CB2', currency: b.currency || '$',
           currency_code: b.currencyCode || null,
           tax_label: b.taxLabel || 'VAT', tax_rate: num(b.taxRate), payment: b.payment || '',

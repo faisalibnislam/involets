@@ -8,10 +8,11 @@
  * a few tens of kilobytes rather than the megabyte a rasterised screenshot
  * costs — and it stays sharp when a client zooms in or prints it.
  *
- * Recoleta is embedded from the design system's own TTFs, so the document a
- * client receives is set in the same face as the one on the desk. Body text is
- * Helvetica: Public Sans is a webfont the project loads by CSS and does not
- * ship, and a missing file at export time is worse than a near neighbour.
+ * The document is set in the same faces as the desk. Recoleta comes from the
+ * design system's own TTFs; everything else — Public Sans by default, or
+ * whatever the brand names — is fetched from Google as woff2 and embedded,
+ * which @pdf-lib/fontkit reads directly. A face that will not arrive falls
+ * back to a standard one rather than failing the export.
  *
  * Loaded on demand. It is ~400 KB of library that most sessions never need.
  */
@@ -85,6 +86,63 @@ window.IVPDF = window.IVPDF || {};
     return { data: out, png: meta.indexOf('image/png') === 0 };
   }
 
+  /* ---------- the brand's typefaces, in the document ----------
+   *
+   * The brand screen lets somebody choose the faces their invoices are set in,
+   * and the exported PDF ignored them: Recoleta and Helvetica, whatever the
+   * desk was showing. A client receiving the document saw a different company
+   * from the one on screen.
+   *
+   * Google serves each family as woff2, which @pdf-lib/fontkit reads and
+   * embeds like any other face — so the files the browser already renders with
+   * are the files that go in. No new dependency, and the subset pdf-lib writes
+   * keeps a branded invoice within a few tens of kilobytes.
+   *
+   * One catch worth naming: css2 returns a separate @font-face per unicode
+   * subset, and pdf-lib embeds ONE file — so picking the wrong block silently
+   * costs the glyphs it does not carry. The block to take is `latin`, whose
+   * range is U+0000-00FF plus the punctuation and currency an invoice actually
+   * uses; every accent in a European address lives inside it.
+   */
+  var GOOGLE = 'https://fonts.googleapis.com/css2?family=';
+  var faces = {};
+
+  function googleFont(family, weight) {
+    var key = family + ':' + weight;
+    if (faces[key]) return faces[key];
+    faces[key] = (async function () {
+      var css = await (await fetch(GOOGLE + encodeURIComponent(family).replace(/%20/g, '+') + ':wght@' + weight + '&display=swap')).text();
+      var blocks = css.split('@font-face').slice(1);
+      var latin = blocks.filter(function (b) { return /U\+0000-00FF/.test(b); })[0] || blocks[blocks.length - 1];
+      var url = latin && (latin.match(/url\((https:[^)\s]+)\)/) || [])[1];
+      if (!url) throw new Error('no face for ' + key);
+      return await bytes(url);
+    })().catch(function () {
+      /* A face that will not arrive is not a reason to fail an export, and
+         retrying it on the next one is not worth the wait either. */
+      return null;
+    });
+    return faces[key];
+  }
+
+  /* Weights are asked for in order and the first that arrives wins: not every
+     family on the list has a 600. */
+  async function embedGoogle(doc, family, weights) {
+    if (!family) return null;
+    for (var i = 0; i < weights.length; i += 1) {
+      var data = await googleFont(family, weights[i]);
+      if (!data) continue;
+      /* NOT subset. pdf-lib's subsetter hangs — not throws, hangs — inside
+         doc.save() on some variable fonts, and several families on the brand
+         list are variable; Bricolage Grotesque wedged the export solid.
+         Nothing is lost by skipping it: what Google served is already cut down
+         to the latin range, so these faces arrive at about 20 KB and go in
+         whole. The document is a few tens of kilobytes either way. */
+      try { return await doc.embedFont(data); } catch (e) { /* try the next weight */ }
+    }
+    return null;
+  }
+
   function money(n, symbol) {
     var v = Number(n || 0);
     return (symbol || '$') + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -139,17 +197,34 @@ window.IVPDF = window.IVPDF || {};
     var doc = await PDFLib.PDFDocument.create();
     doc.registerFontkit(window.fontkit);
 
-    var serif, serifBold;
-    try {
-      serif = await doc.embedFont(await bytes(DS + 'Recoleta-Regular.ttf'), { subset: true });
-      serifBold = await doc.embedFont(await bytes(DS + 'Recoleta-SemiBold.ttf'), { subset: true });
-    } catch (e) {
-      /* An export that works in a plainer face beats one that fails. */
-      serif = await doc.embedFont(PDFLib.StandardFonts.TimesRoman);
-      serifBold = await doc.embedFont(PDFLib.StandardFonts.TimesRomanBold);
+    /* The faces the desk is drawing in. A brand names them; without one the
+       document keeps the product's own pair. Recoleta ships with the design
+       system, so it is read from disk rather than fetched. */
+    var custom = brand.mode === 'custom';
+    var headFamily = (custom && brand.heading) || 'Recoleta';
+    var bodyFamily = (custom && brand.body) || 'Public Sans';
+
+    var serif = null, serifBold = null;
+    if (headFamily === 'Recoleta') {
+      try {
+        serif = await doc.embedFont(await bytes(DS + 'Recoleta-Regular.ttf'), { subset: true });
+        serifBold = await doc.embedFont(await bytes(DS + 'Recoleta-SemiBold.ttf'), { subset: true });
+      } catch (e) { serif = serifBold = null; }
+    } else {
+      serif = await embedGoogle(doc, headFamily, [400]);
+      serifBold = await embedGoogle(doc, headFamily, [600, 700, 500, 400]);
     }
-    var sans = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-    var sansBold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    /* An export that works in a plainer face beats one that fails. */
+    if (!serif) serif = await doc.embedFont(PDFLib.StandardFonts.TimesRoman);
+    if (!serifBold) serifBold = await doc.embedFont(PDFLib.StandardFonts.TimesRomanBold);
+
+    /* Public Sans is the product's own sans and is on Google Fonts, so the
+       body text is finally set in it too — it used to be Helvetica only
+       because nothing here could fetch a webfont. */
+    var sans = await embedGoogle(doc, bodyFamily, [400]);
+    var sansBold = await embedGoogle(doc, bodyFamily, [600, 700, 500, 400]);
+    if (!sans) sans = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+    if (!sansBold) sansBold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
 
     var size = SIZES[o.pageSize] || SIZES.A4;
     var page = doc.addPage(size);
@@ -235,26 +310,38 @@ window.IVPDF = window.IVPDF || {};
 
     rule(y); y -= 16;
 
-    /* ---- lines ---- */
+    /* ---- lines ----
+       The three figure columns are measured back from the right edge rather
+       than written as offsets from the left. They used to be M+400 and M+460,
+       which left 83pt for an amount — enough for Helvetica's narrow digits and
+       not for anything else, so the moment the document was set in the brand's
+       own face the rate and the amount printed on top of each other. Derived
+       widths hold whatever is embedded, and they follow the page: Letter is
+       17pt wider than A4 and every column moves with it. */
+    var colAmount = W - M;
+    var colRate = colAmount - 88;
+    var colHours = colRate - 70;
+    var descW = colHours - M - 24;
+
     text('DESCRIPTION', M, y, sans, 7.5, QUIET);
-    right('HOURS', M + 400, y, sans, 7.5, QUIET);
-    right('RATE', M + 460, y, sans, 7.5, QUIET);
-    right('AMOUNT', W - M, y, sans, 7.5, QUIET);
+    right('HOURS', colHours, y, sans, 7.5, QUIET);
+    right('RATE', colRate, y, sans, 7.5, QUIET);
+    right('AMOUNT', colAmount, y, sans, 7.5, QUIET);
     y -= 8;
     rule(y); y -= 18;
 
     (inv.lines || []).forEach(function (l) {
-      wrap(sans, 10, l.description || '', 330).forEach(function (ln, i) {
+      wrap(sans, 10, l.description || '', descW).forEach(function (ln, i) {
         text(ln, M, y, i === 0 ? sansBold : sans, 10);
         if (i > 0) y -= 12;
       });
-      if (l.quantity != null) right(String(l.quantity), M + 400, y, sans, 10, QUIET);
-      if (l.rate != null) right(money(l.rate, symbol), M + 460, y, sans, 10, QUIET);
-      right(money(l.amount, symbol), W - M, y, sans, 10);
+      if (l.quantity != null) right(String(l.quantity), colHours, y, sans, 10, QUIET);
+      if (l.rate != null) right(money(l.rate, symbol), colRate, y, sans, 10, QUIET);
+      right(money(l.amount, symbol), colAmount, y, sans, 10);
       y -= 13;
       if (l.detail) { text(l.detail, M, y, sans, 8.5, QUIET); y -= 12; }
       if (l.note) {
-        wrap(sans, 8.5, l.note, 330).forEach(function (ln) { text(ln, M, y, sans, 8.5, QUIET); y -= 11; });
+        wrap(sans, 8.5, l.note, descW).forEach(function (ln) { text(ln, M, y, sans, 8.5, QUIET); y -= 11; });
       }
       y -= 6;
     });
@@ -263,8 +350,11 @@ window.IVPDF = window.IVPDF || {};
 
     /* ---- totals ---- */
     function total(label, amount, strong) {
-      right(label, W - M - 110, y, strong ? sansBold : sans, strong ? 10 : 9.5, strong ? INK : QUIET);
-      right(money(amount, symbol), W - M, y, strong ? serifBold : sans, strong ? 15 : 10);
+      /* 120pt for the figure, not 110: TOTAL is set 15pt in the heading face,
+         and a six-figure sum in a wide grotesque runs straight through a label
+         sized for Helvetica. */
+      right(label, colAmount - 120, y, strong ? sansBold : sans, strong ? 10 : 9.5, strong ? INK : QUIET);
+      right(money(amount, symbol), colAmount, y, strong ? serifBold : sans, strong ? 15 : 10);
       y -= strong ? 22 : 16;
     }
     total('Subtotal', inv.subtotal);

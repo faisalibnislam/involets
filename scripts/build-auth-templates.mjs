@@ -26,7 +26,14 @@ import { render } from '../api/_lib/email.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'supabase', 'templates');
-const APP_URL = process.env.APP_URL || 'https://involets.vercel.app';
+/* The staff console previews the auth mail by fetching these — see
+   involets-backend.js emailTemplates(). They were a hand-kept second copy and
+   drifted, which is the worst way for a preview to fail: the console showed a
+   confident, wrong picture of what a person had actually been sent. Written
+   from the same render, so the check that keeps supabase/templates honest now
+   keeps these honest too. */
+const PREVIEW = path.join(ROOT, 'public', 'email-templates');
+const APP_URL = process.env.APP_URL || 'https://www.involets.com';
 
 /* Nothing has happened "on your desk" when the desk does not exist yet, so the
    standing footnote about notification settings would be a lie on all three. */
@@ -86,6 +93,7 @@ const TEMPLATES = {
 };
 
 await mkdir(OUT, { recursive: true });
+await mkdir(PREVIEW, { recursive: true });
 
 for (const [name, spec] of Object.entries(TEMPLATES)) {
   /* These are rendered once, here, and sent by Supabase — there is no request
@@ -120,7 +128,8 @@ for (const [name, spec] of Object.entries(TEMPLATES)) {
   }
 
   await writeFile(path.join(OUT, `${name}.html`), html);
-  console.log(`  supabase/templates/${name}.html  (${spec.subject})`);
+  await writeFile(path.join(PREVIEW, `${name}.html`), html);
+  console.log(`  supabase/templates/${name}.html + public/email-templates/  (${spec.subject})`);
 }
 
 console.log('\nDone. `supabase config diff` to see what would change.');

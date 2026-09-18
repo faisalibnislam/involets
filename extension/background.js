@@ -14,13 +14,15 @@
    talked to a backend. Both halves land here: the connect page on the site
    hands over a Supabase session (see public/connect.html), and everything
    below runs against the deployment it came from. */
-/* Every origin the desk answers on. involets.com redirects to www, and the
-   vercel.app host stays reachable — a sender check against one of them would
-   refuse the handoff from the other two. */
+/* Every origin the desk answers on. involets.com redirects to www, and a
+   sender check against one of them would refuse the handoff from the other.
+
+   involets.vercel.app was here too and has been removed from the project's
+   domains: an origin nobody owns any more is an origin somebody else can be
+   given, and this list decides whose handoff the extension will accept. */
 const ORIGINS = [
   'https://www.involets.com',
   'https://involets.com',
-  'https://involets.vercel.app',
 ];
 const SITE = ORIGINS[0];
 const ALARM = 'involets-tick';

@@ -30,7 +30,6 @@
   "host_permissions": [
     "https://www.involets.com/*",
     "https://involets.com/*",
-    "https://involets.vercel.app/*",
     "https://mdksrpqiefikjaniolky.supabase.co/*"
   ],
   "commands": {
@@ -45,8 +44,7 @@
   "externally_connectable": {
     "matches": [
       "https://www.involets.com/*",
-      "https://involets.com/*",
-      "https://involets.vercel.app/*"
+      "https://involets.com/*"
     ]
   }
 }
