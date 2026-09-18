@@ -1912,17 +1912,63 @@ function PickerField({ id, label, hint, error, value, onChange, options, placeho
   const opts = (options || []).map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
   const sel = opts.filter((o) => o.value === value)[0];
   const filter = searchable == null ? opts.length > 10 : searchable;
-  const [fitRef, fitStyle] = useFit(open, { axis: 'y' });
   const shown = q ? opts.filter((o) => (o.label + ' ' + (o.meta || '')).toLowerCase().indexOf(q.toLowerCase()) !== -1) : opts;
   const h = size === 'sm' ? 36 : 44;
+  const pop = React.useRef(null);
+  const [at, setAt] = React.useState(null);
+
+  /* Portalled, for the reason DateField above is: inside a dialog this panel
+     sat under the dialog's overflow:hidden and its scrolling body, and a clip
+     is not something z-index climbs out of. It was left alone once on the
+     grounds that it happened to fit — which it does until a list is long
+     enough or a dialog short enough, and then it is cut off exactly like the
+     calendar was. Measuring one case is not the same as the shape being safe. */
+  const place = React.useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const b = el.getBoundingClientRect();
+    const below = window.innerHeight - b.bottom;
+    const tall = (pop.current && pop.current.firstChild && pop.current.firstChild.getBoundingClientRect().height) || 300;
+    const up = below < tall + 12 && b.top > below;
+    setAt({
+      /* Bottom-anchored when it opens upwards, so the panel's own height never
+         has to be guessed at — see the calendar for what guessing costs. */
+      top: up ? 'auto' : b.bottom + 6,
+      bottom: up ? Math.max(8, window.innerHeight - b.top + 6) : 'auto',
+      left: b.left,
+      width: panelWidth || b.width,
+    });
+  }, [panelWidth]);
+
+  React.useLayoutEffect(() => {
+    if (!open) return undefined;
+    place();
+    const t = window.requestAnimationFrame(place);
+    return () => window.cancelAnimationFrame(t);
+  }, [open, place, shown.length]);
 
   React.useEffect(() => {
     if (!open) return;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setQ(''); } };
+    /* The panel is not a descendant of the field any more, so "outside" has to
+       mean outside both or choosing an option would dismiss it first. */
+    const away = (e) => {
+      const inField = ref.current && ref.current.contains(e.target);
+      const inPop = pop.current && pop.current.contains(e.target);
+      if (!inField && !inPop) { setOpen(false); setQ(''); }
+    };
     const key = (e) => { if (e.key === 'Escape') { setOpen(false); setQ(''); } };
+    const shut = () => { setOpen(false); setQ(''); };
     window.addEventListener('pointerdown', away);
     window.addEventListener('keydown', key);
-    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', key); };
+    /* Capture: the dialog's body scrolls without the window ever hearing. */
+    window.addEventListener('scroll', shut, true);
+    window.addEventListener('resize', shut);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('scroll', shut, true);
+      window.removeEventListener('resize', shut);
+    };
   }, [open]);
 
   return (
@@ -1954,8 +2000,8 @@ function PickerField({ id, label, hint, error, value, onChange, options, placeho
           {sel && sel.meta ? <span style={{ fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{sel.meta}</span> : null}
           <Icon name="chevron-down" size={16} color="var(--text-muted)" />
         </button>
-        {open ? (
-          <div ref={fitRef} style={Object.assign({ position: 'absolute', top: h + 6, left: 0, minWidth: panelWidth || '100%', zIndex: 20 }, fitStyle)}>
+        {open && at && typeof document !== 'undefined' ? ReactDOM.createPortal(
+          <div ref={pop} style={{ position: 'fixed', top: at.top, bottom: at.bottom, left: at.left, minWidth: at.width, width: panelWidth || at.width, /* over the dialog that contains the field */ zIndex: Z.modal + 80 }}>
             <Panel width={panelWidth || '100%'} style={{ padding: 6, maxHeight: 288, overflowY: 'auto' }}>
               {filter ? (
                 <div style={{ padding: '2px 4px 6px', position: 'sticky', top: -6, background: 'var(--surface-raised)' }}>
@@ -1994,7 +2040,8 @@ function PickerField({ id, label, hint, error, value, onChange, options, placeho
                 </button>
               ))}
             </Panel>
-          </div>
+          </div>,
+          document.body
         ) : null}
       </div>
     </Field>

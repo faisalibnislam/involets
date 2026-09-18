@@ -87,7 +87,12 @@ function AddSheet({ draft, onCancel, onSubmit }) {
   const [durText, setDurText] = React.useState(draft.minutes ? Math.floor(draft.minutes / 60) + ':' + String(draft.minutes % 60).padStart(2, '0') : '');
   const options = (window.IV && window.IV.projectOptions) || [];
   const mins = parseDur(durText);
-  const ready = !!v.project && mins > 0;
+  /* Starting a timer asks the same first question as adding time — which
+     project, and what is the work — and then stops. There is no duration to
+     give for something that has not happened yet, so the field is absent and
+     a project alone is enough to go on. */
+  const starting = v.mode === 'start';
+  const ready = !!v.project && (starting || mins > 0);
   React.useEffect(() => {
     const key = (e) => { if (e.key === 'Escape') onCancel(); };
     window.addEventListener('keydown', key);
@@ -102,9 +107,9 @@ function AddSheet({ draft, onCancel, onSubmit }) {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '11px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>{v.id ? 'Edit time entry' : 'Add time'}</span>
+          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>{starting ? 'Start a timer' : v.id ? 'Edit time entry' : 'Add time'}</span>
           <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-            {v.id ? 'The entry keeps its place in the day.' : 'Work you have already done.'}
+            {starting ? 'Pick the project and say what the work is.' : v.id ? 'The entry keeps its place in the day.' : 'Work you have already done.'}
           </span>
         </span>
         <IconButton icon="x" label="Cancel" variant="ghost" size="sm" onClick={onCancel} />
@@ -121,29 +126,31 @@ function AddSheet({ draft, onCancel, onSubmit }) {
           placeholder="Choose a project"
         />
         <Input id="ext-add-what" size="sm" label="What was the work?" value={v.description} placeholder="Homepage copy rewrite" onChange={(e) => set({ description: e.target.value })} />
-        <DurationInput
-          id="ext-add-dur"
-          size="sm"
-          label="How long"
-          hint="1:30, 1h 30m or 1.5"
-          value={durText}
-          onChange={(e) => setDurText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && ready) { e.preventDefault(); onSubmit(Object.assign({}, v, { minutes: mins })); } }}
-        />
+        {starting ? null : (
+          <DurationInput
+            id="ext-add-dur"
+            size="sm"
+            label="How long"
+            hint="1:30, 1h 30m or 1.5"
+            value={durText}
+            onChange={(e) => setDurText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && ready) { e.preventDefault(); onSubmit(Object.assign({}, v, { minutes: mins })); } }}
+          />
+        )}
         <Toggle id="ext-add-bill" checked={v.billable !== false} onChange={(b) => set({ billable: b })} label="Billable" />
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', padding: '10px 12px', borderTop: '1px solid var(--border-hairline)', background: 'var(--surface-sunken)' }}>
         <span style={{ flex: 1 }} />
         <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button size="sm" disabled={!ready} onClick={() => onSubmit(Object.assign({}, v, { minutes: mins }))}>{v.id ? 'Save' : 'Add entry'}</Button>
+        <Button size="sm" iconLeft={starting ? 'play' : undefined} disabled={!ready} onClick={() => onSubmit(Object.assign({}, v, { minutes: starting ? 0 : mins }))}>{starting ? 'Start' : v.id ? 'Save' : 'Add entry'}</Button>
       </div>
     </div>
   );
 }
 
 /* ---------- the popup, in any of its states ---------- */
-function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect }) {
+function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart }) {
   const IV = window.IV;
   const C = window.IVC;
   /* One entry can be running at a time — entries_one_running is a unique index
@@ -188,6 +195,10 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
     if (id) setProject(id);
     setWhat(description || '');
     setMins(0);
+    /* go('running') is a state name and nothing more — it cannot say WHICH
+       project, which is fine for the prototype and useless to a real backend.
+       A host that needs to know is told directly. */
+    if (onStart) { onStart(id || project, description || ''); return; }
     go('running');
   };
   const undo = () => {
@@ -275,6 +286,11 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
           draft={sheet}
           onCancel={() => setSheet(null)}
           onSubmit={(v) => {
+            if (v.mode === 'start') {
+              setSheet(null);
+              start(v.project, v.description);
+              return;
+            }
             if (IV) {
               if (v.id && IV.updateEntry) IV.updateEntry(v.id, { project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false });
               else if (IV.addEntry) IV.addEntry({ project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false, day: 'today' });
@@ -295,7 +311,11 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
             project={project}
             what={what}
             onToggle={() => (running ? stop() : start(project, what))}
-            onPick={(id) => start(id, '')}
+            /* Was start(id, '') — which started immediately on whatever
+               project the panel happened to guess, and in the extension that
+               guess was a sample id that did not exist on the account. It asks
+               now, which is what the button says it will do. */
+            onPick={(id) => setSheet({ mode: 'start', id: null, project: id || project, description: '', minutes: 0, billable: true })}
             onResume={(entry) => start(entry.project, entry.description)}
             onEdit={(row) => setSheet({
               id: row && row.target ? row.target.id : null,

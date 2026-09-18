@@ -48,10 +48,41 @@
       date: IV.shortDate ? IV.shortDate(d.day) : d.day,
     }));
 
-    const projects = (snap.projects || []).map((p) => ({
-      id: p.id, name: p.name, client: p.client || '', clientId: p.client || '',
-      model: 'hourly', rate: 0, trackedMinutes: 0, billedMinutes: 0, billing: 'unbilled',
-    }));
+    /* The same shape involets-backend.js builds for the desk. It used to be
+       written out here with model:'hourly' and rate:0 hard-coded, which is why
+       every project in the toolbar was priced at $0/h however it really bills:
+       the popup was not reading the rate, and the endpoint was not sending it.
+
+       tracked minutes come from the week's entries plus whatever history the
+       project carried in, the way recount() derives them on the desk. */
+    const minutesFor = (id) => (snap.entries || [])
+      .filter((e) => e.project === id)
+      .reduce((a, e) => a + (e.minutes || 0), 0);
+
+    const projects = (snap.projects || []).map((p) => {
+      const tracked = (p.historyMinutes || 0) + minutesFor(p.id);
+      const billedMinutes = p.billedMinutes || 0;
+      return {
+        id: p.id,
+        name: p.name,
+        client: p.client || '',
+        clientId: p.clientId || '',
+        tint: p.tint || 'sky',
+        model: p.model === 'fixed' ? 'fixed' : 'hourly',
+        rate: Number(p.rate) || 0,
+        price: Number(p.price) || 0,
+        billed: Number(p.billed) || 0,
+        billedMinutes: billedMinutes,
+        historyMinutes: p.historyMinutes || 0,
+        baseMinutes: p.historyMinutes || 0,
+        trackedMinutes: tracked,
+        /* ProjectStatus renders nothing legible for undefined. */
+        billing: (p.model === 'fixed'
+          ? (Number(p.billed) >= Number(p.price) && Number(p.price) > 0)
+          : (billedMinutes >= tracked && tracked > 0)) ? 'billed' : 'unbilled',
+        archived: false,
+      };
+    });
     IV.projectsAll = projects;
     IV.projects = projects;
 
@@ -152,6 +183,9 @@
       saved: saved,
       away: snap && snap.awaySince ? { since: snap.awaySince, kind: snap.awayKind } : null,
       onState: (next) => { if (next === 'running') act('start'); else if (next === 'idle') act('stop'); },
+      /* The project and the description the person actually chose, rather than
+         a bare "start" the server has to guess the subject of. */
+      onStart: (project, description) => act('start', { project: project, description: description }),
       onTrim: (minutes) => act('trim', { minutes }),
       onClearAway: () => ask('clearAway').then(load),
       onUndo: () => { const s = saved; setSaved(null); if (s) act('start', { project: s.project, description: s.what }); },
