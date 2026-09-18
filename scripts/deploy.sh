@@ -20,7 +20,7 @@ SUPABASE_URL="${SUPABASE_URL:-https://mdksrpqiefikjaniolky.supabase.co}"
 SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-sb_publishable_JUPop2Pq3pB8xS3TpRDlgQ_LzQAprYh}"
 MAIL_FROM="${MAIL_FROM:-Involets <notifications@involets.com>}"
 MAIL_REPLY_TO="${MAIL_REPLY_TO:-support@involets.com}"
-APP_URL="${APP_URL:-https://involets.vercel.app}"
+APP_URL="${APP_URL:-https://www.involets.com}"
 
 if [ -z "${RESEND_API_KEY:-}" ]; then
   read -rsp "RESEND_API_KEY: " RESEND_API_KEY; echo

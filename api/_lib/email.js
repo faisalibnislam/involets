@@ -44,7 +44,7 @@ function esc(s) {
    reader who blocks images still sees "Involets" in the right place rather
    than a broken frame that moves the layout. */
 function logo(appUrl) {
-  const base = String(appUrl || 'https://involets.vercel.app').replace(/\/+$/, '');
+  const base = String(appUrl || 'https://www.involets.com').replace(/\/+$/, '');
   return `<img src="${base}/involets-email-logo.png" alt="Involets"
      width="120" height="24"
      style="display:block;width:120px;height:24px;border:0;outline:none;text-decoration:none;">`;

@@ -21,9 +21,13 @@ project_id = "mdksrpqiefikjaniolky"
 # places a person can arrive from an email are the deployment and the local
 # dev server, and nowhere else.
 [auth]
-site_url = "https://involets.vercel.app"
+site_url = "https://www.involets.com"
 additional_redirect_urls = [
-  "https://involets.vercel.app/**",
+  "https://www.involets.com/**",
+  # The apex redirects to www, but a link BUILT for the apex is checked against
+  # this list before any redirect happens — so it has to be here in its own
+  # right or the confirmation is refused before the browser ever moves.
+  "https://involets.com/**",
   "http://localhost:4321/**",
 ]
 
