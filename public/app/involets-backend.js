@@ -59,7 +59,7 @@ window.IVDB = window.IVDB || {};
   var ready = (async function boot() {
     /* Off disk there is nothing to ask, and asking would print a failed
        request into the console the project keeps silent. */
-    if (location.protocol === 'file:') { window.IVDB.hydrated = true; return false; }
+    if (location.protocol === 'file:') return false;
 
     try {
       var r = await fetch('/api/config', { headers: { accept: 'application/json' } });
@@ -67,8 +67,6 @@ window.IVDB = window.IVDB || {};
       cfg = await r.json();
       if (!cfg || !cfg.configured || !cfg.supabaseUrl || !cfg.supabaseKey) return false;
     } catch (e) {
-      /* No backend: nothing will ever arrive, so the desk must not wait. */
-      window.IVDB.hydrated = true;
       return false;
     }
 
@@ -117,7 +115,16 @@ window.IVDB = window.IVDB || {};
     window.IVDB.online = true;
     bump();
     return true;
-  })();
+  })().then(function (online) {
+    /* Every false above means one thing: there is no backend, so nothing will
+       ever arrive and the desk must not wait for it. Marking that per exit
+       missed two of them — an unconfigured deployment answers 200 with
+       configured:false, which is a SUPPORTED state, not a failure — and the
+       document sat on "Waking up your workspace…" for good. One place, so the
+       next exit added here cannot forget. */
+    if (!online) window.IVDB.hydrated = true;
+    return online;
+  });
 
   /* The signed-in identity the desk reads is window.IV_SESSION ({name, email}).
      It is written here so the auth window, the console and the Support app all
@@ -361,7 +368,7 @@ window.IVDB = window.IVDB || {};
 
   function fromBusinessRow(b) {
     return {
-      name: b.name, address: b.address, email: b.email, phone: b.phone,
+      name: b.name, ownerName: b.owner_name || '', occupation: b.occupation || '', address: b.address, email: b.email, phone: b.phone,
       accent: b.accent, currency: b.currency, currencyCode: b.currency_code || '', taxLabel: b.tax_label,
       taxRate: Number(b.tax_rate), payment: b.payment, footer: b.footer,
       timeZone: b.time_zone || '',
@@ -436,7 +443,7 @@ window.IVDB = window.IVDB || {};
       if (IV.business) {
         var b = IV.business;
         await sb.from('business_settings').upsert({
-          user_id: uid, name: b.name || '', address: b.address || '', email: b.email || '',
+          user_id: uid, name: b.name || '', owner_name: b.ownerName || '', occupation: b.occupation || '', address: b.address || '', email: b.email || '',
           phone: b.phone || '', accent: b.accent || '#4F5CB2', currency: b.currency || '$',
           currency_code: b.currencyCode || null,
           tax_label: b.taxLabel || 'VAT', tax_rate: num(b.taxRate), payment: b.payment || '',

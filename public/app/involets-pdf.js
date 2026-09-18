@@ -35,6 +35,16 @@ window.IVPDF = window.IVPDF || {};
   var RULE = [0.91, 0.88, 0.83];    /* --warm-200 */
   var ACCENT = [0.31, 0.36, 0.70];  /* --lav-600 */
 
+  /* '#4F5CB2' -> [0.31, 0.36, 0.70]. Returns null for anything unparseable, so
+     a malformed colour falls back rather than painting the band black. */
+  function hexRgb(hex) {
+    var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return null;
+    var h = m[1];
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+  }
+
   function script(src) {
     return new Promise(function (ok, no) {
       var s = document.createElement('script');
@@ -115,6 +125,8 @@ window.IVPDF = window.IVPDF || {};
     var IV = window.IV;
     var biz = o.business || (IV && IV.business) || {};
     var brand = o.brand || {};
+    /* Brand first when the person has set one, the business accent otherwise. */
+    var accentHex = (brand.mode === 'custom' && brand.primary) || biz.accent;
     var client = o.client || {};
     /* The invoice's own currency wins: one billed in EUR by somebody who
        works in GBP must not be printed with a pound sign. */
@@ -161,11 +173,16 @@ window.IVPDF = window.IVPDF || {};
       });
     }
 
-    /* the accent band the document carries on screen */
-    page.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: PDFLib.rgb.apply(null, brand.accent ? ACCENT : ACCENT) });
+    /* The accent band the document carries on screen — and now the same one.
+       `brand.accent ? ACCENT : ACCENT` picked the default either way, so a
+       brand colour never reached the PDF however it was set. */
+    page.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: PDFLib.rgb.apply(null, hexRgb(accentHex) || ACCENT) });
 
-    /* ---- header ---- */
-    var logo = logoBytes(brand.logo || o.logo);
+    /* ---- header ----
+       brand.logo is a MODE ('none' | 'uploaded'); the data URL is logoFile.
+       Passing the mode meant logoBytes was handed the string "uploaded" and
+       every branded export came out unmarked. */
+    var logo = logoBytes((brand.logo === 'uploaded' && brand.logoFile) || brand.logoFile || o.logo);
     if (logo) {
       try {
         var img = logo.png ? await doc.embedPng(logo.data) : await doc.embedJpg(logo.data);
@@ -178,6 +195,12 @@ window.IVPDF = window.IVPDF || {};
     text(biz.name || 'Involets', M, y - 18, serifBold, 17);
     right('Invoice', W - M, y - 20, serif, 24);
     y -= 26;
+
+    /* Who signs for the business, under its name — the PDF has room for its
+       own line, so it gets one rather than riding in on the address the way
+       the on-screen sheet has to. */
+    var who = [biz.contactName, biz.contactTitle].filter(Boolean).join(' \u00b7 ');
+    if (who) { text(who, M, y - 11, sans, 9.5); y -= 13; }
 
     [biz.email, biz.phone].filter(Boolean).forEach(function (l) {
       text(l, M, y - 11, sans, 9, QUIET); y -= 12;

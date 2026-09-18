@@ -512,6 +512,12 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       tax: Number(spec.tax) || 0,
       total: Number(spec.total) || 0,
       pay: spec.pay || [],
+      /* What this invoice actually consumed. Without it an invoice is a
+         one-way door: the entries it billed and the project it billed them
+         against are knowable at this moment and nowhere afterwards, so
+         rolling one back could only ever guess. */
+      projectId: p ? p.id : '',
+      entryIds: (spec.entryIds || []).slice(),
     };
     IV.invoices.unshift(inv);
     /* the time it bills stops being unbilled */
@@ -526,6 +532,9 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       }, 0);
       if (p.model === 'hourly') p.billedMinutes = (p.billedMinutes || 0) + billedMins;
       else p.billed = (p.billed || 0) + inv.subtotal;
+      /* What this invoice took OFF the project, so rolling it back can put
+         back exactly that and never a figure re-derived from the lines. */
+      inv.posted = { minutes: billedMins, amount: Number(inv.subtotal) || 0 };
     }
     IV.recount();
     IV.bump();
@@ -553,14 +562,83 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     return inv;
   };
 
+  /* Voiding cancels a document that went out. It used to set status 'draft',
+     which is a different thing entirely: the invoice came back as something
+     unsent and editable, kept its place in the outstanding figures through
+     every screen that reads status, and the word "void" appeared nowhere.
+
+     'archived' is the state the design system actually has for a record that
+     is out of play, and it is the honest one — the invoice still exists, it is
+     simply no longer owed. The `voided` flag is what separates it from a
+     document archived for tidiness. */
   IV.voidInvoice = function (id) {
     var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
-    if (!inv) return null;
-    inv.status = 'draft';
+    if (!inv || inv.voided) return null;
+    inv.status = 'archived';
     inv.voided = true;
-    inv.daysOverdue = 0;
+    inv.voidedOn = IV.shortDate(new Date().toISOString().slice(0, 10));
+    delete inv.daysOverdue;
+    delete inv.dueInDays;
+    IV.recount();
     IV.bump();
     return inv;
+  };
+
+  /* ---------- rolling one back ----------
+
+     Void cancels the document but leaves the work billed — the hours stay
+     spent and the project stays paid down, because a cancelled invoice is
+     usually reissued. Rolling back is the other answer: the invoice should
+     never have existed, so the work goes back to being unbilled and the
+     project gets its value returned.
+
+     Exactly reverses addInvoice, which is why addInvoice now records what it
+     took. An invoice written before that (or seeded) has no entryIds, so the
+     hours it billed are read back off its own lines instead — those carry the
+     quantity that was charged. */
+  IV.rollbackInvoice = function (id) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv) return null;
+
+    /* The entries this document billed stop being billed. */
+    (inv.entryIds || []).forEach(function (eid) {
+      var e = IV.entryById(eid);
+      if (e) delete e.billed;
+    });
+
+    /* Three cases, and only the first two put anything back:
+         posted present  — reverse exactly what was taken (0 for a duplicate)
+         posted absent   — seeded, so its charge is inside the opening figure
+                           and the lines are the only record of it
+       Re-deriving from the lines when `posted` says zero is what would let a
+       duplicated draft deduct hours it never billed. */
+    var minutes = 0, amount = 0;
+    if (inv.posted) {
+      minutes = inv.posted.minutes || 0;
+      amount = inv.posted.amount || 0;
+    } else {
+      /* quantity is in hours on an invoice line; minutes are the stored unit */
+      (inv.lines || []).forEach(function (l) {
+        if (l.quantity != null) minutes += Math.round(Number(l.quantity) * 60);
+      });
+      amount = Number(inv.subtotal) || 0;
+    }
+
+    var p = IV.projectById(inv.projectId) || IV.projectsAll.filter(function (x) { return x.name === inv.project; })[0];
+    if (p && (minutes || amount)) {
+      if (p.model === 'hourly') p.billedMinutes = Math.max(0, (p.billedMinutes || 0) - minutes);
+      else p.billed = Math.max(0, (p.billed || 0) - amount);
+      /* Value came back, so the project is owed for again. */
+      if (IV.unbilledValue && IV.unbilledValue(p) > 0) p.billing = 'unbilled';
+    }
+
+    /* To the trash, not out of existence: rolling back is a bigger undo than
+       voiding, so it gets the same second chance every other delete here has. */
+    if (IV.trashAdd) IV.trashAdd('invoice', inv, { rolledBack: true });
+    IV.invoices = IV.invoices.filter(function (i) { return i.id !== id; });
+    IV.recount();
+    IV.bump();
+    return { invoice: inv, project: p || null, minutes: minutes };
   };
 
   /* A duplicate is a fresh draft of the same work, never a second copy of a
@@ -578,6 +656,14 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     delete copy.paidOn;
     delete copy.sentOn;
     delete copy.voided;
+    delete copy.voidedOn;
+    /* A duplicate is a draft that has taken nothing off any project yet — the
+       original did that. Carrying the original's claim over would let one
+       rollback deduct the same hours twice, and unbill entries this document
+       never billed. Zero is stated rather than deleted: absent means "written
+       before any of this existed", which is a different case below. */
+    copy.entryIds = [];
+    copy.posted = { minutes: 0, amount: 0 };
     IV.invoices.unshift(copy);
     IV.bump();
     return copy;
@@ -679,6 +765,127 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       stash = null;
     }
     IV.recount();
+  };
+
+  /* ---------- export ----------
+
+     The three buttons under Settings -> Account used to raise a toast saying
+     the work had been exported and do nothing else. These build the files.
+
+     Shaping lives here rather than in the screen because this is the layer
+     that knows what a record IS — which minutes are billed, which project an
+     entry belongs to, what an invoice actually totalled. The screen only has
+     to hand the result to the browser. */
+
+  /* RFC 4180: quote anything containing a comma, quote or newline, and double
+     an embedded quote. A leading =, +, - or @ is prefixed with a quote and a
+     tab, because a spreadsheet treats those as a formula — that is CSV
+     injection, and an exported description is somebody else's text. */
+  function cell(v) {
+    var s = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /["\n\r,]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function table(cols, rows) {
+    /* A BOM, so Excel reads it as UTF-8 rather than mangling every accent —
+       the sample alone has Oranienstraße and Schönhauser Allee in it. */
+    return '\ufeff' + [cols.join(',')]
+      .concat(rows.map(function (r) { return r.map(cell).join(','); }))
+      .join('\r\n') + '\r\n';
+  }
+  /* Minutes are the stored truth; hours are what an accountant wants to see,
+     so both go in and neither has to be trusted over the other. */
+  function hours(min) { return (Math.round((Number(min) || 0) / 0.6) / 100).toFixed(2); }
+  function money(n) { return (Number(n) || 0).toFixed(2); }
+
+  var EXPORTS = {
+    entries: function () {
+      var byId = {};
+      (IV.projectsAll || IV.projects || []).forEach(function (p) { byId[p.id] = p; });
+      var rows = (IV.entries || []).map(function (e) {
+        var p = byId[e.project] || {};
+        return [
+          e.id, IV.isoForDay(e.day), e.start || '', p.name || e.project || '', p.client || '',
+          e.description || '', e.minutes || 0, hours(e.minutes),
+          e.billable === false ? 'no' : 'yes', e.billed ? 'yes' : 'no',
+          e.running ? 'yes' : 'no', e.note || '',
+        ];
+      });
+      return { name: 'involets-time-entries.csv', text: table(
+        ['id', 'date', 'start', 'project', 'client', 'description', 'minutes', 'hours', 'billable', 'billed', 'running', 'note'],
+        rows) };
+    },
+
+    invoices: function () {
+      var rows = (IV.invoices || []).map(function (i) {
+        return [
+          i.id, i.status || '', i.voided ? 'yes' : 'no', i.client || '', i.project || '',
+          i.issued || '', i.due || '', i.paidOn || '',
+          i.currency || (IV.business && IV.business.currencyCode) || '',
+          money(i.subtotal), money(i.tax), money(i.total),
+        ];
+      });
+      return { name: 'involets-invoices.csv', text: table(
+        ['id', 'status', 'voided', 'client', 'project', 'issued', 'due', 'paid_on', 'currency', 'subtotal', 'tax', 'total'],
+        rows) };
+    },
+
+    /* One row per line of every invoice, which is the shape a bookkeeper
+       actually reconciles against — the invoice table above says what was
+       charged, this says what for. */
+    invoiceLines: function () {
+      var rows = [];
+      (IV.invoices || []).forEach(function (i) {
+        (i.lines || []).forEach(function (l, n) {
+          rows.push([
+            i.id, n + 1, i.client || '', i.status || '',
+            l.description || '', l.detail || '',
+            l.quantity == null ? '' : l.quantity,
+            l.rate == null ? '' : money(l.rate),
+            money(l.amount),
+          ]);
+        });
+      });
+      return { name: 'involets-invoice-lines.csv', text: table(
+        ['invoice', 'line', 'client', 'status', 'description', 'detail', 'quantity', 'rate', 'amount'],
+        rows) };
+    },
+
+    projects: function () {
+      var rows = (IV.projectsAll || IV.projects || []).map(function (p) {
+        return [
+          p.id, p.name || '', p.client || '', p.model || '',
+          p.model === 'hourly' ? money(p.rate) : '',
+          p.model === 'hourly' ? '' : money(p.price),
+          p.trackedMinutes || 0, hours(p.trackedMinutes),
+          p.billedMinutes || 0, hours(p.billedMinutes),
+          p.model === 'hourly' ? '' : money(p.billed),
+          p.billing || '', p.archived ? 'yes' : 'no',
+        ];
+      });
+      return { name: 'involets-projects.csv', text: table(
+        ['id', 'name', 'client', 'model', 'rate', 'price', 'tracked_minutes', 'tracked_hours', 'billed_minutes', 'billed_hours', 'billed_amount', 'billing', 'archived'],
+        rows) };
+    },
+
+    clients: function () {
+      var rows = (IV.clients || []).map(function (c) {
+        return [c.id, c.name || '', c.contact || '', c.email || '', (c.address || '').replace(/\n/g, ', '),
+          money(c.outstanding), money(c.unbilled), c.projects || 0, c.overdue ? 'yes' : 'no'];
+      });
+      return { name: 'involets-clients.csv', text: table(
+        ['id', 'name', 'contact', 'email', 'address', 'outstanding', 'unbilled', 'projects', 'overdue'],
+        rows) };
+    },
+  };
+
+  /* Returns FILES, not a file: "everything" is five tables with five different
+     shapes, and flattening them into one sheet would make every column wrong
+     for four of them. Each one opens cleanly on its own. */
+  IV.exportFiles = function (kind) {
+    if (kind === 'entries') return [EXPORTS.entries()];
+    if (kind === 'invoices') return [EXPORTS.invoices(), EXPORTS.invoiceLines()];
+    return [EXPORTS.entries(), EXPORTS.invoices(), EXPORTS.invoiceLines(), EXPORTS.projects(), EXPORTS.clients()];
   };
 
   rehydrate();

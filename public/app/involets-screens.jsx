@@ -111,7 +111,7 @@ function useFold() {
    an account that had its own. */
 function AccountRow({ onSettings, compact }) {
   const biz = (window.IV && window.IV.business) || {};
-  const who = biz.name || (window.IV_SESSION && (window.IV_SESSION.name || window.IV_SESSION.email)) || '';
+  const who = biz.ownerName || biz.name || (window.IV_SESSION && (window.IV_SESSION.name || window.IV_SESSION.email)) || '';
   const where = [biz.email || (window.IV_SESSION && window.IV_SESSION.email) || ''].filter(Boolean).join(' · ');
   if (compact) {
     return (
@@ -347,7 +347,11 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
     ? 'across ' + todayProjects + (todayProjects === 1 ? ' project' : ' projects')
     : 'nothing tracked yet';
 
-  const firstName = String(IV.business.name || '').trim().split(' ')[0] || 'there';
+  const firstName = String(IV.business.ownerName || IV.business.name || '').trim().split(' ')[0] || 'there';
+  /* Read off IV.business rather than taken as a prop, the same way firstName
+     is: the desk republishes the edited copy there on every change, so both
+     follow the field as it is typed. */
+  const occupation = String(IV.business.occupation || '').trim();
   const trackedAll = IV.entries.reduce((s, e) => s + (e.minutes || 0), 0);
   const hm = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm';
   const has = { project: IV.projects.length > 0, time: IV.entries.length > 0, invoice: IV.invoices.length > 0 };
@@ -423,7 +427,17 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             <Button size="sm" iconLeft="file-text" onClick={() => onView('create-invoice')}>New invoice</Button>
           </React.Fragment>
         }
-      />
+      >
+        {/* What you do, in the words the person typed. Not the `eyebrow` slot:
+            that upper-cases whatever it is given, which is right for a fixed
+            label and wrong for somebody's own sentence — and shouts once the
+            sentence is longer than two words. */}
+        {occupation ? (
+          <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+            {occupation}
+          </div>
+        ) : null}
+      </IVS.ScreenHeader>
       <IVS.Scroll>
         {overdue.length ? (
           <Alert
@@ -1833,7 +1847,12 @@ Object.assign(window.IVS, { ClientsScreen, ClientDetailScreen });
 const IVS = window.IVS;
 const { InvoiceRow, Button, SearchField, SegmentedControl, Card, EmptyState, Alert, KpiCard, Money, Link, DataTable } = window.DaylineDesignSystem_8d2489;
 
-function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, onDelete, onRowMenu }) {
+/* onToast was missing from this list while three handlers below called it, so
+   Send, Duplicate and Void each did their work and THEN threw
+   "onToast is not defined" — the invoice was already sent, duplicated or
+   voided by the time the screen fell over. Guarded as well as passed, because
+   the landing desk renders this screen with no props at all. */
+function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, onDelete, onRowMenu, onToast }) {
   const IV = window.IV;
   const [filter, setFilter] = React.useState('All');
   const [q, setQ] = React.useState('');
@@ -1924,12 +1943,21 @@ function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, 
                         label={i.id}
                         onRowMenu={onRowMenu}
                         items={[
-                          { label: i.status === 'draft' ? 'Send invoice' : 'Resend invoice', icon: 'send', onSelect: () => { IV.sendInvoice(i.id); onToast({ tone: 'success', message: i.id + ' sent' }); } },
+                          { label: i.status === 'draft' ? 'Send invoice' : 'Resend invoice', icon: 'send', onSelect: () => { IV.sendInvoice(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' sent' }); } },
                           { label: 'Mark as paid', icon: 'circle-check', disabled: i.status === 'paid', onSelect: () => onMarkPaid && onMarkPaid(i) },
                           { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(i) },
-                          { label: 'Duplicate', icon: 'copy', onSelect: () => { const c = IV.duplicateInvoice(i.id); onToast({ tone: 'success', message: c.id + ' created as a draft' }); } },
+                          { label: 'Duplicate', icon: 'copy', onSelect: () => { const c = IV.duplicateInvoice(i.id); if (onToast) onToast({ tone: 'success', message: c.id + ' created as a draft' }); } },
                           { divider: true },
-                          { label: 'Void invoice', icon: 'ban', danger: true, onSelect: () => { IV.voidInvoice(i.id); onToast({ tone: 'neutral', message: i.id + ' voided' }); } },
+                          { label: 'Void invoice', icon: 'ban', disabled: !!i.voided, onSelect: () => { IV.voidInvoice(i.id); if (onToast) onToast({ tone: 'neutral', message: i.id + ' voided' }); } },
+                          /* Void cancels the document; this undoes the whole
+                             act. The hours it billed go back to unbilled and
+                             the project gets its value returned, so the work
+                             can be invoiced again from scratch. */
+                          { label: 'Roll back invoice', icon: 'undo-2', danger: true, onSelect: () => {
+                            const r = IV.rollbackInvoice && IV.rollbackInvoice(i.id);
+                            if (!r) { if (onToast) onToast({ tone: 'warning', message: 'Nothing to roll back' }); return; }
+                            if (onToast) onToast({ tone: 'success', message: r.project ? i.id + ' rolled back to ' + r.project.name : i.id + ' rolled back' });
+                          } },
                         ]}
                       />
                     </span>
@@ -2295,12 +2323,13 @@ function PaidStamp({ date, fresh }) {
   );
 }
 
-function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete }) {
+function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
   /* No client, or none that matches, is a blank — it used to fall through to
      IV.clients[0], which put SOMEBODY ELSE's name and address on a document
      going out to a client, and crashed outright once the list was empty. */
+  const biz0 = IV.business || {};
   const client = IV.clients.filter((c) => c.id === inv.clientId)[0]
     || { id: '', name: inv.client || '', contact: '', email: '', address: '' };
   const [zoom, setZoom] = React.useState('Fit');
@@ -2308,6 +2337,33 @@ function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPa
   const paid = stamped || inv.status === 'paid';
   /* the default window is sized to hold the sheet at Fit plus the rail */
   const scale = zoom === 'Fit' ? 0.72 : zoom === '100%' ? 1 : 0.5;
+
+  /* The document the client receives is the one place the brand is supposed to
+     show, and it was the one place it did not: the sheet read IV.business.logo
+     (never written — the mark is brand.logoFile), IV.business.accent (never the
+     colour picked under Brand) and the desk's own two typefaces. The Brand
+     screen's own preview had been doing this correctly all along; this is the
+     same composition, applied to the real invoice. */
+  const br = brand || {};
+  const custom = br.mode === 'custom';
+  const docAccent = (custom && br.primary) || IV.business.accent;
+  const headFamily = custom && br.heading ? '"' + br.heading + '", ' + (br.heading === 'Bricolage Grotesque' ? 'sans-serif' : 'Georgia, serif') : null;
+  const bodyFamily = custom && br.body ? '"' + br.body + '", system-ui, sans-serif' : null;
+  /* The sheet has no slot of its own for a contact person, and the design
+     system is bound — so the two lines ride in on the address, which is the
+     one field it renders pre-line. Composed here rather than stored that way,
+     so Settings keeps three separate fields. */
+  const contact = [biz0.contactName, biz0.contactTitle].filter(Boolean).join(' · ');
+  const docBusiness = Object.assign({}, IV.business, {
+    logo: br.logo === 'uploaded' && br.logoFile ? br.logoFile : undefined,
+    address: [contact, IV.business.address].filter(Boolean).join('\n'),
+  });
+  /* Custom properties, not a fontFamily: the sheet styles every line with
+     var(--font-serif) / var(--font-sans) internally, so redefining them on the
+     wrapper is what reaches inside it. */
+  const docFontVars = headFamily || bodyFamily
+    ? { '--font-serif': headFamily || undefined, '--font-sans': bodyFamily || undefined }
+    : null;
 
   const docLines = (inv.lines || []).map((l, i) => {
     return Object.assign({}, l, { detail: l.detail });
@@ -2331,8 +2387,18 @@ function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPa
                 { label: 'Duplicate', icon: 'copy', onSelect: () => { const c = IV.duplicateInvoice(inv.id); onToast({ tone: 'success', message: c.id + ' created as a draft' }); } },
                 { divider: true },
                 {
-                  label: 'Void invoice', icon: 'ban', danger: true, disabled: !!inv.voided,
+                  label: 'Void invoice', icon: 'ban', disabled: !!inv.voided,
                   onSelect: () => { IV.voidInvoice(inv.id); onToast({ tone: 'neutral', message: inv.id + ' voided' }); },
+                },
+                {
+                  label: 'Roll back invoice', icon: 'undo-2', danger: true,
+                  onSelect: () => {
+                    const r = IV.rollbackInvoice && IV.rollbackInvoice(inv.id);
+                    if (!r) { onToast({ tone: 'warning', message: 'Nothing to roll back' }); return; }
+                    onToast({ tone: 'success', message: r.project ? inv.id + ' rolled back to ' + r.project.name : inv.id + ' rolled back' });
+                    /* The document this screen is showing no longer exists. */
+                    if (onBack) onBack();
+                  },
                 },
               ]}
             />
@@ -2356,7 +2422,7 @@ function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPa
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
         <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 32, background: 'var(--bg-page-deep)' }}>
-          <div data-part="doc" style={{ position: 'relative', width: 794 * scale, height: 1123 * scale, margin: '0 auto' }}>
+          <div data-part="doc" style={Object.assign({ position: 'relative', width: 794 * scale, height: 1123 * scale, margin: '0 auto' }, docFontVars)}>
             {/* A stamp is a decoration on the preview: the exported document
                 never carries one, which is why it lives outside InvoicePreview
                 rather than inside the sheet's own markup. */}
@@ -2367,7 +2433,7 @@ function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPa
             />
             <InvoicePreview
               scale={scale}
-              business={IV.business}
+              business={docBusiness}
               client={client}
               number={inv.id}
               issued={inv.issued || '\u2014'}
@@ -2385,7 +2451,7 @@ function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPa
                 : IV.business.payment}
               footerMessage={IV.business.footer}
               footerScript
-              accent={IV.business.accent}
+              accent={docAccent}
             />
           </div>
         </div>
@@ -2683,6 +2749,27 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
   };
   /* The two acts that cannot be undone ask for a second factor, if one is set. */
   const gate = window.IV2FA ? window.IV2FA.useGate() : { request: (w, run) => run(), node: null };
+
+  /* All three Export buttons used to raise a toast claiming the work had been
+     exported and do nothing else. IV.exportFiles builds the tables; this hands
+     them to the browser one at a time — staggered, because a browser that gets
+     five synchronous downloads drops four of them. */
+  const runExport = (kind) => {
+    const files = (IV.exportFiles && IV.exportFiles(kind)) || [];
+    if (!files.length) { onToast({ tone: 'warning', message: 'Nothing to export yet' }); return; }
+    files.forEach((f, n) => setTimeout(() => {
+      const url = URL.createObjectURL(new Blob([f.text], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, n * 350));
+    onToast({ tone: 'success', message: files.length === 1 ? f1Name(files) : files.length + ' files exported' });
+  };
+  const f1Name = (files) => files[0].name.replace(/^involets-|\.csv$/g, '').replace(/-/g, ' ') + ' exported';
   const [ownTab, setOwnTab] = React.useState('business');
   const notif = notifProp || {};
   const tab = tabProp || ownTab;
@@ -2850,7 +2937,15 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Who you are</h2>
                 <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>This appears at the top of every invoice you send.</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <Input id="s-name" label="Business name" value={biz.name} onChange={(e) => onBiz({ name: e.target.value })} />
+                  <Input id="s-name" label="Business name" value={biz.name} onChange={(e) => onBiz({ name: e.target.value })} hint="What invoices are issued by — your own name is under Profile" />
+                  {/* A company is not a person. When the business name is not
+                     already somebody's name, an invoice that names nobody gives
+                     a client chasing it nothing to chase. Both are optional and
+                     neither prints when empty. */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+                    <Input id="s-contact-name" label="Contact person" value={biz.contactName || ''} onChange={(e) => onBiz({ contactName: e.target.value })} placeholder="Optional" />
+                    <Input id="s-contact-title" label="Designation" value={biz.contactTitle || ''} onChange={(e) => onBiz({ contactTitle: e.target.value })} placeholder="Optional" hint="Both print under the business name on every invoice" />
+                  </div>
                   <Textarea id="s-addr" label="Address" rows={3} value={biz.address} onChange={(e) => onBiz({ address: e.target.value })} />
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                     <Input id="s-email" label="Email" value={biz.email} onChange={(e) => onBiz({ email: e.target.value })} />
@@ -2892,8 +2987,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 20 }}>Payment &amp; footer</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <Textarea id="s-pay" label="Payment instructions" rows={4} defaultValue={IV.business.payment} hint="Shown in a tinted block near the bottom of every invoice" />
-                <Textarea id="s-footer" label="Footer message" rows={2} serif defaultValue={IV.business.footer} />
+                <Textarea id="s-pay" label="Payment instructions" rows={4} value={biz.payment || ''} onChange={(e) => onBiz({ payment: e.target.value })} hint="Shown in a tinted block near the bottom of every invoice" />
+                <Textarea id="s-footer" label="Footer message" rows={2} serif value={biz.footer || ''} onChange={(e) => onBiz({ footer: e.target.value })} />
               </div>
             </Card>
           </div>
@@ -3027,9 +3122,22 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 })}
               </div>
 
+              {/* Both of these used to be `defaultValue` with no onChange:
+                  uncontrolled inputs nothing ever read back, so typing in them
+                  did nothing at all and the change was gone on the next render.
+                  "What you do" was worse — a hardcoded string, not even the
+                  account's. They go through biz/onBiz now, the way every field
+                  on the Company pane already did.
+
+                  Your name is NOT the business name. They were one field, and
+                  editing either moved both — so renaming the business renamed
+                  the person in their own menu bar. `ownerName` is the human
+                  (here, the greeting, the rail); `name` is what an invoice is
+                  issued by (the Company pane). A sole trader may well type the
+                  same thing into both, but that is their choice to make. */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
-                <Input id="s-acc-name" label="Your name" defaultValue={IV.business.name} />
-                <Input id="s-acc-role" label="What you do" defaultValue="Freelance writer and translator" hint="Shown on the dashboard greeting" />
+                <Input id="s-acc-name" label="Your name" value={biz.ownerName || ''} onChange={(e) => onBiz({ ownerName: e.target.value })} hint="Shown in the menu bar and the greeting" />
+                <Input id="s-acc-role" label="What you do" value={biz.occupation || ''} onChange={(e) => onBiz({ occupation: e.target.value })} hint="Shown on the dashboard greeting" />
               </div>
             </Card>
           </div>
@@ -3094,11 +3202,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 6 }}>Export</h2>
               <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>Everything you have tracked and invoiced, as CSV.</p>
               <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
-                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => onToast({ tone: 'neutral', message: 'Time entries exported' })}>Time entries</Button>
-                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => onToast({ tone: 'neutral', message: 'Invoices exported' })}>Invoices</Button>
+                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('entries')}>Time entries</Button>
+                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('invoices')}>Invoices</Button>
                 {/* Everything is the one export worth a second factor: it is
                    the whole business in one file. */}
-                <Button variant="ghost" size="sm" iconLeft="download" onClick={() => gate.request('Exporting everything', () => onToast({ tone: 'success', message: 'Everything exported' }))}>Everything</Button>
+                <Button variant="ghost" size="sm" iconLeft="download" onClick={() => gate.request('Exporting everything', () => runExport('all'))}>Everything</Button>
               </div>
             </Card>
 
