@@ -521,7 +521,15 @@ window.IVDB = window.IVDB || {};
         password: password,
         options: { data: { name: name || '' }, emailRedirectTo: (cfg.appUrl || location.origin) + '/#verified' },
       });
-      if (r.error) throw new Error(r.error.message);
+      if (r.error) {
+        /* The cap is Supabase's protection for a new sending domain, not
+           anything the person did. Saying "email rate limit exceeded" to
+           somebody trying to sign up explains nothing they can act on. */
+        if (/rate limit/i.test(r.error.message)) {
+          throw new Error('We are sending more mail than usual just now. Try again in a few minutes.');
+        }
+        throw new Error(r.error.message);
+      }
       return { pendingVerification: !r.data.session, email: email };
     },
 
@@ -563,8 +571,14 @@ window.IVDB = window.IVDB || {};
         type: type || 'signup',
       });
       if (r.error) {
-        if (/expired/i.test(r.error.message)) throw new Error('That code has expired. Ask for a new one.');
-        throw new Error('That code does not match. Check the message and try again.');
+        /* Supabase answers "Token has expired or is invalid" for both cases and
+           will not say which, so neither does this. Telling somebody who
+           mistyped a digit to request a new code sends them round a loop that
+           was never the problem. */
+        if (/rate limit/i.test(r.error.message)) {
+          throw new Error('Too many tries just now. Wait a minute and try again.');
+        }
+        throw new Error('That code is wrong, or it has expired. Check the message, or ask for a new one.');
       }
       session = r.data.session;
       if (type === 'recovery') window.IVDB.recovering = true;
