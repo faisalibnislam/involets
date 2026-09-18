@@ -753,8 +753,20 @@ function Desk(props) {
     blank ? { archived: [], deleted: [] } : ((saved && saved.projectState) || { archived: ['p15', 'p22', 'p29'], deleted: [] })
   );
   const [biz, setBiz] = React.useState(() => {
+    const fromAccount = {
+      name: IV.business.name, address: IV.business.address,
+      email: IV.business.email, phone: IV.business.phone,
+      timeZone: IV.business.timeZone || '',
+    };
+    /* The account outranks the cache. saved.biz is a copy the desk keeps so a
+       prototype with no server still has a business to put on an invoice —
+       but with a server, business_settings is the record and this is a stale
+       duplicate of it. Preferring the copy is how a desk kept showing Mira
+       Alvarez and a Berlin address while the account plainly said otherwise. */
+    if (noSample) return fromAccount;
+
     const saved0 = (saved && saved.biz) || null;
-    if (!saved0) return { name: IV.business.name, address: IV.business.address, email: IV.business.email, phone: IV.business.phone, timeZone: IV.business.timeZone || '' };
+    if (!saved0) return fromAccount;
     /* sample data from before the rename, never edited by hand */
     if (saved0.email === 'mira@involet.app') return Object.assign({}, saved0, { email: IV.business.email });
     return saved0;
@@ -769,6 +781,27 @@ function Desk(props) {
     if (bizFirst.current) { bizFirst.current = false; return; }
     if (IV.bump) IV.bump();
   }, [biz]);
+
+  /* The desk mounts before the backend has finished answering, so the state
+     above was initialised from whatever was cached — which on a desk that had
+     ever run the sample is the sample. When the account's own record lands,
+     take it. Once: after that the field belongs to whoever is typing in it. */
+  const bizAdopted = React.useRef(false);
+  React.useEffect(() => {
+    if (!window.IVDB || !window.IVDB.subscribe) return undefined;
+    const adopt = () => {
+      if (bizAdopted.current) return;
+      if (!window.IVDB.online || !window.IVDB.auth || !window.IVDB.auth.session()) return;
+      bizAdopted.current = true;
+      setBiz({
+        name: IV.business.name, address: IV.business.address,
+        email: IV.business.email, phone: IV.business.phone,
+        timeZone: IV.business.timeZone || '',
+      });
+    };
+    if (window.IVDB.ready) window.IVDB.ready.then(adopt);
+    return window.IVDB.subscribe(adopt);
+  }, []);
 
   const [brand, setBrand] = React.useState(Object.assign({}, BRAND_DEFAULT, (saved && saved.brand) || {}));
   /* A dock arrangement is the user's, so it is never rebuilt — but an app that
