@@ -110,6 +110,25 @@ function staffName() {
   return (s && (s.name || s.email)) || 'Dana Ijeoma';
 }
 
+/* A stamp from the database is an ISO string; one from the sample is already
+   English ("14 minutes ago"). Show whichever it is in the reader's own zone. */
+function whenText(v) {
+  if (!v) return '';
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(String(v))) return String(v);
+  var d = new Date(v);
+  if (isNaN(d)) return String(v);
+  var secs = Math.round((Date.now() - d.getTime()) / 1000);
+  if (secs < 45) return 'just now';
+  if (secs < 5400) {
+    var mins = Math.max(1, Math.round(secs / 60));
+    return mins + (mins === 1 ? ' minute ago' : ' minutes ago');
+  }
+  var sameDay = d.toDateString() === new Date().toDateString();
+  return d.toLocaleString(undefined, sameDay
+    ? { hour: 'numeric', minute: '2-digit' }
+    : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
 let REAL_USERS = null;
 function setRealUsers(list) { REAL_USERS = list; }
 function haveRealUsers() { return Array.isArray(REAL_USERS); }
@@ -337,7 +356,7 @@ function Overview({ audit, tickets, onTab }) {
               <Icon name={a.icon} size={14} color="var(--text-faint)" style={{ marginTop: 3 }} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-title)', textWrap: 'pretty' }}>{a.what}</span>
-                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{a.who} · {a.when}</span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{a.who} · {whenText(a.when)}</span>
               </span>
             </div>
           ))}
@@ -1091,13 +1110,65 @@ const MAILS = [
   ['consent', 'Support access request', 'Involets support would like to open your workspace', 'Names the person asking, and the refuse button is first.'],
 ];
 
-function Emails({ role, onAudit }) {
+function Emails({ role, onAudit, templates }) {
   const [pick, setPick] = React.useState('verify');
   const [tab, setTab] = React.useState('Templates');
   const [mailRev, setMailRev] = React.useState(0);
   React.useEffect(() => (window.IVMAIL ? window.IVMAIL.subscribe(setMailRev) : undefined), []);
   const sent = React.useMemo(() => (window.IVMAIL ? window.IVMAIL.all() : []), [mailRev]);
   const m = MAILS.filter((x) => x[0] === pick)[0];
+
+  /* The real templates, fetched from the deployment. MAILS below is a set of
+     invented bodies with an editable box beside them — somebody could change
+     it, watch it "save", and believe they had altered an email a customer
+     receives. The ones that actually send live in supabase/templates, are
+     generated from api/_lib/email.js, and reach Supabase through CI. So this
+     shows them, read-only, and says where they are edited. */
+  const [tplPick, setTplPick] = React.useState(null);
+  if (templates && tab === 'Templates') {
+    const chosen = templates.filter((t) => t.id === (tplPick || templates[0].id))[0] || templates[0];
+    return (
+      <Pane width={960}>
+        <Head
+          title="Emails"
+          sub="The messages Involets actually sends. Edited in the repository and deployed by CI, so what you see here is what went out."
+          actions={<SegmentedControl size="sm" value={tab} onChange={setTab} options={['Templates', 'Outbox']} />}
+        />
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <Card padding="none" style={{ flex: '0 0 250px', overflow: 'hidden' }}>
+            {templates.map((t, i) => (
+              <Row key={t.id} first={i === 0} onClick={() => setTplPick(t.id)} selected={chosen && chosen.id === t.id}>
+                <Icon name="mail" size={15} color="var(--text-faint)" />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{t.name}</span>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{t.note}</span>
+                </span>
+              </Row>
+            ))}
+          </Card>
+          <Card padding="lg" style={{ flex: '1 1 380px', minWidth: 300 }}>
+            {chosen && chosen.ok ? (
+              <React.Fragment>
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>
+                  As it arrives
+                </div>
+                <iframe
+                  title={chosen.name}
+                  srcDoc={chosen.html}
+                  style={{ width: '100%', height: 420, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', background: '#F0EBE1' }}
+                />
+                <p style={{ margin: '12px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+                  Edit the copy in <code>scripts/build-auth-templates.mjs</code>, run it, and commit. CI pushes the result to Supabase. There is no editor here on purpose: a box that saved to this screen and nowhere else would be worse than none.
+                </p>
+              </React.Fragment>
+            ) : (
+              <EmptyState icon="mail" tint="butter" title="Template not published" description="The deployment does not carry this file. Run scripts/build-auth-templates.mjs and deploy." />
+            )}
+          </Card>
+        </div>
+      </Pane>
+    );
+  }
 
   if (tab === 'Outbox') {
     return (
@@ -1120,7 +1191,7 @@ function Emails({ role, onAudit }) {
                 </span>
                 <span style={{ width: 210, flex: '0 0 auto', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.to}</span>
                 <span style={{ width: 66, flex: '0 0 auto' }}>{x.read ? <Badge tone="success">Read</Badge> : <Badge tone="neutral">Unread</Badge>}</span>
-                <span style={{ width: 132, flex: '0 0 auto', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{x.when}</span>
+                <span style={{ width: 132, flex: '0 0 auto', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{whenText(x.when)}</span>
               </Row>
             ))}
           </Card>
@@ -1207,7 +1278,7 @@ function Audit({ items }) {
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)', color: 'var(--text-title)', textWrap: 'pretty' }}>{a.what}</span>
               <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-                {a.who} · {a.role} · {a.when}{a.target ? ' · ' + a.target : ''}
+                {a.who} · {a.role} · {whenText(a.when)}{a.target ? ' · ' + a.target : ''}
               </span>
             </span>
           </Row>
@@ -1246,14 +1317,43 @@ function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
     return () => { live = false; };
   }, []);
 
-  const [audit, setAudit] = React.useState(AUDIT_SEED);
+  /* The four that were arrays in this file. Each starts empty with a server
+     behind it and falls back to its sample only when there is none — the
+     prototype still has to demonstrate itself off disk. */
+  const ONLINE = () => !!(window.IVDB && window.IVDB.online && window.IVDB.auth);
+  const [audit, setAudit] = React.useState(ONLINE() ? [] : AUDIT_SEED);
+  const [templates, setTemplates] = React.useState(null);
+
+  const reloadAudit = React.useCallback(() => {
+    if (!ONLINE() || !window.IVDB.auth.audit) return;
+    window.IVDB.auth.audit().then(setAudit).catch(() => {});
+  }, []);
+
+  /* Every staff action asks for a line. It is written to the table, then read
+     back, so what the log shows is what was actually stored rather than what
+     this component believes it stored. */
+  const note = React.useCallback((entry) => {
+    if (!ONLINE() || !window.IVDB.auth.recordAudit) {
+      setAudit((prev) => [{ id: 'a' + Date.now(), icon: entry.icon || 'scroll-text', what: entry.what, who: staffName(), role: 'admin', when: 'just now', target: entry.target }].concat(prev));
+      return;
+    }
+    window.IVDB.auth.recordAudit(entry).then(reloadAudit);
+  }, [reloadAudit]);
+
+  React.useEffect(() => {
+    if (!ONLINE()) return;
+    reloadAudit();
+    if (window.IVDB.auth.flags) window.IVDB.auth.flags().then(setFlags).catch(() => {});
+    if (window.IVDB.auth.announcements) window.IVDB.auth.announcements().then(setPosts).catch(() => {});
+    if (window.IVDB.auth.emailTemplates) window.IVDB.auth.emailTemplates().then(setTemplates).catch(() => {});
+  }, [reloadAudit]);
   const [overrides, setOverrides] = React.useState({});
   const [consent, setConsent] = React.useState({});
   const [wallHidden, setWallHidden] = React.useState([]);
   const [wallDefault, setWallDefault] = React.useState(null);
   const [assistant, setAssistant] = React.useState({ on: true, defaultOn: true, who: 'duck' });
   const [curOff, setCurOff] = React.useState([]);
-  const [flags, setFlags] = React.useState(FLAGS_SEED);
+  const [flags, setFlags] = React.useState(ONLINE() ? [] : FLAGS_SEED);
   const [posts, setPosts] = React.useState([]);
   /* The queue is the support store, not console state: the freelancer's own
      Support app writes into the same place. */
@@ -1284,8 +1384,17 @@ function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
     const d = new Date();
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   };
+  /* Every staff action passes through here. With a server it is appended to
+     audit_log — a table with no update and no delete policy — and read back,
+     so the log shows what was stored rather than what this component believes
+     it stored. The name on the line is whoever is signed in; it used to be
+     "Dana Ijeoma" whoever you were. */
   const log = (e) => {
-    setAudit((prev) => [Object.assign({ id: 'a' + Date.now() + Math.round(Math.random() * 99), who: 'Dana Ijeoma', role: role, when: now() }, e)].concat(prev).slice(0, 200));
+    if (ONLINE() && window.IVDB.auth.recordAudit) {
+      window.IVDB.auth.recordAudit(e).then(reloadAudit);
+    } else {
+      setAudit((prev) => [Object.assign({ id: 'a' + Date.now() + Math.round(Math.random() * 99), who: staffName(), role: role, when: now() }, e)].concat(prev).slice(0, 200));
+    }
     if (onToast) onToast({ tone: 'neutral', message: e.what });
   };
 
@@ -1315,9 +1424,25 @@ function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
     if (tab === 'wallpapers') return <Wallpapers role={role} hidden={wallHidden} onHide={(id) => setWallHidden((p) => (p.indexOf(id) === -1 ? p.concat([id]) : p.filter((x) => x !== id)))} def={wallDefault} onDefault={setWallDefault} onAudit={log} />;
     if (tab === 'assistant') return <AssistantAdmin role={role} cfg={assistant} onCfg={(patch) => setAssistant((p) => Object.assign({}, p, patch))} onAudit={log} />;
     if (tab === 'currencies') return <Currencies role={role} off={curOff} onOff={(c) => setCurOff((p) => (p.indexOf(c) === -1 ? p.concat([c]) : p.filter((x) => x !== c)))} onAudit={log} />;
-    if (tab === 'flags') return <Flags role={role} flags={flags} onFlag={(id, s) => setFlags((p) => p.map((f) => (f.id === id ? Object.assign({}, f, { state: s, pct: s === 'on' ? 100 : s === 'off' ? 0 : f.pct || 10 }) : f)))} onAudit={log} />;
-    if (tab === 'announce') return <Announce role={role} items={posts} onPost={(a) => setPosts((p) => [Object.assign({ id: 'p' + Date.now() }, a)].concat(p))} onAudit={log} />;
-    if (tab === 'emails') return <Emails role={role} onAudit={log} />;
+    if (tab === 'flags') return <Flags role={role} flags={flags} onFlag={(id, st) => {
+      const pct = st === 'on' ? 100 : st === 'off' ? 0 : (flags.filter((f) => f.id === id)[0] || {}).pct || 10;
+      setFlags((p) => p.map((f) => (f.id === id ? Object.assign({}, f, { state: st, pct: pct }) : f)));
+      if (ONLINE() && window.IVDB.auth.setFlag) {
+        window.IVDB.auth.setFlag(id, { state: st, pct: pct })
+          .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'The flag was not saved — ' + err.message }); });
+      }
+    }} onAudit={log} />;
+    if (tab === 'announce') return <Announce role={role} items={posts} onPost={(a) => {
+      if (ONLINE() && window.IVDB.auth.postAnnouncement) {
+        window.IVDB.auth.postAnnouncement(a)
+          .then(() => window.IVDB.auth.announcements())
+          .then(setPosts)
+          .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'Not posted — ' + err.message }); });
+        return;
+      }
+      setPosts((p) => [Object.assign({ id: 'p' + Date.now() }, a)].concat(p));
+    }} onAudit={log} />;
+    if (tab === 'emails') return <Emails role={role} onAudit={log} templates={templates} />;
     if (tab === 'audit') return <Audit items={audit} />;
     return null;
   };
