@@ -125,6 +125,38 @@ at Resend so they arrive on the same paper as everything else.
 Every message is recorded in `mail_log` before the attempt, so one that Resend
 drops is visible in Emails → Outbox as `failed` rather than silently missing.
 
+## Applying the Supabase config
+
+`supabase/config.toml` and the three templates are the intent; the project is
+the state. `.github/workflows/supabase-config.yml` closes that gap: a merge to
+`main` that touches `supabase/**` links the project, prints the diff into the
+job log and pushes.
+
+**The pull request is the gate, not the prompt.** `config push` writes every
+property the file declares, and a run with no TTY proceeds without asking — so
+the review of the diff has to happen before the merge, not during the job. The
+workflow prints `config diff` immediately before writing, so what was applied
+stays recoverable from the log afterwards.
+
+On a pull request the workflow runs one check and no push: it regenerates the
+auth templates and fails if they differ from what is committed. Hand-editing
+`supabase/templates/*.html` is how the auth mail drifts away from the product
+mail, and that check is what catches it while somebody can still act on it.
+
+It needs two repository secrets:
+
+| Secret | Where it comes from |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | a personal access token, supabase.com/dashboard/account/tokens |
+| `RESEND_API_KEY` | the same key `config.toml` reads through `env(...)` |
+
+To apply it by hand instead, `./scripts/push-auth-config.sh` does the same
+three steps and asks before writing.
+
+**A template change takes a few minutes to reach the mailer.** A message sent
+straight after a merge can still use the previous template, which reads
+exactly like a failed push. Wait and send another before concluding anything.
+
 ## Staff
 
 `role` is not the account holder's to set — a restrictive policy refuses
