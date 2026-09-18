@@ -3014,7 +3014,6 @@ function Desk(props) {
                 active={focus === w.key}
                 onSelect={selectTab}
                 onClose={closeTab}
-                onNew={() => setDrawer(true)}
                 onMenu={(n, pt) => openMenu(pt, { title: titleFor(w.tabs[n].app, w.tabs[n].record), items: [
                   { id: 'sel', label: 'Show this tab', icon: 'eye', disabled: n === w.at, onSelect: () => selectTab(n) },
                   { id: 'out', label: 'Move to its own window', icon: 'external-link', disabled: w.tabs.length <= 1, onSelect: () => moveTabOut(n) },

@@ -805,7 +805,7 @@ const HANDLES = [
    The strip is a row of tabs under the title bar. It is deliberately NOT the
    title bar: dragging the strip still moves the window, but a tab is a button
    inside it and stops the drag, so neither gesture has to be learned. */
-function WindowTabs({ tabs, at, active, onSelect, onClose, onNew, onMenu }) {
+function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
   const railRef = React.useRef(null);
 
   /* A tab selected off-screen — by a keyboard shortcut, or because a new one
@@ -823,7 +823,7 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onNew, onMenu }) {
       onPointerDown={(e) => e.stopPropagation()}
       style={{
         display: 'flex', alignItems: 'stretch', gap: 2, flex: '0 0 auto',
-        height: 34, padding: '0 6px',
+        height: 34, padding: '0 8px 0 6px',
         background: 'var(--bg-page)',
         borderBottom: '1px solid var(--border-hairline)',
       }}
@@ -887,9 +887,6 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onNew, onMenu }) {
           );
         })}
       </div>
-      <span style={{ display: 'flex', alignItems: 'center', flex: '0 0 auto', paddingLeft: 2 }}>
-        <IconButton icon="plus" label="New tab" variant="ghost" size="sm" onClick={onNew} />
-      </span>
     </div>
   );
 }
