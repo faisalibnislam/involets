@@ -435,6 +435,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (!inv || inv.status !== 'paid') return null;
     inv.status = 'sent';
     delete inv.paidOn;
+    delete inv.paidAt;
     IV.bump();
     return inv;
   };
@@ -474,7 +475,13 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (!inv) return;
     inv.status = 'paid';
     inv.daysOverdue = 0;
+    /* The stamp on the document reads this. It was set by the desk to a fixed
+       '9 Sep 2026'; the day it was actually paid is the only honest answer,
+       and the only one a later reader can check. */
+    inv.paidOn = IV.shortDate ? IV.shortDate(new Date().toISOString().slice(0, 10)) : new Date().toDateString();
+    inv.paidAt = new Date().toISOString();
     IV.bump();
+    return inv;
   };
 
   IV.deleteInvoice = function (id) {

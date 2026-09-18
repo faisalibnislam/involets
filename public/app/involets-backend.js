@@ -337,6 +337,8 @@ window.IVDB = window.IVDB || {};
       amount: Number(i.amount), subtotal: Number(i.subtotal),
       tax: Number(i.tax), total: Number(i.total),
       lines: i.lines || [], pay: i.pay || [],
+      paidAt: i.paid_at || undefined,
+      paidOn: i.paid_at ? new Date(i.paid_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : undefined,
       client: (window.IV.clients.filter(function (c) { return c.id === i.client_id; })[0] || {}).name || '',
     };
   }
@@ -347,6 +349,7 @@ window.IVDB = window.IVDB || {};
       issued: iso(i.issued), due: iso(i.due),
       amount: num(i.amount), subtotal: num(i.subtotal), tax: num(i.tax), total: num(i.total),
       lines: i.lines || [], pay: i.pay || [],
+      paid_at: i.paidAt || null,
     };
   }
 

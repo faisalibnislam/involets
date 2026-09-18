@@ -1769,9 +1769,13 @@ function Desk(props) {
   const markPaid = (inv) => {
     const wasOutstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue');
     const firstEver = !milestones.firstPayment;
-    inv.status = 'paid';
-    inv.paidOn = '9 Sep 2026';
-    if (IV.bump) IV.bump();
+    /* Through the store, not by hand. This used to set status on whatever
+       object it was handed and stamp a fixed '9 Sep 2026' — and once the desk
+       syncs, IV.invoices holds fresh objects, so the one the window is
+       carrying is a stale copy that is not in the array. The status changed on
+       screen, the array never did, and the next write put the old value back.
+       markInvoicePaid finds it by id and dates it today. */
+    IV.markInvoicePaid(inv.id);
     setToast({ tone: 'success', message: inv.id + ' marked paid' });
     setChaching({ amount: inv.total, at: Date.now() });
     say('paid');
@@ -2090,7 +2094,33 @@ function Desk(props) {
     { id: 'close', label: 'Close app', icon: 'x', danger: true, onSelect: () => close(w.key) },
   ].filter(Boolean);
 
+  /* A window holds the record it was opened with. That was a live reference
+     while the arrays only ever changed in place — but a sync REPLACES them
+     with fresh objects, so the copy a window is carrying stops being the one
+     the store knows about. Marking an invoice paid then changed a detached
+     object: the screen updated, the array did not, and the next write put the
+     old value back.
+
+     Resolved by id at render, so a window always shows the live record. */
+  const liveRecord = (w) => {
+    const r = w && w.record;
+    if (!r || !r.id) return r;
+    const pools = {
+      invoicePreview: IV.invoices,
+      projectDetail: IV.projectsAll || IV.projects,
+      clientDetail: IV.clients,
+      createInvoice: IV.projectsAll || IV.projects,
+    };
+    const pool = pools[w.app];
+    if (!pool) return r;
+    const live = pool.filter((x) => x && x.id === r.id)[0];
+    /* Not found means deleted; the window keeps what it had rather than
+       blanking out from under somebody mid-read. */
+    return live || r;
+  };
+
   const screenFor = (w) => {
+    w = (w && w.record) ? Object.assign({}, w, { record: liveRecord(w) }) : w;
     /* where the breadcrumb's parent lives for each detail screen */
     const parent = { projectDetail: 'projects', clientDetail: 'clients', createInvoice: 'invoices', invoicePreview: 'invoices' }[w.app];
     const back = () => (parent ? navigate(w.key, parent) : close(w.key));
