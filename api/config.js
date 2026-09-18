@@ -17,7 +17,12 @@ export default function handler(req, res) {
      is drawn in the browser console as a failed request, and CLAUDE.md asks
      that the console stay silent so a new warning means something you just
      did. An unconfigured deployment is a supported state, so it answers. */
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+  /* The browser must revalidate every time; the CDN may hold it. A browser
+     that caches this answer caches the DECISION about whether there is a
+     backend at all — so a page loaded while the environment was still being
+     set would keep showing the local-storage desk for the life of the cache,
+     long after the deployment was fixed. */
+  res.setHeader('Cache-Control', 'no-cache, s-maxage=300, stale-while-revalidate=60');
   if (!url || !key) return send(res, 200, { configured: false });
 
   return send(res, 200, {

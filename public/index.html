@@ -1122,7 +1122,7 @@ section > div > header { position: relative; z-index: 20; }
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;desktop&quot;,&quot;tsType&quot;:&quot;'desktop' | 'mobile'&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;startApp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dashboard&quot;,&quot;time&quot;,&quot;projects&quot;,&quot;clients&quot;,&quot;invoices&quot;,&quot;reports&quot;,&quot;settings&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;timerRunning&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;newAccount&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;signedOut&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;}}">
 class Component extends DCLogic {
-  state = { session: null, out: false, narrow: false };
+  state = { session: null, out: false, narrow: false, backend: null, authed: false };
 
   /* A desktop environment cannot be driven with a thumb, so a phone-sized
      viewport gets the phone build whether or not anybody set the tweak. */
@@ -1133,10 +1133,26 @@ class Component extends DCLogic {
     read();
     this.__onResize = read;
     window.addEventListener('resize', read);
+
+    /* With a server behind the desk, being signed out stops being a tweak and
+       becomes a fact: a visitor who has not signed in gets the landing desk,
+       not somebody else's work. The seeded sample stays exactly what it always
+       was — what you see with NO backend, opening this document off disk or in
+       the design host — so the prototype is unchanged and only the deployment
+       gains the gate. */
+    if (window.IVDB && window.IVDB.ready) {
+      const sync = () => this.setState({
+        backend: !!window.IVDB.online,
+        authed: !!(window.IVDB.auth && window.IVDB.auth.session()),
+      });
+      window.IVDB.ready.then(sync);
+      this.__offBackend = window.IVDB.subscribe(sync);
+    }
   }
 
   componentWillUnmount() {
     if (this.__onResize) window.removeEventListener('resize', this.__onResize);
+    if (this.__offBackend) this.__offBackend();
   }
 
   /* Turning the tweak back on logs you out again, rather than leaving the desk
@@ -1158,7 +1174,17 @@ class Component extends DCLogic {
        the empty one. */
     /* Logging out reaches the login window whether or not the tweak is on:
        the desk asked to be signed out, which is an answer, not a default. */
-    const gate = this.state.out || (!!(this.props.signedOut ?? false) && !this.state.session);
+    /* Three ways to be at the gate, in the order they settle. The desk asked
+       to be signed out; or there is a server and nobody is signed in; or there
+       is no server and the tweak says so. `session` is checked alongside
+       `authed` because the auth window reports back through onDone, which can
+       land before IVDB has finished adopting the session — without it the
+       desk would flash the login window on the way in. */
+    const serverGate = this.state.backend === true
+      && !this.state.authed && !this.state.session;
+    const gate = this.state.out
+      || serverGate
+      || (!!(this.props.signedOut ?? false) && !this.state.session);
     /* A new account has no data at all: the desk, its widgets and every screen
        run empty, and nothing the session does is written back over a real one. */
     const empty = this.state.session

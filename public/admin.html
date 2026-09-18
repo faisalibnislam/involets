@@ -132,6 +132,7 @@ a:hover { color: var(--warm-950); }
        opens each app in it. -->
   <div style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
     <x-import component-from-global-scope="IVWB.Loader" from="./app/involets-workbench.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVAUTH.Loader" from="./app/involets-auth.jsx" hint-size="0px,0px"></x-import>
     <x-import component-from-global-scope="IVSUPUI.Loader" from="./app/involets-support.jsx" hint-size="0px,0px"></x-import>
     <x-import component-from-global-scope="IVBUILD.Loader" from="./app/involets-appbuild.jsx" hint-size="0px,0px"></x-import>
     <x-import component-from-global-scope="IVS.Loader" from="./app/involets-store.jsx" hint-size="0px,0px"></x-import>
@@ -151,8 +152,77 @@ a:hover { color: var(--warm-950); }
     <x-import component-from-global-scope="IVS.Loader" from="./app/involets-admin.jsx" hint-size="0px,0px"></x-import>
     <x-import component-from-global-scope="IVS.Loader" from="./app/involets-adminpage.jsx" hint-size="0px,0px"></x-import>
   </div>
-  <x-import component-from-global-scope="IVADMINPAGE.AdminPage" from="./app/involets-adminpage.jsx" hint-size="100%,100%" data-build="3"></x-import>
+  <!-- The console had no gate, because a prototype in one browser did not need
+       one. On a public URL it does. Row policies already mean an unauthorised
+       reader would see an empty queue rather than anybody's tickets — this is
+       the second lock, not the only one. -->
+  <sc-if value="{{ isConsole }}" hint-placeholder-val="{{ true }}">
+    <x-import component-from-global-scope="IVADMINPAGE.AdminPage" from="./app/involets-adminpage.jsx" hint-size="100%,100%" data-build="3"></x-import>
+  </sc-if>
+  <sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="IVAUTH.AuthDesk" from="./app/involets-auth.jsx" on-done="{{ signIn }}" hint-size="100%,100%"></x-import>
+  </sc-if>
+  <!-- Signed in, but not staff. Saying so plainly beats a blank screen, and
+       beats pretending the page does not exist to somebody who has an account. -->
+  <sc-if value="{{ isRefused }}" hint-placeholder-val="{{ false }}">
+    <div style="height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div style="max-width: 420px; padding: 28px 30px; background: var(--warm-25); border: 1px solid var(--warm-200); border-radius: 16px">
+        <h1 style="margin: 0 0 10px; font: 600 21px/1.3 var(--font-display, Recoleta, Georgia, serif); color: var(--warm-900)">This is the staff console</h1>
+        <p style="margin: 0 0 8px; font: 400 15px/1.6 var(--font-body, 'Public Sans', sans-serif); color: var(--warm-700)">
+          Your account does not have console access. Nothing is wrong with it — this page is for the people who answer support.
+        </p>
+        <p style="margin: 0; font: 400 15px/1.6 var(--font-body, 'Public Sans', sans-serif); color: var(--warm-700)">
+          Your own desk is at <a href="/" style="color: var(--ink-lavender)">involets.com</a>.
+        </p>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
+<script type="text/x-dc" data-dc-script>
+/* Who may open the console.
+
+   Without a backend this is the prototype exactly as it was — the console
+   opens, on the seeded queue, off disk or in the design host. With one, it
+   wants a signed-in account whose profile says staff. role is not the account
+   holder's to set: a restrictive policy on profiles refuses self-promotion, so
+   the flag this reads cannot be granted from the browser.
+
+   This is the second lock. The first is row level security, which already
+   means an unauthorised reader sees an empty queue rather than somebody's
+   tickets. */
+class Component extends DCLogic {
+  state = { backend: null, authed: false, staff: false };
+
+  componentDidMount() {
+    if (!window.IVDB || !window.IVDB.ready) return;
+    const sync = () => this.setState({
+      backend: !!window.IVDB.online,
+      authed: !!(window.IVDB.auth && window.IVDB.auth.session()),
+      staff: !!(window.IVDB.auth && window.IVDB.auth.isStaff()),
+    });
+    window.IVDB.ready.then(sync);
+    this.__offBackend = window.IVDB.subscribe(sync);
+  }
+
+  componentWillUnmount() {
+    if (this.__offBackend) this.__offBackend();
+  }
+
+  renderVals() {
+    /* null means the backend has not answered yet. Waiting is deliberate:
+       showing the console for a moment and then taking it away is worse than
+       showing nothing for that moment. */
+    const offline = this.state.backend === false;
+    const settled = this.state.backend !== null;
+    return {
+      isConsole: offline || (settled && this.state.authed && this.state.staff),
+      isAuth: settled && !offline && !this.state.authed,
+      isRefused: settled && !offline && this.state.authed && !this.state.staff,
+      signIn: () => {},
+    };
+  }
+}
+</script>
 </body>
 </html>
