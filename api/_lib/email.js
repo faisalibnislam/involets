@@ -32,7 +32,25 @@ function esc(s) {
 
 /* The subject line doubles as the heading, so a message is never a wall of
    body text with no way in. */
-export function render({ subject, name, lines = [], action = null, appUrl }) {
+/* The logo is a PNG at an absolute URL, not the SVG the product uses.
+
+   Gmail, Outlook and most other clients strip <svg> entirely, and they block
+   data: URIs in <img> too, so neither of the things that work on the desk
+   works here. involets-email-logo.png is rendered from
+   app/logo/involets-full.svg by scripts/build-auth-templates.mjs's sibling
+   step and served from the deployment.
+
+   It carries the wordmark as alt text and an explicit width/height, so a
+   reader who blocks images still sees "Involets" in the right place rather
+   than a broken frame that moves the layout. */
+function logo(appUrl) {
+  const base = String(appUrl || 'https://involets.vercel.app').replace(/\/+$/, '');
+  return `<img src="${base}/involets-email-logo.png" alt="Involets"
+     width="120" height="24"
+     style="display:block;width:120px;height:24px;border:0;outline:none;text-decoration:none;">`;
+}
+
+export function render({ subject, name, lines = [], action = null, appUrl, footnote }) {
   const greeting = name ? `Hello ${esc(name.split(' ')[0])},` : 'Hello,';
 
   const body = lines
@@ -58,7 +76,7 @@ export function render({ subject, name, lines = [], action = null, appUrl }) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
          style="max-width:544px;background:${T.sheet};border:1px solid ${T.rule};border-radius:16px;">
     <tr><td style="padding:28px 32px 0;">
-      <span style="font:600 15px/1 ${SERIF};color:${T.accentInk};letter-spacing:0.01em;">Involets</span>
+      ${logo(appUrl)}
     </td></tr>
     <tr><td style="padding:18px 32px 0;">
       <h1 style="margin:0 0 16px;font:600 23px/1.28 ${SERIF};color:${T.ink};">${esc(subject)}</h1>
@@ -73,8 +91,7 @@ export function render({ subject, name, lines = [], action = null, appUrl }) {
         subscription, no card and no paid tier.
       </p>
       <p style="margin:10px 0 0;font:400 12px/1.5 ${SANS};color:${T.faint};">
-        You are getting this because of something that happened on your desk.
-        Manage what Involets sends you in Settings.
+        ${esc(footnote || 'You are getting this because of something that happened on your desk. Manage what Involets sends you in Settings.')}
       </p>
     </td></tr>
   </table>
@@ -83,8 +100,15 @@ export function render({ subject, name, lines = [], action = null, appUrl }) {
 }
 
 /* An action is a kind and a reference, not a URL: the link is built here so a
-   stored message can never carry a destination somebody else chose. */
+   stored message can never carry a destination somebody else chose.
+
+   `href` is the one exception, and it is not reachable from a request:
+   sanitiseAction in mail/send.js copies only kind, label and ref, so a body
+   carrying an href loses it at the door. It exists for the auth templates,
+   where the destination is a Go template variable Supabase substitutes
+   ({{ .ConfirmationURL }}) rather than anything this code can compute. */
 function actionUrl(action, appUrl) {
+  if (action.href) return action.href;
   const base = String(appUrl || '').replace(/\/+$/, '');
   if (action.kind === 'ticket') return `${base}/#support/${encodeURIComponent(action.ref || '')}`;
   if (action.kind === 'verify') return `${base}/#verify`;
