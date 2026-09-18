@@ -168,19 +168,12 @@ a:hover { color: var(--warm-950); }
     <x-import component-from-global-scope="IVAUTH.AuthDesk" from="./app/involets-auth.jsx" on-done="{{ signIn }}" hint-size="100%,100%"></x-import>
   </sc-if>
   <!-- Signed in, but not staff. Saying so plainly beats a blank screen, and
-       beats pretending the page does not exist to somebody who has an account. -->
+       beats pretending the page does not exist to somebody who has an account.
+       A component rather than markup, because it has to name the account and
+       carry a sign-out: the static version told a person their account had no
+       access without saying which account, and left them no way off the page. -->
   <sc-if value="{{ isRefused }}" hint-placeholder-val="{{ false }}">
-    <div style="height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px">
-      <div style="max-width: 420px; padding: 28px 30px; background: var(--warm-25); border: 1px solid var(--warm-200); border-radius: 16px">
-        <h1 style="margin: 0 0 10px; font: 600 21px/1.3 var(--font-display, Recoleta, Georgia, serif); color: var(--warm-900)">This is the staff console</h1>
-        <p style="margin: 0 0 8px; font: 400 15px/1.6 var(--font-body, 'Public Sans', sans-serif); color: var(--warm-700)">
-          Your account does not have console access. Nothing is wrong with it — this page is for the people who answer support.
-        </p>
-        <p style="margin: 0; font: 400 15px/1.6 var(--font-body, 'Public Sans', sans-serif); color: var(--warm-700)">
-          Your own desk is at <a href="/" style="color: var(--ink-lavender)">involets.com</a>.
-        </p>
-      </div>
-    </div>
+    <x-import component-from-global-scope="IVADMINPAGE.ConsoleRefused" from="./app/involets-adminpage.jsx" email="{{ whoEmail }}" name="{{ whoName }}" hint-size="100%,100%" data-build="4"></x-import>
   </sc-if>
 </div>
 </x-dc>
@@ -197,15 +190,21 @@ a:hover { color: var(--warm-950); }
    means an unauthorised reader sees an empty queue rather than somebody's
    tickets. */
 class Component extends DCLogic {
-  state = { backend: null, authed: false, staff: false };
+  state = { backend: null, authed: false, staff: false, whoEmail: '', whoName: '' };
 
   componentDidMount() {
     if (!window.IVDB || !window.IVDB.ready) return;
-    const sync = () => this.setState({
-      backend: !!window.IVDB.online,
-      authed: !!(window.IVDB.auth && window.IVDB.auth.session()),
-      staff: !!(window.IVDB.auth && window.IVDB.auth.isStaff()),
-    });
+    const sync = () => {
+      const me = (window.IVDB.auth && window.IVDB.auth.me && window.IVDB.auth.me()) || null;
+      this.setState({
+        backend: !!window.IVDB.online,
+        authed: !!(window.IVDB.auth && window.IVDB.auth.session()),
+        staff: !!(window.IVDB.auth && window.IVDB.auth.isStaff()),
+        /* So the refusal can say who it is refusing. */
+        whoEmail: (me && me.email) || '',
+        whoName: (me && me.name) || '',
+      });
+    };
     window.IVDB.ready.then(sync);
     this.__offBackend = window.IVDB.subscribe(sync);
   }
@@ -224,6 +223,8 @@ class Component extends DCLogic {
       isConsole: offline || (settled && this.state.authed && this.state.staff),
       isAuth: settled && !offline && !this.state.authed,
       isRefused: settled && !offline && this.state.authed && !this.state.staff,
+      whoEmail: this.state.whoEmail,
+      whoName: this.state.whoName,
       signIn: () => {},
     };
   }

@@ -159,5 +159,47 @@ function AdminPage() {
   );
 }
 
-Object.assign(window.IVADMINPAGE, { AdminPage: AdminPage });
+/* Signed in, but not staff.
+
+   This used to be static markup in admin.html: "Your account does not have
+   console access", without saying WHICH account and with no way to leave it.
+   Somebody who had signed in as the wrong account — or who had forgotten they
+   were signed in at all — read it as the page being broken, because from that
+   screen there was nothing to do but guess.
+
+   So it names the account and offers the door out. */
+function ConsoleRefused({ email, name, onSignOut }) {
+  const [busy, setBusy] = React.useState(false);
+  const who = (name && name !== email) ? name + ' (' + email + ')' : email;
+  return (
+    <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div style={{ maxWidth: 430, padding: '28px 30px', background: 'var(--surface-paper, #FFFDF8)', border: '1px solid var(--border-hairline, #E8E2D6)', borderRadius: 16 }}>
+        <h1 style={{ margin: '0 0 10px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>
+          This is the staff console
+        </h1>
+        <p style={{ margin: '0 0 8px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+          {who ? <React.Fragment>You are signed in as <strong style={{ fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{who}</strong>, which does not have console access.</React.Fragment>
+               : 'This account does not have console access.'}
+          {' '}Nothing is wrong with it — this page is for the people who answer support.
+        </p>
+        <p style={{ margin: '0 0 18px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+          Your own desk is at <a href="/" style={{ color: 'var(--ink-lavender)' }}>involets.com</a>.
+        </p>
+        <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+          <Button size="md" variant="secondary" iconLeft="log-out" disabled={busy} onClick={() => {
+            setBusy(true);
+            const done = () => window.location.reload();
+            if (window.IVDB && window.IVDB.auth && window.IVDB.auth.signOut) {
+              window.IVDB.auth.signOut().then(done).catch(done);
+            } else { done(); }
+            if (onSignOut) onSignOut();
+          }}>{busy ? 'Signing out…' : 'Sign in as someone else'}</Button>
+          <Button size="md" variant="ghost" onClick={() => { window.location.href = '/'; }}>Open my desk</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window.IVADMINPAGE, { AdminPage: AdminPage, ConsoleRefused: ConsoleRefused });
 })();
