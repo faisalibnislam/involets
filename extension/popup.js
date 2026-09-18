@@ -168,6 +168,7 @@
       return React.createElement(EXT.Popup, {
         state: 'signedout',
         width: 380,
+        flush: true,
         onState: function () {},
         onConnect: connect,
         onOpenApp: openApp,
@@ -177,6 +178,8 @@
 
     return React.createElement(EXT.Popup, {
       width: 380,
+      /* Chrome owns this window's corners; see Shell in involets-ext.jsx. */
+      flush: true,
       live: true,
       today: snap && snap.today,
       state: phase,

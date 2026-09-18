@@ -21,15 +21,33 @@ const label = {
 const W = 380;
 
 /* ---------- the popup's furniture ---------- */
-function Shell({ children, footer, width }) {
+/* `flush` is the installed extension; without it this is the illustration of
+   one on the /extension page.
+
+   Chrome draws the toolbar popup's own window, and that window has square
+   corners. A rounded card inside it does not round the window — it just
+   insets the paper, leaving four corners of whatever is behind it and a
+   border drawn a pixel inside the real edge. The frame belongs to Chrome
+   there, so the app gives it up: no radius, no border, no shadow, and no
+   height cap, because the window is already sized to the content.
+
+   On the page it stays a card, because there it genuinely is one. */
+function Shell({ children, footer, width, flush }) {
   return (
     <div
-      style={{
-        position: 'relative',
-        display: 'flex', flexDirection: 'column', width: width || W, maxHeight: 560,
-        background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)',
-        borderRadius: 12, boxShadow: 'var(--highlight-top), var(--shadow-float)', overflow: 'hidden',
-      }}
+      style={Object.assign(
+        {
+          position: 'relative',
+          display: 'flex', flexDirection: 'column', width: width || W,
+          background: 'var(--surface-paper)', overflow: 'hidden',
+        },
+        flush ? { maxHeight: 'none' } : {
+          maxHeight: 560,
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 12,
+          boxShadow: 'var(--highlight-top), var(--shadow-float)',
+        }
+      )}
     >
       {children}
       {footer}
@@ -150,7 +168,7 @@ function AddSheet({ draft, onCancel, onSubmit }) {
 }
 
 /* ---------- the popup, in any of its states ---------- */
-function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart }) {
+function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, flush }) {
   const IV = window.IV;
   const C = window.IVC;
   /* One entry can be running at a time — entries_one_running is a unique index
@@ -211,7 +229,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   if (phase === 'signedout') {
     return (
-      <Shell width={width}>
+      <Shell width={width} flush={flush}>
         <Head onClose={onClose} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', transform: 'rotate(-4deg)' }}>
@@ -240,7 +258,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   if (phase === 'empty') {
     return (
-      <Shell width={width}>
+      <Shell width={width} flush={flush}>
         <Head onClose={onClose} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)', color: 'var(--ink-butter)', transform: 'rotate(-4deg)' }}>
@@ -257,7 +275,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   }
 
   return (
-    <Shell width={width}>
+    <Shell width={width} flush={flush}>
       <Head onClose={onClose} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
 
       {saved ? (
