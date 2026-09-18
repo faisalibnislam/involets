@@ -13,7 +13,8 @@
  *   node scripts/build-extension.mjs
  */
 
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, readdir } from 'node:fs/promises';
+import { deflateRawSync } from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
@@ -75,9 +76,131 @@ if (problems.length) {
 
 await mkdir(path.dirname(OUT), { recursive: true });
 /* -r from inside extension/, so the zip has no wrapping directory — Chrome
-   wants the manifest at the root of the archive. */
-await run('zip', ['-qr', OUT, '.', '-x', '.*', '__MACOSX/*'], { cwd: SRC });
+   wants the manifest at the root of the archive.
+
+   This runs on Vercel now, and a build image without /usr/bin/zip would fail
+   the whole deploy over one download. So the shell-out is tried first and a
+   pure-Node writer stands behind it: the archive is the same either way, and
+   the site never ships without the file it offers. */
+try {
+  await run('zip', ['-qr', OUT, '.', '-x', '.*', '__MACOSX/*'], { cwd: SRC });
+} catch (e) {
+  console.warn('  zip(1) unavailable (' + (e && e.code ? e.code : 'failed') + ') — writing the archive with node');
+  await writeZip(SRC, OUT);
+}
 
 const { size } = await stat(OUT);
 console.log(`involets-extension.zip  ${(size / 1024).toFixed(1)} KB  (v${manifest.version})`);
 console.log(`  ${[...new Set(referenced)].length} referenced files present, icons the size they claim`);
+
+
+/* ---- the fallback writer ----------------------------------------------
+   A ZIP is a run of local headers and file data, then a central directory
+   describing them, then a record saying where that directory starts. Only
+   deflate is used, which every unzip on earth and Chrome itself accept. */
+
+/* Built on first use: everything below here sits after a top-level await, so
+   at the moment writeZip runs, a binding down here is not yet initialised. */
+/* var, not let: `let` hoists without initialising, so it is in the dead zone
+   too. Function declarations are the only bindings down here that are ready
+   when the code above the awaits calls them. */
+var CRC_TABLE = null;
+function crcTable() {
+  if (CRC_TABLE) return CRC_TABLE;
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  CRC_TABLE = t;
+  return t;
+}
+
+function crc32(buf) {
+  const t = crcTable();
+  let c = -1;
+  for (let i = 0; i < buf.length; i += 1) c = t[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+
+async function filesUnder(dir, prefix = '') {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    /* the same exclusions as the -x flags above */
+    if (entry.name.startsWith('.') || entry.name === '__MACOSX') continue;
+    const rel = prefix + entry.name;
+    if (entry.isDirectory()) out.push(...await filesUnder(path.join(dir, entry.name), rel + '/'));
+    else out.push(rel);
+  }
+  return out;
+}
+
+async function writeZip(src, out) {
+  const names = (await filesUnder(src)).sort();
+  const locals = [];
+  const central = [];
+  let offset = 0;
+
+  for (const name of names) {
+    const raw = await readFile(path.join(src, name));
+    const nameBuf = Buffer.from(name, 'utf8');
+    const deflated = deflateRawSync(raw, { level: 9 });
+    /* Storing beats deflating when deflating made it bigger. */
+    const stored = deflated.length >= raw.length;
+    const body = stored ? raw : deflated;
+    const method = stored ? 0 : 8;
+    const sum = crc32(raw);
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);            /* version needed */
+    local.writeUInt16LE(0x0800, 6);        /* UTF-8 names */
+    local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(0, 10);            /* time */
+    local.writeUInt16LE(0x21, 12);         /* date: a fixed one, so the archive is reproducible */
+    local.writeUInt32LE(sum, 14);
+    local.writeUInt32LE(body.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    locals.push(local, nameBuf, body);
+
+    const dir = Buffer.alloc(46);
+    dir.writeUInt32LE(0x02014b50, 0);
+    dir.writeUInt16LE(20, 4);              /* version made by */
+    dir.writeUInt16LE(20, 6);              /* version needed */
+    dir.writeUInt16LE(0x0800, 8);
+    dir.writeUInt16LE(method, 10);
+    dir.writeUInt16LE(0, 12);
+    dir.writeUInt16LE(0x21, 14);
+    dir.writeUInt32LE(sum, 16);
+    dir.writeUInt32LE(body.length, 20);
+    dir.writeUInt32LE(raw.length, 24);
+    dir.writeUInt16LE(nameBuf.length, 28);
+    dir.writeUInt16LE(0, 30);              /* extra */
+    dir.writeUInt16LE(0, 32);              /* comment */
+    dir.writeUInt16LE(0, 34);              /* disk */
+    dir.writeUInt16LE(0, 36);              /* internal attrs */
+    /* >>> 0 because << in JS yields a SIGNED 32-bit int, and 0o100644 << 16
+       comes back negative. */
+    dir.writeUInt32LE((0o100644 << 16) >>> 0, 38); /* external attrs: a regular file */
+    dir.writeUInt32LE(offset, 42);
+    central.push(dir, nameBuf);
+
+    offset += local.length + nameBuf.length + body.length;
+  }
+
+  const centralBuf = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(names.length, 8);
+  end.writeUInt16LE(names.length, 10);
+  end.writeUInt32LE(centralBuf.length, 12);
+  end.writeUInt32LE(offset, 16);
+  end.writeUInt16LE(0, 20);
+
+  await writeFile(out, Buffer.concat([...locals, centralBuf, end]));
+}

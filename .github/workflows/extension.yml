@@ -1,0 +1,66 @@
+# The extension zip is now built at deploy time, which means a broken manifest
+# would fail the whole site's deploy — not just the download. So it is checked
+# here first, on every push that touches the extension or its build, where the
+# failure costs a red tick instead of an outage.
+#
+# The build script's own checks are the point: a manifest naming a file that is
+# not there, an icon that is not the size it claims, or an inline <script> in
+# the popup all fail at chrome://extensions with a message that does not say
+# which. They fail here instead, where it says exactly.
+
+name: Extension
+
+on:
+  push:
+    paths:
+      - 'extension/**'
+      - 'scripts/build-extension.mjs'
+      - 'package.json'
+      - '.github/workflows/extension.yml'
+  pull_request:
+    paths:
+      - 'extension/**'
+      - 'scripts/build-extension.mjs'
+      - 'package.json'
+      - '.github/workflows/extension.yml'
+  workflow_dispatch:
+
+jobs:
+  builds:
+    name: The zip builds and Chrome would load it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build it the way Vercel does
+        run: npm run vercel-build
+
+      - name: The archive is valid and has the manifest at its root
+        run: |
+          set -e
+          unzip -t public/involets-extension.zip
+          unzip -l public/involets-extension.zip
+          # Chrome reads the manifest from the archive ROOT, so a wrapping
+          # directory is the difference between installing and not.
+          unzip -p public/involets-extension.zip manifest.json > /dev/null
+          echo "manifest.json is at the root"
+
+      # The build shells out to zip(1) and falls back to a writer in node.
+      # Vercel's build image is not this runner, so the fallback is exercised
+      # deliberately rather than left to be discovered during a deploy.
+      - name: The node fallback produces the same archive
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/nozip"
+          printf '#!/bin/sh\nexit 127\n' > "$RUNNER_TEMP/nozip/zip"
+          chmod +x "$RUNNER_TEMP/nozip/zip"
+          unzip -Z1 public/involets-extension.zip | grep -v '/$' | sort > /tmp/with-zip.txt
+          rm -f public/involets-extension.zip
+          PATH="$RUNNER_TEMP/nozip:$PATH" npm run vercel-build
+          unzip -t public/involets-extension.zip
+          unzip -Z1 public/involets-extension.zip | grep -v '/$' | sort > /tmp/with-node.txt
+          diff /tmp/with-zip.txt /tmp/with-node.txt
+          echo "both writers produce the same set of files"
