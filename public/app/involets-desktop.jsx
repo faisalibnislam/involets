@@ -1036,6 +1036,17 @@ function Desk(props) {
      change made anywhere to show up everywhere. */
   const [, restate] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => (IV.subscribe ? IV.subscribe(restate) : undefined), []);
+
+  /* The backend announces its own state on the same channel the desk already
+     listens to, so a push starting or finishing redraws the bar like any
+     other change. Without a backend it is never true and nothing appears. */
+  const [syncing, setSyncing] = React.useState(false);
+  React.useEffect(() => {
+    if (!window.IVDB || !window.IVDB.subscribe) return undefined;
+    const read = () => setSyncing(!!window.IVDB.syncing);
+    read();
+    return window.IVDB.subscribe(read);
+  }, []);
   React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3600); return () => clearTimeout(t); }, [toast]);
   React.useEffect(() => {
     /* the tweak drives the timer, but never overrides a resumed session */
@@ -1208,10 +1219,17 @@ function Desk(props) {
 
 
   React.useEffect(() => {
+    /* Published the way the edited business is, so anything that draws a
+       document can find it. The PDF exporter had to be HANDED the brand, and
+       the phone build called it with no arguments at all — so an invoice
+       exported from a phone came out in the product's default face however
+       the brand was set. One place to read it from fixes that caller and the
+       next one. */
+    IV.brand = brand;
     if (brand.mode !== 'custom') return;
     loadFont(brand.heading);
     loadFont(brand.body);
-  }, [brand.mode, brand.heading, brand.body]);
+  }, [brand, brand.mode, brand.heading, brand.body]);
 
   /* ⌘K / Ctrl-K anywhere on the desktop. */
   React.useEffect(() => {
@@ -2412,6 +2430,27 @@ function Desk(props) {
     { id: 'remove', label: 'Remove from desktop', icon: 'trash-2', danger: true, onSelect: () => unpin(it.id) },
   ];
 
+  /* One project menu, wherever a project folder is drawn.
+
+     It lived inline on the Projects screen, so the folders on the dashboard
+     and on a client's own page had no menu at all — same folder, none of the
+     actions. Built here and handed to all three, so adding an item adds it
+     everywhere rather than in one of three places. */
+  const projectMenuItems = (pr, w) => [
+    { id: 'open', label: 'Open project', icon: 'folder', onSelect: () => (w ? navigate(w.key, 'projectDetail', pr) : open('projectDetail', pr)) },
+    { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => open('projectDetail', pr) },
+    { divider: true },
+    { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
+    { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
+    { divider: true },
+    { id: 'pin', label: 'Add to desktop', icon: 'pin', onSelect: () => pinProject(pr) },
+    pr.archived
+      ? { id: 'restore', label: 'Restore project', icon: 'rotate-ccw', onSelect: () => restoreProject(pr) }
+      : { id: 'archive', label: 'Archive project', icon: 'archive', onSelect: () => archiveProject(pr) },
+    { id: 'delete', label: 'Delete project', icon: 'trash-2', danger: true, onSelect: () => deleteProject(pr) },
+  ];
+  const openProjectMenu = (pr, pt, w) => openMenu(pt, { title: pr.name, items: projectMenuItems(pr, w) });
+
   const histAt = (w, delta) => {
     if (!w.hist) return null;
     const at = (w.hi == null ? w.hist.length - 1 : w.hi) + delta;
@@ -2478,17 +2517,7 @@ function Desk(props) {
     const back = () => (parent ? navigate(w.key, parent) : close(w.key));
     if (w.app === 'time') return <S.TimeScreen onOpenSheet={openSheet} onResumeEntry={resumeEntry} onRowMenu={openMenu} onNewProject={() => setNewProject(true)} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} timerMinutes={minutes} running={running} onToggleRunning={toggleTimer} onToast={setToast} onConfirm={setConfirm} />;
     if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onPinProject={pinProject} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
-      { id: 'open', label: 'Open project', icon: 'folder', onSelect: () => navigate(w.key, 'projectDetail', pr) },
-      { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => open('projectDetail', pr) },
-      { divider: true },
-      { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
-      { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
-      { divider: true },
-      { id: 'pin', label: 'Add to desktop', icon: 'pin', onSelect: () => pinProject(pr) },
-      pr.archived
-        ? { id: 'restore', label: 'Restore project', icon: 'rotate-ccw', onSelect: () => restoreProject(pr) }
-        : { id: 'archive', label: 'Archive project', icon: 'archive', onSelect: () => archiveProject(pr) },
-      { id: 'delete', label: 'Delete project', icon: 'trash-2', danger: true, onSelect: () => deleteProject(pr) },
+      ...projectMenuItems(pr, w),
     ] })} />;
     if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} />;
     if (w.app === 'brand') return <BrandScreen brand={brand} onChange={setBrand} onToast={setToast} />;
@@ -2564,10 +2593,10 @@ function Desk(props) {
       />
     );
     if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
-    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} />;
+    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
     if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
-    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} />;
+    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
   };
 
   const barBtn = { display: 'inline-flex', alignItems: 'center', gap: 5, height: 22, padding: '0 7px', border: 'none', borderRadius: 'var(--radius-xs)', background: 'transparent', color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', whiteSpace: 'nowrap', cursor: 'pointer' };
@@ -2814,6 +2843,31 @@ function Desk(props) {
               />
             )}
           />
+
+          {/* Something in flight looks different from something landed.
+
+              The desk saves by mirroring the whole store a beat after each
+              change, and until this there was no difference on screen between
+              "written" and "on its way" — so a change that had not reached the
+              server yet looked exactly like one that had. It shows only while
+              a push is actually running, which on a quick change is a blink
+              and on a slow connection is the honest answer. */}
+          {syncing ? (
+            <span
+              title="Saving your changes"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 4, color: 'var(--text-muted)' }}
+            >
+              <span
+                className="iv-spin"
+                aria-hidden="true"
+                style={{
+                  width: 11, height: 11, borderRadius: '50%',
+                  border: '1.5px solid currentColor', borderTopColor: 'transparent',
+                }}
+              />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Saving</span>
+            </span>
+          ) : null}
 
           {/* clock */}
           <C.BarMenu

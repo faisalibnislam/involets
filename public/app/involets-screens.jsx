@@ -309,7 +309,7 @@ function SetupStrip({ steps, next, done }) {
   );
 }
 
-function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenProject, onOpenInvoice, onNewProject, onStartTimer, onAddTime, avatar, avatarPhoto }) {
+function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenProject, onOpenInvoice, onNewProject, onStartTimer, onAddTime, avatar, avatarPhoto, onOpenInNewWindow, onProjectMenu, onArchiveProject, onToast }) {
   const IV = window.IV;
   const MIN = window.MIN;
   const [gridRef, fits, gridW] = window.useFold();
@@ -483,7 +483,17 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
                 <SectionHead title="Recent projects" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('projects')}>All projects</Link>} />
                 <div style={{ display: 'grid', gridTemplateColumns: fits(MIN.projectCard, twoCol ? 0.3 : 0.5, 20) ? '1fr 1fr' : 'minmax(0,1fr)', gap: 20 }}>
                   {IV.projects.slice(0, 2).map((p) => (
-                    <ProjectCard key={p.id} {...p} currency={IV.business.currency} running={!!running && p.id === timerProject} onOpen={() => onOpenProject(p)} />
+                    <IVS.PinnableCard
+                      key={p.id}
+                      p={p}
+                      running={running}
+                      timerProject={timerProject}
+                      onOpenProject={onOpenProject}
+                      onOpenInNewWindow={onOpenInNewWindow}
+                      onProjectMenu={onProjectMenu}
+                      onArchive={onArchiveProject}
+                      onToast={onToast}
+                    />
                   ))}
                 </div>
               </React.Fragment>
@@ -578,6 +588,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
     const key = KEY_FOR[k] || k;
     weekDays.push({ key: key, letter: ['M', 'T', 'W', 'T', 'F', 'S', 'S'][n], date: IV.shortDate(k), isToday: k === isoOf(TODAY), mins: minsForKey(key) });
   }
+  const weekEnd = (() => { const x = new Date(monday); x.setDate(x.getDate() + 6); return x; })();
   const weekMins = weekDays.reduce((a, d) => a + d.mins, 0);
 
   /* the month as a calendar: whole weeks, so the grid is rectangular and the
@@ -672,7 +683,9 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
     return d.iso ? (d.iso >= from && d.iso <= to) : true;
   };
   const rangeLabel = range === 'Day' ? (pickedMeta.isToday ? 'Today, ' : '') + pickedMeta.date
-    : range === 'Week' ? 'Week of 1 September'
+    /* Was the literal string 'Week of 1 September', whatever week you were
+       looking at and whatever year it was. */
+    : range === 'Week' ? 'Week of ' + IV.shortDate(isoOf(monday)) + ' – ' + IV.shortDate(isoOf(weekEnd))
     : range === 'Month' ? monthAnchor.toLocaleString('en-GB', { month: 'long', year: 'numeric' })
     : fmt(from) + ' to ' + fmt(to);
   const days = IV.days.filter(inRange);
@@ -836,6 +849,20 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{shown.length} {shown.length === 1 ? 'entry' : 'entries'} · {rangeLabel}</span>
             </div>
           </Card>
+        ) : null}
+        {/* `range === 'Week' && gridRows.length` meant a week you had not
+            tracked against drew no table, no message, nothing — the tab looked
+            broken rather than empty, which is the one reading a person cannot
+            act on. The grid is drawn whenever the week is being shown, and an
+            empty one says so. */}
+        {range === 'Week' && !gridRows.length ? (
+          <EmptyState
+            icon="calendar"
+            tint="lavender"
+            title={weekOff === 0 ? 'Nothing tracked this week' : 'Nothing tracked that week'}
+            description="Add the time you already worked, or move to another week with the arrows above."
+            action={<Button size="sm" iconLeft="plus" onClick={() => onOpenSheet && onOpenSheet({ mode: 'add', day: pickedDay })}>Add time</Button>}
+          />
         ) : null}
         {range === 'Week' && gridRows.length ? (
           <Card padding="none" style={{ overflow: 'hidden' }}>
@@ -1432,7 +1459,12 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
 Object.assign(window, { ProjectsScreen, TrashScreen });
 /* And into IVS directly: the design system publishes template screens
    under these same global names, so nothing may snapshot window.* later. */
-Object.assign(window.IVS, { ProjectsScreen, TrashScreen });
+/* Published so the dashboard and a client's own page draw the SAME folder.
+   They each rendered a bare ProjectCard, which meant no ⋯, no right-click, no
+   long-press and no drag — the folder looked identical to the one on the
+   Projects screen and did none of the things it does. One component, so the
+   two can never drift apart again. */
+Object.assign(window.IVS, { ProjectsScreen, TrashScreen, PinnableCard });
 
 })();
 
@@ -1753,7 +1785,7 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   );
 }
 
-function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEditClient, onCreateInvoice, onNewProject, onDeleteClient }) {
+function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEditClient, onCreateInvoice, onNewProject, onDeleteClient, running, timerProject, onOpenInNewWindow, onProjectMenu, onArchiveProject, onToast }) {
   const IV = window.IV;
   const [gridRef, , gridW] = window.useFold();
   /* the rail is a fixed 300px, so the main column keeps what is left */
@@ -1804,7 +1836,19 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
 
             {tab === 'projects' ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                {projects.map((p) => <ProjectCard key={p.id} {...p} currency={window.IV.business.currency} onOpen={() => onOpenProject(p)} />)}
+                {projects.map((p) => (
+                  <IVS.PinnableCard
+                    key={p.id}
+                    p={p}
+                    running={running}
+                    timerProject={timerProject}
+                    onOpenProject={onOpenProject}
+                    onOpenInNewWindow={onOpenInNewWindow}
+                    onProjectMenu={onProjectMenu}
+                    onArchive={onArchiveProject}
+                    onToast={onToast}
+                  />
+                ))}
               </div>
             ) : tab === 'invoices' ? (
               invoices.length ? (
