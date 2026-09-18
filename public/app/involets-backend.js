@@ -104,7 +104,25 @@ window.IVDB = window.IVDB || {};
          which is how a password reset silently does nothing. */
       if (event === 'PASSWORD_RECOVERY') { window.IVDB.recovering = true; }
 
-      if (next) adopt(next).then(bump);
+      if (next) {
+        /* A SESSION ARRIVING MEANS THE DESK MUST WAIT AGAIN.
+
+           Signed out, boot() marks hydration done — correct, because nothing
+           is coming. But that flag is what the document gates the desk on, so
+           the moment signing in cleared the auth window the desk mounted
+           immediately, on whatever window.IV still held: the SAMPLE. A first
+           login on a new device opened Mira Alvarez's business, her clients
+           and her invoices, and only a refresh — where a stored session makes
+           the desk wait properly — showed the person their own work.
+
+           Narrow on purpose. onAuthStateChange also fires for TOKEN_REFRESHED
+           and INITIAL_SESSION, and blanking a working desk every time a token
+           rolled over would be its own bug. Only an account that is not the
+           one already loaded makes the desk wait. */
+        var fresh = !me || me.id !== next.user.id;
+        if (fresh) { window.IVDB.hydrated = false; bump(); }
+        adopt(next).then(bump);
+      }
     });
 
     if (cfg.env === 'staging') banner();
@@ -140,6 +158,10 @@ window.IVDB = window.IVDB || {};
       try { await sb.auth.signOut(); } catch (e) { /* already gone */ }
       session = null; me = null;
       window.IV_SESSION = null;
+      /* Nothing is coming now, so the desk must stop waiting for it — the
+         flag was cleared on the way in and this is the path that never
+         reaches pull(). */
+      window.IVDB.hydrated = true;
       return null;
     }
 
@@ -231,7 +253,32 @@ window.IVDB = window.IVDB || {};
       return Object.assign({ id: t.id, kind: t.kind, removedAt: t.removed_at }, t.payload);
     });
 
-    if (biz.data) IV.business = fromBusinessRow(biz.data);
+    if (biz.data) {
+      IV.business = fromBusinessRow(biz.data);
+    } else {
+      /* An account with no business_settings row yet kept whatever
+         window.IV.business happened to hold — which, on a first sign-in, is
+         the SAMPLE. The identity on the first invoice a new account exported
+         was Mira Alvarez: her name, her Berlin address, and her IBAN in the
+         payment block. Not a cosmetic leak; a stranger's bank details on a
+         document going to a client.
+
+         The account's own name and address are the only identity here, so
+         everything that names somebody is cleared and only the neutral
+         defaults — currency, tax label, numbering, the closing line — are
+         kept. They are settings, not somebody. */
+      IV.business = Object.assign({}, IV.business, {
+        name: (me && me.name) || '',
+        ownerName: (me && me.name) || '',
+        occupation: '',
+        contactName: '',
+        contactTitle: '',
+        address: '',
+        phone: '',
+        email: (me && me.email) || '',
+        payment: '',
+      });
+    }
 
     /* Before the desk reads localStorage, not after. */
     await pullDeskState();
