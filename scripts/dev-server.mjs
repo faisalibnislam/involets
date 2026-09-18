@@ -40,6 +40,13 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   let pathname = decodeURIComponent(url.pathname);
 
+  /* Web Analytics is the platform's, not this server's: the script is served
+     from /_vercel and posts back to it. Locally there is nothing behind that
+     path, so every page load printed a 404 into the console CLAUDE.md asks to
+     keep silent. Accept and drop it — a development server counting nothing is
+     the right amount of counting. */
+  if (pathname.startsWith('/_vercel/insights/')) { res.writeHead(204).end(); return; }
+
   if (pathname.startsWith('/api/')) {
     const file = path.join(ROOT, `${pathname.replace(/\/$/, '')}.js`);
     try {

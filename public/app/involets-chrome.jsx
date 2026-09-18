@@ -795,10 +795,109 @@ const HANDLES = [
   { mode: 'se', cursor: 'nwse-resize', css: { bottom: 0, right: 0, width: RESIZE.corner, height: RESIZE.corner } },
 ];
 
+/* ---------- the tab strip ----------
+
+   Timesheet, Projects, Clients and Invoices used to be four windows, and a
+   morning of moving between them left the desk under a pile of them — then an
+   invoice opened a fifth, a project detail a sixth. They share one window now,
+   the way a browser shares one.
+
+   The strip is a row of tabs under the title bar. It is deliberately NOT the
+   title bar: dragging the strip still moves the window, but a tab is a button
+   inside it and stops the drag, so neither gesture has to be learned. */
+function WindowTabs({ tabs, at, active, onSelect, onClose, onNew, onMenu }) {
+  const railRef = React.useRef(null);
+
+  /* A tab selected off-screen — by a keyboard shortcut, or because a new one
+     was appended past the edge — scrolls itself into view. */
+  React.useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const el = rail.querySelector('[data-tab-active="1"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [at, tabs.length]);
+
+  return (
+    <div
+      data-part="tabstrip"
+      onPointerDown={(e) => e.stopPropagation()}
+      style={{
+        display: 'flex', alignItems: 'stretch', gap: 2, flex: '0 0 auto',
+        height: 34, padding: '0 6px',
+        background: 'var(--bg-page)',
+        borderBottom: '1px solid var(--border-hairline)',
+      }}
+    >
+      <div ref={railRef} style={{ display: 'flex', alignItems: 'stretch', gap: 2, flex: 1, minWidth: 0, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' }}>
+        {tabs.map((t, n) => {
+          const on = n === at;
+          return (
+            <span
+              key={t.id}
+              data-tab-active={on ? '1' : '0'}
+              role="tab"
+              aria-selected={on}
+              tabIndex={-1}
+              title={t.label}
+              onPointerDown={(e) => { e.stopPropagation(); if (e.button === 0) onSelect(n); }}
+              /* Middle-click closes, the way it does everywhere else. */
+              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onClose(n); } }}
+              onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (onMenu) onMenu(n, { x: e.clientX, y: e.clientY }); }}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                flex: '0 1 auto', minWidth: 0, maxWidth: 190,
+                margin: '4px 0 0', padding: '0 4px 0 9px', height: 30,
+                borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
+                background: on ? 'var(--surface-paper)' : 'transparent',
+                border: '1px solid ' + (on ? 'var(--border-hairline)' : 'transparent'),
+                borderBottom: 'none',
+                color: on ? 'var(--text-title)' : 'var(--text-secondary)',
+                cursor: 'default', userSelect: 'none',
+                transition: 'background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard)',
+              }}
+            >
+              {t.app && window.IVICONS && window.IVICONS.hasIcon(t.app)
+                ? <window.IVICONS.AppIcon app={t.app} size={15} />
+                : t.icon ? <Icon name={t.icon} size={13} color="var(--text-muted)" /> : null}
+              <span style={{
+                flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
+                fontWeight: on ? 'var(--fw-medium)' : 'var(--fw-regular)',
+              }}>{t.label}</span>
+              {/* The last tab keeps no close button: closing it would close the
+                  window, and a tab that quietly does something bigger than the
+                  others is how a window disappears by surprise. */}
+              {tabs.length > 1 ? (
+                <button
+                  type="button"
+                  aria-label={'Close ' + t.label}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); onClose(n); }}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    width: 18, height: 18, flex: '0 0 auto', padding: 0,
+                    borderRadius: 'var(--radius-xs)', border: 'none', background: 'transparent',
+                    color: 'var(--text-muted)', cursor: 'pointer', opacity: on ? 1 : 0.55,
+                  }}
+                >
+                  <Icon name="x" size={9} />
+                </button>
+              ) : <span style={{ width: 4, flex: '0 0 auto' }} />}
+            </span>
+          );
+        })}
+      </div>
+      <span style={{ display: 'flex', alignItems: 'center', flex: '0 0 auto', paddingLeft: 2 }}>
+        <IconButton icon="plus" label="New tab" variant="ghost" size="sm" onClick={onNew} />
+      </span>
+    </div>
+  );
+}
+
 function WindowFrame2({
   title, icon, geom, minWidth, minHeight, active, zIndex, maximized, snug, bottomInset, bounds, closable,
   onFocus, onClose, onGeom, onReset, onMenu, resizable, children, style,
-  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app,
+  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip,
 }) {
   const drag = React.useRef(null);
   const minW = minWidth || 460, minH = minHeight || 300;
@@ -933,6 +1032,9 @@ function WindowFrame2({
           <IconButton icon="ellipsis" label="Window menu" variant="ghost" size="sm" onClick={(e) => onMenu && onMenu({ x: e.clientX, y: e.clientY })} />
         </span>
       </header>
+      {/* Between the title bar and the content, so the strip belongs to the
+          window rather than floating over what it is showing. */}
+      {tabStrip || null}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{children}</div>
       {resizable && !maximized ? HANDLES.map((h) => handle(h.mode, Object.assign({ cursor: h.cursor }, h.css))) : null}
     </section>
@@ -2385,6 +2487,6 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
-  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
+  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();

@@ -30,7 +30,18 @@
 if (!window.IV_SEED) {
 window.IV_SEED = {
   business: {
+    /* Two names, deliberately. `name` is the business — it is what goes on an
+       invoice. `ownerName` is the person — the menu bar, the greeting, the
+       rail. A sole trader usually types the same thing into both, as Mira has,
+       but they are edited separately and one never rewrites the other. */
     name: 'Mira Alvarez',
+    ownerName: 'Mira Alvarez',
+    occupation: 'Freelance writer and translator',
+    /* Empty on the sample: the business here IS Mira, so printing her name a
+       second line under itself would read as a mistake. A business that is not
+       its owner fills these in. */
+    contactName: '',
+    contactTitle: '',
     address: 'Oranienstraße 12\n10999 Berlin, Germany',
     email: 'mira@involets.com',
     phone: '+49 30 1234 5678',

@@ -66,6 +66,31 @@ function readHash() {
   return SECTIONS.indexOf(h) !== -1 ? h : 'overview';
 }
 
+/* A guard makes the object EXIST, not its members — the rule in CLAUDE.md,
+   and this page was breaking it. `window.IVADMIN` is pre-created by the block
+   at the top of this very file, so it is truthy from the first script onwards,
+   while `AdminScreen` only arrives when involets-admin.jsx finishes. The two
+   load in parallel, so the console rendered `<undefined />` — React error #130
+   — whenever this file won the race.
+
+   The desk already solved this: involets-desktop.jsx waits on its NEEDS list
+   rather than on the namespaces. This is that wait, for one member. */
+function useGlobalMember(ns, member) {
+  const get = () => (window[ns] && window[ns][member]) || null;
+  const [Found, setFound] = React.useState(get);
+  React.useEffect(() => {
+    if (Found) return undefined;
+    const t = setInterval(() => {
+      const g = get();
+      /* setState treats a function argument as an updater, so a component has
+         to be handed back inside one. */
+      if (g) { clearInterval(t); setFound(() => g); }
+    }, 40);
+    return () => clearInterval(t);
+  }, [Found]);
+  return Found;
+}
+
 function AdminPage() {
   const [tab, setTab] = React.useState(readHash);
   const [role, setRole] = React.useState('admin');
@@ -91,6 +116,8 @@ function AdminPage() {
   }, [toast]);
 
   const SCOPE = window.IVADMIN.SCOPE;
+  const AdminScreen = useGlobalMember('IVADMIN', 'AdminScreen');
+  const SupportBell = useGlobalMember('IVSUPUI', 'Bell');
 
   return (
     <div style={Object.assign({
@@ -121,7 +148,7 @@ function AdminPage() {
           Staff
         </span>
         <span style={{ flex: 1 }}></span>
-        {window.IVSUPUI ? <window.IVSUPUI.Bell onOpenSupport={() => setTab('support')} /> : null}
+        {SupportBell ? <SupportBell onOpenSupport={() => setTab('support')} /> : null}
         <a
           href="/"
           style={{
@@ -139,13 +166,15 @@ function AdminPage() {
       </header>
 
       <div style={{ flex: 1, minHeight: 0 }}>
-        <window.IVADMIN.AdminScreen
-          role={role}
-          onRole={setRole}
-          onToast={setToast}
-          tab={tab}
-          onTab={setTab}
-        />
+        {AdminScreen ? (
+          <AdminScreen
+            role={role}
+            onRole={setRole}
+            onToast={setToast}
+            tab={tab}
+            onTab={setTab}
+          />
+        ) : null}
       </div>
 
       {toast ? (

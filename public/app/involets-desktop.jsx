@@ -478,6 +478,32 @@ const STORE = 'involet.desktop.v7';
 function readSaved() {
   try { const raw = window.localStorage.getItem(STORE); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
 }
+/* ---------- which apps share a window ----------
+
+   Timesheet, Projects, Clients and Invoices are the four you move between all
+   day, and each of them used to take a window — then a project detail took a
+   fifth and an invoice a sixth, and the desk was a pile. They are tabs in one
+   window now. A detail view is NOT a new tab by default: it is a navigation
+   inside the tab that opened it, which is what the per-window history already
+   modelled, so back still walks Projects -> a project -> an invoice.
+
+   Everything else keeps its own window on purpose. Settings, Reports, the App
+   Store and the add-ons are places you visit and leave, not records you hold
+   side by side, and folding them in would make the strip a second dock. */
+const TABBED = {
+  time: 1, projects: 1, clients: 1, invoices: 1,
+  projectDetail: 1, clientDetail: 1, invoicePreview: 1, createInvoice: 1,
+};
+/* One shared window, with a key that never moves. A window whose key changed
+   as you navigated — which is what every other window here does — would pull
+   the strip out from under itself on the first click. */
+const WORKSPACE = 'workspace';
+/* Which tab a record belongs in: the same invoice opened twice raises the tab
+   already showing it rather than stacking a second copy. */
+function tabKeyOf(app, record) {
+  return app + ':' + ((record && (record.id || record.name)) || 'new');
+}
+
 function refFor(app, record) {
   if (!record) return null;
   if (app === 'clientDetail') return { kind: 'client', id: record.id };
@@ -606,7 +632,7 @@ function Desk(props) {
     if (fresh) {
       IV.__bizStash = IV.__bizStash || Object.assign({}, IV.business);
       const p = window.IV_NEWACCOUNT;
-      if (p.name) IV.business.name = p.name;
+      if (p.name) { IV.business.ownerName = p.name; IV.business.name = p.name; }
       if (p.email) IV.business.email = p.email;
       if (p.currencyCode && window.IVCUR) {
         IV.business.currencyCode = p.currencyCode;
@@ -754,9 +780,22 @@ function Desk(props) {
   );
   const [biz, setBiz] = React.useState(() => {
     const fromAccount = {
-      name: IV.business.name, address: IV.business.address,
+      name: IV.business.name,
+      ownerName: IV.business.ownerName || IV.business.name || '',
+      address: IV.business.address,
       email: IV.business.email, phone: IV.business.phone,
       timeZone: IV.business.timeZone || '',
+      occupation: IV.business.occupation || '',
+      /* Both of these are printed on every invoice, and both were edit boxes
+         that saved nothing. They belong here rather than with the invoice
+         defaults: this is the object the desk actually persists. */
+      payment: IV.business.payment || '',
+      footer: IV.business.footer || '',
+      /* Who signs for the business, and in what capacity. Printed under the
+         business name on the invoice — a company is not a person, and a client
+         chasing one wants a name to chase. */
+      contactName: IV.business.contactName || '',
+      contactTitle: IV.business.contactTitle || '',
     };
     /* The account outranks the cache. saved.biz is a copy the desk keeps so a
        prototype with no server still has a business to put on an invoice —
@@ -768,8 +807,26 @@ function Desk(props) {
     const saved0 = (saved && saved.biz) || null;
     if (!saved0) return fromAccount;
     /* sample data from before the rename, never edited by hand */
-    if (saved0.email === 'mira@involet.app') return Object.assign({}, saved0, { email: IV.business.email });
-    return saved0;
+    const restored = saved0.email === 'mira@involet.app'
+      ? Object.assign({}, saved0, { email: IV.business.email })
+      : saved0;
+    /* A desk saved before a field existed has no key for it, and the cache is
+       returned whole — so Settings read `undefined` and drew an empty box for
+       a value the dashboard was still showing from the account. Underneath,
+       not over: anything actually saved here outranks the account, which is
+       the whole point of the branch above. */
+    return Object.assign({
+      timeZone: fromAccount.timeZone, occupation: fromAccount.occupation,
+      payment: fromAccount.payment, footer: fromAccount.footer,
+      contactName: fromAccount.contactName, contactTitle: fromAccount.contactTitle,
+    }, restored, {
+      /* Your name and the business name were one field until now, so a desk
+         saved before the split has only `name`. Seed the personal one from it
+         — the menu bar must not change under somebody who changed nothing —
+         and from here the two move independently. Read off `restored`, not
+         the account: the account still holds the seed at this point. */
+      ownerName: restored.ownerName || restored.name || fromAccount.ownerName,
+    });
   });
   /* every screen reads IV.business, so the edited copy is published back to it
      — and persisted, or the change survives exactly as long as the tab does.
@@ -794,9 +851,16 @@ function Desk(props) {
       if (!window.IVDB.online || !window.IVDB.auth || !window.IVDB.auth.session()) return;
       bizAdopted.current = true;
       setBiz({
-        name: IV.business.name, address: IV.business.address,
+        name: IV.business.name,
+        ownerName: IV.business.ownerName || IV.business.name || '',
+        address: IV.business.address,
         email: IV.business.email, phone: IV.business.phone,
         timeZone: IV.business.timeZone || '',
+        occupation: IV.business.occupation || '',
+        payment: IV.business.payment || '',
+        footer: IV.business.footer || '',
+        contactName: IV.business.contactName || '',
+        contactTitle: IV.business.contactTitle || '',
       });
     };
     if (window.IVDB.ready) window.IVDB.ready.then(adopt);
@@ -938,7 +1002,7 @@ function Desk(props) {
      opened straight from the seed belongs to the sample account, which is also
      the account the seeded support threads were written by. */
   const session = React.useMemo(
-    () => window.IV_SESSION || { name: (IV.business && IV.business.name) || 'Mira Alvarez', email: 'mira@studio.com' },
+    () => window.IV_SESSION || { name: (IV.business && (IV.business.ownerName || IV.business.name)) || 'Mira Alvarez', email: 'mira@studio.com' },
     []
   );
   /* null for a freelancer, 'support' or 'admin' for Involets staff. */
@@ -1089,7 +1153,15 @@ function Desk(props) {
     const t = setTimeout(() => {
       try {
         window.localStorage.setItem(STORE, JSON.stringify({
-          wins: wins.map((w) => ({ key: w.key, app: w.app, ref: refFor(w.app, w.record), geom: w.geom, z: w.z, max: w.max, spawnIndex: w.spawnIndex, hist: w.hist, hi: w.hi, sized: w.sized })),
+          wins: wins.map((w) => ({
+            key: w.key, app: w.app, ref: refFor(w.app, w.record), geom: w.geom, z: w.z, max: w.max,
+            spawnIndex: w.spawnIndex, hist: w.hist, hi: w.hi, sized: w.sized, detached: w.detached,
+            /* Records go in as references, the same way history does, so a
+               restored session resolves them against current data rather than
+               reviving a copy of a project that has since changed. */
+            at: w.at,
+            tabs: w.tabs ? w.tabs.map((t) => ({ id: t.id, app: t.app, ref: refFor(t.app, t.record), hist: t.hist, hi: t.hi })) : undefined,
+          })),
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, items: items,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, itemPos: itemPos, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
@@ -1147,6 +1219,10 @@ function Desk(props) {
     if (app === 'widgets') { setGallery(true); return; }
     const meta = APPS[app];
     if (!meta) return;
+    /* The dock, the drawer, spotlight and every in-app link all come through
+       here, so routing the tabbed apps at this one point is enough — no caller
+       has to know a window from a tab. */
+    if (TABBED[app]) { openTab(app, record); return; }
     const key = meta.solo ? app : app + ':' + ((record && (record.id || record.name)) || 'new');
     setFocus(key);
     setOverview(false);
@@ -1176,12 +1252,104 @@ function Desk(props) {
   const entryOf = (app, record) => ({ app: app, ref: refFor(app, record) });
   const keyOf = (app, record) => (APPS[app] && APPS[app].solo ? app : app + ':' + ((record && (record.id || record.name)) || 'new'));
 
+  /* ---------- tabs ----------
+
+     A tab is what a window used to be: an app, a record, and its own history.
+     The window keeps `tabs` and `at`, and MIRRORS the active tab onto its own
+     app/record/hist/hi — so the title, the icon, the screen, the dock, the
+     overview, back and forward all keep reading exactly what they read before
+     and none of them had to learn about tabs. */
+  const tabSeq = React.useRef(0);
+  const makeTab = (app, record) => ({
+    id: 'tb' + (tabSeq.current += 1), app: app, record: record,
+    hist: [entryOf(app, record)], hi: 0,
+  });
+  /* The one place the mirror is written. Every tab mutation goes through it,
+     so the window and its active tab can never disagree. */
+  const mirrored = (w, tabs, at) => {
+    const list = tabs || w.tabs;
+    const i = Math.max(0, Math.min(at == null ? w.at : at, list.length - 1));
+    const t = list[i];
+    return Object.assign({}, w, { tabs: list, at: i, app: t.app, record: t.record, hist: t.hist, hi: t.hi });
+  };
+  /* Write the window's own app/record/hist back into the tab it came from. */
+  const intoTab = (w, patch) => {
+    const t = Object.assign({}, w.tabs[w.at], patch);
+    return mirrored(w, w.tabs.map((x, n) => (n === w.at ? t : x)), w.at);
+  };
+
+  const openTab = (app, record, forceNew) => {
+    setFocus(WORKSPACE);
+    setOverview(false);
+    setWins((prev) => {
+      const top = nextZ(prev);
+      const me = prev.filter((w) => w.key === WORKSPACE)[0];
+      if (!me) {
+        const g = fitFor(APPS[app], spawnAt(prev.length, measured ? deskW : 0), app);
+        const w = { key: WORKSPACE, z: top, max: false, geom: g, spawnIndex: prev.length };
+        return prev.concat([mirrored(w, [makeTab(app, record)], 0)]);
+      }
+      const want = tabKeyOf(app, record);
+      const at = me.tabs.map((t) => tabKeyOf(t.app, t.record)).indexOf(want);
+      const raised = Object.assign({}, me, { z: top });
+      const next = (!forceNew && at !== -1)
+        ? mirrored(raised, me.tabs, at)
+        : (function () { const tabs = me.tabs.concat([makeTab(app, record)]); return mirrored(raised, tabs, tabs.length - 1); }());
+      return prev.map((w) => (w.key === WORKSPACE ? next : w));
+    });
+  };
+
+  const selectTab = (n) => setWins((prev) => prev.map((w) => (w.key === WORKSPACE && w.tabs ? mirrored(w, w.tabs, n) : w)));
+
+  const closeTab = (n) => {
+    setWins((prev) => {
+      const me = prev.filter((w) => w.key === WORKSPACE)[0];
+      if (!me || !me.tabs) return prev;
+      /* The last tab IS the window. */
+      if (me.tabs.length <= 1) {
+        const next = prev.filter((w) => w.key !== WORKSPACE);
+        setFocus((f) => (f === WORKSPACE ? (next.length ? next.reduce((a, b) => (a.z > b.z ? a : b)).key : null) : f));
+        return next;
+      }
+      const tabs = me.tabs.filter((t, i) => i !== n);
+      /* Closing the active tab lands on its neighbour, the way it does in a
+         browser — not back at the first tab. */
+      const at = n < me.at ? me.at - 1 : Math.min(me.at, tabs.length - 1);
+      return prev.map((w) => (w.key === WORKSPACE ? mirrored(w, tabs, at) : w));
+    });
+  };
+
+  const closeOtherTabs = (n) => setWins((prev) => prev.map((w) => (
+    w.key === WORKSPACE && w.tabs ? mirrored(w, [w.tabs[n]], 0) : w
+  )));
+
+  const moveTabOut = (n) => setWins((prev) => {
+    const me = prev.filter((w) => w.key === WORKSPACE)[0];
+    if (!me || !me.tabs || me.tabs.length <= 1) return prev;
+    const t = me.tabs[n];
+    const tabs = me.tabs.filter((x, i) => i !== n);
+    const at = n < me.at ? me.at - 1 : Math.min(me.at, tabs.length - 1);
+    const g = fitFor(APPS[t.app], spawnAt(prev.length, measured ? deskW : 0), t.app);
+    const solo = { key: keyOf(t.app, t.record), app: t.app, record: t.record, z: nextZ(prev), max: false, geom: g, spawnIndex: prev.length, hist: t.hist, hi: t.hi, detached: true };
+    if (prev.some((w) => w.key === solo.key)) return prev;
+    setFocus(solo.key);
+    return prev.map((w) => (w.key === WORKSPACE ? mirrored(w, tabs, at) : w)).concat([solo]);
+  });
+
   const navigate = (key, app, record) => {
     if (!APPS[app]) return;
     const nextKey = keyOf(app, record);
     setWins((prev) => {
       const me = prev.filter((x) => x.key === key)[0];
       if (!me) return prev;
+      /* Inside a tabbed window the tab navigates, not the window: the key
+         stays WORKSPACE so the strip keeps its place, and the history that
+         back and forward walk is the tab's own. */
+      if (me.tabs) {
+        const base = me.hist || [entryOf(me.app, me.record)];
+        const hist = base.slice(0, (me.hi == null ? base.length - 1 : me.hi) + 1).concat([entryOf(app, record)]);
+        return prev.map((x) => (x.key === key ? intoTab(x, { app: app, record: record, hist: hist, hi: hist.length - 1 }) : x));
+      }
       if (prev.some((x) => x.key === nextKey && x.key !== key)) {
         const top = prev.reduce((mx, x) => Math.max(mx, x.z), 0) + 1;
         setFocus(nextKey);
@@ -1202,6 +1370,7 @@ function Desk(props) {
       if (at < 0 || at >= me.hist.length) return prev;
       const e = me.hist[at];
       const record = recordFrom(e.ref, IV.clients.concat(extraClients));
+      if (me.tabs) return prev.map((x) => (x.key === key ? intoTab(x, { app: e.app, record: record, hi: at }) : x));
       const nextKey = keyOf(e.app, record);
       if (prev.some((x) => x.key === nextKey && x.key !== key)) {
         const top = prev.reduce((mx, x) => Math.max(mx, x.z), 0) + 1;
@@ -1235,11 +1404,40 @@ function Desk(props) {
              other one comes back at the default, in the place it was left. */
           const def = fitFor(APPS[w.app], spawnAt(w.spawnIndex || 0, deskW), w.app);
           const geom = w.sized ? clamp(w.geom) : Object.assign({}, def, { x: clamp(w.geom).x });
-          return Object.assign({}, w, { geom: geom, record: recordFrom(w.ref, IV.clients.concat(extraClients)) });
-        });
-      if (list.length) {
-        setWins(list);
-        setFocus(saved.focus && list.some((w) => w.key === saved.focus) ? saved.focus : list.reduce((a, b) => (a.z > b.z ? a : b)).key);
+          const back = Object.assign({}, w, { geom: geom, record: recordFrom(w.ref, IV.clients.concat(extraClients)) });
+          if (!w.tabs || !w.tabs.length) return back;
+          /* A tab whose app has since been withdrawn (staff, or an uninstalled
+             add-on) is dropped rather than restored as an empty frame. */
+          const tabs = w.tabs
+            .filter((t) => APPS[t.app])
+            .map((t) => Object.assign({}, t, { record: recordFrom(t.ref, IV.clients.concat(extraClients)) }));
+          if (!tabs.length) return null;
+          tabs.forEach((t) => { const n = Number(String(t.id).replace(/\D/g, '')); if (n > tabSeq.current) tabSeq.current = n; });
+          const i = Math.max(0, Math.min(w.at || 0, tabs.length - 1));
+          const t = tabs[i];
+          return Object.assign(back, { tabs: tabs, at: i, app: t.app, record: t.record, hist: t.hist, hi: t.hi });
+        })
+        .filter(Boolean);
+
+      /* A session saved before the four apps shared a window comes back as
+         four windows. Fold them, once: the point of the change is that the
+         desk stops being a pile, and a restore that rebuilds the pile would
+         hide the feature behind "close everything first". A tab the person
+         deliberately pulled out keeps its own window. */
+      const loose = list.filter((w) => !w.tabs && TABBED[w.app] && !w.detached);
+      const folded = loose.length ? (function () {
+        const keep = list.filter((w) => loose.indexOf(w) === -1);
+        const already = keep.filter((w) => w.key === WORKSPACE)[0];
+        const made = loose.map((w) => Object.assign(makeTab(w.app, w.record), { hist: w.hist || undefined, hi: w.hi }));
+        const tabs = (already ? already.tabs : []).concat(made).map((t) => (t.hist ? t : Object.assign({}, t, { hist: [entryOf(t.app, t.record)], hi: 0 })));
+        const base = already || Object.assign({}, loose.reduce((a, b) => (a.z > b.z ? a : b)), { key: WORKSPACE });
+        return keep.filter((w) => w.key !== WORKSPACE).concat([mirrored(base, tabs, tabs.length - 1)]);
+      }()) : list;
+
+      if (folded.length) {
+        const list2 = folded;
+        setWins(list2);
+        setFocus(saved.focus && list2.some((w) => w.key === saved.focus) ? saved.focus : list2.reduce((a, b) => (a.z > b.z ? a : b)).key);
         return;
       }
     }
@@ -1252,12 +1450,14 @@ function Desk(props) {
     if (x.key !== key) return x;
     const geom = Object.assign({}, x.geom, g);
     const resized = geom.w !== x.geom.w || geom.h !== x.geom.h;
-    if (resized) setSizes((prev) => Object.assign({}, prev, { [x.app]: { w: geom.w, h: geom.h } }));
+    /* Keyed on the window, not on whichever tab happens to be in front, or
+       resizing once would save that size against one of four apps at random. */
+    if (resized) setSizes((prev) => Object.assign({}, prev, { [x.tabs ? WORKSPACE : x.app]: { w: geom.w, h: geom.h } }));
     return Object.assign({}, x, { geom: geom, sized: x.sized || resized });
   }));
   const resetGeom = (key) => setWins((prev) => prev.map((x) => {
     if (x.key !== key) return x;
-    setSizes((prev) => { const next = Object.assign({}, prev); delete next[x.app]; return next; });
+    setSizes((prev) => { const next = Object.assign({}, prev); delete next[x.tabs ? WORKSPACE : x.app]; return next; });
     x = Object.assign({}, x, { sized: false });
     return Object.assign({}, x, { max: false, geom: fitFor(APPS[x.app], spawnAt(x.spawnIndex || 0, measured ? deskW : 0), null) });
   }));
@@ -1316,7 +1516,9 @@ function Desk(props) {
   const windowZ = (w) => (onTop['win:' + w.app]
     ? C.Z.widgetPinned - 1
     : Math.min(C.Z.windowTop, C.Z.windowBase + Math.max(0, zOrder.indexOf(w.key))));
-  const openApps = wins.map((w) => w.app);
+  /* An app with a tab open is open, even when another tab is in front — the
+     dock dot would otherwise go out as soon as you switched tabs. */
+  const openApps = wins.reduce((list, w) => list.concat(w.tabs ? w.tabs.map((t) => t.app) : [w.app]), []);
   /* the dock only ever shows what this account may open */
   const dockShown = dock.filter((id) => STAFF_ONLY.indexOf(id) === -1 || !!staffRole);
   const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || WALLPAPERS[0];
@@ -2295,7 +2497,7 @@ function Desk(props) {
       });
       return <View data={addonData[a.id]} save={saveAddon(a.id)} ctx={ctx} />;
     }
-    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
+    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
     /* Support is a conversation now, not only a page: the threads, the emails
        Involets sent, and the help articles that were already here. */
     if (w.app === 'support' && window.IVSUPUI) {
@@ -2341,7 +2543,7 @@ function Desk(props) {
     if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
     if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
-    if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
+    if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
     return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} />;
   };
 
@@ -2610,12 +2812,12 @@ function Desk(props) {
             panelWidth={214}
             label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
               <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={20} />
-              <span style={{ color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>{String(IV.business.name || '').trim().split(' ')[0] || 'You'}</span>
+              <span style={{ color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>{String(IV.business.ownerName || IV.business.name || '').trim().split(' ')[0] || 'You'}</span>
             </span>}
             render={(dismiss) => (
               <React.Fragment>
                 <div style={{ padding: '6px 10px 8px', borderBottom: '1px solid var(--border-hairline)', marginBottom: 4 }}>
-                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{IV.business.name}</div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{IV.business.ownerName || IV.business.name}</div>
                   <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{IV.business.email}</div>
                 </div>
                 <C.MenuItems
@@ -2805,6 +3007,23 @@ function Desk(props) {
             forwardLabel={forwardLabelFor(w)}
             onBack={() => step(w.key, -1)}
             onForward={() => step(w.key, 1)}
+            tabStrip={w.tabs && C.WindowTabs ? (
+              <C.WindowTabs
+                tabs={w.tabs.map((t) => ({ id: t.id, app: t.app, icon: (APPS[t.app] || {}).icon, label: titleFor(t.app, t.record) }))}
+                at={w.at}
+                active={focus === w.key}
+                onSelect={selectTab}
+                onClose={closeTab}
+                onNew={() => setDrawer(true)}
+                onMenu={(n, pt) => openMenu(pt, { title: titleFor(w.tabs[n].app, w.tabs[n].record), items: [
+                  { id: 'sel', label: 'Show this tab', icon: 'eye', disabled: n === w.at, onSelect: () => selectTab(n) },
+                  { id: 'out', label: 'Move to its own window', icon: 'external-link', disabled: w.tabs.length <= 1, onSelect: () => moveTabOut(n) },
+                  { divider: true },
+                  { id: 'others', label: 'Close other tabs', icon: 'x', disabled: w.tabs.length <= 1, onSelect: () => closeOtherTabs(n) },
+                  { id: 'close', label: 'Close tab', icon: 'x', danger: true, onSelect: () => closeTab(n) },
+                ] })}
+              />
+            ) : null}
           >
             {screenFor(w)}
           </C.WindowFrame2>
@@ -2995,7 +3214,13 @@ function Desk(props) {
             items={(function () {
               /* A window onto one record is that record on the dock: its own
                  name under the tile, its own colour behind the icon. */
-              const RECORD = { projectDetail: 1, clientDetail: 1, invoicePreview: 1 };
+              /* An invoice is NOT one of these. A project or a client is a
+                 place you keep going back to, so a tile of its own earns its
+                 width; an invoice is read once and closed, and a morning of
+                 them silts up the dock with INV-0139, INV-0140, INV-0141 until
+                 the apps are pushed off the end. Opening one raises the
+                 Invoices tile it came from instead. */
+              const RECORD = { projectDetail: 1, clientDetail: 1 };
               /* a window opened without a record shows the first of its kind,
                  so the tile names that one rather than falling back to "Project" */
               const standIn = { projectDetail: IV.projects[0], clientDetail: IV.clients[0], invoicePreview: IV.invoices[0] };
@@ -3006,6 +3231,9 @@ function Desk(props) {
                 /* Trash keeps a permanent tile in the dock's own furniture, so
                    an open trash window must not raise a second one beside it. */
                 if (w.app === 'trash') return;
+                /* Invoices already have a tile, and it is the one an open
+                   invoice belongs to. */
+                if (w.app === 'invoicePreview' || w.app === 'createInvoice') return;
                 const rec = RECORD[w.app] ? (w.record || standIn[w.app]) : null;
                 if (rec) {
                   /* The record's own identity, so a second window onto the same
