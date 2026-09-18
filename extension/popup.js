@@ -1,105 +1,135 @@
-/* The popup's behaviour. Separate file because the manifest's content security
-   policy forbids inline script in an extension page. */
+/* The popup, wired to the worker.
+ *
+ * Two jobs and no more:
+ *
+ *   1. Fill window.IV with the account's real work, so IVC.TimerPanel — the
+ *      desk's own panel, unchanged — draws this person's week rather than the
+ *      sample it ships with. The store is the same store; only its contents
+ *      are replaced, exactly the way involets-backend.js replaces them on the
+ *      desk. Nothing here re-implements a timer.
+ *
+ *   2. Ask background.js what is true, and tell it what changed. The popup
+ *      holds no token, reaches into no storage, and counts no minutes: it is
+ *      shut most of the time, so anything it remembered would be stale before
+ *      it was read again.
+ */
+(function () {
+  const IV = window.IV;
 
-const SITE = 'https://www.involets.com';
-const main = document.getElementById('main');
-
-function ask(msg) {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage(msg, (reply) => {
-      if (chrome.runtime.lastError) return resolve(null);
-      resolve(reply);
-    });
+  /* The store persists itself on every change — that is right on the desk,
+     which owns the saved session, and wrong here. The popup is a VIEW of the
+     account: it fills the store from the server each time it opens and has
+     nothing worth writing down. Left alone it would snapshot this borrowed
+     copy over whatever the desk had saved, which is exactly what happened the
+     first time this was served from the app's own origin. */
+  IV.persist = function () {};
+  const EXT = window.IVEXT;
+  const ask = (type, body) => new Promise((resolve) => {
+    try { chrome.runtime.sendMessage(Object.assign({ type }, body ? { body } : null), (r) => resolve(r || null)); }
+    catch (e) { resolve(null); }
   });
-}
 
-function clock(mins) {
-  const m = Math.max(0, mins || 0);
-  return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
-}
+  /* ---- the account's work, in the shape the panel already reads ---- */
 
-function el(tag, props, ...kids) {
-  const n = Object.assign(document.createElement(tag), props || {});
-  kids.flat().forEach((k) => k && n.append(k));
-  return n;
-}
+  /* The panel files entries under a day KEY and looks their date up; the
+     server answers in ISO dates. This is the same translation the desk makes,
+     kept in one place so a row can never land on a day the strip is not
+     drawing. */
+  function fill(snap) {
+    if (!snap || !snap.week) return;
+    /* The ISO date IS the key. The panel files a day under whatever key the
+       store uses and looks its date back up through IV.isoForDay; leaving the
+       two the same means there is no third spelling to keep in step. */
+    const keyOf = (iso) => iso;
 
-function awayMinutes(since) {
-  return Math.max(0, Math.round((Date.now() - since) / 60000));
-}
-
-async function render() {
-  const s = await ask({ type: 'state' });
-
-  if (!s) {
-    main.replaceChildren(el('p', { textContent: 'The extension is not responding. Reload it from chrome://extensions.' }));
-    return;
-  }
-
-  /* Never connected — the only thing worth showing is how to. */
-  if (!s.connected) {
-    const go = el('button', { className: 'action', textContent: 'Connect to Involets' });
-    go.addEventListener('click', () => {
-      chrome.tabs.create({ url: SITE + '/connect?ext=' + chrome.runtime.id });
-      window.close();
-    });
-    main.replaceChildren(
-      el('p', { textContent: 'Sign in on your desk once, and the timer lives here.' }),
-      go,
-    );
-    return;
-  }
-
-  const kids = [];
-
-  /* The away question comes first: it is about time already on the clock, and
-     answering it changes what every figure below means. */
-  if (s.awaySince && s.entry) {
-    const mins = awayMinutes(s.awaySince);
-    const box = el('div', { className: 'away' });
-    box.append(el('p', {
-      textContent: 'You were away for about ' + clock(mins) + (s.awayKind === 'locked' ? ' with the machine locked.' : '.')
-        + ' The timer kept running. What were those minutes?',
+    IV.days = snap.week.map((d) => ({
+      key: keyOf(d.day),
+      label: d.day === snap.today ? 'Today' : new Date(d.day + 'T00:00:00Z').toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' }),
+      date: IV.shortDate ? IV.shortDate(d.day) : d.day,
     }));
-    const keep = el('button', { className: 'action secondary', textContent: 'Keep them' });
-    const trim = el('button', { className: 'action', textContent: 'Trim them' });
-    keep.addEventListener('click', async () => { await ask({ type: 'clearAway' }); render(); });
-    trim.addEventListener('click', async () => {
-      await ask({ type: 'trim', body: { until: new Date(s.awaySince).toISOString() } });
-      render();
-    });
-    box.append(el('div', { className: 'row' }, keep, trim));
-    kids.push(box);
+
+    const projects = (snap.projects || []).map((p) => ({
+      id: p.id, name: p.name, client: p.client || '', clientId: p.client || '',
+      model: 'hourly', rate: 0, trackedMinutes: 0, billedMinutes: 0, billing: 'unbilled',
+    }));
+    IV.projectsAll = projects;
+    IV.projects = projects;
+
+    IV.entries = (snap.entries || []).map((e) => ({
+      id: e.id, day: keyOf(e.day), project: e.project, description: e.description,
+      minutes: e.minutes, billable: e.billable !== false, running: !!e.running,
+      start: '', billed: false,
+    }));
+
+    /* Derived, never stored — so the totals the strip shows cannot drift from
+       the rows underneath them. */
+    if (IV.recount) IV.recount();
+    if (IV.bump) IV.bump();
   }
 
-  if (s.entry) {
-    kids.push(
-      el('div', { className: 'figure', textContent: clock(s.minutes) }),
-      el('div', { className: 'what', textContent: s.entry.description || 'Untitled' }),
-      el('div', { className: 'where', textContent: s.entry.project ? 'on ' + s.entry.project : 'no project' }),
-    );
-    const stop = el('button', { className: 'action', textContent: 'Stop the timer' });
-    stop.addEventListener('click', async () => { stop.disabled = true; await ask({ type: 'stop' }); render(); });
-    kids.push(stop);
-  } else {
-    const what = el('input', { type: 'text', placeholder: 'What are you working on?', id: 'what' });
-    const start = el('button', { className: 'action', textContent: 'Start the timer' });
-    const go = async () => {
-      start.disabled = true;
-      await ask({ type: 'start', body: { description: what.value.trim() } });
-      render();
+  /* ---- the screen ---- */
+
+  function App() {
+    const [snap, setSnap] = React.useState(null);
+    const [phase, setPhase] = React.useState('loading');
+    const [saved, setSaved] = React.useState(null);
+
+    const load = React.useCallback(async () => {
+      const s = await ask('snapshot');
+      if (!s) { setPhase('signedout'); return; }
+      if (!s.connected) { setPhase('signedout'); return; }
+      if (s.offline) { setSnap(s); setPhase('offline'); return; }
+      fill(s);
+      setSnap(s);
+      setPhase((s.entries || []).some((e) => e.running) ? 'running' : 'idle');
+    }, []);
+
+    React.useEffect(() => { load(); }, [load]);
+
+    /* A minute is the panel's unit, so it is also the refresh rate: asking
+       the worker again is cheaper than counting here and cannot disagree
+       with the badge. */
+    React.useEffect(() => {
+      if (phase !== 'running') return undefined;
+      const t = setInterval(load, 60000);
+      return () => clearInterval(t);
+    }, [phase, load]);
+
+    const act = async (type, body) => {
+      const before = (snap && snap.entries || []).filter((e) => e.running)[0] || null;
+      await ask(type, body);
+      if (type === 'stop' && before) {
+        const p = (snap.projects || []).filter((x) => x.id === before.project)[0];
+        setSaved({ minutes: before.minutes, project: before.project, what: before.description, name: (p && p.name) || 'that project' });
+      } else {
+        setSaved(null);
+      }
+      await load();
     };
-    start.addEventListener('click', go);
-    what.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    kids.push(el('p', { textContent: 'Nothing on the clock.' }), what, start);
+
+    if (phase === 'loading') return null;
+    if (phase === 'signedout' || !EXT || !EXT.Popup) {
+      return React.createElement(EXT && EXT.Popup ? EXT.Popup : 'div', EXT && EXT.Popup
+        ? { state: 'signedout', width: 380, onState: () => {} }
+        : { style: { padding: 16 } }, EXT && EXT.Popup ? null : 'Open Involets and sign in.');
+    }
+
+    return React.createElement(EXT.Popup, {
+      width: 380,
+      live: true,
+      today: snap && snap.today,
+      state: phase,
+      saved: saved,
+      away: snap && snap.awaySince ? { since: snap.awaySince, kind: snap.awayKind } : null,
+      onState: (next) => { if (next === 'running') act('start'); else if (next === 'idle') act('stop'); },
+      onTrim: (minutes) => act('trim', { minutes }),
+      onClearAway: () => ask('clearAway').then(load),
+      onUndo: () => { const s = saved; setSaved(null); if (s) act('start', { project: s.project, description: s.what }); },
+      onOpenApp: () => { chrome.tabs.create({ url: 'https://involets.com/' }); window.close(); },
+      onClose: () => window.close(),
+    });
   }
 
-  main.replaceChildren(...kids);
-}
-
-document.getElementById('open').href = SITE;
-render();
-
-/* One minute is the resolution the product shows, so one minute is how often
-   an open popup redraws. */
-setInterval(render, 60000);
+  const root = document.getElementById('root');
+  ReactDOM.createRoot(root).render(React.createElement(App));
+})();

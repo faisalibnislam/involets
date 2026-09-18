@@ -1,0 +1,27 @@
+/* The popup's own frame. Everything inside it is the design system's.
+
+   380px is the design's width and Chrome's comfortable maximum for a toolbar
+   popup; the height is left to the content up to Chrome's own 600px ceiling,
+   so a quiet week does not open a tall empty box. */
+html, body {
+  margin: 0;
+  width: 380px;
+  background: var(--surface-paper);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* The running clock must never reflow as it ticks — the same rule the desk
+   keeps, for the same reason. */
+.iv-timer {
+  font-family: var(--font-serif);
+  font-weight: var(--fw-medium);
+  letter-spacing: -.014em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* --text-muted is tuned against the page, not against tinted paper, so on the
+   running panel it steps up a role — the design system's own remedy. */
+#root [style*="background: var(--paper-"] [style*="color: var(--text-muted)"] { color: var(--text-secondary) !important; }

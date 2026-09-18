@@ -16,12 +16,32 @@ is in this folder is the shell the popup drops into.
 | --- | --- |
 | `manifest.json` | Ready. MV3, `action` popup, `storage` + `alarms` + `idle`, one keyboard command. |
 | `background.js` | Ready. The badge, the idle record, the toggle command, and the message contract the popup speaks. |
-| `popup.html` | A loadable stub — the wordmark and a note pointing at the design. Build the real popup here. |
+| `popup.html` | Built. The design system's own panel, not a second one. |
+| `popup.js` | Built. Fills the store from the worker's snapshot and mounts `IVEXT.Popup`. |
+| `vendor/`, `app/` | **Generated** by `scripts/build-extension.mjs` — run it before Load unpacked. |
 | `icons/` | Ready. `app/logo/involets-mark.svg` rasterised to 16/32/48/128 — the paper mark on `#12100C` ink, per the design system's icon rule. |
 
-**It loads unpacked as it stands**: `chrome://extensions` → Developer mode →
-Load unpacked → pick this folder. The badge, the Alt+Shift+T toggle and the
-idle record all work; the popup is the part to write.
+**Build first, then load unpacked.** `npm run build` writes `vendor/` and
+`app/` into this folder: React, the design system, and the app modules with
+their JSX transformed. Manifest V3 refuses a remote script and refuses eval,
+so neither the CDN the desk uses nor the in-browser transpiler is available
+here — the same files are carried in instead, in the same order, filling the
+same globals. That is deliberately not a bundler: "globals, not modules" holds
+inside the extension too.
+
+Then `chrome://extensions` → Developer mode → Load unpacked → pick this
+folder. The badge, the Alt+Shift+T toggle and the idle record all work.
+
+## Where the popup's data comes from
+
+`GET /api/extension` answers with everything the panel draws — this week's
+totals, the week's entries, and the projects to track against — in one request,
+because a popup is open for seconds and has nowhere to keep what it learned.
+`background.js` proxies it as the `snapshot` message: the token lives in the
+worker, and a popup that held one would have to refresh it too.
+
+The popup then fills `window.IV` with that and mounts the panel. It disables
+`IV.persist` first: it is a view of the account, not an owner of it.
 
 ## The popup is not a new design
 

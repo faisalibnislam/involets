@@ -445,11 +445,15 @@ function Shredder({ invoice, onCancel, onShred }) {
             <React.Fragment>
               <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Throw it away?</div>
               <div style={{ marginTop: 5, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                {invoice.id} for {invoice.client} goes for good. Its time entries stay on the project.
+                {/* It does not go for good — it goes to the trash, and has
+                    since this dialog was written. Saying otherwise made the
+                    one recoverable delete in the product read as the one
+                    irreversible one. */}
+                {invoice.id} for {invoice.client} moves to the trash. Its time entries stay on the project.
               </div>
               <div style={{ display: 'flex', gap: 9, justifyContent: 'center', marginTop: 18 }}>
                 <Button size="md" variant="secondary" onClick={onCancel}>Cancel</Button>
-                <Button size="md" tone="danger" iconLeft="trash-2" onClick={go}>Shred</Button>
+                <Button size="md" tone="danger" iconLeft="trash-2" onClick={go}>Delete</Button>
               </div>
             </React.Fragment>
           )}

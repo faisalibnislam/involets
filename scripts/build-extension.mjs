@@ -13,7 +13,8 @@
  *   node scripts/build-extension.mjs
  */
 
-import { readFile, writeFile, mkdir, stat, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, readdir, rm, copyFile } from 'node:fs/promises';
+import { transform } from 'esbuild';
 import { deflateRawSync } from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -25,8 +26,111 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'extension');
 const OUT = path.join(ROOT, 'public', 'involets-extension.zip');
 
+const PUBLIC = path.join(ROOT, 'public');
+const DS = 'involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d';
+const VENDOR = path.join(SRC, 'vendor');
+
+/* ---- the popup's dependencies -----------------------------------------
+ *
+ * The popup is the desk's own timer panel — that is the whole point of it,
+ * and what the README has always said. So it needs the same things the desk
+ * needs, carried INTO the extension rather than fetched: Manifest V3 refuses
+ * a remote script, and the .jsx files the desk transpiles in the browser
+ * cannot be transpiled here either, because the same CSP refuses eval.
+ *
+ * So the JSX is transformed at build time, one file at a time, into the same
+ * plain scripts loaded in the same order filling the same globals. That is
+ * deliberately NOT a bundler: CLAUDE.md's "globals, not modules" still holds
+ * inside the extension, and a module graph would be a second architecture to
+ * keep in step with the first.
+ *
+ * Order matters here exactly as it does in the DC documents. */
+const CARRIED = [
+  'app/data.9.js',
+  'app/involets-money.js',
+  'app/involets-invoice-meta.js',
+  'app/involets-store.jsx',
+  'app/involets-currency.jsx',
+  'app/involets-icons.jsx',
+  'app/involets-chrome.jsx',
+  'app/involets-ext.jsx',
+];
+/* Token sheets first, then the components' own stylesheet — the cascade the
+   DC helmets set up, kept intact. */
+const STYLES = [
+  'tokens/fonts.css', 'tokens/colors.css', 'tokens/typography.css', 'tokens/spacing.css',
+  'tokens/radius.css', 'tokens/shadows.css', 'tokens/motion.css', 'tokens/materials.css',
+  'tokens/base.css', 'styles.css',
+];
+
+async function carry() {
+  await rm(VENDOR, { recursive: true, force: true });
+  await rm(path.join(SRC, 'app'), { recursive: true, force: true });
+  await mkdir(path.join(VENDOR, 'app'), { recursive: true });
+  await mkdir(path.join(VENDOR, 'ds'), { recursive: true });
+
+  /* React, from node_modules rather than a CDN: see the CSP note above. */
+  for (const [from, to] of [
+    ['react/umd/react.production.min.js', 'react.js'],
+    ['react-dom/umd/react-dom.production.min.js', 'react-dom.js'],
+  ]) {
+    await copyFile(path.join(ROOT, 'node_modules', from), path.join(VENDOR, to));
+  }
+
+  /* The design system, whole: the popup composes its components, so shipping
+     a subset would mean deciding which ones the panel is allowed to use. */
+  await copyFile(path.join(PUBLIC, '_ds', DS, '_ds_bundle.js'), path.join(VENDOR, 'ds', 'bundle.js'));
+  let css = '';
+  for (const rel of STYLES) {
+    css += '/* ' + rel + ' */\n' + await readFile(path.join(PUBLIC, '_ds', DS, rel), 'utf8') + '\n';
+  }
+  /* The sheets reference ../assets for the typefaces; flattened into one file
+     one level down, that relative path has to move with them. */
+  css = css.replace(/url\((['"]?)\.\.\/assets\//g, 'url($1assets/');
+  await writeFile(path.join(VENDOR, 'ds', 'styles.css'), css);
+  await copyDir(path.join(PUBLIC, '_ds', DS, 'assets'), path.join(VENDOR, 'ds', 'assets'));
+
+  /* The wordmark is a mask-image on a RELATIVE path — 'app/logo/…' — so the
+     folder has to arrive at the same place beside popup.html rather than the
+     component learning where it is. Copied, not rewritten: a build that
+     edits source paths is a build whose output no longer matches the file
+     you debugged. */
+  await copyDir(path.join(PUBLIC, 'app', 'logo'), path.join(SRC, 'app', 'logo'));
+
+  for (const rel of CARRIED) {
+    const src = await readFile(path.join(PUBLIC, rel), 'utf8');
+    const out = rel.endsWith('.jsx')
+      ? (await transform(src, { loader: 'jsx', jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', target: 'chrome110' })).code
+      : src;
+    await writeFile(path.join(VENDOR, 'app', path.basename(rel).replace(/\.jsx$/, '.js')), out);
+  }
+  return CARRIED.map((r) => 'vendor/app/' + path.basename(r).replace(/\.jsx$/, '.js'));
+}
+
+async function copyDir(from, to) {
+  let entries;
+  try { entries = await readdir(from, { withFileTypes: true }); } catch { return; }
+  await mkdir(to, { recursive: true });
+  for (const e of entries) {
+    const a = path.join(from, e.name), b = path.join(to, e.name);
+    if (e.isDirectory()) await copyDir(a, b); else await copyFile(a, b);
+  }
+}
+
+const carried = await carry();
+
 const manifest = JSON.parse(await readFile(path.join(SRC, 'manifest.json'), 'utf8'));
 const problems = [];
+
+/* The popup has to actually load what was just carried in, or the build
+   silently ships a shell again — which is the failure this whole step
+   exists to end. */
+try {
+  const popup = await readFile(path.join(SRC, manifest.action.default_popup), 'utf8');
+  for (const rel of carried.concat(['vendor/react.js', 'vendor/ds/bundle.js', 'vendor/ds/styles.css'])) {
+    if (!popup.includes(rel)) problems.push('popup does not load ' + rel);
+  }
+} catch { /* reported by the missing-file check below */ }
 
 /* Manifest V2 has been unloadable in Chrome since 2024. */
 if (manifest.manifest_version !== 3) problems.push('manifest_version must be 3');
