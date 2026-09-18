@@ -880,6 +880,9 @@ function Desk(props) {
     return kept.length ? kept : DOCK_DEFAULT;
   });
   const [drawer, setDrawer] = React.useState(false);
+  /* Kept with the rest of the desk's preferences rather than inside the drawer,
+     which is unmounted whenever it is shut. */
+  const [drawerLayout, setDrawerLayout] = React.useState((saved && saved.drawerLayout) || 'List');
   /* A caller can hand the projects screen a filter to open with — the unbilled
      widget does, so its button lands on exactly those projects. */
   const [projectFilter, setProjectFilter] = React.useState(null);
@@ -1180,7 +1183,7 @@ function Desk(props) {
             at: w.at,
             tabs: w.tabs ? w.tabs.map((t) => ({ id: t.id, app: t.app, ref: refFor(t.app, t.record), hist: t.hist, hi: t.hi })) : undefined,
           })),
-          focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, items: items,
+          focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, items: items, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, itemPos: itemPos, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
           milestones: milestones, assist: assist,
@@ -1191,7 +1194,7 @@ function Desk(props) {
     flushSave.current = write;
     const t = setTimeout(write, 320);
     return () => clearTimeout(t);
-  }, [wins, focus, widgetPos, onTop, paper, sort, items, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, itemPos, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole]);
+  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, items, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, itemPos, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole]);
 
   /* pagehide rather than beforeunload: it fires on a reload, on a close, and
      on the back/forward cache, which beforeunload does not reliably do. The
@@ -3204,6 +3207,8 @@ function Desk(props) {
 
         {drawer ? (
           <C.AppDrawer
+            layout={drawerLayout}
+            onLayout={setDrawerLayout}
             apps={DOCK_ALL.map((id) => ({ id: id, label: APPS[id].label, tagline: CORE_LINES[id], icon: APPS[id].icon, tint: APPS[id].tint, pinned: dock.indexOf(id) !== -1, running: openApps.indexOf(id) !== -1 }))}
             addons={installed.map((aid) => {
               const key = 'addon:' + aid;

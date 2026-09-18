@@ -1475,11 +1475,17 @@ function Shelf12({ layout, children }) {
 }
 
 
-function AppDrawer({ apps, addons, canUnpin, onOpen, onPin, onUnpin, onReset, onClose, onStore, onUninstall, onToggleWidget, onTileMenu }) {
+function AppDrawer({ apps, addons, canUnpin, onOpen, onPin, onUnpin, onReset, onClose, onStore, onUninstall, onToggleWidget, onTileMenu, layout: layoutProp, onLayout }) {
   const [q, setQ] = React.useState('');
   /* A list is the better default here: this modal is for finding an app you
-     know the name of, and a row reads faster than a tile. */
-  const [layout, setLayout] = React.useState('List');
+     know the name of, and a row reads faster than a tile.
+
+     The CHOICE is the desk's, not this component's. The drawer unmounts every
+     time it closes, so a local state could only ever last until you shut it —
+     picking Grid and finding List again on the next open. */
+  const [ownLayout, setOwnLayout] = React.useState('List');
+  const layout = layoutProp || ownLayout;
+  const setLayout = (v) => { setOwnLayout(v); if (onLayout) onLayout(v); };
   const match = (a) => !q.trim() || a.label.toLowerCase().indexOf(q.trim().toLowerCase()) !== -1;
   const shownApps = (apps || []).filter(match);
   const shownAddons = (addons || []).filter(match);
@@ -2013,23 +2019,72 @@ const pretty = (v) => {
   return d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()] + ' ' + d.getFullYear();
 };
 
+/* The calendar is 300x330-ish; enough to know whether it fits below. */
+const CAL_W = 296;
+const CAL_H = 340;
+
 function DateField({ id, label, hint, error, value, onChange, align, disabled, size }) {
   const [open, setOpen] = React.useState(false);
   const [focus, setFocus] = React.useState(false);
-  const [dateFitRef, dateFitStyle] = useFit(open, { axis: 'y' });
   const ref = React.useRef(null);
+  const pop = React.useRef(null);
+  const [at, setAt] = React.useState(null);
   const h = size === 'sm' ? 36 : 44;
+
+  /* WHY THIS IS A PORTAL.
+
+     The calendar used to be position:absolute inside the field, and inside the
+     Add time dialog that put it under two clipping ancestors — the dialog's
+     own overflow:hidden and its scrolling body. A clip is not something
+     z-index can climb out of, so the calendar was cut off at the modal's edge
+     however high it was stacked. The only fix is to leave the subtree.
+
+     Measured from the button each time it opens, and flipped above when there
+     is no room below. Fixed rather than absolute, so it needs no scroll
+     offsets — and it closes on scroll rather than drifting away from the
+     field it belongs to. */
+  const place = React.useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const b = el.getBoundingClientRect();
+    const below = window.innerHeight - b.bottom;
+    const up = below < CAL_H + 12 && b.top > below;
+    const left = align === 'right' ? b.right - CAL_W : b.left;
+    setAt({
+      top: up ? Math.max(8, b.top - CAL_H - 6) : b.bottom + 6,
+      left: Math.max(8, Math.min(left, window.innerWidth - CAL_W - 8)),
+    });
+  }, [align]);
+
+  React.useLayoutEffect(() => { if (open) place(); }, [open, place]);
+
   React.useEffect(() => {
     if (!open) return;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    /* The calendar is no longer a descendant of the field, so "outside" has to
+       mean outside BOTH or every click on a date would dismiss it. */
+    const away = (e) => {
+      const inField = ref.current && ref.current.contains(e.target);
+      const inPop = pop.current && pop.current.contains(e.target);
+      if (!inField && !inPop) setOpen(false);
+    };
     const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const shut = () => setOpen(false);
     window.addEventListener('pointerdown', away);
     window.addEventListener('keydown', key);
-    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', key); };
+    /* Capture: the scroll that matters is the dialog's body, which does not
+       bubble to the window. */
+    window.addEventListener('scroll', shut, true);
+    window.addEventListener('resize', shut);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('scroll', shut, true);
+      window.removeEventListener('resize', shut);
+    };
   }, [open]);
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
-      <div ref={ref} data-field-open={open ? '1' : undefined} style={{ position: 'relative', zIndex: open ? 60 : 'auto' }}>
+      <div ref={ref} data-field-open={open ? '1' : undefined} style={{ position: 'relative' }}>
         <button
           type="button"
           id={id}
@@ -2052,10 +2107,19 @@ function DateField({ id, label, hint, error, value, onChange, align, disabled, s
           <span style={{ flex: 1, minWidth: 0 }}>{value ? pretty(value) : 'Pick a date'}</span>
           <Icon name="calendar-days" size={16} color="var(--text-muted)" />
         </button>
-        {open ? (
-          <div ref={dateFitRef} style={Object.assign({ position: 'absolute', top: h + 6, left: align === 'right' ? 'auto' : 0, right: align === 'right' ? 0 : 'auto', zIndex: 20 }, dateFitStyle)}>
+        {open && at && typeof document !== 'undefined' ? ReactDOM.createPortal(
+          <div
+            ref={pop}
+            style={{
+              position: 'fixed', top: at.top, left: at.left, width: CAL_W,
+              /* Above the timer sheet, which sits at Z.modal + 40: a field's
+                 own popover belongs over the dialog that contains it. */
+              zIndex: Z.modal + 80,
+            }}
+          >
             <DatePicker value={value} onChange={(d) => { if (onChange) onChange(iso(d)); setOpen(false); }} style={{ animation: 'iv-enter-up var(--dur-fast) var(--ease-out-soft) both' }} />
-          </div>
+          </div>,
+          document.body
         ) : null}
       </div>
     </Field>
