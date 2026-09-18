@@ -11,7 +11,10 @@
    clears their storage. Anything touching /api or Supabase is never cached —
    a cached auth response is a bug with a very long tail. */
 
-const VERSION = 'involets-v1';
+/* Bumped when a precached or immutable asset changes its bytes without
+   changing its name: /icons/ is served cache-first, so the old artwork would
+   outlive the deploy otherwise. */
+const VERSION = 'involets-v2';
 const SHELL = `${VERSION}-shell`;
 const DOCS = `${VERSION}-docs`;
 
@@ -20,6 +23,7 @@ const PRECACHE = [
   '/',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
+  '/icons/icon.svg',
 ];
 
 self.addEventListener('install', (event) => {
