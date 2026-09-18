@@ -59,7 +59,7 @@ window.IVDB = window.IVDB || {};
   var ready = (async function boot() {
     /* Off disk there is nothing to ask, and asking would print a failed
        request into the console the project keeps silent. */
-    if (location.protocol === 'file:') return false;
+    if (location.protocol === 'file:') { window.IVDB.hydrated = true; return false; }
 
     try {
       var r = await fetch('/api/config', { headers: { accept: 'application/json' } });
@@ -67,7 +67,9 @@ window.IVDB = window.IVDB || {};
       cfg = await r.json();
       if (!cfg || !cfg.configured || !cfg.supabaseUrl || !cfg.supabaseKey) return false;
     } catch (e) {
-      return false;                       // offline, or no functions deployed
+      /* No backend: nothing will ever arrive, so the desk must not wait. */
+      window.IVDB.hydrated = true;
+      return false;
     }
 
     try {
@@ -81,6 +83,8 @@ window.IVDB = window.IVDB || {};
 
     var got = await sb.auth.getSession();
     session = got.data.session || null;
+    /* Signed out, there is no account to wait for. */
+    if (!session) window.IVDB.hydrated = true;
 
     /* Two ways to arrive holding a recovery session, and only one of them
        announces itself. Clicking the link in a reset email straight from
@@ -270,6 +274,8 @@ window.IVDB = window.IVDB || {};
 
     /* The arrays are the account's now, so writing them back is safe. */
     hydrated = true;
+    window.IVDB.hydrated = true;
+    bump();
   }
 
   /* `totals` is the project_totals row, which is where tracked minutes come
@@ -884,6 +890,7 @@ window.IVDB = window.IVDB || {};
       await sb.auth.signOut();
       session = null; me = null;
       hydrated = false;
+      window.IVDB.hydrated = false;
       window.IVDB.recovering = false;
       window.IV_SESSION = null;
       if (window.IV && window.IV.forget) window.IV.forget();
@@ -917,6 +924,15 @@ window.IVDB = window.IVDB || {};
      cannot ask the server, and a six-box row against an eight-digit code is a
      screen nobody can finish. Change both together. */
   window.IVDB.OTP_LENGTH = 8;
+
+  /* Has the account finished arriving?
+     The desk reads its whole state once, as it mounts: wallpaper, installed
+     add-ons, payment methods, the brand. If it mounts before the server has
+     answered it reads an empty store, fills the gaps from the sample, and then
+     SAVES that over what arrives a moment later — which is why a wallpaper and
+     an installed app went missing and somebody else's bank came back.
+     The document waits for this before mounting the desk. */
+  window.IVDB.hydrated = false;
 
   window.IVDB.ready = ready;
   window.IVDB.online = false;

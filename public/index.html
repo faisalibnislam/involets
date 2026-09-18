@@ -1134,6 +1134,14 @@ section > div > header { position: relative; z-index: 20; }
   <sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
     <x-import component-from-global-scope="IVAUTH.AuthDesk" from="./app/involets-auth.jsx" on-done="{{ signIn }}" start="{{ authStart }}" hint-size="100%,100%"></x-import>
   </sc-if>
+  <!-- Between signing in and the account arriving. The desk draws the same
+       line while its own modules load, so this reads as the same wait rather
+       than a second kind of nothing. -->
+  <sc-if value="{{ isWaiting }}" hint-placeholder-val="{{ false }}">
+    <div style="height: 100%; display: flex; align-items: center; justify-content: center; background: var(--bg-page-deep)">
+      <span style="font-family: var(--font-sans); font-size: var(--fs-body-sm); color: var(--text-muted)">Waking up your workspace…</span>
+    </div>
+  </sc-if>
   <sc-if value="{{ isSeeded }}" hint-placeholder-val="{{ true }}">
     <x-import component-from-global-scope="IVS.Desktop" from="./app/involets-desktop.jsx" start-app="{{ startApp }}" running="{{ running }}" on-sign-out="{{ signOut }}" hint-size="100%,100%" data-build="64"></x-import>
   </sc-if>
@@ -1153,7 +1161,7 @@ section > div > header { position: relative; z-index: 20; }
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;desktop&quot;,&quot;tsType&quot;:&quot;'desktop' | 'mobile'&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;startApp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dashboard&quot;,&quot;time&quot;,&quot;projects&quot;,&quot;clients&quot;,&quot;invoices&quot;,&quot;reports&quot;,&quot;settings&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;timerRunning&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;newAccount&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;signedOut&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;}}">
 class Component extends DCLogic {
-  state = { session: null, out: false, narrow: false, backend: null, authed: false, needsSetup: false };
+  state = { session: null, out: false, narrow: false, backend: null, authed: false, needsSetup: false, hydrated: false };
 
   /* A desktop environment cannot be driven with a thumb, so a phone-sized
      viewport gets the phone build whether or not anybody set the tweak. */
@@ -1171,6 +1179,9 @@ class Component extends DCLogic {
        was — what you see with NO backend, opening this document off disk or in
        the design host — so the prototype is unchanged and only the deployment
        gains the gate. */
+    /* No backend module at all (a stripped document): nothing will ever
+       arrive, so do not hold the desk waiting for it. */
+    if (!window.IVDB) { this.setState({ hydrated: true }); }
     if (window.IVDB && window.IVDB.ready) {
       const sync = () => this.setState({
         backend: !!window.IVDB.online,
@@ -1179,6 +1190,7 @@ class Component extends DCLogic {
            happens when somebody confirms by the link in the email instead of
            typing the code, because that route skips the last two steps. */
         needsSetup: !!(window.IVDB.auth && window.IVDB.auth.needsOnboarding && window.IVDB.auth.needsOnboarding()),
+        hydrated: !!window.IVDB.hydrated,
       });
       window.IVDB.ready.then(sync);
       this.__offBackend = window.IVDB.subscribe(sync);
@@ -1235,8 +1247,16 @@ class Component extends DCLogic {
       isMobile: platform === 'mobile',
       isAuth: desktop && gate,
       authStart: setupGate ? 'picture' : undefined,
-      isFresh: desktop && !gate && empty,
-      isSeeded: desktop && !gate && !empty,
+      /* The desk reads its whole state once, as it mounts — wallpaper,
+         installed add-ons, payment methods, the brand. Mounting it before the
+         account has arrived means it reads an empty store, fills the gaps
+         from the sample and saves that over what lands a moment later. So it
+         does not mount until there is something to read. The desk already
+         draws "Waking up your workspace…" while its own modules load; this is
+         the same wait, for the same reason. */
+      isWaiting: desktop && !gate && !this.state.hydrated,
+      isFresh: desktop && !gate && empty && this.state.hydrated,
+      isSeeded: desktop && !gate && !empty && this.state.hydrated,
       signIn: (r) => this.setState({ out: false, session: r && r.mode === 'fresh' ? 'fresh' : 'seeded' }),
       signOut: () => this.setState({ out: true, session: null }),
       startApp: this.props.startApp ?? 'dashboard',
