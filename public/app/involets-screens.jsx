@@ -317,6 +317,19 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   const ticking = running && IV.entries.some((e) => e.day === 'today' && e.running);
   const todayMinutes = IV.entries.filter((e) => e.day === 'today').reduce((s, e) => s + (e.running && running ? timerMinutes : e.minutes), 0);
   const weekMinutes = IV.week.rows.reduce((s, r) => s + r.minutes.reduce((a, b) => a + b, 0), 0);
+  /* Against the seven days before these seven. The sample says "+3h" because
+     its week is fixed; an account gets the real comparison, or none at all
+     when there is no earlier week to compare with. */
+  const weekTrend = (() => {
+    const prev = IV.week.prevMinutes;
+    if (prev == null || (!prev && !weekMinutes)) return undefined;
+    const diff = weekMinutes - prev;
+    if (!diff) return { direction: 'up', label: 'level with last week' };
+    const h = Math.floor(Math.abs(diff) / 60);
+    const m = Math.abs(diff) % 60;
+    const said = (h ? h + 'h' : '') + (h && m ? ' ' : '') + (m || !h ? m + 'm' : '');
+    return { direction: diff > 0 ? 'up' : 'down', label: (diff > 0 ? '+' : '−') + said };
+  })();
   const unbilled = IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
   const outstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0);
   const overdue = IV.invoices.filter((i) => i.status === 'overdue');
@@ -422,7 +435,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
 
         <div style={{ display: 'grid', gridTemplateColumns: wideKpis ? 'repeat(4,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', gap: 14, marginBottom: 26 }}>
           <KpiCard label="Today" icon="clock" value={<Duration minutes={todayMinutes} size="lg" />} caption={ticking ? 'timer still running' : todayCaption} />
-          <KpiCard label="This week" icon="calendar-days" value={<Duration minutes={weekMinutes} size="lg" />} caption="Mon – Sun" trend={weekMinutes ? { direction: 'up', label: '+3h' } : undefined} />
+          <KpiCard label="This week" icon="calendar-days" value={<Duration minutes={weekMinutes} size="lg" />} caption="Mon – Sun" trend={weekTrend} />
           <KpiCard label="Unbilled" tint="butter" interactive onClick={() => onView('create-invoice')} value={<Money amount={unbilled} size="lg" />} caption="ready to invoice" />
           <KpiCard label="Outstanding" tint={overdue.length ? 'coral' : undefined} interactive onClick={() => onView('invoices')} value={<Money amount={outstanding} size="lg" />} caption={overdue.length ? overdue.length + ' overdue' : 'awaiting payment'} />
         </div>
@@ -1716,7 +1729,9 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
   const [gridRef, , gridW] = window.useFold();
   /* the rail is a fixed 300px, so the main column keeps what is left */
   const railed = gridW !== 0 && gridW - 300 - 24 < 520;
-  const c = client || IV.clients[0];
+  /* The screen is always opened with a client; the fallback only keeps it
+     mountable, and is blank rather than somebody else's record. */
+  const c = client || IV.clients[0] || { id: '', name: '', contact: '', email: '', address: '', projects: 0 };
   const [tab, setTab] = React.useState('projects');
   const projects = IV.projects.filter((p) => p.clientId === c.id);
   const invoices = IV.invoices.filter((i) => i.clientId === c.id);
@@ -1931,6 +1946,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
     const inv = IV.addInvoice({
       projectId: p.id,
       number: meta.number,
+      currency: invCur,
       issued: meta.issued,
       due: meta.due,
       status: 'draft',
@@ -1941,6 +1957,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
       entryIds: p.model === 'hourly' ? selected : [],
       pay: savedPay,
     });
+    window.IVINV.consume(meta.number);
     if (onCreated) onCreated();
     onPreview(inv, amount);
   };
@@ -1956,7 +1973,10 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
   const unbilledEntries = IV.entries.filter((e) => e.project === projectId && e.billable && !e.billed);
   const [selected, setSelected] = React.useState(unbilledEntries.map((e) => e.id));
   const [amount, setAmount] = React.useState('1,000.00');
-  const [meta, setMeta] = React.useState({ number: 'INV-0143', issued: '2026-09-07', due: '2026-09-21', tax: true, detail: true });
+  /* Numbered and dated from the account, not from the sample. Every invoice
+     this screen made was INV-0143, issued 7 September 2026 and due on the
+     21st, whatever the account had set and whatever day it was. */
+  const [meta, setMeta] = React.useState(() => window.IVINV.newMeta());
 
   React.useEffect(() => {
     const next = IV.entries.filter((e) => e.project === projectId && e.billable && !e.billed);
@@ -2248,7 +2268,11 @@ function PaidStamp({ date, fresh }) {
 function InvoicePreviewScreen({ invoice, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
-  const client = IV.clients.filter((c) => c.id === inv.clientId)[0] || IV.clients[0];
+  /* No client, or none that matches, is a blank — it used to fall through to
+     IV.clients[0], which put SOMEBODY ELSE's name and address on a document
+     going out to a client, and crashed outright once the list was empty. */
+  const client = IV.clients.filter((c) => c.id === inv.clientId)[0]
+    || { id: '', name: inv.client || '', contact: '', email: '', address: '' };
   const [zoom, setZoom] = React.useState('Fit');
   const [stamped, setStamped] = React.useState(false);
   const paid = stamped || inv.status === 'paid';
@@ -2597,9 +2621,19 @@ const NOW_IN = (tz) => {
   } catch (e) { return '\u2014'; }
 };
 
+/* Everything under Defaults was an uncontrolled input with a hard-coded
+   defaultValue and no handler: it could be typed in and it saved nothing.
+   These write to IV.business and bump, which is what the store turns into a
+   persist — the same path every other edit on the desk takes. */
 function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: tabProp, onTab, brand, onBrand, wallpaper , assist, onAssist, track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
   const photoInput = React.useRef(null);
   const IV = window.IV;
+  const [, bumpDefaults] = React.useReducer((n) => n + 1, 0);
+  const setInvoiceDefault = (key, value) => {
+    IV.business[key] = key === 'invoiceNext' ? Math.max(1, parseInt(value, 10) || 1) : value;
+    if (IV.bump) IV.bump();
+    bumpDefaults();
+  };
   /* The two acts that cannot be undone ask for a second factor, if one is set. */
   const gate = window.IV2FA ? window.IV2FA.useGate() : { request: (w, run) => run(), node: null };
   const [ownTab, setOwnTab] = React.useState('business');
@@ -2791,8 +2825,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 20 }}>Defaults</h2>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-                <Input id="s-prefix" label="Number prefix" defaultValue="INV-" />
-                <Input id="s-next" label="Next number" defaultValue="0143" />
+                <Input id="s-prefix" label="Number prefix" value={IV.business.invoicePrefix || 'INV-'} onChange={(e) => setInvoiceDefault('invoicePrefix', e.target.value)} />
+                <Input id="s-next" label="Next number" value={String(IV.business.invoiceNext == null ? 1 : IV.business.invoiceNext)} onChange={(e) => setInvoiceDefault('invoiceNext', e.target.value.replace(/\D/g, ''))} hint={'Next invoice: ' + window.IVINV.nextNumber()} />
                 <window.IVCUR.CurrencyPicker
                   id="s-cur"
                   label="Currency"
@@ -2801,11 +2835,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                   recent={recentCur}
                   onChange={onCurrency}
                 />
-                <C.StatePicker id="s-terms" label="Payment terms" options={['14 days', '30 days', 'On receipt']} />
+                <C.StatePicker id="s-terms" label="Payment terms" options={['14 days', '30 days', 'On receipt']} value={IV.business.paymentTerms || '14 days'} onChange={(v) => setInvoiceDefault('paymentTerms', typeof v === 'string' ? v : (v && v.target ? v.target.value : v))} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                <Input id="s-taxname" label="Tax name" defaultValue={IV.business.taxLabel} />
-                <Input id="s-taxrate" label="Tax rate" defaultValue={IV.business.taxRate + '%'} />
+                <Input id="s-taxname" label="Tax name" value={IV.business.taxLabel || ''} onChange={(e) => setInvoiceDefault('taxLabel', e.target.value)} />
+                <Input id="s-taxrate" label="Tax rate" value={String(IV.business.taxRate == null ? '' : IV.business.taxRate) + '%'} onChange={(e) => setInvoiceDefault('taxRate', Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)} />
               </div>
             </Card>
             <Card padding="lg">

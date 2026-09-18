@@ -40,6 +40,9 @@ window.IV_SEED = {
     taxRate: 19,
     payment: 'Bank transfer\nMira Alvarez · Berliner Sparkasse\nIBAN DE02 1203 0000 0000 2020 51',
     footer: 'Thank you — it\u2019s a pleasure working with you.',
+    invoicePrefix: 'INV-',
+    invoiceNext: 144,
+    paymentTerms: '14 days',
   },
   nav: [
     { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },

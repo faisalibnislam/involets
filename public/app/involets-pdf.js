@@ -116,7 +116,13 @@ window.IVPDF = window.IVPDF || {};
     var biz = o.business || (IV && IV.business) || {};
     var brand = o.brand || {};
     var client = o.client || {};
-    var symbol = o.currencySymbol || biz.currency || '$';
+    /* The invoice's own currency wins: one billed in EUR by somebody who
+       works in GBP must not be printed with a pound sign. */
+    var code = inv.currency || biz.currencyCode || '';
+    var symbol = o.currencySymbol
+      || (code && window.IVCUR && window.IVCUR.symbol ? window.IVCUR.symbol(code) : '')
+      || biz.currency
+      || '$';
 
     var doc = await PDFLib.PDFDocument.create();
     doc.registerFontkit(window.fontkit);

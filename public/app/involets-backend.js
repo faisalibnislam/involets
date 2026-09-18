@@ -365,6 +365,9 @@ window.IVDB = window.IVDB || {};
       accent: b.accent, currency: b.currency, currencyCode: b.currency_code || '', taxLabel: b.tax_label,
       taxRate: Number(b.tax_rate), payment: b.payment, footer: b.footer,
       timeZone: b.time_zone || '',
+      invoicePrefix: b.invoice_prefix || 'INV-',
+      invoiceNext: Number(b.invoice_next) || 1,
+      paymentTerms: b.payment_terms || '14 days',
     };
   }
 
@@ -438,6 +441,9 @@ window.IVDB = window.IVDB || {};
           currency_code: b.currencyCode || null,
           tax_label: b.taxLabel || 'VAT', tax_rate: num(b.taxRate), payment: b.payment || '',
           footer: b.footer || '', time_zone: b.timeZone || '',
+          invoice_prefix: b.invoicePrefix || 'INV-',
+          invoice_next: Math.max(1, parseInt(b.invoiceNext, 10) || 1),
+          payment_terms: b.paymentTerms || '14 days',
         }, { onConflict: 'user_id' });
       }
     } catch (e) {

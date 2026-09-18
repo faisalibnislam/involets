@@ -57,9 +57,14 @@
     });
   }
 
-  own('Money', 'currency');
-  own('MoneyInput', 'currency');
-  own('ProjectCard', 'currency');
+  /* Every component in the system that takes a currency and defaults it to a
+     dollar sign. The list came from the bundle rather than from memory:
+     starting with Money alone still left the invoice builder quoting a
+     freelancer's own unbilled hours in dollars. */
+  ['Money', 'MoneyInput', 'RevenueSummary', 'InvoiceLineItem', 'InvoiceRow',
+    'InvoiceSummary', 'InvoicePreview', 'BillingProgress', 'ClientCard',
+    'ProjectStatus', 'DailyTimeSummary', 'ProjectCard', 'TimeEntryRow',
+  ].forEach(function (name) { own(name, 'currency'); });
 
   Object.defineProperty(DS, '__ivCurrencyPatched', { value: true, configurable: true });
 }());

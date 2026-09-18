@@ -168,7 +168,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
         return IV.projects.map(function (p) {
           return {
             value: p.id, label: p.name, sub: p.client, tint: p.tint,
-            meta: p.model === 'hourly' ? '$' + p.rate + '/h' : 'Fixed',
+            meta: p.model === 'hourly' ? ((IV.business && IV.business.currency) || '$') + p.rate + '/h' : 'Fixed',
           };
         });
       },
@@ -191,11 +191,60 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       c.projects = own.length;
       c.unbilled = own.reduce(function (s, p) { return s + IV.unbilledValue(p); }, 0);
     });
+    IV.rebuildWeek();
+  };
+
+  /* The week strip is a view of the entries, not a table of its own. The
+     sample ships one because its week is fixed; an account's was emptied by
+     the first pull and never refilled, so "This week" read 0m on a desk that
+     had just logged 2h 30m today. */
+  IV.rebuildWeek = function () {
+    var db = window.IVDB;
+    if (!(db && db.online && db.auth && db.auth.session && db.auth.session())) return;
+    var days = [];
+    var keys = [];
+    for (var i = 6; i >= 0; i -= 1) {
+      var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+      keys.push(iso(d));
+      days.push({
+        label: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()],
+        date: String(d.getDate()),
+        today: i === 0,
+      });
+    }
+    /* The seven days before those seven, so the card can say whether this week
+       is ahead of the last one instead of always claiming "+3h". */
+    var prevKeys = [];
+    for (var j = 13; j >= 7; j -= 1) {
+      var pd = new Date(); pd.setHours(12, 0, 0, 0); pd.setDate(pd.getDate() - j);
+      prevKeys.push(iso(pd));
+    }
+    var prevMinutes = 0;
+    IV.entries.forEach(function (e) {
+      if (prevKeys.indexOf(IV.isoForDay(e.day)) !== -1) prevMinutes += e.minutes || 0;
+    });
+    var byProject = {};
+    IV.entries.forEach(function (e) {
+      var at = keys.indexOf(IV.isoForDay(e.day));
+      if (at === -1) return;
+      var p = IV.projectById(idOf(e.project));
+      if (!p) return;
+      if (!byProject[p.id]) {
+        byProject[p.id] = { name: p.name, client: p.client, tint: p.tint, minutes: [0, 0, 0, 0, 0, 0, 0] };
+      }
+      byProject[p.id].minutes[at] += e.minutes || 0;
+    });
+    var rows = Object.keys(byProject).map(function (k) { return byProject[k]; })
+      .filter(function (r) { return r.minutes.some(function (m) { return m > 0; }); });
+    IV.week = { days: days, rows: rows, prevMinutes: prevMinutes };
   };
 
   /* ---------- projects ---------- */
   IV.addProject = function (spec) {
-    var client = IV.clientById(idOf(spec.clientId)) || IV.clients[0];
+    /* No client chosen means no client. This fell through to IV.clients[0],
+       so a project created without one was quietly filed under whoever
+       happened to be first in the list. */
+    var client = IV.clientById(idOf(spec.clientId)) || null;
     var p = {
       id: uid('p'),
       name: spec.name || 'Untitled project',
@@ -265,12 +314,49 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   };
 
   /* ---------- days ---------- */
-  var ISO = {
+  /* The sample's week is pinned so its screenshots, its invoice dates and its
+     "18h 38m tracked" all agree with each other. An ACCOUNT's week is this
+     week — the add-time sheet opened on 18 September and offered to file the
+     entry on the 7th, because the sample's Monday was standing in for today
+     on a desk that had never seen the sample. */
+  var SAMPLE_ISO = {
     today: '2026-09-07', yesterday: '2026-09-06', friday: '2026-09-04',
     thursday: '2026-09-03', wednesday: '2026-09-02', tuesday: '2026-09-01',
     lastfri: '2026-08-28',
   };
-  IV.isoForDay = function (key) { return ISO[key] || key; };
+  function iso(d) {
+    return d.getFullYear() + '-'
+      + String(d.getMonth() + 1).padStart(2, '0') + '-'
+      + String(d.getDate()).padStart(2, '0');
+  }
+  function daysBack(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
+  /* Weekday keys mean the most recent one that has already happened, which is
+     what "thursday" means to somebody filing time on a Friday. */
+  function lastWeekday(target, atLeast) {
+    for (var i = atLeast || 1; i < 14; i += 1) {
+      var d = daysBack(i);
+      if (d.getDay() === target) return d;
+    }
+    return daysBack(1);
+  }
+  function realIso() {
+    return {
+      today: iso(daysBack(0)),
+      yesterday: iso(daysBack(1)),
+      friday: iso(lastWeekday(5)),
+      thursday: iso(lastWeekday(4)),
+      wednesday: iso(lastWeekday(3)),
+      tuesday: iso(lastWeekday(2)),
+      lastfri: iso(lastWeekday(5, 8)),
+    };
+  }
+  /* Read at call time, not at load: the session arrives after this file. */
+  function isoMap() {
+    var db = window.IVDB;
+    var live = !!(db && db.online && db.auth && db.auth.session && db.auth.session());
+    return live ? realIso() : SAMPLE_ISO;
+  }
+  IV.isoForDay = function (key) { var m = isoMap(); return m[key] || key; };
   /* toLocaleString gives "Sept" for September under current ICU, while every
      fixed date in the app reads "Sep". A date on a client's invoice may not
      disagree with the one in the menu bar, so the list is the source. */
@@ -284,7 +370,8 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
      logged against it has somewhere to appear. */
   IV.dayForIso = function (iso) {
     if (!iso) return 'today';
-    var hit = Object.keys(ISO).filter(function (k) { return ISO[k] === iso; })[0];
+    var m = isoMap();
+    var hit = Object.keys(m).filter(function (k) { return m[k] === iso; })[0];
     if (hit) return hit;
     var known = IV.days.filter(function (d) { return d.key === iso; })[0];
     if (!known) {
@@ -386,11 +473,15 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     var p = IV.projectById(spec.projectId) || IV.projects[0];
     var client = p ? IV.clientById(p.clientId) : null;
     var inv = {
-      id: spec.number || ('INV-' + String(143 + IV.invoices.length)),
+      id: spec.number || (window.IVINV ? window.IVINV.nextNumber() : 'INV-0001'),
       client: client ? client.name : (spec.client || ''),
       clientId: client ? client.id : '',
       project: p ? p.name : '',
       status: spec.status || 'draft',
+      /* The code the invoice is billed in. It was never carried, so the PDF
+         fell back to "USD" on the copy that goes to the client — whatever
+         currency the account works in. */
+      currency: spec.currency || (IV.business && IV.business.currencyCode) || 'USD',
       issued: spec.issued,
       due: spec.due,
       dueInDays: 14,
@@ -458,7 +549,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (!src) return null;
     var copy = {};
     Object.keys(src).forEach(function (k) { copy[k] = src[k]; });
-    copy.id = 'INV-' + String(143 + IV.invoices.length);
+    copy.id = window.IVINV ? window.IVINV.nextNumber() : ('INV-' + String(IV.invoices.length + 1));
     copy.status = 'draft';
     copy.issued = '14 Sep 2026';
     copy.daysOverdue = 0;
