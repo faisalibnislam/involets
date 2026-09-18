@@ -754,13 +754,21 @@ function Desk(props) {
   );
   const [biz, setBiz] = React.useState(() => {
     const saved0 = (saved && saved.biz) || null;
-    if (!saved0) return { name: IV.business.name, address: IV.business.address, email: IV.business.email, phone: IV.business.phone };
+    if (!saved0) return { name: IV.business.name, address: IV.business.address, email: IV.business.email, phone: IV.business.phone, timeZone: IV.business.timeZone || '' };
     /* sample data from before the rename, never edited by hand */
     if (saved0.email === 'mira@involet.app') return Object.assign({}, saved0, { email: IV.business.email });
     return saved0;
   });
-  /* every screen reads IV.business, so the edited copy is published back to it */
-  React.useEffect(() => { Object.assign(IV.business, biz); }, [biz]);
+  /* every screen reads IV.business, so the edited copy is published back to it
+     — and persisted, or the change survives exactly as long as the tab does.
+     The first pass is skipped: publishing the value we just read back as an
+     edit would write the sample into the account before pull() has answered. */
+  const bizFirst = React.useRef(true);
+  React.useEffect(() => {
+    Object.assign(IV.business, biz);
+    if (bizFirst.current) { bizFirst.current = false; return; }
+    if (IV.bump) IV.bump();
+  }, [biz]);
 
   const [brand, setBrand] = React.useState(Object.assign({}, BRAND_DEFAULT, (saved && saved.brand) || {}));
   /* A dock arrangement is the user's, so it is never rebuilt — but an app that

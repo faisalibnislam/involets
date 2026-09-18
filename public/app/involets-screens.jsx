@@ -2577,6 +2577,25 @@ const SETTINGS_SECTIONS = [
   { id: 'account', label: 'Account', icon: 'shield', tint: 'cream' },
 ];
 
+/* Every zone the browser knows — 400-odd, and current, because it comes from
+   the platform rather than a list committed here. Older engines without
+   supportedValuesOf get the detected one alone, which still beats a picker
+   that cannot offer anything. */
+const DETECTED_ZONE = (() => {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
+})();
+const ZONE_LIST = (() => {
+  try {
+    if (typeof Intl.supportedValuesOf === 'function') return Intl.supportedValuesOf('timeZone');
+  } catch (e) { /* fall through */ }
+  return [DETECTED_ZONE, 'UTC'];
+})();
+const NOW_IN = (tz) => {
+  try {
+    return new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tz });
+  } catch (e) { return '\u2014'; }
+};
+
 function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: tabProp, onTab, brand, onBrand, wallpaper , assist, onAssist, track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
   const photoInput = React.useRef(null);
   const IV = window.IV;
@@ -2814,6 +2833,42 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 label="Round entries to 15 minutes"
                 description="Applied when the timer stops, never to time you typed yourself."
               />
+
+              {/* The zone every clock and every "today" on the desk reads.
+                  The list comes from the browser rather than a table shipped
+                  here — Intl knows all of them and stays current, and a table
+                  in this file would be out of date the next time a country
+                  moves its clocks. Stored as an IANA name, never an offset:
+                  an offset is wrong twice a year. */}
+              <div>
+                <label
+                  htmlFor="s-timezone"
+                  style={{ display: 'block', marginBottom: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}
+                >
+                  Time zone
+                </label>
+                <select
+                  id="s-timezone"
+                  value={(biz && biz.timeZone) || ''}
+                  onChange={(e) => onBiz && onBiz({ timeZone: e.target.value })}
+                  style={{
+                    width: '100%', padding: '9px 11px', fontFamily: 'var(--font-sans)',
+                    fontSize: 'var(--fs-body-md)', color: 'var(--text-title)',
+                    background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-input)', boxShadow: 'var(--shadow-inset-hairline)',
+                  }}
+                >
+                  <option value="">Detect automatically ({DETECTED_ZONE})</option>
+                  {ZONE_LIST.map((z) => (
+                    <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>
+                  ))}
+                </select>
+                <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                  {(biz && biz.timeZone)
+                    ? 'The desk reads ' + NOW_IN((biz && biz.timeZone)) + ' there now.'
+                    : 'Following this browser, which says ' + NOW_IN(DETECTED_ZONE) + '.'}
+                </div>
+              </div>
             </Card>
             <Card padding="lg" tint="sky">
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, flexWrap: 'wrap' }}>

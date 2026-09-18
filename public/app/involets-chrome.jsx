@@ -316,6 +316,33 @@ function BarMenu({ label, children, align, panelWidth, active, onOpenChange, ren
    The reader's own locale and zone decide the wording: toLocaleString with no
    locale argument asks the browser, which is the only source that knows. Only
    hour12 is forced, because the desk is asked for AM/PM. */
+/* The zone every clock on the desk reads.
+
+   Empty means follow the browser, which is what Intl does when you pass
+   undefined — so "auto" needs no special case anywhere downstream. Read at
+   call time, because the setting arrives with the account after this file has
+   evaluated. */
+function deskZone() {
+  var tz = window.IV && window.IV.business && window.IV.business.timeZone;
+  return tz || undefined;
+}
+
+/* The hands need numbers, and a Date only knows the machine's own zone.
+   formatToParts is the way to ask what the clock says somewhere else without
+   inventing an offset that daylight saving will contradict. */
+function zonedParts(date, tz) {
+  try {
+    var f = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    });
+    var p = {};
+    f.formatToParts(date).forEach(function (x) { if (x.type !== 'literal') p[x.type] = parseInt(x.value, 10); });
+    return { h: p.hour % 24, m: p.minute, s: p.second };
+  } catch (e) {
+    return { h: date.getHours(), m: date.getMinutes(), s: date.getSeconds() };
+  }
+}
+
 function LiveClock({ hour12 }) {
   const [now, setNow] = React.useState(() => new Date());
   React.useEffect(() => {
@@ -329,13 +356,14 @@ function LiveClock({ hour12 }) {
     return () => { clearTimeout(align); if (interval) clearInterval(interval); };
   }, []);
 
-  const date = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: hour12 !== false });
+  const tz = deskZone();
+  const date = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz });
+  const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: hour12 !== false, timeZone: tz });
 
   return (
     <span
       style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}
-      title={Intl.DateTimeFormat().resolvedOptions().timeZone}
+      title={tz || Intl.DateTimeFormat().resolvedOptions().timeZone}
     >
       {date}&nbsp;&nbsp;{time}
     </span>
@@ -358,7 +386,8 @@ function AnalogClock({ base, width, height }) {
     )), 1000);
     return () => clearInterval(t);
   }, []);
-  const sec = now.getSeconds(), min = now.getMinutes(), hr = now.getHours() % 12;
+  const zp = zonedParts(now, deskZone());
+  const sec = zp.s, min = zp.m, hr = zp.h % 12;
   const band = 24;              /* the date line's own strip, never drawn into */
   const dialH = h - band;
   const cx = w / 2, cy = dialH / 2;
@@ -393,7 +422,7 @@ function AnalogClock({ base, width, height }) {
         <circle cx={cx} cy={cy} r={1.2} fill="var(--surface-paper)" />
       </svg>
       <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: band, display: 'flex', alignItems: 'center', justifyContent: 'center', borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>
-        {now.toLocaleDateString(undefined, { weekday: 'short' })} · {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })}
+        {now.toLocaleDateString(undefined, { weekday: 'short', timeZone: deskZone() })} · {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: deskZone() })}
       </span>
     </div>
   );
@@ -2356,6 +2385,6 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
-  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, MiniCalendar, WindowFrame2, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
+  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();

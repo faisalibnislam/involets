@@ -358,6 +358,7 @@ window.IVDB = window.IVDB || {};
       name: b.name, address: b.address, email: b.email, phone: b.phone,
       accent: b.accent, currency: b.currency, taxLabel: b.tax_label,
       taxRate: Number(b.tax_rate), payment: b.payment, footer: b.footer,
+      timeZone: b.time_zone || '',
     };
   }
 
@@ -429,7 +430,7 @@ window.IVDB = window.IVDB || {};
           user_id: uid, name: b.name || '', address: b.address || '', email: b.email || '',
           phone: b.phone || '', accent: b.accent || '#4F5CB2', currency: b.currency || '$',
           tax_label: b.taxLabel || 'VAT', tax_rate: num(b.taxRate), payment: b.payment || '',
-          footer: b.footer || '',
+          footer: b.footer || '', time_zone: b.timeZone || '',
         }, { onConflict: 'user_id' });
       }
     } catch (e) {
@@ -573,7 +574,15 @@ window.IVDB = window.IVDB || {};
      screens call it and none of them will need to change. */
   function installStore() {
     var IV = window.IV;
-    if (!IV || !IV.__seeded) { setTimeout(installStore, 30); return; }
+    /* __seeded says data.9.js has run. It does NOT say involets-store.jsx has,
+       and that file defines IV.persist as part of its own install — so
+       overriding on __seeded alone is a race this lost about half the time:
+       the override went on, the store installed a moment later and replaced
+       it, and every write after that went to local storage and nowhere else.
+       Silently, because the desk looked identical either way.
+
+       __store is the flag the store sets when it has finished. Wait for that. */
+    if (!IV || !IV.__seeded || !IV.__store) { setTimeout(installStore, 30); return; }
 
     var localPersist = IV.persist;
 
