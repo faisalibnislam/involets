@@ -411,14 +411,27 @@ window.IVDB = window.IVDB || {};
      leave the account untouched rather than overwrite it with whatever the
      browser happens to be holding. */
   var hydrated = false;
+  /* A write that arrived mid-push used to be DROPPED — `if (pushing) return`
+     and nothing else. The arrays in memory still had it, so the desk looked
+     right and the server never heard: a project created while an earlier push
+     was in flight existed only in the tab that made it, until the NEXT write
+     happened to carry it up. Making the same thing twice appeared to fix it,
+     because the second push mirrors everything including the first.
+
+     This is a whole-state mirror rather than a change log, so one extra run
+     after the current one catches everything that arrived while it was busy. */
+  var dirty = false;
 
   async function mirror() {
     if (!sb || !session) return;
     if (!hydrated) return;
     var IV = window.IV;
     if (!IV || !IV.__seeded) return;
-    if (pushing) return;
+    if (pushing) { dirty = true; return; }
     pushing = true;
+    dirty = false;
+    window.IVDB.syncing = true;
+    bump();
 
     var uid = session.user.id;
     try {
@@ -463,6 +476,15 @@ window.IVDB = window.IVDB || {};
       if (window.console) console.warn('Involets: could not sync this change —', e.message);
     } finally {
       pushing = false;
+      if (dirty) {
+        /* A new task rather than a direct call: this runs inside the finally
+           of the push it is replacing, and however many writes land in a row
+           the stack stays flat. */
+        setTimeout(mirror, 0);
+      } else {
+        window.IVDB.syncing = false;
+        bump();
+      }
     }
   }
 
@@ -1068,6 +1090,11 @@ window.IVDB = window.IVDB || {};
      an installed app went missing and somebody else's bank came back.
      The document waits for this before mounting the desk. */
   window.IVDB.hydrated = false;
+
+  /* True while a push is in flight. The desk reads it to say a change has not
+     landed yet: "saved" and "saving" are different states, and the product
+     used to show only the first however long the second lasted. */
+  window.IVDB.syncing = false;
 
   window.IVDB.ready = ready;
   window.IVDB.online = false;

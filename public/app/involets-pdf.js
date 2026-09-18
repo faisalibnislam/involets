@@ -117,9 +117,12 @@ window.IVPDF = window.IVPDF || {};
       var url = latin && (latin.match(/url\((https:[^)\s]+)\)/) || [])[1];
       if (!url) throw new Error('no face for ' + key);
       return await bytes(url);
-    })().catch(function () {
+    })().catch(function (e) {
       /* A face that will not arrive is not a reason to fail an export, and
-         retrying it on the next one is not worth the wait either. */
+         retrying it on the next one is not worth the wait either — but it is
+         a reason to SAY so. Falling back silently is how a branded invoice
+         goes out in the wrong face with nothing anywhere to explain it. */
+      if (window.console) console.warn('Involets: could not embed ' + key + ', falling back —', (e && e.message) || e);
       return null;
     });
     return faces[key];
@@ -182,7 +185,9 @@ window.IVPDF = window.IVPDF || {};
     var o = opts || {};
     var IV = window.IV;
     var biz = o.business || (IV && IV.business) || {};
-    var brand = o.brand || {};
+    /* Symmetric with `biz` above: handed in, or read from the store. A caller
+       that forgets used to silently get the default face. */
+    var brand = o.brand || (IV && IV.brand) || {};
     /* Brand first when the person has set one, the business accent otherwise. */
     var accentHex = (brand.mode === 'custom' && brand.primary) || biz.accent;
     var client = o.client || {};

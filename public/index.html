@@ -210,9 +210,16 @@ button:disabled, [aria-disabled="true"] { cursor: var(--cur-no), not-allowed !im
   0%   { transform: translateX(-120%); }
   100% { transform: translateX(220%); }
 }
+/* The one thing on the bar that says a change has not landed yet. */
+@keyframes iv-spin { to { transform: rotate(360deg); } }
+.iv-spin { animation: iv-spin 720ms linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   [style*="iv-confetti"], [style*="iv-coin"], [style*="iv-strip"] { display: none !important; }
   [style*="iv-stamp"], [style*="iv-celebrate"], [style*="iv-shake"] { animation: iv-fade 1ms both !important; }
+  /* It still has to READ as in progress without turning, so it dims rather
+     than stopping dead — a still ring beside "Saving" looks stuck. */
+  .iv-spin { animation: none !important; opacity: .55; }
 }
 
 .iv-duration-lg, .iv-timer {

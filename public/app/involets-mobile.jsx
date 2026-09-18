@@ -273,7 +273,13 @@ function MobileApp() {
   const exportPdf = (inv) => {
     if (!window.IVPDF || !window.IVPDF.download) { say('The PDF exporter did not load', 'warning'); return; }
     say('Building ' + inv.id + '.pdf');
-    window.IVPDF.download(inv)
+    window.IVPDF.download(inv, {
+      business: IV.business,
+      client: IV.clients.filter(function (c) { return c.id === inv.clientId; })[0] || {},
+      currencySymbol: (IV.business && IV.business.currency) || '$',
+      issued: inv.issued,
+      due: inv.due,
+    })
       .then(() => say(inv.id + '.pdf downloaded', 'success'))
       .catch((e) => say(e && e.message ? e.message : 'The PDF could not be built', 'warning'));
   };
