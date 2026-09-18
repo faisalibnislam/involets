@@ -529,7 +529,37 @@ window.IVDB = window.IVDB || {};
 
   /* ------------------------------------------------------------ install --- */
 
+  /* The sample, in this browser.
+
+     involets-accounts.js and involets-support-store.js seed themselves on
+     load — two fake accounts, four support tickets belonging to Priya Raman
+     and Mira Alvarez — because a prototype in one browser has nowhere else to
+     get them. The adapters below replace the READ methods when there is a
+     server, so none of it reaches the screen; but the rows are still sitting
+     in this person's storage, and the moment a session drops the desk would
+     fall back to showing somebody else's support tickets.
+
+     Emptied rather than removed: these files re-seed when the key is absent,
+     which is the leak again one reload later. Emptied only when online, so
+     opening the document off disk still gets its sample. */
+  function emptyTheSample() {
+    var EMPTY = {
+      'involet.accounts.v1': {},
+      'involet.support.v1': { seq: 1049, tickets: [] },
+      'involet.mail.v1': [],
+    };
+    Object.keys(EMPTY).forEach(function (key) {
+      try {
+        var raw = window.localStorage.getItem(key);
+        if (raw && raw !== JSON.stringify(EMPTY[key])) {
+          window.localStorage.setItem(key, JSON.stringify(EMPTY[key]));
+        }
+      } catch (e) { /* storage blocked */ }
+    });
+  }
+
   function install() {
+    emptyTheSample();
     installStore();
     installAccounts();
     installMail();
