@@ -7,3 +7,6 @@ node_modules
 # project, referenced by nothing and not for serving
 uploads/
 .env*
+
+# CLI scratch: the link state for the current machine, not the project
+supabase/.temp/

@@ -1,0 +1,43 @@
+# Only what we mean to change.
+#
+# `supabase config push` writes every property this file DECLARES and leaves
+# the rest alone — so this file is deliberately not the output of
+# `supabase init`. That template ships local-development defaults, including
+# `enable_confirmations = false` and a localhost `site_url`, and pushing it
+# would quietly turn off email confirmation on a live project. Declaring one
+# block is the whole point.
+#
+# Run `supabase config diff` before every push and read it.
+
+project_id = "mdksrpqiefikjaniolky"
+
+# Where a link in an email is allowed to land.
+#
+# The project was still carrying `site_url = "http://localhost:3000"` and an
+# empty allow-list, which would have broken the very emails this change turns
+# on: a confirmation link would have pointed at localhost, and the explicit
+# emailRedirectTo the desk sends would have been REJECTED for not being on the
+# list and quietly replaced by site_url. Both are declared here so the two
+# places a person can arrive from an email are the deployment and the local
+# dev server, and nowhere else.
+[auth]
+site_url = "https://involets.vercel.app"
+additional_redirect_urls = [
+  "https://involets.vercel.app/**",
+  "http://localhost:4321/**",
+]
+
+# Auth mints its own tokens for confirmation and password reset, so it sends
+# those two itself rather than going through /api/mail/send. This is what makes
+# them arrive on the same paper as everything else — from involets.com, through
+# Resend, instead of from Supabase's shared sender.
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 587
+user = "resend"
+# Read from the environment at push time: the key is never written here, and
+# this file is safe to commit.
+pass = "env(RESEND_API_KEY)"
+admin_email = "no-reply@involets.com"
+sender_name = "Involets"
