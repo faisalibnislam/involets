@@ -81,7 +81,10 @@
   function connect() {
     var id = '';
     try { id = chrome.runtime.id || ''; } catch (e) { /* not an extension */ }
-    openTab(SITE + '/connect' + (id ? '?id=' + encodeURIComponent(id) : ''));
+    /* `ext`, not `id`. connect.html reads q.get('ext') and refuses anything
+       else with "this page has to be opened from the extension itself" — which
+       is the correct refusal, aimed at the wrong caller. */
+    openTab(SITE + '/connect' + (id ? '?ext=' + encodeURIComponent(id) : ''));
   }
   function openApp() { openTab(SITE + '/'); }
 

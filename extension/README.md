@@ -32,6 +32,27 @@ inside the extension too.
 Then `chrome://extensions` → Developer mode → Load unpacked → pick this
 folder. The badge, the Alt+Shift+T toggle and the idle record all work.
 
+## Connecting
+
+The popup has no password field. The desk is where you are already signed in,
+so **Connect** opens `/connect?ext=<this extension's id>` and the page hands
+the session over with `chrome.runtime.sendMessage`, which the site is allowed
+to do because it is listed in `externally_connectable`.
+
+The parameter is **`ext`**. `connect.html` reads `q.get('ext')` and refuses
+anything else with "this page has to be opened from the extension itself" —
+a correct refusal that is indistinguishable, from the outside, from spelling
+the parameter wrong. It has been spelled wrong once.
+
+The id comes from `chrome.runtime.id` rather than being written down: an
+unpacked extension is assigned one at load time, so it cannot be known here.
+The page checks it against `/^[a-p]{32}$/` before using it.
+
+`apiBase` in the handoff is the connect page's own `location.origin`, so every
+later request goes straight to the origin that authorised it — no redirect
+between www and the apex, and so no chance of the Authorization header being
+dropped across one.
+
 ## Where the popup's data comes from
 
 `GET /api/extension` answers with everything the panel draws — this week's
