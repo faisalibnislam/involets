@@ -134,7 +134,8 @@ function AdminPage() {
           Back to the app
         </a>
         <span style={{ width: 1, height: 22, background: 'var(--border-hairline)' }}></span>
-        <Avatar name="Dana Ijeoma" size="sm" />
+        {/* Whoever is actually at the console, not the sample's support person. */}
+        <Avatar name={(window.IVDB && window.IVDB.auth && window.IVDB.auth.me && window.IVDB.auth.me() && (window.IVDB.auth.me().name || window.IVDB.auth.me().email)) || (window.IV_SESSION && (window.IV_SESSION.name || window.IV_SESSION.email)) || ''} size="sm" />
       </header>
 
       <div style={{ flex: 1, minHeight: 0 }}>

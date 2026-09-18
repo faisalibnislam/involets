@@ -192,6 +192,29 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       c.unbilled = own.reduce(function (s, p) { return s + IV.unbilledValue(p); }, 0);
     });
     IV.rebuildWeek();
+    IV.rebuildDays();
+  };
+
+  /* The day rows keep the sample's labels — "Today · Mon 7 Sep", "Sunday ·
+     6 Sep" — because they are data, not a view. On an account they are
+     relabelled from the real clock, so today's entries stop being filed
+     under a Monday eleven days ago. */
+  IV.rebuildDays = function () {
+    if (!liveAccount()) return;
+    var m = isoMap();
+    IV.days.forEach(function (d) {
+      var when = m[d.key];
+      if (!when) return; /* an iso-keyed day already labels itself */
+      var dt = new Date(when + 'T00:00:00');
+      if (isNaN(dt.getTime())) return;
+      if (d.key === 'today') {
+        d.label = 'Today';
+        d.date = dt.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + IV.shortDate(when);
+      } else {
+        d.label = dt.toLocaleDateString('en-GB', { weekday: 'long' });
+        d.date = IV.shortDate(when);
+      }
+    });
   };
 
   /* The week strip is a view of the entries, not a table of its own. The
@@ -199,8 +222,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
      the first pull and never refilled, so "This week" read 0m on a desk that
      had just logged 2h 30m today. */
   IV.rebuildWeek = function () {
-    var db = window.IVDB;
-    if (!(db && db.online && db.auth && db.auth.session && db.auth.session())) return;
+    if (!liveAccount()) return;
     var days = [];
     var keys = [];
     for (var i = 6; i >= 0; i -= 1) {
@@ -351,11 +373,11 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     };
   }
   /* Read at call time, not at load: the session arrives after this file. */
-  function isoMap() {
+  function liveAccount() {
     var db = window.IVDB;
-    var live = !!(db && db.online && db.auth && db.auth.session && db.auth.session());
-    return live ? realIso() : SAMPLE_ISO;
+    return !!(db && db.online && db.auth && db.auth.session && db.auth.session());
   }
+  function isoMap() { return liveAccount() ? realIso() : SAMPLE_ISO; }
   IV.isoForDay = function (key) { var m = isoMap(); return m[key] || key; };
   /* toLocaleString gives "Sept" for September under current ICU, while every
      fixed date in the app reads "Sep". A date on a client's invoice may not
@@ -643,7 +665,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       IV.projects = []; IV.projectsAll = []; IV.entries = [];
       IV.clients = []; IV.invoices = []; IV.trash = [];
       /* one day, so everything that asks "what is today" still has an answer */
-      IV.days = [{ key: 'today', label: 'Today', date: 'Mon 7 Sep' }];
+      IV.days = [{ key: 'today', label: 'Today', date: IV.shortDate(IV.isoForDay('today')) }];
       IV.activity = [];
       IV.revenue = [];
       IV.week = { days: stash.week.days, rows: [] };

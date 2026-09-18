@@ -187,19 +187,38 @@ function MobileApp() {
   const IV = window.IV;
   const [app, setApp] = React.useState(null);
   const [sub, setSub] = React.useState(null);          /* pushed record inside an app */
-  const [running, setRunning] = React.useState(true);
-  const [minutes, setMinutes] = React.useState(137);
+  /* The sample's running timer, sitting at 2h 17m on a project called
+     Website Rewrite, was the phone's opening screen for everybody. */
+  const sample = !(window.IVDB && window.IVDB.online && window.IVDB.auth && window.IVDB.auth.session && window.IVDB.auth.session());
+  const liveEntry = IV.entries.filter((e) => e.running)[0] || null;
+  const [running, setRunning] = React.useState(sample ? true : !!liveEntry);
+  const [minutes, setMinutes] = React.useState(sample ? 137 : (liveEntry ? liveEntry.minutes || 0 : 0));
   const [sheet, setSheet] = React.useState(null);      /* action sheet */
   const [form, setForm] = React.useState(null);        /* add / edit time */
   const [confirm, setConfirm] = React.useState(null);
   const [toast, setToast] = React.useState(null);
   const [invFilter, setInvFilter] = React.useState('All');
-  const [entryForm, setEntryForm] = React.useState({ project: 'wr', description: '', date: '2026-09-07', duration: '', billable: true });
+  /* "2:30", "2h 30m", "150" — whatever somebody types into a phone. */
+  const durationMinutes = (v) => {
+    const t = String(v || '').trim();
+    if (!t) return 0;
+    const colon = /^(\d+)\s*:\s*(\d{1,2})$/.exec(t);
+    if (colon) return parseInt(colon[1], 10) * 60 + parseInt(colon[2], 10);
+    const hm = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$/i.exec(t);
+    if (hm && (hm[1] || hm[2])) return (parseInt(hm[1] || '0', 10) * 60) + parseInt(hm[2] || '0', 10);
+    const n = parseFloat(t.replace(/[^0-9.]/g, ''));
+    return isFinite(n) ? Math.round(n) : 0;
+  };
+  const firstProject = () => (liveEntry && liveEntry.project) || (IV.projects[0] && IV.projects[0].id) || '';
+  const blankEntry = () => ({ project: firstProject(), description: '', date: IV.isoForDay('today'), duration: '', billable: true });
+  const [entryForm, setEntryForm] = React.useState(blankEntry);
 
   React.useEffect(() => { if (!running) return; const t = setInterval(() => setMinutes((m) => m + 1), 5000); return () => clearInterval(t); }, [running]);
   React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); }, [toast]);
 
-  const p = IV.projectById('wr');
+  /* This was IV.projectById('wr') — the sample's Website Rewrite — and read
+     .name off it, so the phone threw on any account that did not have it. */
+  const p = IV.projectById(firstProject()) || { id: '', name: 'No project yet', client: '', model: 'hourly', rate: 0, tint: 'sky' };
   const unbilled = IV.projects.reduce((s, x) => s + IV.unbilledValue(x), 0);
   const overdue = IV.invoices.filter((i) => i.status === 'overdue');
   const today = IV.entries.filter((e) => e.day === 'today');
@@ -213,20 +232,22 @@ function MobileApp() {
     subtitle: p.name + ' · ' + p.client,
     items: [
       { label: running ? 'Stop the timer' : 'Start the timer', icon: running ? 'square' : 'play', onSelect: () => setRunning(!running) },
-      { label: 'Edit this entry', icon: 'pencil', onSelect: () => { setEntryForm({ project: 'wr', description: 'Homepage hero revisions', date: '2026-09-07', duration: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0'), billable: true }); setForm('edit'); } },
+      { label: 'Edit this entry', icon: 'pencil', onSelect: () => { setEntryForm({ id: liveEntry && liveEntry.id, project: (liveEntry && liveEntry.project) || p.id, description: (liveEntry && liveEntry.description) || '', date: IV.isoForDay((liveEntry && liveEntry.day) || 'today'), duration: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0'), billable: !liveEntry || liveEntry.billable !== false }); setForm('edit'); } },
       { label: 'Open Time', icon: 'clock', onSelect: () => openApp('time') },
     ],
   });
 
   const entrySheet = (e) => {
-    const pr = IV.projectById(e.project);
+    const pr = IV.projectById(e.project) || { id: '', name: '', client: '' };
     setSheet({
       title: e.description,
       subtitle: pr.name + ' · ' + Math.floor(e.minutes / 60) + 'h ' + String(e.minutes % 60).padStart(2, '0') + 'm',
       items: [
-        { label: 'Edit entry', icon: 'pencil', onSelect: () => { setEntryForm({ project: e.project, description: e.description, date: '2026-09-07', duration: Math.floor(e.minutes / 60) + ':' + String(e.minutes % 60).padStart(2, '0'), billable: e.billable }); setForm('edit'); } },
-        { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dashed', onSelect: () => say(e.billable ? 'Marked non-billable' : 'Marked billable') },
-        { label: 'Delete entry', icon: 'trash-2', danger: true, onSelect: () => setConfirm({ title: 'Delete this time entry?', description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + pr.name + '. This can’t be undone.', onConfirm: () => say('Time entry deleted') }) },
+        { label: 'Edit entry', icon: 'pencil', onSelect: () => { setEntryForm({ id: e.id, project: e.project, description: e.description, date: IV.isoForDay(e.day), duration: Math.floor(e.minutes / 60) + ':' + String(e.minutes % 60).padStart(2, '0'), billable: e.billable }); setForm('edit'); } },
+        /* These three said they had done something and had not: the toast was
+           the whole of it. The store has all three; they call it now. */
+        { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dashed', onSelect: () => { IV.updateEntry(e.id, { billable: !e.billable }); say(e.billable ? 'Marked non-billable' : 'Marked billable'); } },
+        { label: 'Delete entry', icon: 'trash-2', danger: true, onSelect: () => setConfirm({ title: 'Delete this time entry?', description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + pr.name + '. This can’t be undone.', onConfirm: () => { IV.deleteEntry(e.id); say('Time entry deleted'); } }) },
       ],
     });
   };
@@ -241,18 +262,34 @@ function MobileApp() {
     ],
   });
 
+  /* The three that lied. "Marked as paid" and "saved to Files" were toasts
+     and nothing else; the store and the exporter both existed already. */
+  const markPaid = (inv) => {
+    if (inv.status === 'paid') return;
+    IV.markInvoicePaid(inv.id);
+    say(inv.id + ' marked as paid', 'success');
+  };
+  const markSent = (inv) => { IV.sendInvoice(inv.id); say(inv.id + ' marked as sent', 'success'); };
+  const exportPdf = (inv) => {
+    if (!window.IVPDF || !window.IVPDF.download) { say('The PDF exporter did not load', 'warning'); return; }
+    say('Building ' + inv.id + '.pdf');
+    window.IVPDF.download(inv)
+      .then(() => say(inv.id + '.pdf downloaded', 'success'))
+      .catch((e) => say(e && e.message ? e.message : 'The PDF could not be built', 'warning'));
+  };
+
   const invoiceSheet = (inv) => setSheet({
     title: inv.id,
     subtitle: inv.client + ' · ' + inv.project,
     items: [
       { label: 'Open invoice', icon: 'receipt-text', onSelect: () => { setApp('invoices'); setSub({ kind: 'invoice', id: inv.id }); } },
-      { label: inv.status === 'paid' ? 'Already paid' : 'Mark as paid', icon: 'circle-check', onSelect: () => say(inv.id + ' marked as paid', 'success') },
-      { label: 'Export PDF', icon: 'download', onSelect: () => say(inv.id + '.pdf saved to Files', 'success') },
+      { label: inv.status === 'paid' ? 'Already paid' : 'Mark as paid', icon: 'circle-check', onSelect: () => markPaid(inv) },
+      { label: 'Export PDF', icon: 'download', onSelect: () => exportPdf(inv) },
     ],
   });
 
   const appSheetActions = (id) => {
-    if (id === 'time') return [{ label: 'Add time', icon: 'plus', onSelect: () => { setEntryForm({ project: 'wr', description: '', date: '2026-09-07', duration: '', billable: true }); setForm('new'); } }];
+    if (id === 'time') return [{ label: 'Add time', icon: 'plus', onSelect: () => { setEntryForm(blankEntry()); setForm('new'); } }];
     if (id === 'projects') return [{ label: 'New project', icon: 'plus', onSelect: () => say('New projects are created on the desktop') }];
     if (id === 'invoices') return [{ label: 'New invoice', icon: 'plus', onSelect: () => say('Invoices are drafted on the desktop') }];
     return [{ label: 'Refresh', icon: 'refresh-cw', onSelect: () => say('Up to date') }];
@@ -339,7 +376,7 @@ function MobileApp() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {IV.projects.map((pr) => (
           <HoldRow key={pr.id} onHold={() => projectSheet(pr)}>
-            <ProjectCard {...pr} running={running && pr.id === 'wr'} onOpen={() => setSub({ kind: 'project', id: pr.id })} onStart={() => { setRunning(true); say('Timer started on ' + pr.name, 'success'); }} />
+            <ProjectCard {...pr} currency={IV.business.currency} running={running && pr.id === p.id} onOpen={() => setSub({ kind: 'project', id: pr.id })} onStart={() => { setRunning(true); say('Timer started on ' + pr.name, 'success'); }} />
           </HoldRow>
         ))}
       </div>
@@ -377,9 +414,9 @@ function MobileApp() {
             ))}
           </Card>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <Button fullWidth iconLeft="download" onClick={() => say(inv.id + '.pdf saved to Files', 'success')}>Export PDF</Button>
-            <Button fullWidth variant="secondary" iconLeft="circle-check" disabled={inv.status === 'paid'} onClick={() => say(inv.id + ' marked as paid', 'success')}>Mark as paid</Button>
-            {inv.status === 'draft' ? <Button fullWidth variant="ghost" iconLeft="check" onClick={() => say(inv.id + ' marked as sent', 'success')}>Mark as sent</Button> : null}
+            <Button fullWidth iconLeft="download" onClick={() => exportPdf(inv)}>Export PDF</Button>
+            <Button fullWidth variant="secondary" iconLeft="circle-check" disabled={inv.status === 'paid'} onClick={() => markPaid(inv)}>Mark as paid</Button>
+            {inv.status === 'draft' ? <Button fullWidth variant="ghost" iconLeft="check" onClick={() => markSent(inv)}>Mark as sent</Button> : null}
           </div>
         </React.Fragment>
       );
@@ -439,7 +476,17 @@ function MobileApp() {
           <button
             key={row.label}
             type="button"
-            onClick={() => say(row.danger ? 'Signed out' : row.label + ' opens on the desktop')}
+            onClick={() => {
+              /* "Signed out" was a toast; the session stayed exactly where it
+                 was, on a phone somebody had just handed back. */
+              if (row.danger) {
+                if (window.IVDB && window.IVDB.auth && window.IVDB.auth.signOut) {
+                  window.IVDB.auth.signOut().then(() => window.location.reload());
+                } else { say('Sign out is not available here', 'warning'); }
+                return;
+              }
+              say(row.label + ' opens on the desktop');
+            }}
             style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 'var(--touch-min)', padding: '0 14px', border: 'none', borderTop: i ? '1px solid var(--border-hairline)' : 'none', background: 'transparent', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: row.danger ? 'var(--ink-coral)' : 'var(--text-body)', textAlign: 'left', cursor: 'pointer' }}
           >
             <Icon name={row.icon} size={18} color={row.danger ? 'var(--ink-coral)' : 'var(--text-muted)'} />
@@ -592,7 +639,18 @@ function MobileApp() {
           title={form === 'new' ? 'Add time' : 'Edit time entry'}
           saveLabel={form === 'new' ? 'Add entry' : 'Save entry'}
           onClose={() => setForm(null)}
-          onSave={() => { setForm(null); say(form === 'new' ? 'Time entry added' : 'Time entry updated', 'success'); }}
+          /* The sheet said "Time entry added" and added nothing. */
+          onSave={() => {
+            const mins = durationMinutes(entryForm.duration);
+            if (!entryForm.project) { say('Pick a project first', 'warning'); return; }
+            if (form === 'new') {
+              IV.addEntry({ project: entryForm.project, description: entryForm.description, date: entryForm.date, minutes: mins, billable: entryForm.billable });
+            } else if (entryForm.id) {
+              IV.updateEntry(entryForm.id, { project: entryForm.project, description: entryForm.description, date: entryForm.date, minutes: mins, billable: entryForm.billable });
+            }
+            setForm(null);
+            say(form === 'new' ? 'Time entry added' : 'Time entry updated', 'success');
+          }}
         >
           <TimeEntryEditor
             projects={IV.projectOptions}

@@ -106,20 +106,26 @@ function useFold() {
   return [ref, fits, box.w, box.h, box.measured];
 }
 
+/* The footer of the rail on every screen. It introduced the freelancer to
+   themselves as "Mira Alvarez · Freelance · Berlin" — the sample's name, on
+   an account that had its own. */
 function AccountRow({ onSettings, compact }) {
+  const biz = (window.IV && window.IV.business) || {};
+  const who = biz.name || (window.IV_SESSION && (window.IV_SESSION.name || window.IV_SESSION.email)) || '';
+  const where = [biz.email || (window.IV_SESSION && window.IV_SESSION.email) || ''].filter(Boolean).join(' · ');
   if (compact) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0' }}>
-        <Avatar name="Mira Alvarez" size="sm" shape="circle" tint="lavender" />
+        <Avatar name={who} size="sm" shape="circle" tint="lavender" />
       </div>
     );
   }
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 6px' }}>
-      <Avatar name="Mira Alvarez" size="sm" shape="circle" tint="lavender" />
+      <Avatar name={who} size="sm" shape="circle" tint="lavender" />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Mira Alvarez</span>
-        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>Freelance · Berlin</span>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{who}</span>
+        <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>{where}</span>
       </span>
       <Tooltip label="Settings">
         <IconButton icon="settings" label="Settings" variant="ghost" size="sm" onClick={onSettings} />
@@ -537,8 +543,17 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
   const [weekOff, setWeekOff] = React.useState(0);
   const [monthOff, setMonthOff] = React.useState(0);
   const isMonth = range === 'Month';
-  const TODAY = new Date(2026, 8, 7);
-  const KEY_FOR = { '2026-09-07': 'today', '2026-09-06': 'yesterday', '2026-09-04': 'friday' };
+  /* The whole screen pivoted on a hard-coded 7 September 2026: the week
+     strip, the month grid and which column was highlighted. On an account it
+     pivots on the clock, and the relative keys come from the store rather
+     than from a table of three dates written here. */
+  const TODAY = (() => {
+    const t = IV.isoForDay('today');
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(2026, 8, 7);
+  })();
+  const KEY_FOR = ['today', 'yesterday', 'friday', 'thursday', 'wednesday', 'tuesday', 'lastfri']
+    .reduce((acc, k) => { const d = IV.isoForDay(k); if (d && d !== k) acc[d] = k; return acc; }, {});
   const isoOf = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const monday = (() => { const x = new Date(TODAY); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + weekOff * 7); return x; })();
   const minsForKey = (k) => IV.entries.filter((e) => e.day === k).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
@@ -1834,6 +1849,10 @@ function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, 
   const overdueTotal = IV.invoices.filter((i) => i.status === 'overdue').reduce((s, i) => s + i.total, 0);
   const paidTotal = IV.invoices.filter((i) => i.status === 'paid').reduce((s, i) => s + i.total, 0);
   const overdueCount = IV.invoices.filter((i) => i.status === 'overdue').length;
+  /* The one that has been late longest, so the notice and the button agree. */
+  const oldestOverdue = IV.invoices.filter((i) => i.status === 'overdue')
+    .slice()
+    .sort((a, b) => String(a.due || '').localeCompare(String(b.due || '')))[0] || null;
   const paidCount = IV.invoices.filter((i) => i.status === 'paid').length;
 
   const head = (
@@ -1858,8 +1877,19 @@ function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, 
 
       <IVS.Scroll header={head}>
         {overdueTotal ? (
-          <Alert tone="warning" title="One invoice is overdue" actionLabel="Open it" onAction={() => onOpenInvoice(IV.invoices[0])} style={{ marginBottom: 20 }}>
-            INV-0142 for Northgate Clinic passed its due date six days ago.
+          <Alert
+            tone="warning"
+            title={overdueCount === 1 ? 'One invoice is overdue' : overdueCount + ' invoices are overdue'}
+            actionLabel="Open it"
+            onAction={() => onOpenInvoice(oldestOverdue || IV.invoices[0])}
+            style={{ marginBottom: 20 }}
+          >
+            {/* This named the sample's INV-0142 and Northgate Clinic to
+                anybody with an overdue invoice, and opened whichever invoice
+                happened to be first rather than the late one. */}
+            {oldestOverdue
+              ? oldestOverdue.id + (oldestOverdue.client ? ' for ' + oldestOverdue.client : '') + ' passed its due date' + (oldestOverdue.daysOverdue ? ' ' + oldestOverdue.daysOverdue + (oldestOverdue.daysOverdue === 1 ? ' day' : ' days') + ' ago' : '') + '.'
+              : 'One of your invoices has passed its due date.'}
           </Alert>
         ) : null}
 
@@ -2410,20 +2440,37 @@ const { Card, KpiCard, Money, Duration, RevenueSummary, SegmentedControl, DataTa
 function ReportsScreen({ recentCur }) {
   const IV = window.IV;
   const [range, setRange] = React.useState('6 months');
-  const [from, setFrom] = React.useState('2026-07-01');
-  const [to, setTo] = React.useState('2026-09-07');
+  /* Every one of these ended on 7 September 2026 — the sample's Monday —
+     including the three range labels, which were written out as sentences. */
+  const todayIso = IV.isoForDay('today');
+  const back = (days) => { const d = new Date(todayIso + 'T00:00:00'); d.setDate(d.getDate() - days); return d; };
+  const [from, setFrom] = React.useState(() => {
+    const d = back(0); d.setMonth(d.getMonth() - 2); d.setDate(1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
+  });
+  const [to, setTo] = React.useState(todayIso);
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const fmt = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? v : d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); };
   const spanDays = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000));
+  const monthSpan = (months) => {
+    const end = back(0);
+    const start = back(0); start.setMonth(start.getMonth() - (months - 1));
+    const sameYear = start.getFullYear() === end.getFullYear();
+    return MONTH_LONG[start.getMonth()] + (sameYear ? '' : ' ' + start.getFullYear())
+      + ' – ' + MONTH_LONG[end.getMonth()] + ' ' + end.getFullYear();
+  };
   const rangeLabel = range === 'Custom' ? fmt(from) + ' – ' + fmt(to)
-    : range === '30 days' ? '9 August – 7 September 2026'
-    : range === 'Year' ? 'October 2025 – September 2026'
-    : 'April – September 2026';
+    : range === '30 days' ? (back(29).getDate() + ' ' + MONTH_LONG[back(29).getMonth()] + ' – ' + back(0).getDate() + ' ' + MONTH_LONG[back(0).getMonth()] + ' ' + back(0).getFullYear())
+    : range === 'Year' ? monthSpan(12)
+    : monthSpan(6);
   /* Multi-currency, the simple way freelancers actually work: every invoice
      keeps the currency it was issued in, and the report converts to ONE
      reporting currency using the rate on the issue date. Native totals are
      always shown alongside, so nothing is hidden behind a conversion. */
-  const [reportCur, setReportCur] = React.useState(IV.business.currency === '€' ? 'EUR' : 'USD');
+  /* The reporting currency is the account's own. This tested the symbol for
+     a Euro sign and fell back to USD for every other currency in the world. */
+  const [reportCur, setReportCur] = React.useState(() => IV.business.currencyCode || (IV.business.currency === '€' ? 'EUR' : 'USD'));
   /* Rates are held against one pivot, so a new currency costs one number
      rather than a whole row and column. Sample figures — a real build reads
      these from whatever rate source the freelancer trusts. */
