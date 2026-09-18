@@ -97,7 +97,29 @@ const CUR = ['USD', 'EUR', 'GBP', 'BDT', 'SEK', 'JPY', 'NGN', 'BRL', 'INR'];
 const TOTAL = 24812;
 
 let USERS = null;
+/* The account holders, from the database, once staff have loaded them.
+   Null until then; people() falls back to the invented set only when there is
+   no server — which is the design prototype, where inventing them is the
+   point. */
+/* Who is actually at the console. It said "Dana Ijeoma" to everybody — the
+   name of the support person in the sample. */
+function staffName() {
+  var me = window.IVDB && window.IVDB.auth && window.IVDB.auth.me && window.IVDB.auth.me();
+  if (me && (me.name || me.email)) return me.name || me.email;
+  var s = window.IV_SESSION;
+  return (s && (s.name || s.email)) || 'Dana Ijeoma';
+}
+
+let REAL_USERS = null;
+function setRealUsers(list) { REAL_USERS = list; }
+function haveRealUsers() { return Array.isArray(REAL_USERS); }
+
 function people() {
+  /* A console with a database behind it shows the people who are actually in
+     it. The generated set below stays for the prototype, where there is
+     nothing to show and a paging demo is worth more than an empty table. */
+  if (Array.isArray(REAL_USERS)) return REAL_USERS;
+  if (window.IVDB && window.IVDB.online) return [];
   if (USERS) return USERS;
   /* a small deterministic PRNG, so every render of a page is identical */
   let s = 987654321;
@@ -203,9 +225,9 @@ function Rail({ tab, onTab, role, onRole, counts }) {
       <div style={{ flex: '0 0 auto', padding: '12px 16px 4px', borderTop: '1px solid var(--border-hairline)', marginTop: 12 }}>
         <div style={Object.assign({}, label, { marginBottom: 8 })}>Signed in as</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 }}>
-          <Avatar name="Dana Ijeoma" size="xs" shape="circle" tint="lavender" />
+          <Avatar name={staffName()} size="xs" shape="circle" tint="lavender" />
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Dana Ijeoma</span>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{staffName()}</span>
             <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{role === 'admin' ? 'Full access' : 'Read and suspend'}</span>
           </span>
         </div>
@@ -277,13 +299,17 @@ function Overview({ audit, tickets, onTab }) {
   const all = people();
   const by = (s) => all.filter((u) => u.state === s).length;
   const apps = (window.IVADD && window.IVADD.CATALOG) ? window.IVADD.CATALOG.length : 0;
+  /* TOTAL is the size of the generated set. With a database behind the
+     console, the number of workspaces is the number of rows — quoting 24,812
+     over a table of three is the kind of figure somebody makes a decision on. */
+  const workspaces = haveRealUsers() || (window.IVDB && window.IVDB.online) ? all.length : TOTAL;
   const open = tickets.filter((t) => t.state !== 'closed').length;
   return (
     <Pane>
       <Head title="Overview" sub="The numbers a Monday morning actually starts with." />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(168px, 1fr))', gap: 12, marginBottom: 14 }}>
-        <Stat k="Workspaces" v={TOTAL.toLocaleString('en-US')} sub={by('active').toLocaleString('en-US') + ' active'} />
+        <Stat k="Workspaces" v={workspaces.toLocaleString('en-US')} sub={by('active').toLocaleString('en-US') + ' active'} />
         <Stat k="Unverified" v={by('pending').toLocaleString('en-US')} sub="awaiting an email code" tint="butter" />
         <Stat k="Suspended" v={by('suspended').toLocaleString('en-US')} sub="by staff decision" tint="coral" />
         <Stat k="Open tickets" v={open} sub={open ? 'oldest 2 days' : 'nothing waiting'} tint={open ? 'sky' : undefined} />
@@ -392,11 +418,11 @@ function Users({ role, onAudit, overrides, onOverride, onOpen }) {
       return u.name.toLowerCase().indexOf(needle) !== -1
         || u.email.indexOf(needle) !== -1
         || u.id.indexOf(needle) !== -1
-        || u.country.toLowerCase().indexOf(needle) !== -1;
+        || String(u.country || '').toLowerCase().indexOf(needle) !== -1;
     });
     const k = sort.key;
     const dir = sort.dir === 'desc' ? -1 : 1;
-    const val = (u) => (k === 'name' ? u.name : k === 'country' ? u.country : k === 'state' ? STATE_RANK[stateOf(u)] : u[k]);
+    const val = (u) => (k === 'name' ? u.name : k === 'country' ? (u.country || '') : k === 'state' ? STATE_RANK[stateOf(u)] : u[k]);
     return out.slice().sort((x, y) => {
       const vx = val(x), vy = val(y);
       if (typeof vx === 'string') return vx.localeCompare(vy) * dir;
@@ -452,7 +478,7 @@ function Users({ role, onAudit, overrides, onOverride, onOpen }) {
     <Pane width={1100}>
       <Head
         title="Users"
-        sub={TOTAL.toLocaleString('en-US') + ' workspaces. Search by name, email, account id or country; any column sorts.'}
+        sub={(haveRealUsers() || (window.IVDB && window.IVDB.online) ? all.length : TOTAL).toLocaleString('en-US') + ' workspaces. Search by name, email, account id or country; any column sorts.'}
       />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
@@ -543,7 +569,7 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
 
       <Card padding="lg" style={{ marginBottom: 18 }}>
         <div style={Object.assign({}, label, { marginBottom: 12 })}>Account</div>
-        {[['Account id', u.id], ['Country', u.country + ' (' + u.cc + ')'], ['Invoicing currency', u.currency], ['Joined', String(u.joined)], ['Email verified', u.state === 'pending' ? 'No' : 'Yes'], ['Two-factor', (() => {
+        {[['Account id', u.id], ['Country', u.country ? (u.country + ' (' + u.cc + ')') : 'Not recorded'], ['Invoicing currency', u.currency || 'Not recorded'], ['Joined', String(u.joined)], ['Email verified', u.state === 'pending' ? 'No' : 'Yes'], ['Two-factor', (() => {
           /* Whether it is on, never the secret: staff can tell somebody their
              account is protected, and nothing more than that. */
           const acc = window.IVACC && window.IVACC.find(u.email);
@@ -1206,6 +1232,20 @@ function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
   const tab = tabProp !== undefined ? tabProp : ownTab;
   const setTab = (t) => { if (tabProp === undefined) setOwnTab(t); if (onTab) onTab(t); };
   const [user, setUser] = React.useState(null);
+  /* Load the real account holders. Until this answers the table is empty
+     rather than full of invented people — an empty list is a true statement
+     about a young product; 24,812 strangers is not. */
+  const [usersRev, setUsersRev] = React.useState(0);
+  const [usersError, setUsersError] = React.useState(null);
+  React.useEffect(() => {
+    if (!window.IVDB || !window.IVDB.online || !window.IVDB.auth || !window.IVDB.auth.userList) return;
+    let live = true;
+    window.IVDB.auth.userList()
+      .then((list) => { if (!live) return; setRealUsers(list); setUsersRev((n) => n + 1); })
+      .catch((e) => { if (live) setUsersError(e.message); });
+    return () => { live = false; };
+  }, []);
+
   const [audit, setAudit] = React.useState(AUDIT_SEED);
   const [overrides, setOverrides] = React.useState({});
   const [consent, setConsent] = React.useState({});
@@ -1250,7 +1290,13 @@ function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
   };
 
   const counts = {
-    users: TOTAL > 999 ? (TOTAL / 1000).toFixed(1) + 'k' : TOTAL,
+    users: (function () {
+      /* The badge beside Users read 24.8k on a console with two accounts in
+         it — the size of the generated set, not of the product. */
+      var n = people().length;
+      if (!haveRealUsers() && !(window.IVDB && window.IVDB.online)) n = TOTAL;
+      return n > 999 ? (n / 1000).toFixed(1) + 'k' : n;
+    })(),
     apps: ((window.IVADD && window.IVADD.CATALOG) || []).length,
     support: window.IVSUP ? window.IVSUP.unreadFor('staff') || window.IVSUP.counts().us : 0,
     audit: audit.length,

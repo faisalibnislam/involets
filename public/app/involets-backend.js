@@ -818,6 +818,42 @@ window.IVDB = window.IVDB || {};
        that route skips the last two steps entirely. */
     needsOnboarding: function () { return !!(me && !me.onboarded_at); },
 
+    /* The console's Users pane. Counts and dates only — admin_user_list is
+       SECURITY DEFINER so it can count rows staff may not read, and refuses
+       anybody who is not staff. */
+    userList: async function () {
+      if (!sb || !session) return [];
+      var r = await sb.rpc('admin_user_list');
+      if (r.error) throw new Error(r.error.message);
+      var now = Date.now();
+      return (r.data || []).map(function (u) {
+        var seen = u.last_activity ? new Date(u.last_activity).getTime() : null;
+        return {
+          /* The shape the console's table already reads. Fields the account
+             genuinely does not carry are left empty rather than invented —
+             an empty Country column is honest; a random one is not. */
+          id: u.id,
+          name: u.name || '(no name)',
+          email: u.email,
+          cc: '', country: '', currency: '',
+          joined: u.created_at ? new Date(u.created_at).getFullYear() : '',
+          projects: Number(u.project_count || 0),
+          invoices: Number(u.invoice_count || 0),
+          apps: 0,
+          /* days since anything happened, which is what the column prints */
+          lastSeen: seen == null ? 0 : Math.max(0, Math.round((now - seen) / 86400000)),
+          /* The states the console knows. There is no suspension column, so
+             nothing is ever reported as suspended — saying so would be a
+             claim about a control that does not exist. */
+          state: u.onboarded ? 'active' : 'pending',
+          role: u.role,
+          staff: u.role === 'staff',
+          twofa: u.twofa_on,
+          since: u.created_at,
+        };
+      });
+    },
+
     /* Called when setup finishes. Writes what was chosen to the account
        rather than to a global that dies with the tab — currency, tax and the
        picture were collected and then dropped. */
