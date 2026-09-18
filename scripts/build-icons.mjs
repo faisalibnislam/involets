@@ -137,5 +137,8 @@ console.log(`${String((fs.statSync(ico).size / 1024).toFixed(1)).padStart(7)} KB
 
 fs.rmSync(TMP, { recursive: true, force: true });
 
-console.log('\nChanging these bytes without changing their names means bumping'
-  + '\nVERSION in public/sw.js — /icons/ is served cache-first.');
+console.log('\nThese filenames carry no version, so changing the artwork changes the'
+  + '\nbytes behind a name that has already been served. Two caches have to be'
+  + '\ntold: bump VERSION in public/sw.js, which serves /icons/ cache-first, and'
+  + '\nkeep the /icons/ rule in vercel.json off max-age=immutable. (vercel.json'
+  + '\nis strict JSON and rejects an unknown key, so the note lives here.)');
