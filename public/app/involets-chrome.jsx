@@ -512,7 +512,15 @@ function MiniCalendar({ base, minutesFor, onOpenDay }) {
    so they share a body: lavender paper, the clock at timer scale, project and
    client beneath, the round start/stop at the right. */
 
-function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, onToggle, onPick, onResume, onEdit, onOpenTime, onAdd, onNewProject, onDeleteEntry, onRowMenu }) {
+/* The key a live store files today's entries under. Declared beside the panel
+   rather than inside it, because the initial state above runs before the
+   panel's own consts exist. */
+function KEY_OF_TODAY(IV, iso) {
+  const d = (IV.days || []).filter((x) => (IV.isoForDay ? IV.isoForDay(x.key) : x.key) === iso)[0];
+  return d ? d.key : iso;
+}
+
+function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, onToggle, onPick, onResume, onEdit, onOpenTime, onAdd, onNewProject, onDeleteEntry, onRowMenu, today }) {
   /* the widget shows the same rows in a smaller hand, so more of the day fits */
   const fs = (token, px) => (dense ? (px !== undefined ? Math.round(px * 0.864) : 'calc(' + token + ' * .864)') : (px !== undefined ? px : token));
   /* Which row is showing its actions. */
@@ -552,13 +560,41 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
   /* Nothing to track against is a different situation from a quiet day, and
      it has a different next action. */
   const noProjects = IV.projects.length === 0;
-  const [day, setDay] = React.useState(IV.days[0].key);
+  /* Opens on today when the day list has one, which is what somebody
+     reaching for the timer is looking at. */
+  const [day, setDay] = React.useState(() => {
+    const t = (IV.days || []).filter((d) => d.key === 'today')[0];
+    return (t && t.key) || (today && KEY_OF_TODAY(IV, today)) || (IV.days[0] && IV.days[0].key);
+  });
   const [extra, setExtra] = React.useState([]);
 
-  /* today, from the app's own fixed clock */
-  const TODAY = new Date(2026, 8, 7);
+  /* Today, and which key each date is filed under.
+
+     Both used to be constants — 7 September 2026 and a three-entry map — which
+     is right for the sample and wrong for anybody whose work is real: the
+     strip drew the sample's week whatever the date, and a live entry landed on
+     a day the strip was not showing. The extension only ever shows real work,
+     so it hands the date in; the desk takes it from the store's own clock,
+     which is already the sample's fixed Monday or the account's true today.
+     The fallback keeps a panel rendered with neither behaving as it always
+     did. */
+  const TODAY = (() => {
+    const iso = today || (IV.isoForDay ? IV.isoForDay('today') : null);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(2026, 8, 7);
+  })();
   const [offset, setOffset] = React.useState(0);
-  const KEY_FOR = { '2026-09-07': 'today', '2026-09-06': 'yesterday', '2026-09-04': 'friday' };
+  /* Derived from the day list rather than written out, so a store that files
+     its days under ISO dates — as the extension's does — needs no second map
+     here to agree with it. */
+  const KEY_FOR = (() => {
+    const map = {};
+    (IV.days || []).forEach((d) => {
+      const i = IV.isoForDay ? IV.isoForDay(d.key) : d.key;
+      if (i && i !== d.key) map[i] = d.key;
+    });
+    return map;
+  })();
   const iso = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const monday = (() => {
     const d = new Date(TODAY);

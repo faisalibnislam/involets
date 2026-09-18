@@ -1847,12 +1847,11 @@ Object.assign(window.IVS, { ClientsScreen, ClientDetailScreen });
 const IVS = window.IVS;
 const { InvoiceRow, Button, SearchField, SegmentedControl, Card, EmptyState, Alert, KpiCard, Money, Link, DataTable } = window.DaylineDesignSystem_8d2489;
 
-/* onToast was missing from this list while three handlers below called it, so
-   Send, Duplicate and Void each did their work and THEN threw
-   "onToast is not defined" — the invoice was already sent, duplicated or
-   voided by the time the screen fell over. Guarded as well as passed, because
-   the landing desk renders this screen with no props at all. */
-function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, onDelete, onRowMenu, onToast }) {
+/* onToast was missing from this list while the row menu's handlers called it,
+   so each one did its work and THEN threw "onToast is not defined" — the
+   invoice was already sent by the time the screen fell over. Guarded as well
+   as passed, because the landing desk renders this screen with no props. */
+function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMarkPaid, onExport, onDelete, onRowMenu, onToast }) {
   const IV = window.IV;
   const [filter, setFilter] = React.useState('All');
   const [q, setQ] = React.useState('');
@@ -1934,7 +1933,24 @@ function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, 
              how every other list in the kit renders. */
           <Card padding="none" style={{ overflow: 'hidden' }}>
             {shown.map((i) => (
-              <span data-desk-menu="" style={{ position: 'relative', display: 'block' }}>
+              <span
+                data-desk-menu=""
+                /* Middle-click opens the invoice in a tab of its own, beside
+                   the list rather than over it — the one thing a list of
+                   records is for, and the gesture every other list of links
+                   already answers to. auxclick rather than mousedown, so a
+                   middle-drag to scroll is not mistaken for a click. */
+                onAuxClick={(e) => {
+                  if (e.button !== 1 || !onOpenInvoiceTab) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpenInvoiceTab(i);
+                }}
+                /* Chrome starts its scroll widget on middle-press and the
+                   auxclick never arrives unless the default is refused here. */
+                onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
+                style={{ position: 'relative', display: 'block' }}
+              >
                       <InvoiceRow key={i.id} number={i.id} client={i.client} project={i.project} status={i.status}
                 daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} issued={i.issued} due={i.due} amount={i.total}
                 onOpen={() => onOpenInvoice(i)} onMarkPaid={() => onMarkPaid && onMarkPaid(i)}
@@ -1943,21 +1959,26 @@ function InvoicesScreen({ onOpenInvoice, onCreateInvoice, onMarkPaid, onExport, 
                         label={i.id}
                         onRowMenu={onRowMenu}
                         items={[
-                          { label: i.status === 'draft' ? 'Send invoice' : 'Resend invoice', icon: 'send', onSelect: () => { IV.sendInvoice(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' sent' }); } },
+                          /* Send only while it is a draft. Resend was the same
+                             item wearing a different word, and a menu that
+                             offers to send a document again every time you
+                             open it is how one goes out twice. */
+                          { label: 'Send invoice', icon: 'send', disabled: i.status !== 'draft', onSelect: () => { IV.sendInvoice(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' sent' }); } },
                           { label: 'Mark as paid', icon: 'circle-check', disabled: i.status === 'paid', onSelect: () => onMarkPaid && onMarkPaid(i) },
                           { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(i) },
-                          { label: 'Duplicate', icon: 'copy', onSelect: () => { const c = IV.duplicateInvoice(i.id); if (onToast) onToast({ tone: 'success', message: c.id + ' created as a draft' }); } },
                           { divider: true },
-                          { label: 'Void invoice', icon: 'ban', disabled: !!i.voided, onSelect: () => { IV.voidInvoice(i.id); if (onToast) onToast({ tone: 'neutral', message: i.id + ' voided' }); } },
-                          /* Void cancels the document; this undoes the whole
-                             act. The hours it billed go back to unbilled and
-                             the project gets its value returned, so the work
-                             can be invoiced again from scratch. */
-                          { label: 'Roll back invoice', icon: 'undo-2', danger: true, onSelect: () => {
+                          /* Two ways out, and they are not the same one.
+                             Rolling back undoes the ACT: the hours go back to
+                             unbilled and the project gets its value returned,
+                             so the work can be invoiced again. Deleting
+                             removes the DOCUMENT and leaves the books alone.
+                             Both are recoverable from the trash. */
+                          { label: 'Roll back invoice', icon: 'undo-2', onSelect: () => {
                             const r = IV.rollbackInvoice && IV.rollbackInvoice(i.id);
                             if (!r) { if (onToast) onToast({ tone: 'warning', message: 'Nothing to roll back' }); return; }
                             if (onToast) onToast({ tone: 'success', message: r.project ? i.id + ' rolled back to ' + r.project.name : i.id + ' rolled back' });
                           } },
+                          { label: 'Delete invoice', icon: 'trash-2', danger: true, onSelect: () => onDelete && onDelete(i) },
                         ]}
                       />
                     </span>
@@ -2329,6 +2350,10 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
   /* No client, or none that matches, is a blank — it used to fall through to
      IV.clients[0], which put SOMEBODY ELSE's name and address on a document
      going out to a client, and crashed outright once the list was empty. */
+  /* Held locally while it is being typed and written through on every
+     keystroke, so the sheet beside it updates as you write rather than when
+     you look away. The record is the truth on the next render. */
+  const [notes, setNotes] = React.useState(() => (invoice && invoice.notes) || '');
   const biz0 = IV.business || {};
   const client = IV.clients.filter((c) => c.id === inv.clientId)[0]
     || { id: '', name: inv.client || '', contact: '', email: '', address: '' };
@@ -2384,14 +2409,9 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
                 { label: 'Mark as paid', icon: 'circle-check', disabled: inv.status === 'paid', onSelect: () => { setStamped(true); if (onMarkPaid) onMarkPaid(inv); } },
                 { label: 'Mark as unpaid', icon: 'rotate-ccw', disabled: inv.status !== 'paid', onSelect: () => { setStamped(false); if (onUnmarkPaid) onUnmarkPaid(inv); } },
                 { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(inv) },
-                { label: 'Duplicate', icon: 'copy', onSelect: () => { const c = IV.duplicateInvoice(inv.id); onToast({ tone: 'success', message: c.id + ' created as a draft' }); } },
                 { divider: true },
                 {
-                  label: 'Void invoice', icon: 'ban', disabled: !!inv.voided,
-                  onSelect: () => { IV.voidInvoice(inv.id); onToast({ tone: 'neutral', message: inv.id + ' voided' }); },
-                },
-                {
-                  label: 'Roll back invoice', icon: 'undo-2', danger: true,
+                  label: 'Roll back invoice', icon: 'undo-2',
                   onSelect: () => {
                     const r = IV.rollbackInvoice && IV.rollbackInvoice(inv.id);
                     if (!r) { onToast({ tone: 'warning', message: 'Nothing to roll back' }); return; }
@@ -2400,6 +2420,7 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
                     if (onBack) onBack();
                   },
                 },
+                { label: 'Delete invoice', icon: 'trash-2', danger: true, onSelect: () => onDelete && onDelete(inv) },
               ]}
             />
             {inv.status === 'paid' ? (
@@ -2449,6 +2470,7 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
               paymentInstructions={inv.pay && inv.pay.length
                 ? <window.IVPAY.PaymentBlock methods={inv.pay} invoiceNo={inv.id} nested />
                 : IV.business.payment}
+              notes={notes}
               footerMessage={IV.business.footer}
               footerScript
               accent={docAccent}
@@ -2462,6 +2484,25 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
               Export the PDF again and follow it up however you normally would.
             </Alert>
           ) : null}
+
+          {/* Reviewing is the moment you notice the document needs a sentence
+              — which purchase order it answers, what the second line covers,
+              that the rate changed in March. It goes on the invoice itself,
+              in the Notes block above the payment details, so it reaches the
+              person who has to approve it. */}
+          <Card padding="md">
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Notes</div>
+            <Textarea
+              id="pv-notes"
+              rows={4}
+              value={notes}
+              placeholder="Anything the client should read with this invoice"
+              onChange={(e) => { setNotes(e.target.value); if (IV.setInvoiceNotes) IV.setInvoiceNotes(inv.id, e.target.value); }}
+            />
+            <div style={{ marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+              {notes ? 'Printed on the invoice and in the PDF.' : 'Left empty, the block does not appear at all.'}
+            </div>
+          </Card>
 
 
 

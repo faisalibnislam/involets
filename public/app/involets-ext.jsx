@@ -143,11 +143,16 @@ function AddSheet({ draft, onCancel, onSubmit }) {
 }
 
 /* ---------- the popup, in any of its states ---------- */
-function Popup({ state, onState, width, live, onClose }) {
+function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp }) {
   const IV = window.IV;
   const C = window.IVC;
-  const onClock = ((IV && IV.entries) || []).filter((e) => e.day === 'today' && e.running)[0];
-  const lastToday = ((IV && IV.entries) || []).filter((e) => e.day === 'today')[0];
+  /* One entry can be running at a time — entries_one_running is a unique index
+     — so the clock is found by that fact rather than by the day it is filed
+     under. Matching on the literal key 'today' was right for the sample, whose
+     days are named, and wrong for a live store, whose days are dates: the
+     extension opened on a running timer and showed twelve minutes. */
+  const onClock = ((IV && IV.entries) || []).filter((e) => e.running)[0];
+  const lastToday = onClock || ((IV && IV.entries) || [])[0];
   const [mins, setMins] = React.useState(onClock ? onClock.minutes : 12);
   const [project, setProject] = React.useState((onClock || lastToday || {}).project || 'wr');
   const [what, setWhat] = React.useState(onClock ? onClock.description : '');
@@ -156,7 +161,10 @@ function Popup({ state, onState, width, live, onClose }) {
   const phase = state;
   const running = phase === 'running' || phase === 'offline';
   const go = (next) => onState && onState(next);
-  const app = () => { try { window.location.href = '/'; } catch (e) {} };
+  const app = () => {
+    if (onOpenApp) { onOpenApp(); return; }
+    try { window.location.href = '/'; } catch (e) { /* no location */ }
+  };
 
   React.useEffect(() => {
     if (!live || !running) return undefined;
@@ -276,6 +284,7 @@ function Popup({ state, onState, width, live, onClose }) {
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 14px 14px' }}>
         {C && C.TimerPanel ? (
           <C.TimerPanel
+            today={today}
             running={running}
             minutes={mins}
             project={project}

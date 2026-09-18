@@ -533,7 +533,8 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       if (p.model === 'hourly') p.billedMinutes = (p.billedMinutes || 0) + billedMins;
       else p.billed = (p.billed || 0) + inv.subtotal;
       /* What this invoice took OFF the project, so rolling it back can put
-         back exactly that and never a figure re-derived from the lines. */
+         back exactly that and never a figure re-derived from the lines — the
+         lines say what was charged, which is not always what was consumed. */
       inv.posted = { minutes: billedMins, amount: Number(inv.subtotal) || 0 };
     }
     IV.recount();
@@ -562,28 +563,6 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     return inv;
   };
 
-  /* Voiding cancels a document that went out. It used to set status 'draft',
-     which is a different thing entirely: the invoice came back as something
-     unsent and editable, kept its place in the outstanding figures through
-     every screen that reads status, and the word "void" appeared nowhere.
-
-     'archived' is the state the design system actually has for a record that
-     is out of play, and it is the honest one — the invoice still exists, it is
-     simply no longer owed. The `voided` flag is what separates it from a
-     document archived for tidiness. */
-  IV.voidInvoice = function (id) {
-    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
-    if (!inv || inv.voided) return null;
-    inv.status = 'archived';
-    inv.voided = true;
-    inv.voidedOn = IV.shortDate(new Date().toISOString().slice(0, 10));
-    delete inv.daysOverdue;
-    delete inv.dueInDays;
-    IV.recount();
-    IV.bump();
-    return inv;
-  };
-
   /* ---------- rolling one back ----------
 
      Void cancels the document but leaves the work billed — the hours stay
@@ -606,12 +585,12 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       if (e) delete e.billed;
     });
 
-    /* Three cases, and only the first two put anything back:
-         posted present  — reverse exactly what was taken (0 for a duplicate)
-         posted absent   — seeded, so its charge is inside the opening figure
-                           and the lines are the only record of it
-       Re-deriving from the lines when `posted` says zero is what would let a
-       duplicated draft deduct hours it never billed. */
+    /* Two cases:
+         posted present — reverse exactly what was taken
+         posted absent  — seeded, so its charge is inside the project's opening
+                          figure and the lines are the only record of it
+       An invoice that posted nothing states it, rather than leaving the field
+       off: absent has to keep meaning "written before any of this existed". */
     var minutes = 0, amount = 0;
     if (inv.posted) {
       minutes = inv.posted.minutes || 0;
@@ -641,32 +620,17 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     return { invoice: inv, project: p || null, minutes: minutes };
   };
 
-  /* A duplicate is a fresh draft of the same work, never a second copy of a
-     sent document: it takes a new number and drops everything about the
-     original's life after it was written. */
-  IV.duplicateInvoice = function (id) {
-    var src = IV.invoices.filter(function (i) { return i.id === id; })[0];
-    if (!src) return null;
-    var copy = {};
-    Object.keys(src).forEach(function (k) { copy[k] = src[k]; });
-    copy.id = window.IVINV ? window.IVINV.nextNumber() : ('INV-' + String(IV.invoices.length + 1));
-    copy.status = 'draft';
-    copy.issued = '14 Sep 2026';
-    copy.daysOverdue = 0;
-    delete copy.paidOn;
-    delete copy.sentOn;
-    delete copy.voided;
-    delete copy.voidedOn;
-    /* A duplicate is a draft that has taken nothing off any project yet — the
-       original did that. Carrying the original's claim over would let one
-       rollback deduct the same hours twice, and unbill entries this document
-       never billed. Zero is stated rather than deleted: absent means "written
-       before any of this existed", which is a different case below. */
-    copy.entryIds = [];
-    copy.posted = { minutes: 0, amount: 0 };
-    IV.invoices.unshift(copy);
+  /* A line of context that goes ON the document — what the work covered, a
+     reference the client's accounts team needs, a thank-you. Written while
+     reviewing the invoice, before it goes out, and printed in the Notes block
+     the sheet already draws above the payment details. */
+  IV.setInvoiceNotes = function (id, text) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv) return null;
+    var next = String(text == null ? '' : text);
+    if (next) inv.notes = next; else delete inv.notes;
     IV.bump();
-    return copy;
+    return inv;
   };
 
   IV.markInvoicePaid = function (id) {
@@ -819,14 +783,14 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     invoices: function () {
       var rows = (IV.invoices || []).map(function (i) {
         return [
-          i.id, i.status || '', i.voided ? 'yes' : 'no', i.client || '', i.project || '',
+          i.id, i.status || '', i.client || '', i.project || '',
           i.issued || '', i.due || '', i.paidOn || '',
           i.currency || (IV.business && IV.business.currencyCode) || '',
           money(i.subtotal), money(i.tax), money(i.total),
         ];
       });
       return { name: 'involets-invoices.csv', text: table(
-        ['id', 'status', 'voided', 'client', 'project', 'issued', 'due', 'paid_on', 'currency', 'subtotal', 'tax', 'total'],
+        ['id', 'status', 'client', 'project', 'issued', 'due', 'paid_on', 'currency', 'subtotal', 'tax', 'total'],
         rows) };
     },
 

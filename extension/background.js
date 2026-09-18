@@ -206,6 +206,25 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       });
       return;
     }
+    /* Everything the panel draws, proxied rather than fetched by the popup:
+       the token lives here, and a popup that held one would have to refresh
+       it too. One round trip, because a popup is open for seconds. */
+    if (msg.type === 'snapshot') {
+      const s = await session();
+      if (!s) { reply({ connected: false }); return; }
+      try {
+        const data = await api('/extension');
+        if (!data) { reply({ connected: false }); return; }
+        const { awaySince, awayKind } = await chrome.storage.local.get(['awaySince', 'awayKind']);
+        reply({ connected: true, email: s.email || null, awaySince: awaySince || null, awayKind: awayKind || null, ...data });
+      } catch (e) {
+        /* Offline is not signed out: the clock kept running, and the panel
+           says so rather than asking the person to connect again. */
+        reply({ connected: true, email: s.email || null, offline: true, error: String((e && e.message) || e) });
+      }
+      return;
+    }
+
     if (msg.type === 'disconnect') {
       await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind']);
       await chrome.action.setBadgeText({ text: '' });

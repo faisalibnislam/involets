@@ -1146,11 +1146,18 @@ function Desk(props) {
   const sizeFor = (meta, spawn) => fitFor(meta, spawn);
 
 
-  /* …and writes it back, debounced, so closing the tab loses nothing. */
+  /* …and writes it back, debounced, so closing the tab loses nothing.
+
+     The debounce needed something behind it for that to be true. A name typed
+     into Settings and a refresh pressed in the same breath raced a 320ms
+     timer that the unloading page then threw away — the edit was on screen,
+     in the store, and never written. The flush below is what the sentence
+     above had been claiming all along. */
+  const flushSave = React.useRef(null);
   React.useEffect(() => {
     /* a first-run session is never written back over a real one */
     if (!hydrated.current || blank) return;
-    const t = setTimeout(() => {
+    const write = () => {
       try {
         window.localStorage.setItem(STORE, JSON.stringify({
           wins: wins.map((w) => ({
@@ -1169,9 +1176,25 @@ function Desk(props) {
           installed: installed, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
       } catch (e) { /* private mode, or a full quota — the desktop still works */ }
-    }, 320);
+    };
+    flushSave.current = write;
+    const t = setTimeout(write, 320);
     return () => clearTimeout(t);
   }, [wins, focus, widgetPos, onTop, paper, sort, items, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, itemPos, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole]);
+
+  /* pagehide rather than beforeunload: it fires on a reload, on a close, and
+     on the back/forward cache, which beforeunload does not reliably do. The
+     visibility check catches a tab put away and never come back to. */
+  React.useEffect(() => {
+    const flush = () => { if (flushSave.current) flushSave.current(); };
+    const onHidden = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHidden);
+    };
+  }, []);
 
   /* Archiving and deleting are the environment's business, because every screen
      reads the same project list: keep the full set aside once, then publish the
@@ -2497,7 +2520,7 @@ function Desk(props) {
       });
       return <View data={addonData[a.id]} save={saveAddon(a.id)} ctx={ctx} />;
     }
-    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
+    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInvoiceTab={(i) => openTab('invoicePreview', i, true)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
     /* Support is a conversation now, not only a page: the threads, the emails
        Involets sent, and the help articles that were already here. */
     if (w.app === 'support' && window.IVSUPUI) {

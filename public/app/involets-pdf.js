@@ -276,6 +276,21 @@ window.IVPDF = window.IVPDF || {};
       y -= 20;
     }
 
+    /* ---- notes ----
+       Above payment, the way the sheet on screen orders it: what the invoice
+       is for reads before how to settle it. Absent when empty, so an invoice
+       without notes keeps the space. */
+    var notes = String(inv.notes || o.notes || '').trim();
+    if (notes) {
+      y -= 10; rule(y); y -= 18;
+      text('NOTES', M, y, sans, 7.5, QUIET); y -= 15;
+      notes.split('\n').forEach(function (para) {
+        if (!para.trim()) { y -= 6; return; }
+        wrap(sans, 9, para, W - M * 2).forEach(function (ln) { text(ln, M, y, sans, 9, QUIET); y -= 11; });
+      });
+      y -= 4;
+    }
+
     /* ---- payment ---- */
     var pay = (o.payMethods && o.payMethods.length) ? o.payMethods : null;
     var payText = biz.payment || '';

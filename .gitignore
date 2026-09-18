@@ -18,3 +18,8 @@ supabase/.temp/
 
 # built by scripts/build-extension.mjs
 public/involets-extension.zip
+
+# Built into the extension by scripts/build-extension.mjs — React, the design
+# system and the transformed app modules. Generated, not authored.
+extension/vendor/
+extension/app/
