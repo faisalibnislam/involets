@@ -3,6 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Installable, so the desk can live in the dock rather than a tab. A desktop
+     environment drawn inside browser chrome is a slightly odd thing; in
+     standalone display it is just an app. -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F0EBE1">
+<meta name="application-name" content="Involets">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Involets">
+<!-- The desk paints its own wallpaper to the edges, so the status bar should
+     sit over it rather than on a white band. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<meta name="description" content="Invoicing and time tracking for one person, drawn as a desktop environment. Free, with no paid tier.">
+<script>
+/* Registered after load so it never competes with the seventeen modules for
+   the first paint, and only over https or localhost, where it is allowed. */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {
+      /* No worker means no install prompt and no offline start. The desk is
+         unaffected, so this is not worth a console error. */
+    });
+  });
+}
+</script>
 <script src="./support.js"></script>
 </head>
 <body>
