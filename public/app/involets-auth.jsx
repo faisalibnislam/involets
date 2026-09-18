@@ -1157,7 +1157,7 @@ function Bar({ onNav, onDemo, onLogin, onSignup }) {
       <BM
         align="right"
         panelWidth={252}
-        label={<span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>Mon 7 Sep&nbsp; 14:20</span>}
+        label={window.IVC && window.IVC.LiveClock ? <window.IVC.LiveClock /> : null}
         render={() => (
           <div style={{ padding: 12 }}>
             {C.AnalogClock ? <C.AnalogClock base={BASE_DATE} /> : null}

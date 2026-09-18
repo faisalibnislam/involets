@@ -55,7 +55,7 @@ function StatusBar({ tone }) {
   if (useRealPhone()) return <div style={{ height: 'env(safe-area-inset-top, 0px)', flex: '0 0 auto' }} />;
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44, padding: '0 26px', flex: '0 0 auto', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: tone || 'var(--text-title)' }}>
-      <span style={{ fontVariantNumeric: 'tabular-nums' }}>14:20</span>
+      <span style={{ fontVariantNumeric: 'tabular-nums' }}>{new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
       <span style={{ display: 'flex', gap: 5, alignItems: 'center', opacity: 0.75 }}>
         <Icon name="signal" size={14} /><Icon name="wifi" size={14} /><Icon name="battery-full" size={17} />
       </span>

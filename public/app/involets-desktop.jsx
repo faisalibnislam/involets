@@ -2414,7 +2414,7 @@ function Desk(props) {
           <C.BarMenu
             align="right"
             panelWidth={252}
-            label={<span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>Mon 7 Sep  14:20</span>}
+            label={window.IVC && window.IVC.LiveClock ? <window.IVC.LiveClock /> : null}
             render={(dismiss) => (
               <div style={{ padding: 12 }}>
                 <C.AnalogClock base={BASE_DATE} />

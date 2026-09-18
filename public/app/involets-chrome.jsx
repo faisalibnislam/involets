@@ -308,6 +308,40 @@ function BarMenu({ label, children, align, panelWidth, active, onOpenChange, ren
   );
 }
 
+/* ---------- the menu bar clock ----------
+   It was the string "Mon 7 Sep  14:20", written into three files. A frozen
+   clock is right for a design that has to look the same in every screenshot
+   and wrong the moment somebody is using the thing.
+
+   The reader's own locale and zone decide the wording: toLocaleString with no
+   locale argument asks the browser, which is the only source that knows. Only
+   hour12 is forced, because the desk is asked for AM/PM. */
+function LiveClock({ hour12 }) {
+  const [now, setNow] = React.useState(() => new Date());
+  React.useEffect(() => {
+    /* Line up with the next minute, then tick on the minute — a 60s interval
+       started at an arbitrary moment drifts and updates late by up to a minute. */
+    let interval;
+    const align = setTimeout(() => {
+      setNow(new Date());
+      interval = setInterval(() => setNow(new Date()), 60000);
+    }, 60000 - (Date.now() % 60000));
+    return () => { clearTimeout(align); if (interval) clearInterval(interval); };
+  }, []);
+
+  const date = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: hour12 !== false });
+
+  return (
+    <span
+      style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}
+      title={Intl.DateTimeFormat().resolvedOptions().timeZone}
+    >
+      {date}&nbsp;&nbsp;{time}
+    </span>
+  );
+}
+
 /* ---------- clock and calendar ----------
    A rectangular desk clock rather than a dial: paper face, lit top edge, ticks
    only where they read, hands in the same warm ink as the rest of the app. */
@@ -353,7 +387,7 @@ function AnalogClock({ base, width, height }) {
         <circle cx={cx} cy={cy} r={1.2} fill="var(--surface-paper)" />
       </svg>
       <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: band, display: 'flex', alignItems: 'center', justifyContent: 'center', borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>
-        {now.toLocaleDateString('en-GB', { weekday: 'short' })} · {String(now.getHours()).padStart(2, '0')}:{String(min).padStart(2, '0')}
+        {now.toLocaleDateString(undefined, { weekday: 'short' })} · {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })}
       </span>
     </div>
   );
@@ -2316,6 +2350,6 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
-  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, MiniCalendar, WindowFrame2, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
+  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, MiniCalendar, WindowFrame2, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();
