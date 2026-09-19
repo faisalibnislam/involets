@@ -419,6 +419,21 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
    one that has to agree. */
 [data-project-card] span[style*="width: 62%"] { width: 90% !important; }
 [data-project-card] div[style*="62%"] { max-width: 90% !important; }
+
+/* One folder, one cursor.
+
+   A project folder is two nested elements: the wrapper that carries its menu
+   and its long-press, which is the default arrow, and the card the kit draws
+   inside it, which asks for a pointer. The inner one does not cover the outer,
+   so moving across a single folder crossed the boundary over and over and the
+   cursor flickered hand, arrow, hand.
+
+   The arrow wins. !important because the pointer is set inline, and a rule in
+   a stylesheet does not beat that on its own. The ⋯ keeps its pointer: it is
+   a button, every other button in the product has one, and changing at that
+   edge is a boundary you mean to cross rather than a flicker. */
+[data-project-card],
+[data-project-card] *:not(button):not([role="button"]) { cursor: default !important; }
 [data-project-card] div[style*="62%"] span[style*="--fs-body-lg"] { font-size: 15px !important; letter-spacing: -.008em; }
 
 /* A search field is something you type into, so it takes the input radius
