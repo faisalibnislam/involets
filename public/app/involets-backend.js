@@ -248,6 +248,15 @@ window.IVDB = window.IVDB || {};
     IV.projectsAll = (projects.data || []).map(function (p) { return fromProjectRow(p, pt[p.id]); });
     IV.projects = IV.projectsAll.slice();
     IV.entries = (entries.data || []).map(fromEntryRow);
+    /* A day key is usually one of the named ones, but anything outside the
+       named week carries the ISO date instead — and so does everything the
+       extension writes. IV.days is seeded with the named keys only, and a day
+       with no row in that list is a day the Timesheet never draws, so those
+       entries were simply absent. dayForIso either recognises the date as one
+       of the named days or adds a day for it. */
+    IV.entries.forEach(function (e) {
+      if (IV.dayForIso && /^\d{4}-\d{2}-\d{2}$/.test(String(e.day || ""))) e.day = IV.dayForIso(e.day);
+    });
     IV.invoices = (invoices.data || []).map(fromInvoiceRow);
     IV.trash = (trash.data || []).map(function (t) {
       return Object.assign({ id: t.id, kind: t.kind, removedAt: t.removed_at }, t.payload);
