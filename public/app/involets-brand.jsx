@@ -128,8 +128,17 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
   /* The document is the point of this screen, so it reads the live identity
      rather than the stored one, and an uploaded mark replaces the wordmark
      only when there is a file behind it. */
-  const business = Object.assign({}, IV.business, biz || {}, {
+  /* The sheet has no slot of its own for a contact person, so the two lines
+     ride in on the address — the one field it renders pre-line. The invoice
+     screen and the PDF both do this; THIS preview did not, which is why the
+     Company tab promised that Contact person and Designation "print under the
+     business name on every invoice" and then showed a sheet without them,
+     directly under the fields you had just filled in. */
+  const live = Object.assign({}, IV.business, biz || {});
+  const who = [live.contactName, live.contactTitle].filter(Boolean).join(' · ');
+  const business = Object.assign({}, live, {
     logo: b.logo === 'uploaded' && b.logoFile ? b.logoFile : undefined,
+    address: [who, live.address].filter(Boolean).join('\n'),
   });
   /* A brand-new desk has no invoices and no clients yet, and the preview is
      the whole point of this screen — so it falls back to a plainly made-up

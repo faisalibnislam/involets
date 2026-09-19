@@ -972,6 +972,35 @@ window.IVDB = window.IVDB || {};
        that route skips the last two steps entirely. */
     needsOnboarding: function () { return !!(me && !me.onboarded_at); },
 
+    /* The address you SIGN IN with, which is not the address on your
+       invoices. Settings read the business email for this and showed it under
+       "Sign-in", so an account whose company address differs from its login —
+       which is most of them — was told it signs in as somebody it does not. */
+    email: function () { return (me && me.email) || (session && session.user && session.user.email) || ''; },
+
+    /* When Supabase confirmed that address, as an ISO string, or '' if it
+       cannot say. The screen printed a fixed date next to a Verified badge,
+       which is a claim about somebody's account invented at design time. */
+    emailConfirmedAt: function () {
+      var u = session && session.user;
+      return (u && (u.email_confirmed_at || u.confirmed_at)) || '';
+    },
+
+    /* Supabase emails the NEW address and only moves the login once that link
+       is followed, so nothing here changes until the person proves they can
+       read it. The button that used to sit above this said "Confirmation sent
+       to your inbox" and sent nothing. */
+    changeEmail: async function (next) {
+      await ready;
+      var want = String(next || '').trim().toLowerCase();
+      if (!sb || !session) return { error: 'You are not signed in.' };
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(want)) return { error: 'That does not look like an email address.' };
+      if (want === (window.IVDB.auth.email() || '').toLowerCase()) return { error: 'That is already your address.' };
+      var r = await sb.auth.updateUser({ email: want }, { emailRedirectTo: (cfg.appUrl || location.origin) + '/#verified' });
+      if (r.error) return { error: r.error.message || 'That could not be changed.' };
+      return { sent: want };
+    },
+
     /* The console's Users pane. Counts and dates only — admin_user_list is
        SECURITY DEFINER so it can count rows staff may not read, and refuses
        anybody who is not staff. */

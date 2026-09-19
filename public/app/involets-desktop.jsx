@@ -645,7 +645,26 @@ function Desk(props) {
     }
     return blank;
   }, [blank]);
-  const boot = (props && APPS[props.startApp] && APPS[props.startApp].solo) ? props.startApp : 'dashboard';
+  /* ?app=time, and the three shortcuts in manifest.webmanifest — /?app=time,
+     /?app=invoices, /?app=projects — which have named this parameter since
+     the PWA shipped with nothing on the desk reading it. The extension's Open
+     Timesheet asks for it too.
+
+     Read ONCE, here, and spent on the way: left in the address bar it would
+     reopen the app on every reload, over whatever you had moved on to. */
+  const linked = React.useRef(function () {
+    var want = '';
+    try { want = new URLSearchParams(window.location.search).get('app') || ''; } catch (e) { return ''; }
+    if (!want) return '';
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.delete('app');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* no history to rewrite; the parameter simply stays */ }
+    return (ALIAS[want] || want);
+  }()).current;
+  const boot = (props && APPS[props.startApp] && APPS[props.startApp].solo) ? props.startApp
+    : (APPS[linked] ? linked : 'dashboard');
   const [deskRef, , deskW, deskH, measured] = window.useFold();
   /* read once: the desktop resumes exactly where it was left */
   const saved = React.useRef(blank ? null : readSaved()).current;
@@ -1280,31 +1299,6 @@ function Desk(props) {
      the two filters below, so no entry point has to remember the rule. */
   const mayOpen = (app) => STAFF_ONLY.indexOf(app) === -1 || !!staffRole;
 
-  /* ?app=time, and the three shortcuts in manifest.webmanifest — /?app=time,
-     /?app=invoices, /?app=projects — which have named this parameter since
-     the PWA shipped with nothing on the desk reading it. The extension's Open
-     Timesheet wants it too: landing on the desk and leaving you to find the
-     app is not what that button says it does.
-
-     Declared before open() and read inside an effect, so the function is
-     defined by the time it runs. */
-  const deepLinked = React.useRef(false);
-  React.useEffect(() => {
-    if (deepLinked.current) return;
-    deepLinked.current = true;
-    let want = '';
-    try { want = new URLSearchParams(window.location.search).get('app') || ''; } catch (e) { return; }
-    if (!want) return;
-    /* Spent once used. Left in the address bar it would reopen the app on
-       every reload, over whatever you had moved on to. */
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('app');
-      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-    } catch (e) { /* no history to rewrite; the parameter simply stays */ }
-    open(want);
-  }, []);
-
   const open = (id, record) => {
     const app = ALIAS[id] || id;
     if (!mayOpen(app)) return;
@@ -1534,6 +1528,11 @@ function Desk(props) {
         const list2 = folded;
         setWins(list2);
         setFocus(saved.focus && list2.some((w) => w.key === saved.focus) ? saved.focus : list2.reduce((a, b) => (a.z > b.z ? a : b)).key);
+        /* A link asked for an app, and this restore has just replaced every
+           window with the ones from last time. Opening it before this point
+           is what made ?app= appear to do nothing: the window was there and
+           then it was not. */
+        if (APPS[linked]) open(linked);
         return;
       }
     }

@@ -2841,6 +2841,29 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
   const photoInput = React.useRef(null);
   const IV = window.IV;
   const [, bumpDefaults] = React.useReducer((n) => n + 1, 0);
+
+  /* Read off window at call time, not captured: this file is evaluated while
+     the page is still assembling and the session arrives after it. */
+  const auth = (window.IVDB && window.IVDB.auth) || null;
+  /* The login, in order of how much it is to be trusted: the profiles row,
+     then the session, then window.IV_SESSION. The business address is NOT a
+     fallback here — being wrong in this particular place is what made a
+     person think they were signed in as somebody else. */
+  const online = !!(window.IVDB && window.IVDB.online);
+  const signInEmail = (auth && auth.email && auth.email())
+    || (window.IV_SESSION && window.IV_SESSION.email)
+    /* Only with no backend at all, where there is no login to be wrong
+       about and the sample business IS the account. Never as a fallback for
+       a signed-in desk: that is the substitution this is undoing. */
+    || (!online ? IV.business.email : '')
+    || '';
+  const confirmedOn = (() => {
+    const raw = auth && auth.emailConfirmedAt ? auth.emailConfirmedAt() : '';
+    if (!raw) return '';
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + ' ' + (IV.MONTHS_SHORT || [])[d.getMonth()] + ' ' + d.getFullYear();
+  })();
   const setInvoiceDefault = (key, value) => {
     IV.business[key] = key === 'invoiceNext' ? Math.max(1, parseInt(value, 10) || 1) : value;
     if (IV.bump) IV.bump();
@@ -2998,7 +3021,10 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>By email</h2>
               <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18, textWrap: 'pretty' }}>
-                Sent to {IV.business.email}. These reach you when Involets is closed — the notices above only exist while the desk is open.
+                {/* The account's address, not the company's: a notice about
+                    your own desk goes to the person, and the address on the
+                    invoices may be a shared one nobody reads. */}
+                Sent to {signInEmail || IV.business.email}. These reach you when Involets is closed — the notices above only exist while the desk is open.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <Toggle id="nf-mail-week" checked={notif.mailWeekly !== false} onChange={(v) => onNotif({ mailWeekly: v })} label="Weekly summary" description="Every Monday morning: hours tracked, what is unbilled." />
@@ -3246,13 +3272,46 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>Sign-in</h2>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
                 <div style={{ flex: '1 1 240px' }}>
-                  <Input id="s-acc-email" label="Email address" defaultValue={IV.business.email} />
+                  {/* THE ADDRESS YOU SIGN IN WITH, not the one on your
+                      invoices. This read IV.business.email — the Company
+                      tab's address — and printed it under a heading that says
+                      Sign-in, beside a Verified badge. For any account whose
+                      company address is not its login, and that is most of
+                      them, the screen named an address that cannot sign in. */}
+                  <Input id="s-acc-email" label="Email address" defaultValue={signInEmail} />
                 </div>
-                <Button variant="secondary" size="md" onClick={() => onToast({ tone: 'neutral', message: 'Confirmation sent to your inbox' })}>Change email</Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={async () => {
+                    const field = document.getElementById('s-acc-email');
+                    const want = field ? String(field.value || '').trim() : '';
+                    const auth = window.IVDB && window.IVDB.auth;
+                    if (!auth || !auth.changeEmail) {
+                      /* No backend: this desk has no login to change. */
+                      onToast({ tone: 'neutral', message: 'Sign in to change your address' });
+                      return;
+                    }
+                    const r = await auth.changeEmail(want);
+                    if (r && r.error) {
+                      if (field) field.value = signInEmail;
+                      onToast({ tone: 'critical', message: r.error });
+                      return;
+                    }
+                    /* True now: Supabase has sent it, and the login does not
+                       move until that link is followed. */
+                    onToast({ tone: 'neutral', message: 'Confirm it from the message sent to ' + (r && r.sent) });
+                  }}
+                >Change email</Button>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-                <Badge tone="success">Verified</Badge>
-                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Confirmed 4 March 2026</span>
+                {/* The date here was the literal "Confirmed 4 March 2026" — a
+                    claim about somebody's account, written at design time and
+                    shown to everybody. It is the real one or it is nothing. */}
+                {confirmedOn ? <Badge tone="success">Verified</Badge> : null}
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                  {confirmedOn ? 'Confirmed ' + confirmedOn : 'Not confirmed yet'}
+                </span>
               </div>
               <Divider spacing={4} />
               <div style={{ marginTop: 18 }}>
