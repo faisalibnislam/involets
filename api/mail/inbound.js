@@ -30,7 +30,29 @@ import { send } from '../_lib/supabase.js';
 export const config = { api: { bodyParser: false } };
 
 const SIGNING_SECRET = process.env.RESEND_WEBHOOK_SECRET || '';
-const INBOUND_SECRET = process.env.INBOUND_SHARED_SECRET || '';
+
+/* The word this endpoint says to the database to prove it is this endpoint.
+ *
+ * It was a second secret of its own, and a second secret is a second thing to
+ * keep in step: the same string has to sit in the deployment AND in a database
+ * setting, and the day they drift apart inbound mail stops with a 500 that
+ * looks like a database fault. Nobody has two of anything on purpose.
+ *
+ * So it is DERIVED from the signing secret rather than chosen beside it. One
+ * value to configure, and the two halves cannot disagree — whatever Resend
+ * signs with, both sides compute the same word from it.
+ *
+ * Derived, not reused. A key that verifies signatures must not also be a
+ * password that is handed over in a request body: anyone who learned the
+ * database setting could then forge Resend's signature too. The hash is one
+ * way, so the setting is worth nothing anywhere else.
+ *
+ * INBOUND_SHARED_SECRET still wins if it is set, for rotating one side ahead
+ * of the other. */
+const INBOUND_SECRET = process.env.INBOUND_SHARED_SECRET
+  || (process.env.RESEND_WEBHOOK_SECRET
+    ? crypto.createHash('sha256').update(`involets-inbound:${process.env.RESEND_WEBHOOK_SECRET}`).digest('hex')
+    : '');
 const URL = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
 
@@ -46,8 +68,7 @@ export default async function handler(req, res) {
      rather than wave things through, and it must say which is missing to the
      log and nothing at all to the caller. */
   if (!SIGNING_SECRET || !INBOUND_SECRET) {
-    console.warn('Involets: inbound mail is not configured —',
-      !SIGNING_SECRET ? 'RESEND_WEBHOOK_SECRET is unset' : 'INBOUND_SHARED_SECRET is unset');
+    console.warn('Involets: inbound mail is not configured — RESEND_WEBHOOK_SECRET is unset');
     return send(res, 503, { error: 'Inbound mail is not configured' });
   }
 
