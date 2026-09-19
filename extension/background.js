@@ -240,6 +240,29 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       return;
     }
 
+    /* An edit made in the popup has to leave the popup: the page's store is a
+       view of the account with persistence switched off, so a write that
+       stops there is a write that disappears when the window closes. The
+       cached snapshot goes with it, or the next open would paint the figure
+       that was just replaced. */
+    if (msg.type === 'saveEntry' || msg.type === 'deleteEntry') {
+      try {
+        if (msg.type === 'deleteEntry') {
+          await api('/entries?id=' + encodeURIComponent((msg.body || {}).id || ''), { method: 'DELETE' });
+        } else {
+          await api('/entries', { method: 'POST', body: JSON.stringify(msg.body || {}) });
+        }
+      } catch (e) {
+        await chrome.storage.local.remove('snapshotCache');
+        reply({ ok: false, error: String((e && e.message) || e) });
+        return;
+      }
+      await chrome.storage.local.remove('snapshotCache');
+      await paintBadge();
+      reply({ ok: true });
+      return;
+    }
+
     if (msg.type === 'disconnect') {
       await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache']);
       await chrome.action.setBadgeText({ text: '' });

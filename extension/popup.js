@@ -127,7 +127,11 @@
        is the correct refusal, aimed at the wrong caller. */
     openTab(SITE + '/connect' + (id ? '?ext=' + encodeURIComponent(id) : ''));
   }
-  function openApp() { openTab(SITE + '/'); }
+  /* The desk reads ?app= and opens it (see involets-desktop.jsx). Without
+     the parameter Open Timesheet just landed on the desk. */
+  function openApp(which) {
+    openTab(SITE + (which ? '/?app=' + encodeURIComponent(which) : '/'));
+  }
 
   /* ---- the screen ---- */
 
@@ -241,6 +245,11 @@
       onTrim: (minutes) => act('trim', { minutes }),
       onClearAway: () => ask('clearAway').then(load),
       onUndo: () => { const s = saved; setSaved(null); if (s) act('start', { project: s.project, description: s.what }); },
+      /* Written through the worker, which holds the token, and then read
+         back: the figure on screen after a save is the one the server kept,
+         not the one this page guessed. */
+      onSaveEntry: (entry) => ask('saveEntry', entry).then(load),
+      onDeleteEntry: (id) => ask('deleteEntry', { id: id }).then(load),
       onOpenApp: openApp,
       onClose: () => window.close(),
     });

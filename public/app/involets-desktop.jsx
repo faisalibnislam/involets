@@ -1253,6 +1253,31 @@ function Desk(props) {
      the two filters below, so no entry point has to remember the rule. */
   const mayOpen = (app) => STAFF_ONLY.indexOf(app) === -1 || !!staffRole;
 
+  /* ?app=time, and the three shortcuts in manifest.webmanifest — /?app=time,
+     /?app=invoices, /?app=projects — which have named this parameter since
+     the PWA shipped with nothing on the desk reading it. The extension's Open
+     Timesheet wants it too: landing on the desk and leaving you to find the
+     app is not what that button says it does.
+
+     Declared before open() and read inside an effect, so the function is
+     defined by the time it runs. */
+  const deepLinked = React.useRef(false);
+  React.useEffect(() => {
+    if (deepLinked.current) return;
+    deepLinked.current = true;
+    let want = '';
+    try { want = new URLSearchParams(window.location.search).get('app') || ''; } catch (e) { return; }
+    if (!want) return;
+    /* Spent once used. Left in the address bar it would reopen the app on
+       every reload, over whatever you had moved on to. */
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('app');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* no history to rewrite; the parameter simply stays */ }
+    open(want);
+  }, []);
+
   const open = (id, record) => {
     const app = ALIAS[id] || id;
     if (!mayOpen(app)) return;

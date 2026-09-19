@@ -55,7 +55,7 @@ function Shell({ children, footer, width, flush }) {
   );
 }
 
-function Head({ right, onClose }) {
+function Head({ right, onClose, onOpen }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '11px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
       <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}>
@@ -65,10 +65,13 @@ function Head({ right, onClose }) {
       </span>
       <span style={{ flex: 1 }} />
       {right}
-      {/* A real link, not a callback: the one thing this control does is
-          leave for the desk. */}
+      {/* A real link on the desk, where "/" IS the desk. Inside the extension
+          it is not: "/" there is chrome-extension://<id>/, which is nothing,
+          and following it navigates the popup itself rather than opening the
+          site. So when a handler is given, it wins. */}
       <a
         href="/"
+        onClick={(ev) => { if (onOpen) { ev.preventDefault(); onOpen(); } }}
         aria-label="Open Involets"
         title="Open Involets"
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)' }}
@@ -168,7 +171,7 @@ function AddSheet({ draft, onCancel, onSubmit }) {
 }
 
 /* ---------- the popup, in any of its states ---------- */
-function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, flush }) {
+function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, onSaveEntry, onDeleteEntry, flush }) {
   const IV = window.IV;
   const C = window.IVC;
   /* One entry can be running at a time — entries_one_running is a unique index
@@ -186,9 +189,11 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   const phase = state;
   const running = phase === 'running' || phase === 'offline';
   const go = (next) => onState && onState(next);
-  const app = () => {
-    if (onOpenApp) { onOpenApp(); return; }
-    try { window.location.href = '/'; } catch (e) { /* no location */ }
+  /* Optionally WHICH app. Open Timesheet opened the desk and stopped there,
+     which is half of what it offers to do. */
+  const app = (which) => {
+    if (onOpenApp) { onOpenApp(which); return; }
+    try { window.location.href = which ? '/?app=' + encodeURIComponent(which) : '/'; } catch (e) { /* no location */ }
   };
 
   React.useEffect(() => {
@@ -230,7 +235,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   if (phase === 'signedout') {
     return (
       <Shell width={width} flush={flush}>
-        <Head onClose={onClose} />
+        <Head onClose={onClose} onOpen={() => app()} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', transform: 'rotate(-4deg)' }}>
             <Icon name="clock" size={19} />
@@ -259,7 +264,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   if (phase === 'empty') {
     return (
       <Shell width={width} flush={flush}>
-        <Head onClose={onClose} />
+        <Head onClose={onClose} onOpen={() => app()} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)', color: 'var(--ink-butter)', transform: 'rotate(-4deg)' }}>
             <Icon name="folder-plus" size={19} />
@@ -268,7 +273,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
           <span style={{ display: 'block', marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
             Time is tracked against a project, so that is where to start. The desk takes a minute.
           </span>
-          <Button size="sm" variant="secondary" iconLeft="external-link" style={{ marginTop: 16 }} onClick={app}>Open Involets</Button>
+          <Button size="sm" variant="secondary" iconLeft="external-link" style={{ marginTop: 16 }} onClick={() => app()}>Open Involets</Button>
         </div>
       </Shell>
     );
@@ -276,7 +281,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   return (
     <Shell width={width} flush={flush}>
-      <Head onClose={onClose} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
+      <Head onClose={onClose} onOpen={() => app()} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
 
       {saved ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '9px 12px', background: 'var(--paper-sage)', borderBottom: '1px solid var(--edge-sage)' }}>
@@ -309,10 +314,22 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
               start(v.project, v.description);
               return;
             }
+            /* The store is updated either way, so the row redraws under the
+               sheet at once. On the desk that IS the save — IVDB mirrors it.
+               In the extension the store is a view with no persistence, so
+               the change has to be handed on as well or it lives exactly as
+               long as the window does. */
             if (IV) {
               if (v.id && IV.updateEntry) IV.updateEntry(v.id, { project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false });
               else if (IV.addEntry) IV.addEntry({ project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false, day: 'today' });
               if (IV.bump) IV.bump();
+            }
+            if (onSaveEntry) {
+              onSaveEntry({
+                id: v.id || null, project: v.project, description: v.description,
+                minutes: v.minutes, billable: v.billable !== false,
+                day: (IV && IV.isoForDay) ? IV.isoForDay(today || 'today') : null,
+              });
             }
             setSheet(null);
             setSaved({ minutes: v.minutes, project: v.project, what: v.description, name: ((IV && IV.projectById(v.project)) || {}).name || 'that project', added: true });
@@ -343,8 +360,17 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
               billable: !(row && row.target) || row.target.billable !== false,
             })}
             onAdd={(pid) => setSheet({ id: null, project: pid || project, description: '', minutes: 0, billable: true })}
-            onOpenTime={app}
-            onNewProject={app}
+            /* The row menu has offered Delete all along; nothing was passed
+               to catch it, so the item did nothing at all. */
+            onDeleteEntry={(target) => {
+              if (!target) return;
+              if (IV && IV.removeEntry) IV.removeEntry(target.id);
+              else if (IV && IV.deleteEntry) IV.deleteEntry(target.id);
+              if (IV && IV.bump) IV.bump();
+              if (onDeleteEntry) onDeleteEntry(target.id);
+            }}
+            onOpenTime={() => app('time')}
+            onNewProject={() => app('projects')}
           />
         ) : (
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Opening…</span>
