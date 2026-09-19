@@ -42,8 +42,13 @@
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/radius.css">
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/shadows.css">
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/base.css">
+<!-- The product's colour, after the kit's tokens so it wins. Inside the
+     desk a wallpaper still overrides it on the desk's own root. -->
+<link rel="stylesheet" href="app/theme.css">
 <style>
-  html, body { height: 100%; margin: 0; background: var(--bg-page-deep); }
+  /* The cool ground, not the warm one. A cream page beside a blue-grey
+   workspace reads as a different product. */
+html, body { height: 100%; margin: 0; background: var(--page-wash); }
   body { display: flex; align-items: center; justify-content: center; padding: 24px; }
   .sheet { width: 100%; max-width: 420px; padding: 28px 30px 26px;
     background: var(--surface-paper); border: 1px solid var(--border-subtle);

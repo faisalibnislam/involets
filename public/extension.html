@@ -52,6 +52,9 @@
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/materials.css">
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/base.css">
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/styles.css">
+<!-- The product's colour, after the kit's tokens so it wins. Inside the
+     desk a wallpaper still overrides it on the desk's own root. -->
+<link rel="stylesheet" href="app/theme.css">
 <script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js"></script>
 <script src="app/data.9.js"></script>
 <!-- The app module expects its stores to exist before it runs: the timer
@@ -65,7 +68,10 @@
 <script src="app/involets-backend.js"></script>
 <script src="app/involets-support-sync.js"></script>
 <style>
-html, body { height: 100%; margin: 0; background: var(--bg-page-deep); }
+/* The cool ground, not the warm one — the same the support, privacy and
+   terms pages sit on. A cream page beside a blue-grey workspace reads as a
+   different product. */
+html, body { height: 100%; margin: 0; background: var(--page-wash); }
 a { color: var(--ink-lavender); text-decoration: none; }
 a:hover { color: var(--warm-950); }
 
@@ -164,6 +170,10 @@ a:hover { color: var(--warm-950); }
   <x-import component-from-global-scope="IVS.Loader" from="./app/involets-brand.jsx" hint-size="0px,0px"></x-import>
   <x-import component-from-global-scope="IVS.Loader" from="./app/involets-admin.jsx" hint-size="0px,0px"></x-import>
   <x-import component-from-global-scope="IVS.Loader" from="./app/involets-adminpage.jsx" hint-size="0px,0px"></x-import>
+  <!-- Not for a screen: for the colour. involets-pages.8.jsx owns the blue the
+       signed-out pages are drawn in and the wash behind them, and this page is
+       one of those pages. Keeping a second copy here is how the two drift. -->
+  <x-import component-from-global-scope="IVPAGES.Loader" from="./app/involets-pages.8.jsx" hint-size="0px,0px"></x-import>
 </div>
 <x-import component-from-global-scope="IVEXT.Extension" from="./app/involets-ext.jsx" hint-size="100%,100%"></x-import>
 </x-dc>
