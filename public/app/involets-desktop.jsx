@@ -156,9 +156,7 @@ function moodFor(hour) {
   return DAY_MOODS[3];
 }
 /* Desktop icons live on their own lattice — free to drag, but they land on it. */
-const ICON_CELL = { w: 100, h: 106 };
 const lattice = (v, step) => Math.max(8, Math.round((v - 8) / step) * step + 8);
-const iconHome = (n, w) => ({ x: lattice((w || 1200) - 100, ICON_CELL.w), y: lattice(24 + n * ICON_CELL.h, ICON_CELL.h) });
 
 /* Retired: peach-cream, halftone, depth. A desk still set to one of them
    falls back to the default rather than showing a blank ground. */
@@ -425,6 +423,13 @@ const DOCK_ALL = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'repor
 const PHONE_TABS = ['dashboard', 'time', 'projects', 'invoices'];
 
 const DOCK_DEFAULT = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore'];
+
+/* The six the product IS. They are always in the dock and the menu does not
+   offer to take them out: "Remove from dock" was drawn for them and then
+   refused — it only ever disabled itself once the dock was down to its last
+   tile — so it read as something you could do and then did nothing. The App
+   Store is deliberately not here; it is the one default you may put away. */
+const DOCK_FIXED = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports'];
 
 /* An installed app becomes a first-class window: same frame, same history,
    same dock behaviour. Registering them in APPS at load is what makes that
@@ -748,12 +753,10 @@ function Desk(props) {
     }
     setSheet(null);
   };
-  const [items, setItems] = React.useState(blank ? [] : ((saved && saved.items) || (noSample ? [] : [
-    { id: 'c:northgate', kind: 'client', ref: 'northgate', label: 'Northgate Clinic', icon: 'building-2', tint: 'peach', activity: 2 },
-    { id: 'p:wr', kind: 'project', ref: 'wr', label: 'Website Rewrite', icon: 'folder', tint: 'sky', activity: 3 },
-  ])));
+  /* No desktop shortcuts, and none restored: a saved session from before
+     this still carries `items` and `itemPos`, and reading them would put the
+     icons back on the desk of everybody who had any. */
   const [selected, setSelected] = React.useState(null);
-  const [itemPos, setItemPos] = React.useState((saved && saved.itemPos) || {});
   const [menu, setMenu] = React.useState(null);
   const [overview, setOverview] = React.useState(false);
   const [newProject, setNewProject] = React.useState(false);
@@ -1246,7 +1249,7 @@ function Desk(props) {
           })),
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, items: items, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
-          projectState: projectState, brand: brand, biz: biz, itemPos: itemPos, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
+          projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
           milestones: milestones, assist: assist,
           installed: installed, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
@@ -1255,7 +1258,7 @@ function Desk(props) {
     flushSave.current = write;
     const t = setTimeout(write, 320);
     return () => clearTimeout(t);
-  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, items, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, itemPos, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole]);
+  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole]);
 
   /* pagehide rather than beforeunload: it fires on a reload, on a close, and
      on the back/forward cache, which beforeunload does not reliably do. The
@@ -1633,32 +1636,6 @@ function Desk(props) {
   const dockShown = dock.filter((id) => STAFF_ONLY.indexOf(id) === -1 || !!staffRole);
   const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || WALLPAPERS[0];
 
-  const sortedItems = items.slice().sort((a, b) => (sort === 'name' ? a.label.localeCompare(b.label) : b.activity - a.activity));
-
-  /* A new icon takes the next free slot in the right-hand column; after that
-     its position is the user's, snapped to the icon lattice. */
-  React.useEffect(() => {
-    if (!measured) return;
-    setItemPos((prev) => {
-      let next = prev, changed = false;
-      sortedItems.forEach((it, n) => {
-        if (!next[it.id]) {
-          if (!changed) { next = Object.assign({}, prev); changed = true; }
-          next[it.id] = iconHome(n, deskW);
-        }
-      });
-      return changed ? next : prev;
-    });
-  }, [measured, items.length, deskW]);
-
-  const layoutIcons = (mode) => {
-    const list = items.slice().sort((a, b) => (mode === 'name' ? a.label.localeCompare(b.label) : b.activity - a.activity));
-    const map = {};
-    list.forEach((it, n) => { map[it.id] = iconHome(n, deskW); });
-    setItemPos(map);
-  };
-  const applySort = (mode) => { setSort(mode); layoutIcons(mode); };
-
   /* Notifications: the four things that would actually make a freelancer act,
      each one opening the record it is about. */
   /* What staff have announced, read straight from the table. RLS hands an
@@ -1820,46 +1797,9 @@ function Desk(props) {
     if (spec.returnTo === 'project') setNewProject(true);
   };
 
-  const pinItem = (it) => {
-    setItems((prev) => {
-      if (prev.some((x) => x.id === it.id)) return prev;
-      seq.current += 1;
-      return prev.concat([Object.assign({}, it, { activity: seq.current })]);
-    });
-  };
-  /* Pinning has to be visible to count as having happened: select the icon so
-     the eye lands on it, and say plainly when the desktop is too narrow to be
-     showing icons at all rather than reporting a success the user can't see. */
-  const pinFeedback = (id, name) => {
-    setSelected(id);
-    setToast(roomy
-      ? { tone: 'success', message: name + ' added to the desktop' }
-      : { tone: 'neutral', message: 'Added — desktop icons show on a wider window' });
-  };
-  const pinProject = (pr) => {
-    if (items.some((x) => x.id === 'p:' + pr.id)) { setSelected('p:' + pr.id); setToast({ tone: 'neutral', message: pr.name + ' is already on the desktop' }); return; }
-    pinItem({ id: 'p:' + pr.id, kind: 'project', ref: pr.id, label: pr.name, icon: 'folder', tint: pr.tint });
-    pinFeedback('p:' + pr.id, pr.name);
-  };
-  const unpin = (id) => setItems((prev) => prev.filter((x) => x.id !== id));
-  /* the record a pinned item points at, resolved live */
-  const recordOf = (it) => (
-    it.kind === 'project' ? IV.projectById(it.ref)
-      : it.kind === 'client' ? IV.clients.concat(extraClients).filter((c) => c.id === it.ref)[0]
-        : IV.invoices.filter((i) => i.id === it.ref)[0]
-  );
-  const faceOf = (it) => {
-    const rec = recordOf(it);
-    if (it.kind === 'project') return { label: (rec && rec.name) || it.label, icon: 'folder', tint: (rec && rec.tint) || it.tint || 'sky' };
-    if (it.kind === 'client') return { label: (rec && rec.name) || it.label, icon: 'building-2', tint: it.tint || 'peach' };
-    return { label: (rec && rec.id) || it.label, icon: 'receipt-text', tint: rec && rec.status === 'overdue' ? 'coral' : 'cream' };
-  };
-
-  const openItem = (it) => {
-    if (it.kind === 'project') open('projectDetail', IV.projectById(it.ref));
-    else if (it.kind === 'client') open('clientDetail', IV.clients.filter((c) => c.id === it.ref)[0] || IV.clients[0]);
-    else open('invoicePreview', IV.invoices.filter((i) => i.id === it.ref)[0]);
-  };
+  /* The desktop no longer holds shortcuts. Dragging a project onto it to
+     keep it there, the icons that made, and everything that pinned, resolved,
+     drew or removed one are all gone: only widgets live on the desk now. */
 
   /* ---------- projects: archive, restore, delete ---------- */
   const archiveProject = (pr) => {
@@ -1879,7 +1819,6 @@ function Desk(props) {
       IV.trashAdd('project', { id: pr.id, name: pr.name, client: pr.client });
       setProjectState((st) => ({ archived: st.archived.filter((id) => id !== pr.id), deleted: st.deleted.concat([pr.id]) }));
       wins.filter((w) => w.record && w.record.id === pr.id).forEach((w) => close(w.key));
-      setItems((prev) => prev.filter((x) => x.id !== 'p:' + pr.id));
       setToast({ tone: 'neutral', message: pr.name + ' deleted', actionLabel: 'Undo' });
     },
   });
@@ -2147,9 +2086,11 @@ function Desk(props) {
       { id: 'open', label: 'Open ' + a.label, icon: a.icon, onSelect: () => { setDrawer(false); open(a.id); } },
       { divider: true },
       a.pinned
-        ? { id: 'unpin', label: 'Remove from Dock', icon: 'pin-off', disabled: dock.length <= 1, onSelect: () => unpinApp(a.id) }
+        ? (DOCK_FIXED.indexOf(a.id) === -1
+          ? { id: 'unpin', label: 'Remove from Dock', icon: 'pin-off', onSelect: () => unpinApp(a.id) }
+          : null)
         : { id: 'pin', label: 'Add to Dock', icon: 'pin', onSelect: () => pinApp(a.id) },
-    ];
+    ].filter(Boolean);
     if (a.hasWidget) {
       items.push({ id: 'widget', label: a.widgetOn ? 'Remove desk widget' : 'Add desk widget', icon: 'layout-dashboard', onSelect: () => toggleAddonWidget(a.addon) });
     }
@@ -2166,6 +2107,10 @@ function Desk(props) {
     setToast({ tone: 'success', message: APPS[id].label + ' pinned to the dock' });
   };
   const unpinApp = (id) => {
+    /* However the request arrives. The menus no longer offer it for these
+       six, but the dock is also handed this as onUnpin for its own drag-off
+       gesture, and a guard on the menu is not a guard on the behaviour. */
+    if (DOCK_FIXED.indexOf(id) !== -1) return;
     if (dock.length <= 1) return;
     setDock((prev) => prev.filter((x) => x !== id));
     setToast({ tone: 'neutral', message: APPS[id].label + ' removed from the dock', actionLabel: 'Undo' });
@@ -2474,17 +2419,12 @@ function Desk(props) {
   const resetDesktop = () => {
     setWidgetPos({});
     setOnTop({});
-    layoutIcons(sort);
-    setToast({ tone: 'neutral', message: 'Widgets and icons back in place' });
+    setToast({ tone: 'neutral', message: 'Widgets back in place' });
   };
 
   /* ---------- menus ---------- */
   const desktopMenuItems = [].concat([
     { id: 'wall', label: 'Change wallpaper…', icon: 'image', onSelect: () => { setSettingsTab('wallpaper'); open('settings'); } },
-    { id: 'sort', label: 'Sort desktop by', icon: 'arrow-down-up', items: [
-      { id: 'name', label: 'Name', checked: sort === 'name', onSelect: () => applySort('name') },
-      { id: 'activity', label: 'Last activity', checked: sort === 'activity', onSelect: () => applySort('activity') },
-    ] },
     { id: 'reset', label: 'Reset desktop', icon: 'grid-2x2', hint: 'snap to grid', onSelect: resetDesktop },
     { divider: true },
     { id: 'overview', label: 'Window overview', icon: 'layout-grid', onSelect: () => setOverview(true) },
@@ -2493,11 +2433,6 @@ function Desk(props) {
     { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
     { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
   ]).filter(Boolean);
-
-  const itemMenu = (it) => [
-    { id: 'open', label: it.kind === 'project' ? 'Open project' : it.kind === 'client' ? 'Open client' : 'Open invoice', icon: faceOf(it).icon, onSelect: () => openItem(it) },
-    { id: 'remove', label: 'Remove from desktop', icon: 'trash-2', danger: true, onSelect: () => unpin(it.id) },
-  ];
 
   /* One project menu, wherever a project folder is drawn.
 
@@ -2512,7 +2447,6 @@ function Desk(props) {
     { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
     { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
     { divider: true },
-    { id: 'pin', label: 'Add to desktop', icon: 'pin', onSelect: () => pinProject(pr) },
     pr.archived
       ? { id: 'restore', label: 'Restore project', icon: 'rotate-ccw', onSelect: () => restoreProject(pr) }
       : { id: 'archive', label: 'Archive project', icon: 'archive', onSelect: () => archiveProject(pr) },
@@ -2585,7 +2519,7 @@ function Desk(props) {
     const parent = { projectDetail: 'projects', clientDetail: 'clients', createInvoice: 'invoices', invoicePreview: 'invoices' }[w.app];
     const back = () => (parent ? navigate(w.key, parent) : close(w.key));
     if (w.app === 'time') return <S.TimeScreen onOpenSheet={openSheet} onResumeEntry={resumeEntry} onRowMenu={openMenu} onNewProject={() => setNewProject(true)} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} timerMinutes={minutes} running={running} onToggleRunning={toggleTimer} onToast={setToast} onConfirm={setConfirm} />;
-    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onPinProject={pinProject} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
+    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
       ...projectMenuItems(pr, w),
     ] })} />;
     if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} />;
@@ -3001,14 +2935,6 @@ function Desk(props) {
           openMenu({ x: e.clientX, y: e.clientY }, { items: desktopMenuItems });
         }}
         onPointerDown={(e) => { if (!e.target.closest('section,[data-widget],[data-desk-item]')) setSelected(null); }}
-        onDragOver={(e) => { if (e.dataTransfer.types.indexOf('application/x-involet-project') !== -1) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
-        onDrop={(e) => {
-          const id = e.dataTransfer.getData('application/x-involet-project');
-          if (!id) return;
-          e.preventDefault();
-          const pr = IV.projectById(id);
-          if (pr) pinProject(pr);
-        }}
       >
         {/* the light in the room */}
         <span aria-hidden="true" data-part="daylight" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: mood.wash, opacity: mood.a, transition: 'opacity 1.2s var(--ease-standard)' }} />
@@ -3109,24 +3035,6 @@ function Desk(props) {
         ) : null}
 
         {/* pinned records */}
-        {roomy ? sortedItems.map((it, n) => (
-          <C.DesktopIcon2
-            key={it.id}
-            label={faceOf(it).label}
-            icon={faceOf(it).icon}
-            tint={faceOf(it).tint}
-            art={it.kind === 'project' ? 'projects' : it.kind === 'client' ? 'clients' : 'invoices'}
-            selected={selected === it.id}
-            pos={itemPos[it.id] || iconHome(n, deskW)}
-            cell={ICON_CELL}
-            bounds={{ w: deskW, h: deskH - dockReserve }}
-            onMove={(p) => setItemPos(Object.assign({}, itemPos, { [it.id]: p }))}
-            onSelect={() => setSelected(it.id)}
-            onOpen={() => openItem(it)}
-            onMenu={(pt) => { setSelected(it.id); openMenu(pt, { title: it.label, items: itemMenu(it) }); }}
-          />
-        )) : null}
-
         {/* windows */}
         {(phone ? [] : roomy ? wins : wins.filter((w) => w.key === focus)).map((w) => (
           <C.WindowFrame2
@@ -3352,10 +3260,12 @@ function Desk(props) {
                 { id: 'open', label: openOnes.length ? 'Bring to front' : 'Open ' + it.label, icon: it.icon, onSelect: () => open(it.id) },
                 { divider: true },
                 dock.indexOf(it.id) === -1
-        ? { id: 'pin', label: 'Keep in dock', icon: 'pin', onSelect: () => pinApp(it.id) }
-        : { id: 'unpin', label: 'Remove from dock', icon: 'pin-off', disabled: dock.length <= 1, onSelect: () => unpinApp(it.id) },
+                  ? { id: 'pin', label: 'Keep in dock', icon: 'pin', onSelect: () => pinApp(it.id) }
+                  : (DOCK_FIXED.indexOf(it.id) === -1
+                    ? { id: 'unpin', label: 'Remove from dock', icon: 'pin-off', onSelect: () => unpinApp(it.id) }
+                    : null),
                 { id: 'close', label: 'Close app', icon: 'x', disabled: !openOnes.length, danger: true, onSelect: () => openOnes.forEach((w) => close(w.key)) },
-              ] });
+              ].filter(Boolean) });
             }}
             onReorder={setDock}
             items={(function () {

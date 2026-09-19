@@ -168,7 +168,13 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
            scrolls; inside a window manager the thing behind it is another
            window, and 72% paper let that window's own title and breadcrumb
            read straight through this one's. */
-        : { background: 'var(--surface-paper)' }
+        /* Tinted by the wallpaper, not plain paper. --accent-wash is the
+           desk's own colour solved to sit a whisker off paper, so the header
+           belongs to whichever wallpaper is on and the screen below it reads
+           as a separate surface instead of one unbroken white field. It
+           falls back to paper wherever the desk has not published the
+           wallpaper family — the static pages, and the phone build. */
+        : { background: 'var(--accent-wash, var(--surface-paper))' }
     )}>
       {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap', rowGap: 12 }}>
@@ -341,7 +347,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   const overdue = IV.invoices.filter((i) => i.status === 'overdue');
   const needsAttention = IV.invoices.filter((i) => i.status === 'overdue' || i.status === 'sent');
   const todayProjects = IV.entries
-    .filter((e) => e.day === 'today')
+    .filter((e) => e.day === 'today' || (IV.isoForDay && IV.isoForDay(e.day) === IV.isoForDay('today')))
     .reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
   const todayCaption = todayProjects
     ? 'across ' + todayProjects + (todayProjects === 1 ? ' project' : ' projects')
@@ -354,6 +360,74 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   const occupation = String(IV.business.occupation || '').trim();
   const trackedAll = IV.entries.reduce((s, e) => s + (e.minutes || 0), 0);
   const hm = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm';
+
+  /* IV.ACTIVITY IS A SEED ARRAY, AND THE BACKEND EMPTIES IT.
+
+     Three hand-written days in data.9.js, and involets-backend.js sets
+     IV.activity = [] the moment a real account is adopted, because there is
+     no table behind it. The section is drawn only when it has rows, so
+     Recent activity simply was not there for anybody signed in — the same
+     shape of bug as Reports reading IV.revenue.
+
+     Built from what the desk already knows instead: the time that was
+     tracked, and what happened to the invoices. */
+  const activity = (() => {
+    if (IV.activity && IV.activity.length) return IV.activity;
+
+    const todayIso = IV.isoForDay ? IV.isoForDay('today') : '';
+    const dayOf = (v) => {
+      const raw = String(v || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      const d = new Date(raw);
+      return isNaN(d.getTime()) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    const shift = (n) => {
+      const d = new Date(todayIso + 'T00:00:00');
+      d.setDate(d.getDate() - n);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    const labelFor = (iso) => (iso === todayIso ? 'Today' : iso === shift(1) ? 'Yesterday' : (IV.shortDate ? IV.shortDate(iso) : iso));
+
+    const bucket = {};
+    const put = (iso, item) => {
+      if (!iso) return;
+      (bucket[iso] = bucket[iso] || []).push(item);
+    };
+
+    (IV.entries || []).forEach((e) => {
+      const iso = IV.isoForDay ? dayOf(IV.isoForDay(e.day)) : dayOf(e.day);
+      const project = IV.projectById ? IV.projectById(e.project) : null;
+      const name = (project && project.name) || 'a project';
+      put(iso, e.running
+        ? { kind: 'timer', text: 'Tracking ' + (e.description || name), detail: name, time: e.start || '' }
+        : { kind: 'time', text: 'Added ' + hm(e.minutes || 0) + ' to ' + name, detail: e.description || '', time: e.start || '' });
+    });
+
+    (IV.invoices || []).forEach((inv) => {
+      const who = inv.client || '';
+      const amount = IV.business.currency + Number(inv.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (inv.paidAt) put(dayOf(inv.paidAt), { kind: 'paid', text: inv.id + ' was paid', detail: who, amount: amount, time: '' });
+      if (inv.status === 'draft') return;
+      put(dayOf(inv.issued), {
+        kind: inv.status === 'overdue' ? 'overdue' : 'invoice',
+        text: inv.id + (inv.status === 'overdue' ? ' became overdue' : ' was sent'),
+        detail: who, amount: amount, time: '',
+      });
+    });
+
+    /* Newest first, and only the last fortnight: a feed that scrolls back
+       through the whole account is not a recent anything. */
+    const cutoff = shift(14);
+    return Object.keys(bucket)
+      .filter((iso) => iso >= cutoff && iso <= todayIso)
+      .sort((a, b) => (a < b ? 1 : -1))
+      .slice(0, 5)
+      .map((iso) => ({
+        label: labelFor(iso),
+        items: bucket[iso].sort((a, b) => String(b.time || '').localeCompare(String(a.time || ''))),
+      }));
+  })();
+
   const has = { project: IV.projects.length > 0, time: IV.entries.length > 0, invoice: IV.invoices.length > 0 };
   const done = (has.project ? 1 : 0) + (has.time ? 1 : 0) + (has.invoice ? 1 : 0);
   /* One project is unambiguous, so the button starts it. More than one is a
@@ -414,6 +488,10 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
 
   return (
     <React.Fragment>
+      {/* No `actions`. Overview is where you look at the week, not where you
+          start work: the timer widget adds time, the Unbilled card leads to an
+          invoice, and Timesheet and Invoices each carry their own button for
+          it. Two more up here only said the same thing a third time. */}
       <IVS.ScreenHeader
         title={
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
@@ -421,23 +499,10 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             Good afternoon, {firstName}
           </span>
         }
-        actions={
-          <React.Fragment>
-            <Button variant="secondary" size="sm" iconLeft="plus" onClick={() => onAddTime && onAddTime()}>Add time</Button>
-            <Button size="sm" iconLeft="file-text" onClick={() => onView('create-invoice')}>New invoice</Button>
-          </React.Fragment>
-        }
-      >
-        {/* What you do, in the words the person typed. Not the `eyebrow` slot:
-            that upper-cases whatever it is given, which is right for a fixed
-            label and wrong for somebody's own sentence — and shouts once the
-            sentence is longer than two words. */}
-        {occupation ? (
-          <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            {occupation}
-          </div>
-        ) : null}
-      </IVS.ScreenHeader>
+      />
+      {/* No occupation line under the greeting. You know what you do; the
+          header is for the greeting and nothing else. It still belongs to the
+          account and still prints on invoices — Settings → Profile. */}
       <IVS.Scroll>
         {overdue.length ? (
           <Alert
@@ -463,7 +528,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
         {/* A section with nothing in it is not a section. Each one is present
             only while it has something to say, so the dashboard fills in as
             the work does rather than showing empty furniture. */}
-        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: twoCol && IV.activity.length ? 'minmax(0,1.5fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 26, alignItems: 'start' }}>
+        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: twoCol && activity.length ? 'minmax(0,1.5fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 26, alignItems: 'start' }}>
           <div>
             {needsAttention.length ? (
               <React.Fragment>
@@ -481,7 +546,14 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             {IV.projects.length ? (
               <React.Fragment>
                 <SectionHead title="Recent projects" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('projects')}>All projects</Link>} />
-                <div style={{ display: 'grid', gridTemplateColumns: fits(MIN.projectCard, twoCol ? 0.3 : 0.5, 20) ? '1fr 1fr' : 'minmax(0,1fr)', gap: 20 }}>
+                {/* minmax(0,1fr), not 1fr. A 1fr track has an implicit minimum
+                    of auto, so it grows to fit its content rather than making
+                    the content fit: a long project name widened the card, and
+                    the folder tab — which is a percentage of that card — went
+                    with it, straight past the boundary it is drawn inside. The
+                    single-column case already said minmax(0,1fr); this one did
+                    not, and two columns is where the names run out of room. */}
+                <div style={{ display: 'grid', gridTemplateColumns: fits(MIN.projectCard, twoCol ? 0.3 : 0.5, 20) ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 20 }}>
                   {IV.projects.slice(0, 2).map((p) => (
                     <IVS.PinnableCard
                       key={p.id}
@@ -500,11 +572,11 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             ) : null}
           </div>
 
-          {IV.activity.length ? (
+          {activity.length ? (
             <div>
               <SectionHead title="Recent activity" />
               <Card padding="sm" style={{ padding: '14px 8px' }}>
-                <ActivityList data-activity="" groups={IV.activity} onSelect={() => {}} />
+                <ActivityList data-activity="" groups={activity} onSelect={() => {}} />
               </Card>
             </div>
           ) : null}
@@ -536,7 +608,17 @@ function DeskRowMenu({ label, items, onRowMenu, top, right }) {
   if (!onRowMenu) return null;
   const open = (x, y) => onRowMenu({ x: x, y: y }, { label: label, items: items });
   return (
-    <span style={{ position: 'absolute', top: top === undefined ? 10 : top, right: right === undefined ? 10 : right, zIndex: 2 }}>
+    /* Centred, not pinned. top: 10 put the button 10px below the top of a row
+       that is 65px tall, so it sat a third of the way up and read as
+       misaligned against the figure beside it. A caller that passes `top`
+       still gets exactly that, because some rows do want it at the corner. */
+    <span style={{
+      position: 'absolute',
+      top: top === undefined ? '50%' : top,
+      transform: top === undefined ? 'translateY(-50%)' : undefined,
+      right: right === undefined ? 10 : right,
+      zIndex: 2,
+    }}>
       <IconButton
         icon="ellipsis"
         label={label + ' actions'}
@@ -1146,13 +1228,9 @@ const { ProjectCard, Button, IconButton, SearchField, SegmentedControl, EmptySta
    menu — right-click, touch and hold, or the desktop icon's ⋯ button. */
 function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWindow, onToast, onProjectMenu, onArchive }) {
   const lp = window.IVC.useLongPress((pt) => onProjectMenu && onProjectMenu(p, pt));
-  const [dragging, setDragging] = React.useState(false);
   return (
     <div
-      draggable
       {...lp.handlers}
-      onDragStart={(e) => { e.dataTransfer.setData('application/x-involet-project', p.id); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); }}
-      onDragEnd={() => setDragging(false)}
       onContextMenu={(e) => { e.preventDefault(); if (onProjectMenu) onProjectMenu(p, { x: e.clientX, y: e.clientY }); }}
       /* middle-click is the browser's own "open elsewhere" gesture, so it does
          the same here: a second window instead of replacing this one. auxclick
@@ -1160,8 +1238,8 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (onOpenInNewWindow) onOpenInNewWindow(p); } }}
       onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
       data-project-card=""
-      title="Drag onto the desktop to keep it there · middle-click opens a new window"
-      style={{ position: 'relative', opacity: dragging ? 0.5 : 1 }}
+      title="Middle-click opens a new window"
+      style={{ position: 'relative' }}
     >
       <span style={{ position: 'absolute', top: 42, right: 8, zIndex: 3, width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--paper-' + (p.tint || 'sky') + ')' }}>
         <IconButton
@@ -1849,7 +1927,10 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             <Tabs activeId={tab} onSelect={setTab} tabs={[{ id: 'projects', label: 'Projects', count: projects.length }, { id: 'invoices', label: 'Invoices', count: invoices.length }, { id: 'details', label: 'Details' }]} style={{ marginBottom: 18 }} />
 
             {tab === 'projects' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+              /* minmax(0,1fr): the same folder cards as Overview, and the same
+                 reason — a 1fr track grows to fit a long name instead of
+                 trimming it. */
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20 }}>
                 {projects.map((p) => (
                   <IVS.PinnableCard
                     key={p.id}
@@ -2652,7 +2733,93 @@ function ReportsScreen({ recentCur }) {
   const currencies = Object.keys(byCurrency);
   const mixed = currencies.length > 1;
 
-  const billed = IV.revenue.reduce((s, r) => s + r.billed, 0);
+  /* IV.REVENUE IS A SEED ARRAY, AND THE BACKEND EMPTIES IT.
+
+     It is six hand-written months in data.9.js, and involets-backend.js sets
+     IV.revenue = [] the moment a real account is adopted, because there is no
+     table behind it. So this card read $0 billed for every signed-in person
+     and the chart below had nothing to draw — while the Invoices app three
+     inches away showed the money perfectly well.
+
+     Derived from the invoices instead, which also makes the range control
+     mean something: a fixed six rows did not move when you chose 30 days or
+     Year, so those buttons relabelled the heading and changed nothing else.
+
+     Drafts are excluded. A draft has not been billed to anybody. */
+  const asDate = (v) => {
+    const raw = String(v || '').trim();
+    if (!raw) return null;
+    /* The database writes 2026-08-12. Built as local midnight, because the
+       range bounds are local too and mixing the two moves a date by a day. */
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return null;
+    /* The sample writes '12 Aug', with no year at all — and V8 files a bare
+       day and month under 2001, which is outside every range this screen can
+       ask for. So the sample's invoices were still worth nothing even after
+       the figures started coming from the invoices. */
+    if (!/\d{4}/.test(raw)) {
+      const year = Number(todayIso.slice(0, 4));
+      d.setFullYear(year);
+      /* '12 Dec' read in January belongs to last year, not next December. */
+      const now = new Date(todayIso + 'T00:00:00');
+      if (d.getTime() - now.getTime() > 32 * 86400000) d.setFullYear(year - 1);
+    }
+    return d;
+  };
+  const rangeFrom = (() => {
+    if (range === 'Custom') return asDate(from) || back(0);
+    if (range === '30 days') return back(29);
+    const d = back(0);
+    d.setMonth(d.getMonth() - ((range === 'Year' ? 12 : 6) - 1));
+    d.setDate(1);
+    return d;
+  })();
+  const rangeTo = range === 'Custom' ? (asDate(to) || back(0)) : back(0);
+  const inRange = (d) => d && d >= new Date(rangeFrom.getFullYear(), rangeFrom.getMonth(), rangeFrom.getDate())
+    && d <= new Date(rangeTo.getFullYear(), rangeTo.getMonth(), rangeTo.getDate(), 23, 59, 59);
+
+  const revenue = (() => {
+    const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const months = new Map();
+    /* Every month in the range gets a column, so an empty one is visibly
+       empty rather than missing. */
+    const walk = new Date(rangeFrom.getFullYear(), rangeFrom.getMonth(), 1);
+    const last = new Date(rangeTo.getFullYear(), rangeTo.getMonth(), 1);
+    while (walk <= last) {
+      months.set(key(walk), { label: MON[walk.getMonth()], billed: 0, unbilled: 0 });
+      walk.setMonth(walk.getMonth() + 1);
+    }
+
+    IV.invoices.forEach((inv) => {
+      if (inv.status === 'draft') return;
+      const d = asDate(inv.issued);
+      if (!inRange(d)) return;
+      const row = months.get(key(d));
+      if (row) row.billed += convert(inv.total, curOf(inv));
+    });
+
+    /* Unbilled work has no invoice and therefore no issue date, so it is
+       placed on the day it was TRACKED. Hourly only: a fixed-price project's
+       remaining value is not earned on any particular day, and spreading it
+       across months would be inventing a number. It still counts in full
+       towards the Unbilled figure above, which is not a monthly one. */
+    (IV.entries || []).forEach((e) => {
+      if (e.billed || e.billable === false) return;
+      const project = IV.projectById ? IV.projectById(e.project) : null;
+      if (!project || project.model !== 'hourly') return;
+      const d = asDate(IV.isoForDay ? IV.isoForDay(e.day) : e.day);
+      if (!inRange(d)) return;
+      const row = months.get(key(d));
+      if (row) row.unbilled += convert(((e.minutes || 0) / 60) * (Number(project.rate) || 0), IV.business.currencyCode || 'USD');
+    });
+
+    return [...months.values()];
+  })();
+
+  const billed = revenue.reduce((s, r) => s + r.billed, 0);
   const unbilled = IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
   const unbilledCount = IV.projects.filter((p) => IV.unbilledValue(p) > 0).length;
   const tracked = IV.projects.reduce((s, p) => s + p.trackedMinutes, 0);
@@ -2750,9 +2917,9 @@ function ReportsScreen({ recentCur }) {
         <Card padding="lg" style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Billed by month{mixed ? ', in ' + reportCur : ''}</h2>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>September is still open</span>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{MONTH_LONG[back(0).getMonth()]} is still open</span>
           </div>
-          <RevenueSummary data={IV.revenue} height={148} currency={IV.business.currency} />
+          <RevenueSummary data={revenue} height={148} currency={IV.business.currency} />
         </Card>
 
         <Card padding="lg">

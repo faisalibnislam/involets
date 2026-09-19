@@ -93,8 +93,50 @@ function useGlobalMember(ns, member) {
 
 function AdminPage() {
   const [tab, setTab] = React.useState(readHash);
+  /* The role used to be a switch: useState('admin'), flipped by a control in
+     the sidebar. It is the account's now, and the switch has gone with it —
+     see the Rail. Without a backend there is no account to ask, and the
+     prototype opens as an admin so the console can still be walked through. */
   const [role, setRole] = React.useState('admin');
   const [toast, setToast] = React.useState(null);
+  const [allowed, setAllowed] = React.useState(null);
+
+  /* WHO MAY SEE THIS PAGE AT ALL.
+   *
+   * Not staff — signed out, or an ordinary account — and this is not a page
+   * you are told about. No explanation, no "you do not have access", nothing
+   * that confirms /admin is a thing that exists: just the front door.
+   *
+   * The screen is the courtesy, not the security. Every table is behind RLS
+   * and every console function raises unless is_staff(), so this hides the
+   * door rather than locking it — the lock is in the database.
+   */
+  React.useEffect(() => {
+    let alive = true;
+    const leave = () => { try { window.location.replace('/'); } catch (e) { /* no location */ } };
+
+    const decide = () => {
+      const db = window.IVDB;
+      /* No backend at all is the prototype, opened off a checkout. There is
+         nobody to refuse, so refusing everybody would make it unopenable. */
+      if (!db || !db.online) { if (alive) { setAllowed(true); } return true; }
+      if (!db.hydrated) return false;          /* still adopting the session */
+      const auth = db.auth;
+      const ok = !!(auth && auth.isStaff && auth.isStaff());
+      if (!alive) return true;
+      if (!ok) { leave(); return true; }
+      setAllowed(true);
+      if (auth.staffRole && auth.staffRole()) setRole(auth.staffRole());
+      return true;
+    };
+
+    if (decide()) return () => { alive = false; };
+    /* The session arrives after this mounts, so wait for it rather than
+       bouncing somebody who is staff but not adopted yet. */
+    const off = window.IVDB && window.IVDB.subscribe ? window.IVDB.subscribe(() => { decide(); }) : null;
+    const giveUp = setTimeout(() => { if (alive && allowed === null) decide(); }, 8000);
+    return () => { alive = false; clearTimeout(giveUp); if (off) off(); };
+  }, []);
 
   React.useEffect(() => {
     const on = () => setTab(readHash());
@@ -119,6 +161,12 @@ function AdminPage() {
   const AdminScreen = useGlobalMember('IVADMIN', 'AdminScreen');
   const SupportBell = useGlobalMember('IVSUPUI', 'Bell');
 
+  /* Blank while deciding, and blank on the way out. A console that paints
+     itself and then vanishes has already shown itself to the wrong person. */
+  if (allowed !== true) {
+    return <div style={Object.assign({ height: '100vh', background: 'var(--bg-page)' }, SCOPE)} />;
+  }
+
   return (
     <div style={Object.assign({
       display: 'flex', flexDirection: 'column', height: '100vh', minHeight: 0,
@@ -133,10 +181,18 @@ function AdminPage() {
           borderBottom: '1px solid var(--border-hairline)',
         }}
       >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: 'var(--text-title)' }}>
-          <Logo variant="mark" height={20} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />
-          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Involets</span>
+        {/* The product's own wordmark, the one the desk draws. This was the
+            design system's mark beside the word set in the serif face — a
+            second lockup, drifting from the first every time the real one
+            changed. */}
+        <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--text-title)' }}>
+          {window.IVC && window.IVC.Wordmark
+            ? <window.IVC.Wordmark height={19} />
+            : <Logo variant="full" height={19} base="app/logo/" />}
         </span>
+        {/* What this person actually is, rather than the word STAFF for
+            everybody. The console has three roles now and which one you are
+            decides what is in the sidebar beside this. */}
         <span
           style={{
             display: 'inline-flex', alignItems: 'center', height: 19, padding: '0 8px',
@@ -145,7 +201,7 @@ function AdminPage() {
             letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase',
           }}
         >
-          Staff
+          {role === 'owner' ? 'Owner' : role === 'support' ? 'Support' : 'Admin'}
         </span>
         <span style={{ flex: 1 }}></span>
         {SupportBell ? <SupportBell onOpenSupport={() => setTab('support')} /> : null}
@@ -160,9 +216,20 @@ function AdminPage() {
           <Icon name="arrow-left" size={15} />
           Back to the app
         </a>
-        <span style={{ width: 1, height: 22, background: 'var(--border-hairline)' }}></span>
-        {/* Whoever is actually at the console, not the sample's support person. */}
-        <Avatar name={(window.IVDB && window.IVDB.auth && window.IVDB.auth.me && window.IVDB.auth.me() && (window.IVDB.auth.me().name || window.IVDB.auth.me().email)) || (window.IV_SESSION && (window.IV_SESSION.name || window.IV_SESSION.email)) || ''} size="sm" />
+        {/* Signing out of the console signs you out, full stop — the console
+            and the desk are one account. It ends the session and sends you to
+            the front door rather than leaving a staff page open on nothing. */}
+        <Button
+          size="sm"
+          variant="ghost"
+          iconLeft="log-out"
+          onClick={async () => {
+            try {
+              if (window.IVDB && window.IVDB.auth && window.IVDB.auth.signOut) await window.IVDB.auth.signOut();
+            } catch (e) { /* already gone; leaving is still the right answer */ }
+            try { window.location.href = '/'; } catch (e) { /* no location */ }
+          }}
+        >Log out</Button>
       </header>
 
       <div style={{ flex: 1, minHeight: 0 }}>

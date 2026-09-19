@@ -149,7 +149,7 @@ window.IVDB = window.IVDB || {};
      It is written here so the auth window, the console and the Support app all
      agree on who is at the desk. */
   async function adopt(s) {
-    var q = await sb.from('profiles').select('id, email, name, role, twofa_on, twofa_since, onboarded_at').eq('id', s.user.id).maybeSingle();
+    var q = await sb.from('profiles').select('id, email, name, role, twofa_on, twofa_since, onboarded_at, sections, root_owner').eq('id', s.user.id).maybeSingle();
 
     /* No profile row means the account is gone: the row is written by a
        trigger the moment auth.users gains one, so its absence is a deletion,
@@ -167,10 +167,22 @@ window.IVDB = window.IVDB || {};
     }
 
     me = q.data;
-    window.IV_SESSION = { name: me.name || '', email: me.email, staff: me.role === 'staff' };
+    window.IV_SESSION = { name: me.name || '', email: me.email, staff: isStaffRole(me.role), role: me.role, sections: me.sections || null, rootOwner: !!me.root_owner };
     await pull();
     return me;
   }
+
+  /* WHO COUNTS AS STAFF.
+
+     This was role === 'staff' in four places. Migration 0017 gives the
+     console real roles — owner, admin, support — and the first thing it does
+     is turn the one existing staff row into an owner. Every one of those four
+     comparisons would then have said false about the person who owns the
+     console: no console, no staff console link, no staff side of Support.
+     'staff' stays in the list because a row written before 0017 ran is still
+     a staff row. */
+  var STAFF_ROLES = ['owner', 'admin', 'support', 'staff'];
+  function isStaffRole(role) { return STAFF_ROLES.indexOf(String(role || '')) !== -1; }
 
   function token() { return session && session.access_token; }
 
@@ -1004,6 +1016,49 @@ window.IVDB = window.IVDB || {};
     /* The console's Users pane. Counts and dates only — admin_user_list is
        SECURITY DEFINER so it can count rows staff may not read, and refuses
        anybody who is not staff. */
+    /* ---- who runs the console ----
+     *
+     * The console's role was a local useState('admin') in involets-adminpage
+     * — a switch for looking at the prototype, not a fact about the account.
+     * These four read and write the real thing, and every one of them is
+     * refused by the database rather than by the screen: admin_set_role and
+     * admin_set_sections raise unless auth.uid() belongs to an owner, and
+     * both refuse to touch the permanent owner at all.
+     */
+    staffList: async function () {
+      if (!sb || !session) return [];
+      var r = await sb.rpc('admin_staff_list');
+      if (r.error) throw new Error(r.error.message);
+      return (r.data || []).map(function (u) {
+        return {
+          id: u.id, email: u.email, name: u.name || '(no name)',
+          role: u.role, sections: u.sections || null,
+          rootOwner: !!u.root_owner, joined: u.created_at,
+        };
+      });
+    },
+    /* An exact address, because you are adding somebody you already know.
+       The function matches on the whole address for the same reason. */
+    findAccount: async function (email) {
+      if (!sb || !session) return null;
+      var r = await sb.rpc('admin_find_account', { p_email: String(email || '') });
+      if (r.error) throw new Error(r.error.message);
+      var row = (r.data || [])[0];
+      return row ? { id: row.id, email: row.email, name: row.name || '(no name)', role: row.role } : null;
+    },
+    setStaffRole: async function (id, role) {
+      if (!sb || !session) return false;
+      var r = await sb.rpc('admin_set_role', { p_id: id, p_role: role });
+      if (r.error) throw new Error(r.error.message);
+      return true;
+    },
+    setStaffSections: async function (id, sections) {
+      if (!sb || !session) return false;
+      var r = await sb.rpc('admin_set_sections', { p_id: id, p_sections: sections });
+      if (r.error) throw new Error(r.error.message);
+      return true;
+    },
+
     userList: async function () {
       if (!sb || !session) return [];
       var r = await sb.rpc('admin_user_list');
@@ -1030,7 +1085,7 @@ window.IVDB = window.IVDB || {};
              claim about a control that does not exist. */
           state: u.onboarded ? 'active' : 'pending',
           role: u.role,
-          staff: u.role === 'staff',
+          staff: isStaffRole(u.role),
           twofa: u.twofa_on,
           since: u.created_at,
         };
@@ -1064,7 +1119,7 @@ window.IVDB = window.IVDB || {};
       await sb.from('profiles').update(prof).eq('id', uid);
 
       if (me) { me.onboarded_at = prof.onboarded_at; if (s.name) me.name = s.name; }
-      window.IV_SESSION = { name: (me && me.name) || '', email: (me && me.email) || '', staff: !!(me && me.role === 'staff') };
+      window.IV_SESSION = { name: (me && me.name) || '', email: (me && me.email) || '', staff: !!(me && isStaffRole(me.role)), role: me && me.role, sections: (me && me.sections) || null, rootOwner: !!(me && me.root_owner) };
 
       await pull();
       bump();
@@ -1216,7 +1271,11 @@ window.IVDB = window.IVDB || {};
 
     session: function () { return session; },
     me: function () { return me; },
-    isStaff: function () { return !!(me && me.role === 'staff'); },
+    isStaff: function () { return !!(me && isStaffRole(me.role)); },
+    /* What the console gates its sidebar on. */
+    staffRole: function () { return (me && me.role) || null; },
+    staffSections: function () { return (me && me.sections) || null; },
+    isRootOwner: function () { return !!(me && me.root_owner); },
   };
 
   /* How many boxes the code screen draws. Supabase mints the code, so this

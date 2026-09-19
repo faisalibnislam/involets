@@ -116,34 +116,24 @@ html, body { height: 100%; margin: 0; background: var(--bg-page-deep); }
 a { color: var(--ink-lavender); text-decoration: none; }
 a:hover { color: var(--warm-950); }
 
-/* The Involets cursor set: warm ink on a paper-cream outline, rounded joins,
-   so the pointer belongs to the same stationery as the interface. Declared as
-   custom properties because the app sets `cursor` inline in many places, and
-   these rules have to win past that. */
-:root {
-  --cur-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M6 3.5L6 21.6 10.9 17 13.9 24 17 22.6 14.1 15.8 21.2 15.8Z' fill='%2312100C' stroke='%23FFFDF9' stroke-width='1.9' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 5 3;
-  --cur-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M9.6 3.6a2 2 0 0 1 4 0V12h1.1a2 2 0 0 1 2 2v.7l2 .5a3 3 0 0 1 2.3 2.9v1.8a5.6 5.6 0 0 1-5.6 5.6h-3a5.6 5.6 0 0 1-5.6-5.6v-5.6a1.9 1.9 0 0 1 2.8-1.7Z' fill='%2312100C' stroke='%23FFFDF9' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 10 3;
-  --cur-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M11 4.5h6M14 4.5v19M11 23.5h6' fill='none' stroke='%23FFFDF9' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M11 4.5h6M14 4.5v19M11 23.5h6' fill='none' stroke='%2312100C' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 14 14;
-  --cur-grab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M6.6 12.4V8.2a1.8 1.8 0 0 1 3.5 0V12m0-5.6a1.8 1.8 0 0 1 3.5 0V12m0-4.6a1.8 1.8 0 0 1 3.5 0V12m0-2.2a1.8 1.8 0 0 1 3.5 0v7.4a6.6 6.6 0 0 1-6.6 6.6h-2.2a6.3 6.3 0 0 1-6.3-6.3v-4.6a1.8 1.8 0 0 1 2.6-1.6Z' fill='%2312100C' stroke='%23FFFDF9' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 13 10;
-  --cur-grabbing: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M7 13.2a2.1 2.1 0 0 1 2.1-2.1h8.6a3.6 3.6 0 0 1 3.6 3.6v3.4a6.4 6.4 0 0 1-6.4 6.4h-2.1A5.8 5.8 0 0 1 7 18.7Z' fill='%2312100C' stroke='%23FFFDF9' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 13 13;
-  --cur-ew: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M4 14h20M4 14l5-5M4 14l5 5M24 14l-5-5M24 14l-5 5' fill='none' stroke='%23FFFDF9' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4 14h20M4 14l5-5M4 14l5 5M24 14l-5-5M24 14l-5 5' fill='none' stroke='%2312100C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 14 14;
-  --cur-ns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M14 4v20M14 4l-5 5M14 4l5 5M14 24l-5-5M14 24l5-5' fill='none' stroke='%23FFFDF9' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14 4v20M14 4l-5 5M14 4l5 5M14 24l-5-5M14 24l5-5' fill='none' stroke='%2312100C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 14 14;
-  --cur-nwse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cpath d='M6 6l16 16M6 6v7M6 6h7M22 22v-7M22 22h-7' fill='none' stroke='%23FFFDF9' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M6 6l16 16M6 6v7M6 6h7M22 22v-7M22 22h-7' fill='none' stroke='%2312100C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 14 14;
-  --cur-no: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cg%3E%3Cg fill='none' stroke='%23FFFDF9' stroke-width='4.2' stroke-linecap='round'%3E%3Ccircle cx='14' cy='14' r='9'/%3E%3Cpath d='M8 20 20 8'/%3E%3C/g%3E%3Cg fill='none' stroke='%2312100C' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='14' cy='14' r='9'/%3E%3Cpath d='M8 20 20 8'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 14 14;
-}
-html, body { cursor: var(--cur-arrow), auto; }
+/* The cursor is the operating system's.
+
+   It used to be a set of SVG data-URI cursors — arrow, hand, text, grab, two
+   grabs, three resizes and a no-entry — declared as custom properties and
+   forced past every inline `cursor` with !important. They flickered. A
+   data-URI cursor is decoded at the moment it is applied, and a desk made of
+   dozens of small hit areas re-applies it constantly, so the pointer
+   stuttered on every boundary it crossed. A cursor that blinks is worse than
+   a cursor that is not ours.
+
+   What remains is only the semantics the browser does not supply by itself:
+   a <button> is a plain arrow in every engine, so that affordance still has
+   to be said out loud. The inline `cursor:` values the app sets all over
+   itself need nothing here — the [style*="cursor: …"] rules existed purely to
+   force the custom image past them. */
 a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
-input[type="checkbox"], input[type="radio"],
-[style*="cursor: pointer"], [style*="cursor:pointer"] { cursor: var(--cur-hand), pointer !important; }
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="date"]),
-textarea, [contenteditable="true"] { cursor: var(--cur-text), text !important; }
-[style*="cursor: default"] { cursor: var(--cur-arrow), default !important; }
-[style*="cursor: grab"] { cursor: var(--cur-grab), grab !important; }
-[style*="cursor: grabbing"] { cursor: var(--cur-grabbing), grabbing !important; }
-[style*="cursor: ew-resize"] { cursor: var(--cur-ew), ew-resize !important; }
-[style*="cursor: ns-resize"] { cursor: var(--cur-ns), ns-resize !important; }
-[style*="cursor: nwse-resize"] { cursor: var(--cur-nwse), nwse-resize !important; }
-button:disabled, [aria-disabled="true"] { cursor: var(--cur-no), not-allowed !important; }
+input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 
 /* An open dropdown must clear the cards below it. Its panel is a positioned
    descendant, so raising the panel alone is not enough — every ancestor between
@@ -380,12 +370,28 @@ button:disabled, [aria-disabled="true"] { cursor: var(--cur-no), not-allowed !im
    pill, so the two control families read as the same furniture. Both the track
    and its thumbs carry the kit's pill radius, so both are restated. */
 /* About is a plate, not a mode: it sits above the windows without dimming or
-   blurring the desk behind it. */
-[data-plate="about"] [aria-hidden="true"],
-[data-plate="about"] > div > div:first-child {
+   blurring the desk behind it.
+
+   Both selectors reached past the scrim they were aimed at.
+   `> div > div:first-child` is the SHEET, so the dialog itself was painted
+   with a 10% ink wash and you could read the desk straight through it. And
+   `[aria-hidden="true"]` matches every masked icon inside the plate — those
+   are spans that draw themselves with `background: currentcolor` — so their
+   colour was flooded too, which is why the close × was barely visible.
+
+   Name the two things separately: a scrim is a div, an icon is a span. */
+[data-plate="about"] div[aria-hidden="true"],
+[data-plate="about"] [data-scrim] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: rgb(var(--shadow-ink) / .10) !important;
+}
+/* The sheet is paper, and opaque. */
+[data-plate="about"] [role="dialog"],
+[data-plate="about"] [role="alertdialog"] {
+  background: var(--surface-paper) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* A dialog is never taller than the room it is in: header and footer stay
@@ -402,9 +408,32 @@ button:disabled, [aria-disabled="true"] { cursor: var(--cur-no), not-allowed !im
 [role="tablist"][style*="radius-pill"] > button { border-radius: calc(var(--radius-md) - 3px) !important; }
 
 /* The project folder's tab: wider, and its name a step smaller, so a long
-   project name is readable instead of clipped. The kit sizes the tab to its
-   text; these two rules change how much text fits before it stops. */
+   project name is readable instead of clipped.
+
+   BOTH halves have to move. The tab is drawn twice — a span that paints the
+   tinted shape, and a div that holds the title — and the kit sizes each of
+   them 62%. Widening only the div let the name run to 90% of a card whose
+   coloured tab still stopped at 62%, so a long name left the folder
+   altogether rather than ellipsising inside it: measured 92.9px past the
+   tab's own right edge. The span is the boundary you can see, so it is the
+   one that has to agree. */
+[data-project-card] span[style*="width: 62%"] { width: 90% !important; }
 [data-project-card] div[style*="62%"] { max-width: 90% !important; }
+
+/* One folder, one cursor.
+
+   A project folder is two nested elements: the wrapper that carries its menu
+   and its long-press, which is the default arrow, and the card the kit draws
+   inside it, which asks for a pointer. The inner one does not cover the outer,
+   so moving across a single folder crossed the boundary over and over and the
+   cursor flickered hand, arrow, hand.
+
+   The arrow wins. !important because the pointer is set inline, and a rule in
+   a stylesheet does not beat that on its own. The ⋯ keeps its pointer: it is
+   a button, every other button in the product has one, and changing at that
+   edge is a boundary you mean to cross rather than a flicker. */
+[data-project-card],
+[data-project-card] *:not(button):not([role="button"]) { cursor: default !important; }
 [data-project-card] div[style*="62%"] span[style*="--fs-body-lg"] { font-size: 15px !important; letter-spacing: -.008em; }
 
 /* A search field is something you type into, so it takes the input radius

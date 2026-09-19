@@ -78,10 +78,24 @@ const label = {
 };
 const mono = { fontVariantNumeric: 'tabular-nums' };
 
-/* ------------------------------------------------------------- the roles --- */
+/* ------------------------------------------------------------- the roles ---
+
+   Three roles now, and more than one person in each: migration 0017 puts them
+   on profiles.role, where they are checked by the database rather than by this
+   file. What stays here is what each one may SEE — the console's own sections,
+   which is the granularity the owner adjusts.
+
+   A person's row may carry an explicit list, and then that list is the answer.
+   Null means "whatever the role allows", which is what almost everybody has.
+
+   GRANTS is kept because the panes still ask can(role, 'wallpapers') and the
+   like about what they may DO once they are in a section. A support account
+   that has been given the Wallpapers section can open it and read it; setting
+   a default is still an admin act. */
 const GRANTS = {
-  support: ['read', 'suspend', 'note', 'ticket', 'announce_draft'],
+  owner: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'assistant', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
   admin: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'assistant', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
+  support: ['read', 'suspend', 'note', 'ticket', 'announce_draft'],
 };
 const can = (role, act) => (GRANTS[role] || []).indexOf(act) !== -1;
 
@@ -182,9 +196,31 @@ const SECTIONS = [
   ['announce', 'Announcements', 'megaphone'],
   ['emails', 'Email templates', 'mail'],
   ['audit', 'Audit log', 'scroll-text'],
+  ['administrative', 'Administrative', 'shield'],
 ];
+const SECTION_IDS = SECTIONS.map(([id]) => id);
 
-function Rail({ tab, onTab, role, onRole, counts }) {
+/* Administrative is the owner's own section: it is where roles are handed
+   out, so an admin who could open it could make themselves an owner. The
+   database refuses that regardless — admin_set_role raises unless the caller
+   is an owner — but a door that opens onto a refusal is worse than no door. */
+const ROLE_SECTIONS = {
+  owner: SECTION_IDS,
+  admin: SECTION_IDS.filter((id) => id !== 'administrative'),
+  support: ['overview', 'users', 'support', 'audit'],
+};
+/* The permanent owner sees everything, always, whatever any list says. */
+const sectionsFor = (person) => {
+  if (!person) return [];
+  if (person.rootOwner || person.root_owner) return SECTION_IDS;
+  const own = person.sections;
+  if (own && own.length) return SECTION_IDS.filter((id) => own.indexOf(id) !== -1);
+  return ROLE_SECTIONS[person.role] || [];
+};
+
+
+function Rail({ tab, onTab, role, onRole, counts, allowed, live }) {
+  const shown = SECTIONS.filter(([id]) => !allowed || allowed.indexOf(id) !== -1);
   return (
     <nav
       aria-label="Admin sections"
@@ -194,21 +230,14 @@ function Rail({ tab, onTab, role, onRole, counts }) {
         borderRight: '1px solid var(--border-hairline)', overflow: 'hidden',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '4px 16px 14px' }}>
-        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: 'var(--accent-surface)', color: 'var(--accent)', border: '1px solid var(--accent-edge)' }}>
-          <Icon name="shield" size={16} />
-        </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Staff</span>
-          <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Involets internal</span>
-        </span>
-      </div>
+      {/* No second lockup. The page header above already carries the
+          wordmark and the badge saying which kind of staff you are. */}
 
       {/* Twelve sections overflow a short window, so they scroll — and the
           role block below is a sibling rather than the end of the same
           column, which is what keeps it on screen at any height. */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-      {SECTIONS.map(([id, name, icon]) => {
+      {shown.map(([id, name, icon]) => {
         const on = tab === id;
         const n = counts[id];
         return (
@@ -247,10 +276,17 @@ function Rail({ tab, onTab, role, onRole, counts }) {
           <Avatar name={staffName()} size="xs" shape="circle" tint="lavender" />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{staffName()}</span>
-            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{role === 'admin' ? 'Full access' : 'Read and suspend'}</span>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              {role === 'owner' ? 'Owner' : role === 'admin' ? 'Full access' : 'Read and suspend'}
+            </span>
           </span>
         </div>
-        <SegmentedControl size="sm" value={role === 'admin' ? 'Admin' : 'Support'} onChange={(v) => onRole(v === 'Admin' ? 'admin' : 'support')} options={['Support', 'Admin']} />
+        {/* No role switcher. It was a way to walk the prototype as somebody
+            else, and against real roles it can only misdescribe them: the
+            sections come from a row in the database, not from this control.
+            An owner who wants to see the console as one of their staff does
+            it from Administrative, where it is that person's real
+            permissions being applied. */}
       </div>
     </nav>
   );
@@ -891,6 +927,218 @@ function Apps({ role, onAudit, onToast }) {
   );
 }
 
+/* ------------------------------------------------------ administrative ---
+ *
+ * Who runs the console, and what each of them may open.
+ *
+ * Nobody is CREATED here. You add a person by their Involets address, and if
+ * no account answers to it there is nothing to add — an account is something
+ * they make themselves, with a password this console never sees.
+ *
+ * Every write goes through a SECURITY DEFINER function that checks the caller
+ * is an owner. This screen hides what it should not offer, but hiding is not
+ * the guard; the guard is in migration 0017.
+ */
+function Administrative({ role, viewer, onToast, onAudit, onViewAs }) {
+  const [team, setTeam] = React.useState([]);
+  const [busy, setBusy] = React.useState(true);
+  const [email, setEmail] = React.useState('');
+  const [found, setFound] = React.useState(null);
+  const [looking, setLooking] = React.useState(false);
+  const [open, setOpen] = React.useState(null);
+  const [rev, setRev] = React.useState(0);
+
+  const api = () => (window.IVDB && window.IVDB.online && window.IVDB.auth) || null;
+  const isOwner = role === 'owner';
+
+  React.useEffect(() => {
+    let alive = true;
+    const a = api();
+    if (!a || !a.staffList) { setBusy(false); return undefined; }
+    a.staffList()
+      .then((rows) => { if (alive) { setTeam(rows); setBusy(false); } })
+      .catch((err) => { if (alive) { setBusy(false); if (onToast) onToast({ tone: 'danger', message: err.message }); } });
+    return () => { alive = false; };
+  }, [rev]);
+
+  const refresh = () => setRev((n) => n + 1);
+
+  const look = async () => {
+    const a = api();
+    if (!a || !a.findAccount) return;
+    setLooking(true);
+    setFound(null);
+    try {
+      const row = await a.findAccount(email);
+      /* Not found is the ordinary answer, not an error: most addresses typed
+         in here belong to nobody yet. */
+      setFound(row || { none: true });
+    } catch (err) {
+      if (onToast) onToast({ tone: 'danger', message: err.message });
+    } finally {
+      setLooking(false);
+    }
+  };
+
+  const give = async (id, next, name) => {
+    const a = api();
+    if (!a || !a.setStaffRole) return;
+    try {
+      await a.setStaffRole(id, next);
+      if (onAudit) onAudit({ icon: 'shield', what: name + (next === 'user' ? ' removed from the console' : ' is now ' + next), target: id });
+      if (onToast) onToast({ tone: 'success', message: next === 'user' ? name + ' no longer has the console' : name + ' is now ' + next });
+      setFound(null);
+      setEmail('');
+      refresh();
+    } catch (err) {
+      if (onToast) onToast({ tone: 'danger', message: err.message });
+    }
+  };
+
+  const setSections = async (person, ids) => {
+    const a = api();
+    if (!a || !a.setStaffSections) return;
+    try {
+      await a.setStaffSections(person.id, ids.length ? ids : null);
+      if (onAudit) onAudit({ icon: 'shield', what: 'Sections changed for ' + person.name, target: person.id });
+      refresh();
+    } catch (err) {
+      if (onToast) onToast({ tone: 'danger', message: err.message });
+    }
+  };
+
+  const ROLE_TONE = { owner: 'success', admin: 'info', support: 'neutral' };
+
+  return (
+    <Pane width={1000}>
+      <Head
+        title="Administrative"
+        sub="Who runs the console, and what each of them may open."
+      />
+
+      {!api() ? (
+        <Alert tone="warning" title="No backend on this deployment">
+          Roles live in the database, so this section needs one. Everything below is read from it.
+        </Alert>
+      ) : null}
+
+      {isOwner && api() ? (
+        <Card padding="lg" style={{ marginBottom: 20 }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', marginBottom: 4 }}>Add somebody</div>
+          <p style={{ marginBottom: 14, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+            They need an Involets account first — this finds it, it does not make one.
+          </p>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <Input
+                id="adm-email"
+                label="Email address"
+                value={email}
+                placeholder="them@example.com"
+                onChange={(e) => { setEmail(e.target.value); setFound(null); }}
+              />
+            </span>
+            <Button size="md" variant="secondary" disabled={!email.trim() || looking} onClick={look}>
+              {looking ? 'Looking…' : 'Find account'}
+            </Button>
+          </div>
+
+          {found && found.none ? (
+            <p style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              No Involets account uses that address. Ask them to sign up first.
+            </p>
+          ) : null}
+
+          {found && !found.none ? (
+            <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-sunken)', border: '1px solid var(--border-hairline)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{found.name}</span>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{found.email}</span>
+                </span>
+                {found.role !== 'user' ? <Badge tone={ROLE_TONE[found.role] || 'neutral'}>already {found.role}</Badge> : null}
+                <Button size="sm" variant="secondary" onClick={() => give(found.id, 'support', found.name)}>Make support</Button>
+                <Button size="sm" variant="secondary" onClick={() => give(found.id, 'admin', found.name)}>Make admin</Button>
+                <Button size="sm" onClick={() => give(found.id, 'owner', found.name)}>Make owner</Button>
+              </div>
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {busy ? (
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Reading the team…</p>
+      ) : null}
+
+      {!busy && !team.length ? (
+        <EmptyState icon="shield" tint="sky" title="Nobody but you" description="Add somebody by their Involets address and they appear here." />
+      ) : null}
+
+      {team.map((person) => {
+        const allowed = sectionsFor(person);
+        const expanded = open === person.id;
+        const locked = person.rootOwner;
+        return (
+          <Card key={person.id} padding="lg" style={{ marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+                  {person.name}{person.id === (viewer && viewer.id) ? ' (you)' : ''}
+                </span>
+                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{person.email}</span>
+              </span>
+              <Badge tone={ROLE_TONE[person.role] || 'neutral'}>{person.role}</Badge>
+              {locked ? <Badge tone="neutral">permanent</Badge> : null}
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                {locked ? 'every section' : allowed.length + ' of ' + SECTION_IDS.length + ' sections'}
+              </span>
+              {onViewAs && !locked ? (
+                <Button size="sm" variant="ghost" iconLeft="eye" onClick={() => onViewAs(person)}>View as</Button>
+              ) : null}
+              {isOwner && !locked ? (
+                <Button size="sm" variant="ghost" onClick={() => setOpen(expanded ? null : person.id)}>
+                  {expanded ? 'Done' : 'Permissions'}
+                </Button>
+              ) : null}
+            </div>
+
+            {expanded && isOwner && !locked ? (
+              <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8, marginBottom: 14 }}>
+                  {SECTIONS.map(([id, name]) => {
+                    const on = allowed.indexOf(id) !== -1;
+                    return (
+                      <Checkbox
+                        key={id}
+                        id={'sec-' + person.id + '-' + id}
+                        label={name}
+                        checked={on}
+                        onChange={() => setSections(person, on ? allowed.filter((x) => x !== id) : allowed.concat([id]))}
+                      />
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Button size="sm" variant="ghost" onClick={() => setSections(person, [])}>Back to the {person.role} default</Button>
+                  <span style={{ flex: 1 }} />
+                  {person.role !== 'support' ? <Button size="sm" variant="ghost" onClick={() => give(person.id, 'support', person.name)}>Make support</Button> : null}
+                  {person.role !== 'admin' ? <Button size="sm" variant="ghost" onClick={() => give(person.id, 'admin', person.name)}>Make admin</Button> : null}
+                  {person.role !== 'owner' ? <Button size="sm" variant="ghost" onClick={() => give(person.id, 'owner', person.name)}>Make owner</Button> : null}
+                  <Button size="sm" variant="ghost" onClick={() => give(person.id, 'user', person.name)}>Remove from console</Button>
+                </div>
+              </div>
+            ) : null}
+          </Card>
+        );
+      })}
+
+      <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+        Only an owner can change any of this, and the database enforces that rather than this screen. The permanent owner cannot be demoted or restricted by anyone, including themselves.
+      </p>
+    </Pane>
+  );
+}
+
 /* ---------------------------------------------------------- wallpapers --- */
 function Wallpapers({ role, hidden, onHide, def, onDefault, onAudit }) {
   const list = (S && S.WALLPAPERS) || [];
@@ -1296,11 +1544,51 @@ const AUDIT_SEED = [
   { id: 'a1', icon: 'megaphone', what: 'Published “Multi-currency reports” to everyone', who: 'Sam Oduya', role: 'admin', when: 'Yesterday 16:20', target: 'announcement' },
 ];
 
-function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
+function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
+  /* WHO IS ACTUALLY LOOKING.
+
+     The console's role was a prop fed by a useState('admin') on the page —
+     a switch for walking through the prototype, not a fact about anybody.
+     With a backend it is the account's own role, and the sections it may open
+     come with it. Read at call time: the session arrives after this file. */
+  const live = (() => {
+    const a = (window.IVDB && window.IVDB.online && window.IVDB.auth) || null;
+    if (!a || !a.staffRole) return null;
+    const r = a.staffRole();
+    if (!r) return null;
+    return {
+      id: (a.me && a.me() && a.me().id) || null,
+      role: r,
+      sections: a.staffSections ? a.staffSections() : null,
+      rootOwner: a.isRootOwner ? a.isRootOwner() : false,
+    };
+  })();
+  const mine = (live && live.role) || roleProp;
+  const viewer = live || { id: null, role: roleProp, sections: null, rootOwner: false };
+
+  /* VIEWING AS SOMEBODY ELSE.
+   *
+   * An owner can look at the console the way one of their staff sees it. It
+   * is a view, not an impersonation: nothing is done as that person and every
+   * write still goes out under the owner's own session, which is what the
+   * database checks. What changes is which sections are drawn — their real
+   * permissions, applied to your screen, so "what can Ruth actually see" is a
+   * question you answer by looking rather than by reasoning.
+   *
+   * Only an owner, and never while already viewing as somebody. */
+  const [viewAs, setViewAs] = React.useState(null);
+  const acting = mine === 'owner' ? viewAs : null;
+  const role = acting ? acting.role : mine;
+  const allowed = acting
+    ? sectionsFor(acting)
+    : (live ? sectionsFor(live) : SECTION_IDS);
   /* The page hosting the console keeps the section in the URL, so the tab is
      controlled when it is given and self-managed when it is not. */
   const [ownTab, setOwnTab] = React.useState('overview');
-  const tab = tabProp !== undefined ? tabProp : ownTab;
+  const asked = tabProp !== undefined ? tabProp : ownTab;
+  /* Reaching a section by URL is still reaching it, so the guard is here and
+     not only on the buttons that lead to it. */
+  const tab = allowed.indexOf(asked) === -1 ? (allowed[0] || 'overview') : asked;
   const setTab = (t) => { if (tabProp === undefined) setOwnTab(t); if (onTab) onTab(t); };
   const [user, setUser] = React.useState(null);
   /* Load the real account holders. Until this answers the table is empty
@@ -1444,6 +1732,7 @@ function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
     }} onAudit={log} />;
     if (tab === 'emails') return <Emails role={role} onAudit={log} templates={templates} />;
     if (tab === 'audit') return <Audit items={audit} />;
+    if (tab === 'administrative') return <Administrative role={role} viewer={viewer} onToast={onToast} onAudit={log} onViewAs={mine === 'owner' ? setViewAs : null} />;
     return null;
   };
 
@@ -1467,7 +1756,27 @@ function AdminScreen({ role, onRole, onToast, tab: tabProp, onTab }) {
       ) : null}
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <Rail tab={tab} onTab={(t) => { setTab(t); setUser(null); }} role={role} onRole={onRole} counts={counts} />
+        <Rail tab={tab} onTab={(t) => { setTab(t); setUser(null); }} role={role} onRole={onRole} counts={counts} allowed={allowed} live={!!live} />
+        {acting ? (
+          /* Pinned, because viewing as a support account can take
+             Administrative out of the sidebar — and with it the button that
+             would have put things back. */
+          <div
+            style={{
+              position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50,
+              display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+              padding: '10px 18px', background: 'var(--accent-surface)',
+              borderTop: '1px solid var(--accent-edge)',
+              fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--accent-ink)',
+            }}
+          >
+            <Icon name="eye" size={15} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              Seeing the console as <strong>{acting.name}</strong> — {acting.role}, {sectionsFor(acting).length} of {SECTION_IDS.length} sections. Nothing you do here is done as them.
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => setViewAs(null)}>Stop</Button>
+          </div>
+        ) : null}
         {pane()}
       </div>
     </div>
