@@ -408,8 +408,16 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 [role="tablist"][style*="radius-pill"] > button { border-radius: calc(var(--radius-md) - 3px) !important; }
 
 /* The project folder's tab: wider, and its name a step smaller, so a long
-   project name is readable instead of clipped. The kit sizes the tab to its
-   text; these two rules change how much text fits before it stops. */
+   project name is readable instead of clipped.
+
+   BOTH halves have to move. The tab is drawn twice — a span that paints the
+   tinted shape, and a div that holds the title — and the kit sizes each of
+   them 62%. Widening only the div let the name run to 90% of a card whose
+   coloured tab still stopped at 62%, so a long name left the folder
+   altogether rather than ellipsising inside it: measured 92.9px past the
+   tab's own right edge. The span is the boundary you can see, so it is the
+   one that has to agree. */
+[data-project-card] span[style*="width: 62%"] { width: 90% !important; }
 [data-project-card] div[style*="62%"] { max-width: 90% !important; }
 [data-project-card] div[style*="62%"] span[style*="--fs-body-lg"] { font-size: 15px !important; letter-spacing: -.008em; }
 
