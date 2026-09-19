@@ -1245,163 +1245,59 @@ function UnitApp({ data, save }) {
 /* Every circulating currency, ISO 4217 — 140 of them — each with its symbol
    and a rate per US dollar. The rates are a fixed snapshot and the app says so;
    the LIST is complete, so nobody has to work in a currency Involets forgot. */
-const CUR = {
-  USD: { sym: '$', name: 'US dollar', per: 1 },
-  EUR: { sym: '€', name: 'Euro', per: 0.92 },
-  GBP: { sym: '£', name: 'Pound sterling', per: 0.79 },
-  JPY: { sym: '¥', name: 'Japanese yen', per: 157 },
-  CNY: { sym: '¥', name: 'Chinese yuan', per: 7.24 },
-  CHF: { sym: 'CHF', name: 'Swiss franc', per: 0.88 },
-  CAD: { sym: 'C$', name: 'Canadian dollar', per: 1.36 },
-  AUD: { sym: 'A$', name: 'Australian dollar', per: 1.51 },
-  NZD: { sym: 'NZ$', name: 'New Zealand dollar', per: 1.64 },
-  SEK: { sym: 'kr', name: 'Swedish krona', per: 10.5 },
-  NOK: { sym: 'kr', name: 'Norwegian krone', per: 10.7 },
-  DKK: { sym: 'kr', name: 'Danish krone', per: 6.87 },
-  ISK: { sym: 'kr', name: 'Icelandic króna', per: 138 },
-  PLN: { sym: 'zł', name: 'Polish złoty', per: 3.97 },
-  CZK: { sym: 'Kč', name: 'Czech koruna', per: 23.2 },
-  HUF: { sym: 'Ft', name: 'Hungarian forint', per: 358 },
-  RON: { sym: 'lei', name: 'Romanian leu', per: 4.58 },
-  BGN: { sym: 'лв', name: 'Bulgarian lev', per: 1.8 },
-  HRK: { sym: 'kn', name: 'Croatian kuna', per: 6.93 },
-  RSD: { sym: 'дин', name: 'Serbian dinar', per: 108 },
-  TRY: { sym: '₺', name: 'Turkish lira', per: 32.3 },
-  RUB: { sym: '₽', name: 'Russian ruble', per: 89 },
-  UAH: { sym: '₴', name: 'Ukrainian hryvnia', per: 40.2 },
-  BYN: { sym: 'Br', name: 'Belarusian ruble', per: 3.27 },
-  GEL: { sym: '₾', name: 'Georgian lari', per: 2.69 },
-  AMD: { sym: '֏', name: 'Armenian dram', per: 388 },
-  AZN: { sym: '₼', name: 'Azerbaijani manat', per: 1.7 },
-  KZT: { sym: '₸', name: 'Kazakhstani tenge', per: 450 },
-  UZS: { sym: 'soʻm', name: 'Uzbek som', per: 12700 },
-  INR: { sym: '₹', name: 'Indian rupee', per: 83.4 },
-  PKR: { sym: '₨', name: 'Pakistani rupee', per: 278 },
-  BDT: { sym: '৳', name: 'Bangladeshi taka', per: 119.5 },
-  LKR: { sym: 'Rs', name: 'Sri Lankan rupee', per: 300 },
-  NPR: { sym: '₨', name: 'Nepalese rupee', per: 133 },
-  AFN: { sym: '؋', name: 'Afghan afghani', per: 71 },
-  MVR: { sym: 'Rf', name: 'Maldivian rufiyaa', per: 15.4 },
-  BTN: { sym: 'Nu.', name: 'Bhutanese ngultrum', per: 83.4 },
-  MMK: { sym: 'K', name: 'Myanmar kyat', per: 2100 },
-  THB: { sym: '฿', name: 'Thai baht', per: 36.5 },
-  VND: { sym: '₫', name: 'Vietnamese dong', per: 25400 },
-  LAK: { sym: '₭', name: 'Lao kip', per: 21500 },
-  KHR: { sym: '៛', name: 'Cambodian riel', per: 4100 },
-  MYR: { sym: 'RM', name: 'Malaysian ringgit', per: 4.7 },
-  SGD: { sym: 'S$', name: 'Singapore dollar', per: 1.34 },
-  IDR: { sym: 'Rp', name: 'Indonesian rupiah', per: 16200 },
-  PHP: { sym: '₱', name: 'Philippine peso', per: 58.3 },
-  BND: { sym: 'B$', name: 'Brunei dollar', per: 1.34 },
-  KRW: { sym: '₩', name: 'South Korean won', per: 1370 },
-  TWD: { sym: 'NT$', name: 'New Taiwan dollar', per: 32.3 },
-  HKD: { sym: 'HK$', name: 'Hong Kong dollar', per: 7.81 },
-  MOP: { sym: 'MOP$', name: 'Macanese pataca', per: 8.04 },
-  MNT: { sym: '₮', name: 'Mongolian tögrög', per: 3400 },
-  AED: { sym: 'د.إ', name: 'UAE dirham', per: 3.67 },
-  SAR: { sym: '﷼', name: 'Saudi riyal', per: 3.75 },
-  QAR: { sym: '﷼', name: 'Qatari riyal', per: 3.64 },
-  KWD: { sym: 'د.ك', name: 'Kuwaiti dinar', per: 0.31 },
-  BHD: { sym: '.د.ب', name: 'Bahraini dinar', per: 0.38 },
-  OMR: { sym: '﷼', name: 'Omani rial', per: 0.38 },
-  JOD: { sym: 'د.ا', name: 'Jordanian dinar', per: 0.71 },
-  ILS: { sym: '₪', name: 'Israeli new shekel', per: 3.7 },
-  LBP: { sym: 'ل.ل', name: 'Lebanese pound', per: 89500 },
-  IQD: { sym: 'ع.د', name: 'Iraqi dinar', per: 1310 },
-  IRR: { sym: '﷼', name: 'Iranian rial', per: 42000 },
-  SYP: { sym: '£S', name: 'Syrian pound', per: 13000 },
-  YER: { sym: '﷼', name: 'Yemeni rial', per: 250 },
-  EGP: { sym: 'E£', name: 'Egyptian pound', per: 48.5 },
-  LYD: { sym: 'ل.د', name: 'Libyan dinar', per: 4.85 },
-  TND: { sym: 'د.ت', name: 'Tunisian dinar', per: 3.12 },
-  DZD: { sym: 'د.ج', name: 'Algerian dinar', per: 134 },
-  MAD: { sym: 'د.م.', name: 'Moroccan dirham', per: 9.9 },
-  ZAR: { sym: 'R', name: 'South African rand', per: 18.2 },
-  NGN: { sym: '₦', name: 'Nigerian naira', per: 1580 },
-  GHS: { sym: '₵', name: 'Ghanaian cedi', per: 15.6 },
-  KES: { sym: 'KSh', name: 'Kenyan shilling', per: 129 },
-  TZS: { sym: 'TSh', name: 'Tanzanian shilling', per: 2700 },
-  UGX: { sym: 'USh', name: 'Ugandan shilling', per: 3700 },
-  RWF: { sym: 'FRw', name: 'Rwandan franc', per: 1320 },
-  ETB: { sym: 'Br', name: 'Ethiopian birr', per: 119 },
-  XOF: { sym: 'CFA', name: 'West African CFA franc', per: 604 },
-  XAF: { sym: 'FCFA', name: 'Central African CFA franc', per: 604 },
-  ZMW: { sym: 'ZK', name: 'Zambian kwacha', per: 26.5 },
-  MWK: { sym: 'MK', name: 'Malawian kwacha', per: 1740 },
-  MZN: { sym: 'MT', name: 'Mozambican metical', per: 63.9 },
-  AOA: { sym: 'Kz', name: 'Angolan kwanza', per: 912 },
-  BWP: { sym: 'P', name: 'Botswana pula', per: 13.6 },
-  NAD: { sym: 'N$', name: 'Namibian dollar', per: 18.2 },
-  MUR: { sym: '₨', name: 'Mauritian rupee', per: 46.5 },
-  SCR: { sym: '₨', name: 'Seychellois rupee', per: 14.3 },
-  MGA: { sym: 'Ar', name: 'Malagasy ariary', per: 4550 },
-  SDG: { sym: 'ج.س.', name: 'Sudanese pound', per: 601 },
-  SOS: { sym: 'Sh', name: 'Somali shilling', per: 571 },
-  CDF: { sym: 'FC', name: 'Congolese franc', per: 2850 },
-  MXN: { sym: 'Mex$', name: 'Mexican peso', per: 18.6 },
-  BRL: { sym: 'R$', name: 'Brazilian real', per: 5.42 },
-  ARS: { sym: '$', name: 'Argentine peso', per: 965 },
-  CLP: { sym: 'CLP$', name: 'Chilean peso', per: 945 },
-  COP: { sym: 'COL$', name: 'Colombian peso', per: 4150 },
-  PEN: { sym: 'S/', name: 'Peruvian sol', per: 3.74 },
-  UYU: { sym: '$U', name: 'Uruguayan peso', per: 40.5 },
-  PYG: { sym: '₲', name: 'Paraguayan guaraní', per: 7500 },
-  BOB: { sym: 'Bs', name: 'Bolivian boliviano', per: 6.91 },
-  VES: { sym: 'Bs.', name: 'Venezuelan bolívar', per: 36.6 },
-  CRC: { sym: '₡', name: 'Costa Rican colón', per: 520 },
-  GTQ: { sym: 'Q', name: 'Guatemalan quetzal', per: 7.72 },
-  HNL: { sym: 'L', name: 'Honduran lempira', per: 24.8 },
-  NIO: { sym: 'C$', name: 'Nicaraguan córdoba', per: 36.8 },
-  PAB: { sym: 'B/.', name: 'Panamanian balboa', per: 1 },
-  DOP: { sym: 'RD$', name: 'Dominican peso', per: 60.2 },
-  JMD: { sym: 'J$', name: 'Jamaican dollar', per: 157 },
-  TTD: { sym: 'TT$', name: 'Trinidad and Tobago dollar', per: 6.78 },
-  BBD: { sym: 'Bds$', name: 'Barbadian dollar', per: 2 },
-  BSD: { sym: 'B$', name: 'Bahamian dollar', per: 1 },
-  BZD: { sym: 'BZ$', name: 'Belize dollar', per: 2.01 },
-  XCD: { sym: 'EC$', name: 'East Caribbean dollar', per: 2.7 },
-  CUP: { sym: '₱', name: 'Cuban peso', per: 24 },
-  HTG: { sym: 'G', name: 'Haitian gourde', per: 132 },
-  GYD: { sym: 'G$', name: 'Guyanese dollar', per: 209 },
-  SRD: { sym: '$', name: 'Surinamese dollar', per: 34.4 },
-  FJD: { sym: 'FJ$', name: 'Fijian dollar', per: 2.25 },
-  PGK: { sym: 'K', name: 'Papua New Guinean kina', per: 3.92 },
-  SBD: { sym: 'SI$', name: 'Solomon Islands dollar', per: 8.5 },
-  VUV: { sym: 'VT', name: 'Vanuatu vatu', per: 119 },
-  WST: { sym: 'WS$', name: 'Samoan tālā', per: 2.75 },
-  TOP: { sym: 'T$', name: 'Tongan paʻanga', per: 2.36 },
-  XPF: { sym: '₣', name: 'CFP franc', per: 110 },
-  ALL: { sym: 'L', name: 'Albanian lek', per: 93 },
-  MKD: { sym: 'ден', name: 'Macedonian denar', per: 56.8 },
-  MDL: { sym: 'L', name: 'Moldovan leu', per: 17.6 },
-  BAM: { sym: 'KM', name: 'Bosnia-Herzegovina mark', per: 1.8 },
-  GIP: { sym: '£', name: 'Gibraltar pound', per: 0.79 },
-  KGS: { sym: 'с', name: 'Kyrgyzstani som', per: 85 },
-  TJS: { sym: 'ЅМ', name: 'Tajikistani somoni', per: 10.7 },
-  TMT: { sym: 'm', name: 'Turkmenistani manat', per: 3.5 },
-  ERN: { sym: 'Nfk', name: 'Eritrean nakfa', per: 15 },
-  DJF: { sym: 'Fdj', name: 'Djiboutian franc', per: 178 },
-  GMD: { sym: 'D', name: 'Gambian dalasi', per: 68 },
-  GNF: { sym: 'FG', name: 'Guinean franc', per: 8600 },
-  LRD: { sym: 'L$', name: 'Liberian dollar', per: 195 },
-  SLL: { sym: 'Le', name: 'Sierra Leonean leone', per: 22500 },
-  SZL: { sym: 'E', name: 'Eswatini lilangeni', per: 18.2 },
-  LSL: { sym: 'L', name: 'Lesotho loti', per: 18.2 },
-  CVE: { sym: '$', name: 'Cape Verdean escudo', per: 101 },
-  STN: { sym: 'Db', name: 'São Tomé and Príncipe dobra', per: 22.5 },
-  KMF: { sym: 'CF', name: 'Comorian franc', per: 452 },
-  BIF: { sym: 'FBu', name: 'Burundian franc', per: 2880 },
-  SSP: { sym: '£', name: 'South Sudanese pound', per: 1300 },
-  ZWL: { sym: 'Z$', name: 'Zimbabwean dollar', per: 13.5 },
-  AWG: { sym: 'ƒ', name: 'Aruban florin', per: 1.79 },
-  ANG: { sym: 'ƒ', name: 'Netherlands Antillean guilder', per: 1.79 },
-  KYD: { sym: 'CI$', name: 'Cayman Islands dollar', per: 0.83 },
-  BMD: { sym: '$', name: 'Bermudian dollar', per: 1 },
-  FKP: { sym: '£', name: 'Falkland Islands pound', per: 0.79 },
-  SHP: { sym: '£', name: 'Saint Helena pound', per: 0.79 },
-  NIS: { sym: '₪', name: 'Israeli shekel', per: 3.7 },
+/* ---------- indicative rates ----------
+ *
+ * Units per US dollar, and the only thing this file still says about a
+ * currency. What a currency IS — its name, its symbol, how many decimals it
+ * takes and which side the symbol goes on — belongs to window.IVCUR, which
+ * carries every code in ISO 4217 and is what the rest of the product invoices
+ * in. This app used to keep its own parallel table of a hundred and fifty-four,
+ * and the two had already drifted: it listed NIS, which is not an ISO code at
+ * all (the shekel is ILS), and ZWL, which Zimbabwe replaced with ZWG in 2024.
+ *
+ * These are sample figures, shown as "indicative" on their own row wherever
+ * the European Central Bank does not publish the pair. Five of them — KPW,
+ * MRU, SLE, SVC, ZWG — are new here because IVCUR knows codes the old table
+ * had never heard of.
+ */
+const PER = {
+  USD: 1, EUR: 0.92, GBP: 0.79, JPY: 157, CNY: 7.24, CHF: 0.88,
+  CAD: 1.36, AUD: 1.51, NZD: 1.64, SEK: 10.5, NOK: 10.7, DKK: 6.87,
+  ISK: 138, PLN: 3.97, CZK: 23.2, HUF: 358, RON: 4.58, BGN: 1.8,
+  HRK: 6.93, RSD: 108, TRY: 32.3, RUB: 89, UAH: 40.2, BYN: 3.27,
+  GEL: 2.69, AMD: 388, AZN: 1.7, KZT: 450, UZS: 12700, INR: 83.4,
+  PKR: 278, BDT: 119.5, LKR: 300, NPR: 133, AFN: 71, MVR: 15.4,
+  BTN: 83.4, MMK: 2100, THB: 36.5, VND: 25400, LAK: 21500, KHR: 4100,
+  MYR: 4.7, SGD: 1.34, IDR: 16200, PHP: 58.3, BND: 1.34, KRW: 1370,
+  TWD: 32.3, HKD: 7.81, MOP: 8.04, MNT: 3400, AED: 3.67, SAR: 3.75,
+  QAR: 3.64, KWD: 0.31, BHD: 0.38, OMR: 0.38, JOD: 0.71, ILS: 3.7,
+  LBP: 89500, IQD: 1310, IRR: 42000, SYP: 13000, YER: 250, EGP: 48.5,
+  LYD: 4.85, TND: 3.12, DZD: 134, MAD: 9.9, ZAR: 18.2, NGN: 1580,
+  GHS: 15.6, KES: 129, TZS: 2700, UGX: 3700, RWF: 1320, ETB: 119,
+  XOF: 604, XAF: 604, ZMW: 26.5, MWK: 1740, MZN: 63.9, AOA: 912,
+  BWP: 13.6, NAD: 18.2, MUR: 46.5, SCR: 14.3, MGA: 4550, SDG: 601,
+  SOS: 571, CDF: 2850, MXN: 18.6, BRL: 5.42, ARS: 965, CLP: 945,
+  COP: 4150, PEN: 3.74, UYU: 40.5, PYG: 7500, BOB: 6.91, VES: 36.6,
+  CRC: 520, GTQ: 7.72, HNL: 24.8, NIO: 36.8, PAB: 1, DOP: 60.2,
+  JMD: 157, TTD: 6.78, BBD: 2, BSD: 1, BZD: 2.01, XCD: 2.7,
+  CUP: 24, HTG: 132, GYD: 209, SRD: 34.4, FJD: 2.25, PGK: 3.92,
+  SBD: 8.5, VUV: 119, WST: 2.75, TOP: 2.36, XPF: 110, ALL: 93,
+  MKD: 56.8, MDL: 17.6, BAM: 1.8, GIP: 0.79, KGS: 85, TJS: 10.7,
+  TMT: 3.5, ERN: 15, DJF: 178, GMD: 68, GNF: 8600, LRD: 195,
+  SLL: 22500, SZL: 18.2, LSL: 18.2, CVE: 101, STN: 22.5, KMF: 452,
+  BIF: 2880, SSP: 1300, AWG: 1.79, ANG: 1.79, KYD: 0.83, BMD: 1,
+  FKP: 0.79, SHP: 0.79, KPW: 900, MRU: 39.8, SLE: 22.5, SVC: 8.75,
+  ZWG: 26,
 };
-const CUR_KEYS = Object.keys(CUR);
+
+/* Read off window at call time, never captured: this file is evaluated while
+   the page is still assembling. Withdrawn codes are left out — IVCUR keeps
+   them so an invoice raised in kuna still renders, but converting INTO a
+   currency that no longer exists is not a thing to offer. */
+const curAll = () => ((window.IVCUR && window.IVCUR.ALL) || []).filter((c) => !c.legacy);
+const curOne = (code) => (window.IVCUR ? window.IVCUR.get(code) : { code: code, name: code, symbol: '', decimals: 2, suffix: false });
+const curKnown = (code) => !!(window.IVCUR && window.IVCUR.BY_CODE[code] && !window.IVCUR.BY_CODE[code].legacy);
+const curFormat = (amount, code) => (window.IVCUR ? window.IVCUR.format(amount, code) : String(Math.round(amount)));
 
 /* ---------- live rates ----------
  *
@@ -1411,12 +1307,12 @@ const CUR_KEYS = Object.keys(CUR);
  * means — so a live figure drops into the same slot rather than needing a
  * second kind of arithmetic.
  *
- * It quotes THIRTY currencies. The table above carries a hundred and fifty-
- * four. So live is an overlay, not a replacement: a currency the ECB publishes
- * shows today's figure, and the rest keep the indicative number they have
- * always had and say so on their own row. A blanket "not a live feed" would
- * now be wrong about most of what is on screen, and a silent swap would be
- * wrong about the rest.
+ * It quotes THIRTY currencies. The picker offers every code in circulation.
+ * So live is an overlay, not a replacement: a currency the ECB publishes shows
+ * today's figure, the rest fall back to the indicative table above and say so
+ * on their own row, and the few with neither say that instead of inventing a
+ * number. A blanket "not a live feed" would now be wrong about most of what
+ * is on screen, and a silent swap would be wrong about the rest.
  *
  * One request per desk, not one per window: the promise IS the cache, so a
  * second Currency window and the desk widget beside it join the first request
@@ -1479,7 +1375,6 @@ function CurrencyApp({ data, save, ctx }) {
   const [open, setOpen] = React.useState(false);
   const [find, setFind] = React.useState('');
   const ref = React.useRef(null);
-  React.useEffect(() => { save({ base: base, amount: amount, list: list }); }, [base, amount, list]);
   React.useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -1488,14 +1383,36 @@ function CurrencyApp({ data, save, ctx }) {
   }, [open]);
 
   const { live, error, busy, reload } = useRates();
+  const all = curAll();
+  /* A saved desk can name a code this app no longer offers — NIS and ZWL were
+     both in its own old table — so what was stored is filtered against what
+     IVCUR knows rather than indexed into blind. */
+  const from = curKnown(base) ? base : 'USD';
+  const rows = list.filter(curKnown);
+
+  /* Below the two lines above, because the dependency array is evaluated
+     during render and `rows` would still be in its temporal dead zone.
+     What is written back is what is SHOWN, not what was read: a desk carrying
+     a code this app no longer offers is cleaned up the first time it opens
+     rather than filtered on every render for ever. */
+  const keys = rows.join(',');
+  React.useEffect(() => { save({ base: from, amount: amount, list: rows }); }, [from, amount, keys]);
+
   /* today's figure where the ECB has one, the indicative figure where it does
-     not — and a row that can say which it used */
+     not, and nothing at all where there is neither — a row can say which of
+     the three it is rather than printing a number it cannot stand behind */
   const quoted = (k) => !!(live && live.rates[k] != null);
-  const per = (k) => (quoted(k) ? live.rates[k] : CUR[k].per);
-  const conv = (to) => (amount / per(base)) * per(to);
-  const left = CUR_KEYS.filter((k) => k !== base && list.indexOf(k) === -1);
+  const per = (k) => (quoted(k) ? live.rates[k] : (PER[k] == null ? null : PER[k]));
+  const priced = (k) => per(k) != null;
+  const conv = (to) => (amount / per(from)) * per(to);
+  const left = all.filter((c) => c.code !== from && rows.indexOf(c.code) === -1);
   const needle = find.trim().toLowerCase();
-  const hits = needle ? left.filter((k) => (k + ' ' + CUR[k].name).toLowerCase().indexOf(needle) !== -1) : left;
+  /* code, name, symbol and country, because people look for "taka", "BDT"
+     and "Bangladesh" interchangeably — the same four the invoicing picker
+     searches. */
+  const hits = needle
+    ? left.filter((c) => (c.code + ' ' + c.name + ' ' + c.symbol + ' ' + (c.where || '')).toLowerCase().indexOf(needle) !== -1)
+    : left;
   const outstanding = IV.clients.reduce((s, c) => s + c.outstanding, 0);
 
   return (
@@ -1512,17 +1429,17 @@ function CurrencyApp({ data, save, ctx }) {
             {open ? (
               <span style={{ position: 'absolute', top: 38, right: 0, zIndex: 30, width: 274, background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--highlight-soft), var(--shadow-float)', overflow: 'hidden' }}>
                 <span style={{ display: 'block', padding: 8, borderBottom: '1px solid var(--border-hairline)' }}>
-                  <Input id="cu-find" autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search 154 currencies" />
+                  <Input id="cu-find" autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder={'Search ' + all.length + ' currencies'} />
                 </span>
                 <span style={{ display: 'block', maxHeight: 264, overflowY: 'auto', padding: 5 }}>
                   {hits.length === 0 ? (
                     <span style={{ display: 'block', padding: '18px 10px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>No currency matches that.</span>
-                  ) : hits.map((k) => (
-                    <button key={k} type="button" onClick={() => { setList(list.concat([k])); setOpen(false); setFind(''); }}
+                  ) : hits.map((c) => (
+                    <button key={c.code} type="button" onClick={() => { setList(rows.concat([c.code])); setOpen(false); setFind(''); }}
                       style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, minHeight: 32, padding: '0 9px', border: 'none', borderRadius: 'var(--radius-xs)', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-body)' }}>
-                      <span style={{ width: 22, flex: '0 0 auto', color: 'var(--text-muted)' }}>{CUR[k].sym}</span>
-                      <span style={{ width: 34, flex: '0 0 auto', fontWeight: 'var(--fw-semibold)' }}>{k}</span>
-                      <span style={{ flex: 1, minWidth: 0, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{CUR[k].name}</span>
+                      <span style={{ width: 22, flex: '0 0 auto', color: 'var(--text-muted)' }}>{c.symbol}</span>
+                      <span style={{ width: 34, flex: '0 0 auto', fontWeight: 'var(--fw-semibold)' }}>{c.code}</span>
+                      <span style={{ flex: 1, minWidth: 0, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
                     </button>
                   ))}
                 </span>
@@ -1538,7 +1455,7 @@ function CurrencyApp({ data, save, ctx }) {
             <Input id="cu-amt" type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value) || 0)} />
           </Field>
           <Field id="cu-base" label="Currency">
-            <window.IVC.PickerField id="cu-base" searchable value={base} onChange={setBase} options={CUR_KEYS.map((k) => ({ value: k, label: k, sub: CUR[k].name, meta: CUR[k].sym }))} />
+            <window.IVC.PickerField id="cu-base" searchable value={from} onChange={setBase} options={all.map((c) => ({ value: c.code, label: c.code, sub: c.name, meta: c.symbol }))} />
           </Field>
         </div>
         {outstanding ? (
@@ -1549,20 +1466,25 @@ function CurrencyApp({ data, save, ctx }) {
       </Card>
 
       <Card padding="none" style={{ overflow: 'hidden' }}>
-        {list.map((k, i) => (
-          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
-            <span style={{ width: 44, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)' }}>{k}</span>
-            <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-              {CUR[k].name} · 1 {base} = {(per(k) / per(base)).toFixed(4)} {k}
-              {quoted(k) && quoted(base) ? null : <span style={{ color: 'var(--text-faint)' }}> · indicative</span>}
-            </span>
-            <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)' }}>
-              {CUR[k].sym}{conv(k).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-            <IconButton icon="x" label={'Remove ' + k} variant="ghost" size="sm" onClick={() => setList(list.filter((x) => x !== k))} />
-          </div>
-        ))}
-        {!list.length ? <div style={{ padding: '24px 16px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-muted)' }}>Add a currency to compare.</div> : null}
+        {rows.map((k, i) => {
+          const c = curOne(k);
+          const pair = priced(k) && priced(from);
+          return (
+            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+              <span style={{ width: 44, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)' }}>{k}</span>
+              <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                {c.name}
+                {pair ? ' · 1 ' + from + ' = ' + (per(k) / per(from)).toFixed(4) + ' ' + k : null}
+                {pair && !(quoted(k) && quoted(from)) ? <span style={{ color: 'var(--text-faint)' }}> · indicative</span> : null}
+              </span>
+              <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: pair ? 'var(--text-title)' : 'var(--text-faint)' }}>
+                {pair ? curFormat(conv(k), k) : 'No rate'}
+              </span>
+              <IconButton icon="x" label={'Remove ' + k} variant="ghost" size="sm" onClick={() => setList(rows.filter((x) => x !== k))} />
+            </div>
+          );
+        })}
+        {!rows.length ? <div style={{ padding: '24px 16px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-muted)' }}>Add a currency to compare.</div> : null}
       </Card>
     </Body>
   );
@@ -1677,20 +1599,21 @@ function CurrencyWidget({ data, ctx }) {
   const d = data || {};
   const base = d.base || 'USD';
   const to = (d.list || ['EUR'])[0] || 'EUR';
-  const per = (k) => ((live && live.rates[k] != null) ? live.rates[k] : (CUR[k] ? CUR[k].per : 1));
-  const rate = CUR[base] && CUR[to] ? per(to) / per(base) : 1;
+  const per = (k) => ((live && live.rates[k] != null) ? live.rates[k] : (PER[k] == null ? null : PER[k]));
+  const priced = per(base) != null && per(to) != null;
+  const rate = priced ? per(to) / per(base) : 1;
   const fresh = !!(live && live.rates[to] != null && live.rates[base] != null);
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)' }}>{rate.toFixed(rate < 10 ? 4 : 2)}</span>
+        <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: priced ? 'var(--text-title)' : 'var(--text-faint)' }}>{priced ? rate.toFixed(rate < 10 ? 4 : 2) : '—'}</span>
         <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{to} per {base}</span>
       </div>
       <div style={{ marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-        {CUR[base].sym}1,000 → {CUR[to].sym}{Math.round(1000 * rate).toLocaleString('en-US')}
+        {curFormat(1000, base)} → {curFormat(Math.round(1000 * rate), to)}
       </div>
       <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>
-        {fresh ? 'ECB · ' + rateDay(live.date) : 'Indicative rate'}
+        {fresh ? 'ECB · ' + rateDay(live.date) : priced ? 'Indicative rate' : 'No rate for this pair'}
       </div>
     </div>
   );
@@ -2014,7 +1937,7 @@ window.IVADD2 = [
     blurb: 'One amount in every currency you invoice in, with your outstanding total one tap away.',
     overview: 'For the freelancer whose clients pay in three currencies. Add the ones you deal in, and see any figure across all of them at once. Rates come from the European Central Bank’s daily reference figures; the currencies the ECB does not publish keep an indicative number and say so on their own row.',
     features: [
-      { icon: 'coins', title: 'As many as you like', body: 'A hundred and fifty-four currencies to add and remove.' },
+      { icon: 'coins', title: 'Every currency there is', body: 'The whole of ISO 4217 to add and remove.' },
       { icon: 'download', title: 'Your real total', body: 'One tap to convert what you are owed.' },
       { icon: 'percent', title: 'The rate on show', body: 'Each row states the pair it used, and where the figure came from.' },
     ],
@@ -2022,7 +1945,7 @@ window.IVADD2 = [
       { title: 'Quote in their currency', body: 'Know what your rate looks like from their side.' },
       { title: 'Check what you are owed', body: 'Outstanding, in the currency you bank in.' },
     ],
-    integration: ['Reads your outstanding total', 'Uses your invoicing currency as a base', 'Live daily rates from the European Central Bank'],
+    integration: ['Reads your outstanding total', 'Uses your invoicing currency as a base', 'Shares the currency list the rest of Involets invoices in', 'Live daily rates from the European Central Bank'],
   },
   {
     id: 'worldclock', name: 'World Clock', tagline: 'Everywhere you work, now', category: 'Time',
