@@ -792,6 +792,39 @@ section > div > header { position: relative; z-index: 20; }
   white-space: normal;
 }
 
+/* THE TIMER BUTTON LEADS THE ROW, AND THE NUMBERS GET THE RIGHT EDGE.
+ *
+ * TimeEntryRow puts its play button at the FAR END, after the value and the
+ * duration, and only on hover — so the control you actually reach for on a
+ * line of your own work was both hidden and last, while the two numbers were
+ * pushed 76px clear of the edge to make room for it.
+ *
+ * The button moves to the front, drawn by involets-screens.jsx and always
+ * visible. These three rules are the other half of that: room for it at the
+ * left, the kit's own copy hidden at the right, and the trailing cell let
+ * down to the width of the ⋯ it is now the only thing holding — which is
+ * what moves the times right.
+ *
+ * A running row keeps the kit's TimerButton in that cell; width:auto fits it
+ * just the same. */
+[data-time-row] > div { padding-left: 65px !important; }
+/* The project's colour marks the row, so it goes first — at the very edge,
+   ahead of the button, the way a tab marks a folder. Lifted out of the flex
+   line rather than reordered within it, because the button it now follows is
+   not in that line either: both are positioned against the wrapper, which is
+   the same box as the row. */
+[data-time-row] > div > span:first-child {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+/* `> div` matters: the button this file's sibling <span> draws carries the
+   same label, because it is the same act. Without the child combinator this
+   rule hides the replacement along with the original. */
+[data-time-row] > div [aria-label="Resume this entry"] { display: none !important; }
+[data-time-row] > div > div:last-child { width: auto !important; }
+
 /* A fixed-price project does not track time, and the billing bar ends with a
    line saying how much of it there is. The kit draws that line from a prop it
    defaults to 0 and never tests, so no value removes it — only this can. It

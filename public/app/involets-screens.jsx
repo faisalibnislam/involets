@@ -1639,6 +1639,21 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
    * Nothing is deleted. Time already logged against a fixed project stays in
    * the data and stays visible in Timesheet, which is not filtered — it just
    * cannot be added to from here any more. */
+  /* ONE RIGHT EDGE FOR EVERY NUMBER IN THE COLUMN.
+   *
+   * A day heading and the project total are laid out by this file; the
+   * durations beside them are laid out by TimeEntryRow, which ends with a
+   * cell for the row's controls. So the two stop at different places unless
+   * this file is told where the kit's stops.
+   *
+   * 61px, now that the timer button leads the row and that trailing cell
+   * holds only the ⋯. It was 103 while the cell held both, which is what
+   * left a strip of nothing down the right of the list.
+   *
+   * Measured against the kit rather than derived: the row's own padding and
+   * the gap before its cell are its business, not arithmetic to be guessed at
+   * here. If that cell changes again, this is the single number to change. */
+  const ROW_TAIL = 61;
   const tracksTime = p.model === 'hourly';
   const [tab, setTab] = React.useState(tracksTime ? 'time' : 'invoices');
   const entries = IV.entries.filter((e) => e.project === p.id);
@@ -1740,7 +1755,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                       its own line about what the work was. */}
                   {dayGroups.map((g) => (
                     <div key={g.key} style={{ marginBottom: 20 }}>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '0 12px 10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: `0 ${ROW_TAIL}px 10px 12px` }}>
                         <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{g.label}</span>
                         <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>
                           {g.items.length} {g.items.length === 1 ? 'entry' : 'entries'}
@@ -1751,7 +1766,24 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                         {g.items.map((e, ei) => {
                           const m = e.running ? timerMinutes : e.minutes;
                           return (
-                            <div key={e.id} style={{ position: 'relative' }}>
+                            <div key={e.id} data-time-row="" style={{ position: 'relative' }}>
+                              {/* The timer button leads the row instead of trailing it,
+                                  and is always visible rather than appearing on hover.
+                                  It is the thing you reach for on a line of your own
+                                  work; it was behind a hover, at the far end, after the
+                                  numbers. The kit's own copy still exists at that end
+                                  and is hidden by the stylesheet — see index.html —
+                                  which is also what lets the trailing cell shrink to
+                                  the ⋯ alone and the times move right. */}
+                              <span style={{ position: 'absolute', left: 23, top: '50%', transform: 'translateY(-50%)', zIndex: 2 }}>
+                                <IconButton
+                                  icon={e.running && running ? 'square' : 'play'}
+                                  label={e.running && running ? 'Stop the timer' : 'Resume this entry'}
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => (e.running && running ? onToggleRunning && onToggleRunning() : onResumeEntry && onResumeEntry(e))}
+                                />
+                              </span>
                               <TimeEntryRow running={e.running && running} description={e.description} tint={p.tint}
                                 style={ei === g.items.length - 1 ? { borderBottom: 'none' } : undefined}
                                 minutes={m} value={p.model === 'hourly' && e.billable ? (m / 60) * p.rate : undefined}
@@ -1772,7 +1804,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                       </Card>
                     </div>
                   ))}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 12px 0', borderTop: '1px solid var(--border-hairline)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: `14px ${ROW_TAIL}px 0 12px`, borderTop: '1px solid var(--border-hairline)' }}>
                     <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => onOpenSheet && onOpenSheet({ mode: 'add', project: p.id })}>Add time</Button>
                     <span style={{ flex: 1 }} />
                     <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Project total</span>
