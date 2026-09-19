@@ -441,20 +441,11 @@ function Note({ icon, title, body }) {
   );
 }
 
-const STATES = [
-  ['running', 'Running', 'The running row turns and the clock counts, the same as in the menu bar.'],
-  ['idle', 'Nothing running', 'The week, the day\u2019s entries, and a play on each row — the desk\u2019s panel exactly.'],
-  ['offline', 'Offline', 'The clock keeps running. The entry syncs when the connection is back.'],
-  ['signedout', 'Signed out', 'Nothing is tracked until it knows whose desk this is.'],
-  ['empty', 'No projects yet', 'Time belongs to a project, so the extension sends you to make one.'],
-];
-
-const KEEPS_OUT = [
-  'writing time after the fact',
-  'editing or deleting an entry',
-  'projects, clients and invoices',
-  'reports and figures beyond today',
-];
+/* STATES and KEEPS_OUT went with the design review they existed for: the
+   five-popup gallery under "Every state" and the list of things the popup
+   will not do, spelled out as a sentence of bullet points. The page says both
+   of those in prose now, and this file is carried whole into the extension —
+   so what is not used here is dead weight in the popup too. */
 
 /* What the toolbar shows: the entry on the clock if the data has one, else the
    fresh entry the popup starts with. */
@@ -464,99 +455,248 @@ function badgeMinutes() {
   return live ? live.minutes : 12;
 }
 
+/* The preview is a picture of a 380px popup, and a phone is 375px wide, so
+   on a narrow screen the popup ran out of its own browser frame — the
+   wordmark was cut off mid-word. It is scaled to fit rather than clipped: a
+   transform does not change layout height, so the height the scaled copy
+   actually occupies is measured and given to the box around it, or the page
+   would keep a gap the size of the unscaled one. */
+function FitWidth({ min, children }) {
+  const box = React.useRef(null);
+  const inner = React.useRef(null);
+  const [scale, setScale] = React.useState(1);
+  const [height, setHeight] = React.useState(null);
+
+  React.useEffect(() => {
+    const outer = box.current;
+    if (!outer) return undefined;
+    const measure = () => {
+      const avail = outer.clientWidth;
+      const next = avail && avail < min ? avail / min : 1;
+      setScale(next);
+      const el = inner.current;
+      if (el) setHeight(next < 1 ? el.offsetHeight * next : null);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(outer);
+    if (inner.current) ro.observe(inner.current);
+    return () => ro.disconnect();
+  }, [min]);
+
+  return (
+    <div ref={box} style={{ width: '100%', height: height || undefined, overflow: scale < 1 ? 'hidden' : undefined }}>
+      <div
+        ref={inner}
+        style={scale < 1
+          ? { width: min, transformOrigin: 'top left', transform: 'scale(' + scale + ')' }
+          : { width: '100%' }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* A step in the install list. Numbered, because the order matters and
+   because "turn on Developer mode" before "Load unpacked" is the whole
+   difficulty of doing this by hand. */
+function Step({ n, title, children }) {
+  return (
+    <li style={{ display: 'flex', gap: 14, padding: '14px 0', borderTop: n === 1 ? 'none' : '1px solid var(--border-hairline)' }}>
+      <span
+        aria-hidden="true"
+        style={{
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          width: 26, height: 26, flex: '0 0 auto', borderRadius: 999,
+          background: 'var(--accent-surface)', color: 'var(--accent-ink)',
+          border: '1px solid var(--accent-edge)',
+          fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 'var(--fw-semibold)',
+        }}
+      >{n}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{title}</span>
+        <span style={{ display: 'block', marginTop: 3, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{children}</span>
+      </span>
+    </li>
+  );
+}
+
+/* Something you are meant to type or click, set apart from the prose around
+   it so chrome://extensions is not mistaken for a sentence. */
+function Key({ children }) {
+  return (
+    <code style={{
+      padding: '1px 6px', borderRadius: 'var(--radius-xs)',
+      background: 'var(--surface-sunken)', border: '1px solid var(--border-hairline)',
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.92em',
+      color: 'var(--text-title)', whiteSpace: 'nowrap',
+    }}>{children}</code>
+  );
+}
+
+/* THE PAGE SOMEBODY ARRIVES ON WANTING THE EXTENSION.
+ *
+ * It used to be a design review of one: a switcher labelled "Try the design",
+ * the same popup drawn five times under "Every state", and a closing note
+ * explaining that packaging it as an extension was still ahead — written
+ * before the extension existed, and still there after it shipped, directly
+ * beneath the button that downloads it.
+ *
+ * What a person needs here is three things: what it is, the file, and how to
+ * install something that is not on the Web Store yet. The live popup stays,
+ * because pressing Start on it is a better description than a paragraph. */
 function Extension() {
   const [state, setState] = React.useState('running');
   const [open, setOpen] = React.useState(true);
+
   return (
-    <div style={{ minHeight: '100vh', padding: '30px 22px 56px', background: 'var(--bg-page-deep)' }}>
-      <div style={{ maxWidth: 1080, margin: '0 auto' }}>
-        <div style={{ marginBottom: 22 }}>
-          {/* --text-muted is tuned against --bg-page, and this one sits on the
-              deeper ground, so it steps up a role — as the labels below it
-              already do. */}
-          <span style={Object.assign({}, label, { display: 'block', marginBottom: 6, color: 'var(--text-secondary)' })}>Involets for Chrome</span>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'clamp(26px, 3.6vw, 36px)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.02em', color: 'var(--text-title)' }}>
-            The timer, one click from any tab.
-          </h1>
-          <p style={{ margin: '10px 0 0', maxWidth: 560, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            A 380px popup that does one job: what you are on, start, stop, and what today comes to.
-            It is the desk's own timer panel, so there is nothing new to learn and nowhere for a
-            second set of figures to appear.
-          </p>
-        </div>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-page-deep)' }}>
+      {/* The page had no header at all, which is what made it read as
+          something internal: no way to tell whose it is, and no way back. */}
+      <header
+        style={{
+          display: 'flex', alignItems: 'center', gap: 14,
+          padding: '0 22px', height: 58,
+          background: 'var(--surface-paper)',
+          borderBottom: '1px solid var(--border-hairline)',
+        }}
+      >
+        <a href="/" aria-label="Involets" style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--text-title)' }}>
+          {window.IVC && window.IVC.Wordmark
+            ? <window.IVC.Wordmark height={19} />
+            : <Logo variant="full" height={19} base="app/logo/" />}
+        </a>
+        <span style={{ flex: 1 }} />
+        <a href="/support" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>Support</a>
+        <Button size="sm" variant="secondary" iconRight="arrow-right" onClick={() => { window.location.href = '/'; }}>Open Involets</Button>
+      </header>
 
-        {/* the live one: press the buttons */}
-        <Browser
-          badge={state === 'running' || state === 'offline' ? badgeMinutes() : null}
-          open={open}
-          onToggle={() => setOpen((v) => !v)}
-        >
-          {open ? <Popup live state={state} onState={setState} onClose={() => setOpen(false)} /> : null}
-        </Browser>
+      <div style={{ padding: '38px 22px 64px' }}>
+        <div style={{ maxWidth: 1080, margin: '0 auto' }}>
 
-        {/* The page used to be the whole of it: a drawing of a popup, with no
-            way to get the thing itself. This is the extension. */}
-        <div style={{ margin: '18px 0 8px', padding: '16px 18px', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <Button size="sm" iconLeft="download" onClick={() => { window.location.href = '/involets-extension.zip'; }}>
-              Download the extension
-            </Button>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-              Chrome, Edge or Brave. Not on the Web Store yet, so it installs unpacked.
-            </span>
-          </div>
-          <ol style={{ margin: '13px 0 0', paddingLeft: 19, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
-            <li>Unzip it somewhere you will not delete by accident.</li>
-            <li>Open <strong>chrome://extensions</strong> and turn on <strong>Developer mode</strong>, top right.</li>
-            <li><strong>Load unpacked</strong>, and choose the folder you unzipped.</li>
-            <li>Open the popup and press <strong>Connect</strong> \u2014 it hands the extension your session from the desk, so there is no second password.</li>
-          </ol>
-        </div>
+          {/* ---- what it is, and the file ---- */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: 40, alignItems: 'start', marginBottom: 46 }}>
+            <div style={{ minWidth: 0 }}>
+              <span style={Object.assign({}, label, { display: 'block', marginBottom: 8, color: 'var(--text-secondary)' })}>Involets for Chrome</span>
+              <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.02em', lineHeight: 1.12, color: 'var(--text-title)' }}>
+                Your timer, one click from any tab.
+              </h1>
+              <p style={{ margin: '14px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                Start and stop the clock without leaving what you are doing, and see what today
+                comes to. It is the same timer as the one on your desk — the same projects, the
+                same figures — so there is nothing new to learn and nowhere for a second set of
+                numbers to appear.
+              </p>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 9, margin: '14px 0 34px', flexWrap: 'wrap' }}>
-          <span style={Object.assign({}, label, { color: 'var(--text-secondary)' })}>Try the design</span>
-          {STATES.map(([id, name]) => (
-            <Button key={id} size="sm" variant={state === id ? 'primary' : 'secondary'} onClick={() => { setState(id); setOpen(true); }}>{name}</Button>
-          ))}
-        </div>
-
-        <div style={{ marginBottom: 14 }}>
-          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)' }}>Every state</span>
-          <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
-            The same column, five things it can be.
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', gap: 20, overflowX: 'auto', paddingBottom: 12, marginBottom: 36 }}>
-          {STATES.map(([id, name, note]) => (
-            <div key={id} style={{ flex: '0 0 auto', width: W }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 9 }}>
-                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{name}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
+                <Button iconLeft="download" onClick={() => { window.location.href = '/involets-extension.zip'; }}>
+                  Download for Chrome
+                </Button>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                  Free, and works in Chrome, Edge and Brave.
+                </span>
               </div>
-              <Popup state={id} onState={() => {}} />
-              <p style={{ margin: '10px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{note}</p>
+
+              <p style={{ margin: '16px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                You will need an Involets account, and the extension picks up the one you are
+                already signed in to — it never asks for your password a second time.
+              </p>
             </div>
-          ))}
-        </div>
 
-        <div style={{ marginBottom: 14 }}>
-          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)' }}>How it behaves</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginBottom: 30 }}>
-          <Note icon="keyboard" title="A shortcut, not a hunt" body="Alt+Shift+T opens the popup with the field focused; the same keys stop a running timer." />
-          <Note icon="badge-check" title="The toolbar wears the clock" body="While something is running the button carries the elapsed time, so the tab you are on is enough to see it." />
-          <Note icon="cloud-off" title="Offline is normal" body="The clock is local. An entry written offline is queued and lands on the desk when the connection comes back." />
-          <Note icon="folder" title="It never invents a project" body="You start from work already on the desk — there is no project picker here, and no way to make a project, a client or an invoice." />
-          <Note icon="minus" title="What it deliberately cannot do" body={KEEPS_OUT.join(' · ') + '. The popup is a clock, not a second product.'} />
-          <Note icon="bell-off" title="It does not interrupt" body="No notifications, no nudges, no idle-time prompts. The one thing it will do is keep counting." />
-          <Note icon="shield" title="One desk at a time" body="Signing out of Involets signs the extension out with it, and nothing is kept in the browser afterwards." />
-        </div>
+            {/* Pressing Start on this is a better description than a
+                paragraph about it would be. */}
+            <div style={{ minWidth: 0 }}>
+              {/* 430 is the frame with the 380px popup inside it and room to
+                  breathe; under that it scales rather than clips. */}
+              <FitWidth min={430}>
+                <Browser
+                  badge={state === 'running' || state === 'offline' ? badgeMinutes() : null}
+                  open={open}
+                  onToggle={() => setOpen((v) => !v)}
+                >
+                  {open ? <Popup live state={state} onState={setState} onClose={() => setOpen(false)} /> : null}
+                </Browser>
+              </FitWidth>
+              <p style={{ margin: '12px 2px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                This one is live — press the toolbar button, then Start.
+              </p>
+            </div>
+          </div>
 
-        <Alert tone="info" title="What this prototype is">
-          The popup and its states are real and clickable here. Packaging it as an extension is a
-          manifest, a background worker for the badge and the queue, and a build step — none of
-          which a browser page can carry.
-        </Alert>
+          {/* ---- installing it ---- */}
+          <div
+            style={{
+              padding: '24px 26px 10px', marginBottom: 46,
+              background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)',
+            }}
+          >
+            <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>
+              Installing it takes about a minute
+            </h2>
+            <p style={{ margin: '8px 0 4px', maxWidth: 620, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+              Involets is not on the Chrome Web Store yet, so it installs the way developers install
+              extensions — from a folder on your computer. Chrome calls this <strong>unpacked</strong>.
+              It is a normal, supported thing to do; it just takes four steps instead of one.
+            </p>
+
+            <ol style={{ margin: '14px 0 0', padding: 0, listStyle: 'none' }}>
+              <Step n={1} title="Download and unzip it">
+                Put the folder somewhere you will not delete by accident — Chrome reads the
+                extension from that folder every time it starts, so it has to stay put.
+              </Step>
+              <Step n={2} title="Open Chrome's extensions page">
+                Go to <Key>chrome://extensions</Key> and turn on <strong>Developer mode</strong> with
+                the switch at the top right.
+              </Step>
+              <Step n={3} title="Load unpacked">
+                Press <strong>Load unpacked</strong>, then choose the folder you just unzipped.
+                Involets appears in your toolbar — pin it if it is hiding under the puzzle piece.
+              </Step>
+              <Step n={4} title="Press Connect">
+                Open the popup and press <strong>Connect</strong>. It takes the session from the desk
+                you are already signed in to, so there is no second password to set.
+              </Step>
+            </ol>
+
+            <p style={{ margin: '4px 0 18px', paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-muted)', textWrap: 'pretty' }}>
+              Chrome may remind you about developer-mode extensions each time it opens. That notice
+              is about where the extension came from, not about what it does — and it will go once
+              Involets is on the Web Store.
+            </p>
+          </div>
+
+          {/* ---- what it does, and what it will not ---- */}
+          <h2 style={{ margin: '0 0 6px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>
+            What it does
+          </h2>
+          <p style={{ margin: '0 0 20px', maxWidth: 620, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+            One job, done properly, and a short list of things it deliberately leaves to the desk.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginBottom: 40 }}>
+            <Note icon="keyboard" title="A shortcut, not a hunt" body="Alt+Shift+T opens the popup with the field focused, and the same keys stop a running timer." />
+            <Note icon="badge-check" title="The toolbar wears the clock" body="While something is running the button carries the elapsed time, so whatever tab you are on is enough to see it." />
+            <Note icon="cloud-off" title="Offline is normal" body="The clock keeps going. An entry made offline lands on the desk when the connection comes back." />
+            <Note icon="folder" title="It never invents a project" body="You start from work already on your desk. There is no way to make a project, a client or an invoice from here." />
+            <Note icon="shield" title="One desk at a time" body="Signing out of Involets signs the extension out with it, and nothing of yours is left in the browser." />
+            <Note icon="bell-off" title="It does not interrupt" body="No notifications, no nudges, no prompts about idle time. The one thing it will do is keep counting." />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', paddingTop: 22, borderTop: '1px solid var(--border-hairline)' }}>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              Something not working?
+            </span>
+            <a href="/support" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Get help</a>
+            <span style={{ flex: 1 }} />
+            <a href="/privacy" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Privacy</a>
+            <a href="/terms" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Terms</a>
+          </div>
+        </div>
       </div>
     </div>
   );
