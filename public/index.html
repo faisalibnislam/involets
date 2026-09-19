@@ -795,6 +795,10 @@ section > div > header { position: relative; z-index: 20; }
 /* Each day group in the activity list gets a right inset, so its label and
    rows clear the card's edge instead of running into it. */
 [data-activity] > section { padding-right: 15px; }
+/* And the day's label gets the same inset on the left. The rows below it
+   carry their own padding — a button needs somewhere to draw its hover — so
+   the label was the one line in the card sitting flush against the edge. */
+[data-activity] > section > div:first-child { padding-left: 15px; }
 
 /* ---- the invoice sheet's brand touches ----
    The document is a design-system component, so these two are reached from

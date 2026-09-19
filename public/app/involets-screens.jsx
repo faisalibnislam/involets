@@ -372,7 +372,22 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
      Built from what the desk already knows instead: the time that was
      tracked, and what happened to the invoices. */
   const activity = (() => {
-    if (IV.activity && IV.activity.length) return IV.activity;
+    /* Ten lines, counted across the days rather than per day. A day is cut
+       short instead of dropped whole, so what you see is always the newest
+       ten and never a day that half-happened. */
+    const capped = (groups) => {
+      let left = 10;
+      const out = [];
+      groups.forEach((g) => {
+        if (left <= 0) return;
+        const items = (g.items || []).slice(0, left);
+        if (!items.length) return;
+        left -= items.length;
+        out.push(Object.assign({}, g, { items: items }));
+      });
+      return out;
+    };
+    if (IV.activity && IV.activity.length) return capped(IV.activity);
 
     const todayIso = IV.isoForDay ? IV.isoForDay('today') : '';
     const dayOf = (v) => {
@@ -418,14 +433,13 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
     /* Newest first, and only the last fortnight: a feed that scrolls back
        through the whole account is not a recent anything. */
     const cutoff = shift(14);
-    return Object.keys(bucket)
+    return capped(Object.keys(bucket)
       .filter((iso) => iso >= cutoff && iso <= todayIso)
       .sort((a, b) => (a < b ? 1 : -1))
-      .slice(0, 5)
       .map((iso) => ({
         label: labelFor(iso),
         items: bucket[iso].sort((a, b) => String(b.time || '').localeCompare(String(a.time || ''))),
-      }));
+      })));
   })();
 
   const has = { project: IV.projects.length > 0, time: IV.entries.length > 0, invoice: IV.invoices.length > 0 };
@@ -455,16 +469,21 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   if (!done) {
     return (
       <React.Fragment>
-        <IVS.ScreenHeader
-          title={
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-              <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
-              Welcome, {firstName}
-            </span>
+        {/* Inside Scroll for the same reason as the greeting below: a header
+            that is a sibling of the scroll area never moves. */}
+        <IVS.Scroll
+          header={
+            <IVS.ScreenHeader
+              title={
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                  <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
+                  Welcome, {firstName}
+                </span>
+              }
+              actions={<Button size="sm" iconLeft="plus" onClick={onNewProject}>New project</Button>}
+            />
           }
-          actions={<Button size="sm" iconLeft="plus" onClick={onNewProject}>New project</Button>}
-        />
-        <IVS.Scroll>
+        >
           <div style={{ display: 'flex', justifyContent: 'center', padding: '14px 0 44px' }}>
             <div style={{ width: '100%', maxWidth: 560 }}>
               <span style={{ display: 'block', marginBottom: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Nothing here yet</span>
@@ -488,22 +507,32 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
 
   return (
     <React.Fragment>
-      {/* No `actions`. Overview is where you look at the week, not where you
+      {/* Inside Scroll, not above it. A header that is a sibling of the scroll
+          area never moves, and a greeting that follows you down a page is a
+          toolbar pretending to be a welcome. Timesheet, Invoices, Projects,
+          Clients and Reports already pass theirs in as `header`; this one was
+          the odd screen out.
+
+          No `actions`. Overview is where you look at the week, not where you
           start work: the timer widget adds time, the Unbilled card leads to an
           invoice, and Timesheet and Invoices each carry their own button for
-          it. Two more up here only said the same thing a third time. */}
-      <IVS.ScreenHeader
-        title={
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-            <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
-            Good afternoon, {firstName}
-          </span>
+          it. Two more up here only said the same thing a third time.
+
+          No occupation line under the greeting either. You know what you do;
+          the header is for the greeting and nothing else. It still belongs to
+          the account and still prints on invoices — Settings → Profile. */}
+      <IVS.Scroll
+        header={
+          <IVS.ScreenHeader
+            title={
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
+                Good afternoon, {firstName}
+              </span>
+            }
+          />
         }
-      />
-      {/* No occupation line under the greeting. You know what you do; the
-          header is for the greeting and nothing else. It still belongs to the
-          account and still prints on invoices — Settings → Profile. */}
-      <IVS.Scroll>
+      >
         {overdue.length ? (
           <Alert
             tone="warning"
