@@ -1707,7 +1707,6 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
             <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'projects', label: 'Projects' }, { label: p.name }]} onSelect={onBack} />}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <Avatar name={p.client} size="xs" />
@@ -2009,7 +2008,6 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice && onCreateInvoice(projects[0])}>New invoice</Button>
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'clients', label: 'Clients' }, { label: c.name }]} onSelect={onBack} />}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <Avatar name={c.name} size="xs" />
@@ -2210,6 +2208,9 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
                              open it is how one goes out twice. */
                           { label: 'Send invoice', icon: 'send', disabled: i.status !== 'draft', onSelect: () => { IV.sendInvoice(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' sent' }); } },
                           { label: 'Mark as paid', icon: 'circle-check', disabled: i.status === 'paid', onSelect: () => onMarkPaid && onMarkPaid(i) },
+                          /* The same offer a project has. Middle-click already
+                             did this; only the menu never said so. */
+                          { label: 'Open in new window', icon: 'copy-plus', hint: 'middle-click', onSelect: () => onOpenInvoiceTab && onOpenInvoiceTab(i) },
                           { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(i) },
                           { divider: true },
                           /* Two ways out, and they are not the same one.
@@ -2349,7 +2350,6 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
         <IVS.ScreenHeader
           tight
           title="New invoice"
-          above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: 'New invoice' }]} onSelect={onBack} />}
           actions={<Button size="sm" variant="ghost" onClick={onBack}>Cancel</Button>}
         />
         <IVS.Scroll>
@@ -2377,7 +2377,6 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
             <Button size="sm" iconLeft="receipt-text" disabled={!subtotal || overBilling} onClick={() => review(p, total)}>Review invoice</Button>
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: 'New invoice' }]} onSelect={onBack} />}
       >
       </IVS.ScreenHeader>
 
@@ -2686,7 +2685,6 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
             )}
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: inv.id }]} onSelect={onBack} />}
       >
         {/* wraps rather than overlapping: the status, the dates and the total are
             three independent runs, and a narrow window has to stack them */}

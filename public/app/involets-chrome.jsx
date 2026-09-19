@@ -934,10 +934,44 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
   );
 }
 
+/* The trail, drawn once. Bigger than the kit's Breadcrumbs and carrying the
+   section's own icon, because this is now a piece of window furniture rather
+   than a line of small print above a heading: it is the thing you look at to
+   know where you are, and the thing you click to get back out. */
+function Crumbs({ home, icon, here, onHome }) {
+  return (
+    <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      <button
+        type="button"
+        onClick={onHome}
+        style={{
+          display: 'inline-flex', alignItems: 'center', gap: 7, flex: '0 0 auto',
+          border: 'none', background: 'transparent', padding: '4px 8px', margin: '0 -8px',
+          borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
+          fontWeight: 'var(--fw-medium)', color: 'var(--text-secondary)',
+        }}
+      >
+        {icon ? <Icon name={icon} size={14} color="var(--text-muted)" /> : null}
+        {home}
+      </button>
+      <Icon name="chevron-right" size={14} color="var(--text-faint)" />
+      <span
+        aria-current="page"
+        style={{
+          flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
+          fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)',
+        }}
+      >{here}</span>
+    </nav>
+  );
+}
+
 function WindowFrame2({
   title, icon, geom, minWidth, minHeight, active, zIndex, maximized, snug, bottomInset, bounds, closable,
   onFocus, onClose, onGeom, onReset, onMenu, resizable, children, style,
-  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip,
+  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip, crumbs,
 }) {
   const drag = React.useRef(null);
   const minW = minWidth || 460, minH = minHeight || 300;
@@ -1075,6 +1109,26 @@ function WindowFrame2({
       {/* Between the title bar and the content, so the strip belongs to the
           window rather than floating over what it is showing. */}
       {tabStrip || null}
+      {/* WHERE YOU ARE, ON ITS OWN LINE, UNDER THE TABS.
+          The breadcrumb used to be the first thing inside the scrolling page,
+          so the one piece of chrome that answers "where am I" scrolled away
+          the moment you read anything. It is part of the window now: attached
+          under the strip, ruled off from the page below it, and still there
+          at the bottom of a long invoice. */}
+      {crumbs ? (
+        <div
+          data-part="crumbbar"
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            flex: '0 0 auto', display: 'flex', alignItems: 'center',
+            minHeight: 38, padding: '0 var(--screen-gutter, 36px)',
+            background: 'var(--surface-paper)',
+            borderBottom: '1px solid var(--border-hairline)',
+          }}
+        >
+          {crumbs}
+        </div>
+      ) : null}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{children}</div>
       {resizable && !maximized ? HANDLES.map((h) => handle(h.mode, Object.assign({ cursor: h.cursor }, h.css))) : null}
     </section>
@@ -2676,6 +2730,6 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
-  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
+  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();

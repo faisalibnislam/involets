@@ -1490,6 +1490,32 @@ function Desk(props) {
     });
   };
 
+  /* OPEN IN NEW WINDOW, MEANING IT.
+   *
+   * Every record routes to its home tab now, so open() could no longer be the
+   * thing behind a menu item promising a window — it put the record in the
+   * strip like an ordinary click and the item was a lie. This is the one path
+   * that makes a window: its own key, so two records can sit side by side,
+   * and `detached` so the restore that folds loose windows into the strip
+   * leaves it where the person put it. */
+  const openWindow = (app, record) => {
+    if (!APPS[app]) return;
+    const key = keyOf(app, record);
+    setWins((prev) => {
+      const top = nextZ(prev);
+      if (prev.some((w) => w.key === key)) {
+        setFocus(key);
+        return prev.map((w) => (w.key === key ? Object.assign({}, w, { z: top }) : w));
+      }
+      const g = fitFor(APPS[app], spawnAt(prev.length, measured ? deskW : 0), app);
+      setFocus(key);
+      return prev.concat([{
+        key: key, app: app, record: record, z: top, max: false, geom: g,
+        spawnIndex: prev.length, hist: [entryOf(app, record)], hi: 0, detached: true,
+      }]);
+    });
+  };
+
   const selectTab = (n) => setWins((prev) => prev.map((w) => (w.key === WORKSPACE && w.tabs ? mirrored(w, w.tabs, n) : w)));
 
   const closeTab = (n) => {
@@ -2578,7 +2604,7 @@ function Desk(props) {
      everywhere rather than in one of three places. */
   const projectMenuItems = (pr, w) => [
     { id: 'open', label: 'Open project', icon: 'folder', onSelect: () => (w ? navigate(w.key, 'projectDetail', pr) : open('projectDetail', pr)) },
-    { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => open('projectDetail', pr) },
+    { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => openWindow('projectDetail', pr) },
     { divider: true },
     { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
     { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
@@ -2655,7 +2681,7 @@ function Desk(props) {
     const parent = { projectDetail: 'projects', clientDetail: 'clients', createInvoice: 'invoices', invoicePreview: 'invoices' }[w.app];
     const back = () => (parent ? navigate(w.key, parent) : close(w.key));
     if (w.app === 'time') return <S.TimeScreen onOpenSheet={openSheet} onResumeEntry={resumeEntry} onRowMenu={openMenu} onNewProject={() => setNewProject(true)} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} timerMinutes={minutes} running={running} onToggleRunning={toggleTimer} onToast={setToast} onConfirm={setConfirm} />;
-    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
+    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
       ...projectMenuItems(pr, w),
     ] })} />;
     if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} />;
@@ -2688,7 +2714,7 @@ function Desk(props) {
       });
       return <View data={addonData[a.id]} save={saveAddon(a.id)} ctx={ctx} />;
     }
-    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInvoiceTab={(i) => openTab('invoicePreview', i, true)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
+    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInvoiceTab={(i) => openWindow('invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
     /* Support is a conversation now, not only a page: the threads, the emails
        Involets sent, and the help articles that were already here. */
     if (w.app === 'support' && window.IVSUPUI) {
@@ -2731,11 +2757,11 @@ function Desk(props) {
         wallpaper={<WallpaperScreen current={paper} onPick={setPaper} embedded />}
       />
     );
-    if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
-    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
+    if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
+    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
     if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
-    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
+    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
   };
 
   const barBtn = { display: 'inline-flex', alignItems: 'center', gap: 5, height: 22, padding: '0 7px', border: 'none', borderRadius: 'var(--radius-xs)', background: 'transparent', color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', whiteSpace: 'nowrap', cursor: 'pointer' };
@@ -3198,6 +3224,22 @@ function Desk(props) {
                label at all. */
             title={w.app === 'admin' ? <StaffTitle /> : w.tabs ? 'Involets' : titleFor(w.app, w.record)}
             icon={w.tabs ? 'layout-dashboard' : APPS[w.app].icon}
+            /* Built here rather than by each screen, so there is one of them
+               and it is the same shape everywhere: the section you are in,
+               then the record. Only when you are actually inside something —
+               a list is not below anything. */
+            crumbs={(function () {
+              const home = homeOf(w.app);
+              if (!home || home === w.app || !w.record) return null;
+              return (
+                <C.Crumbs
+                  home={(APPS[home] || {}).label}
+                  icon={(APPS[home] || {}).icon}
+                  here={titleFor(w.app, w.record)}
+                  onHome={() => (w.tabs ? openTab(home, null) : navigate(w.key, home))}
+                />
+              );
+            }())}
             geom={w.geom}
             bounds={{ w: deskW, h: deskH }}
             active={focus === w.key}
