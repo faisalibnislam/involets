@@ -422,14 +422,22 @@ const STAFF_ONLY = [];
 const DOCK_ALL = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore', 'widgets', 'settings', 'brand', 'support'];
 const PHONE_TABS = ['dashboard', 'time', 'projects', 'invoices'];
 
-const DOCK_DEFAULT = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore'];
+/* THE SIX, IN THE ORDER YOU WORK THROUGH THEM.
+ *
+ * Overview to see where you are, Clients and Projects to say who and what,
+ * Timesheet to put the hours somewhere, Invoices to ask for the money,
+ * Reports to see what came of it. One sequence, used twice: these are the
+ * tabs in the strip and the tiles in the dock, in this order, and they are
+ * the same six so they should not be two lists that can drift. */
+const CORE = ['dashboard', 'clients', 'projects', 'time', 'invoices', 'reports'];
+const DOCK_DEFAULT = CORE.concat(['appstore']);
 
 /* The six the product IS. They are always in the dock and the menu does not
    offer to take them out: "Remove from dock" was drawn for them and then
    refused — it only ever disabled itself once the dock was down to its last
    tile — so it read as something you could do and then did nothing. The App
    Store is deliberately not here; it is the one default you may put away. */
-const DOCK_FIXED = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports'];
+const DOCK_FIXED = CORE;
 
 /* An installed app becomes a first-class window: same frame, same history,
    same dock behaviour. Registering them in APPS at load is what makes that
@@ -1385,8 +1393,27 @@ function Desk(props) {
   const tabSeq = React.useRef(0);
   const makeTab = (app, record) => ({
     id: 'tb' + (tabSeq.current += 1), app: app, record: record,
+    /* A record opened from one of the six is a tab of its own and closes like
+       any other; the six themselves never do. */
+    fixed: !record && CORE.indexOf(app) !== -1,
     hist: [entryOf(app, record)], hi: 0,
   });
+  /* THE SIX ARE THE STRIP, AND THEY ARE ALWAYS IN IT, ALWAYS IN THIS ORDER.
+   *
+   * Given whatever tabs a window has, this returns the strip it should have:
+   * the six in CORE order at the front, each keeping its own history if it
+   * already had one, and everything else — a project, an invoice being
+   * written — after them in the order it was opened. Every path that builds
+   * or restores the workspace goes through here, so there is one answer to
+   * what the strip looks like rather than four that can drift. */
+  const withCore = (existing) => {
+    const had = existing || [];
+    const core = CORE.map((app) => {
+      const mine = had.filter((t) => t.app === app && !t.record)[0];
+      return mine ? Object.assign({}, mine, { fixed: true }) : makeTab(app, null);
+    });
+    return core.concat(had.filter((t) => t.record || CORE.indexOf(t.app) === -1));
+  };
   /* The one place the mirror is written. Every tab mutation goes through it,
      so the window and its active tab can never disagree. */
   const mirrored = (w, tabs, at) => {
@@ -1410,7 +1437,10 @@ function Desk(props) {
       if (!me) {
         const g = fitFor(APPS[app], spawnAt(prev.length, measured ? deskW : 0), app);
         const w = { key: WORKSPACE, z: top, max: false, geom: g, spawnIndex: prev.length };
-        return prev.concat([mirrored(w, [makeTab(app, record)], 0)]);
+        /* Even opened by asking for one app, the strip arrives whole. */
+        const tabs = withCore(record || CORE.indexOf(app) === -1 ? [makeTab(app, record)] : []);
+        const want = tabKeyOf(app, record);
+        return prev.concat([mirrored(w, tabs, Math.max(0, tabs.map((t) => tabKeyOf(t.app, t.record)).indexOf(want)))]);
       }
       const want = tabKeyOf(app, record);
       const at = me.tabs.map((t) => tabKeyOf(t.app, t.record)).indexOf(want);
@@ -1428,6 +1458,9 @@ function Desk(props) {
     setWins((prev) => {
       const me = prev.filter((w) => w.key === WORKSPACE)[0];
       if (!me || !me.tabs) return prev;
+      /* The strip has no close button on these, but middle-click, the tab
+         menu and a keyboard shortcut all arrive here too. */
+      if (me.tabs[n] && me.tabs[n].fixed) return prev;
       /* The last tab IS the window. */
       if (me.tabs.length <= 1) {
         const next = prev.filter((w) => w.key !== WORKSPACE);
@@ -1442,13 +1475,21 @@ function Desk(props) {
     });
   };
 
-  const closeOtherTabs = (n) => setWins((prev) => prev.map((w) => (
-    w.key === WORKSPACE && w.tabs ? mirrored(w, [w.tabs[n]], 0) : w
-  )));
+  /* Keeps the six, drops the rest — "close others" cannot empty the strip of
+     the things that are always in it. */
+  const closeOtherTabs = (n) => setWins((prev) => prev.map((w) => {
+    if (w.key !== WORKSPACE || !w.tabs) return w;
+    const keep = withCore(w.tabs[n].fixed ? [] : [w.tabs[n]]);
+    const at = Math.max(0, keep.map((t) => t.id).indexOf(w.tabs[n].id));
+    return mirrored(w, keep, at);
+  }));
 
   const moveTabOut = (n) => setWins((prev) => {
     const me = prev.filter((w) => w.key === WORKSPACE)[0];
     if (!me || !me.tabs || me.tabs.length <= 1) return prev;
+    /* Pulling one of the six out would take it out of the strip, which is the
+       one thing the strip promises never happens. */
+    if (me.tabs[n] && me.tabs[n].fixed) return prev;
     const t = me.tabs[n];
     const tabs = me.tabs.filter((x, i) => i !== n);
     const at = n < me.at ? me.at - 1 : Math.min(me.at, tabs.length - 1);
@@ -1461,10 +1502,21 @@ function Desk(props) {
 
   const navigate = (key, app, record) => {
     if (!APPS[app]) return;
+    /* See the note below: from one of the six, a record becomes its own tab. */
+    const ws = wins.filter((x) => x.key === key)[0];
+    if (ws && ws.tabs && ws.tabs[ws.at] && ws.tabs[ws.at].fixed) { openTab(app, record); return; }
     const nextKey = keyOf(app, record);
     setWins((prev) => {
       const me = prev.filter((x) => x.key === key)[0];
       if (!me) return prev;
+      /* One of the six cannot navigate away from itself. Walking Projects to
+         a project used to happen inside the Projects tab — which was right
+         when the strip was whatever you had opened, and is wrong now that the
+         strip always holds Projects: the tab would come back labelled
+         "Website Rewrite" and there would be no Projects tab at all. The
+         record opens as its own tab instead, after the six, and closes like
+         any other. Handled outside setWins because openTab has its own. */
+      if (me.tabs && me.tabs[me.at] && me.tabs[me.at].fixed) return prev;
       /* Inside a tabbed window the tab navigates, not the window: the key
          stays WORKSPACE so the strip keeps its place, and the history that
          back and forward walk is the tab's own. */
@@ -1556,9 +1608,24 @@ function Desk(props) {
         const base = already || Object.assign({}, loose.reduce((a, b) => (a.z > b.z ? a : b)), { key: WORKSPACE });
         return keep.filter((w) => w.key !== WORKSPACE).concat([mirrored(base, tabs, tabs.length - 1)]);
       }()) : list;
+      /* However the session was shaped — folded from loose windows, or a
+         workspace saved before the six were fixed, or no workspace at all —
+         it comes back with the six in it, in order. */
+      const whole = (function () {
+        const ws = folded.filter((w) => w.key === WORKSPACE)[0];
+        if (ws && ws.tabs) {
+          const tabs = withCore(ws.tabs);
+          const id = ws.tabs[ws.at] && ws.tabs[ws.at].id;
+          const at = Math.max(0, tabs.map((t) => t.id).indexOf(id));
+          return folded.map((w) => (w.key === WORKSPACE ? mirrored(w, tabs, at) : w));
+        }
+        const g = fitFor(APPS.dashboard, spawnAt(folded.length, deskW), 'dashboard');
+        const made = { key: WORKSPACE, z: 1, max: false, geom: g, spawnIndex: folded.length };
+        return folded.concat([mirrored(made, withCore([]), 0)]);
+      }());
 
-      if (folded.length) {
-        const list2 = folded;
+      if (whole.length) {
+        const list2 = whole;
         setWins(list2);
         setFocus(saved.focus && list2.some((w) => w.key === saved.focus) ? saved.focus : list2.reduce((a, b) => (a.z > b.z ? a : b)).key);
         /* A link asked for an app, and this restore has just replaced every
@@ -1574,7 +1641,9 @@ function Desk(props) {
        window that would fold into the strip on the next reload and jump. */
     if (TABBED[boot]) {
       const g = fitFor(APPS[boot], spawnAt(0, deskW), boot);
-      setWins([mirrored({ key: WORKSPACE, z: 1, max: false, geom: g, spawnIndex: 0 }, [makeTab(boot, null)], 0)]);
+      const tabs = withCore([]);
+      const at = Math.max(0, tabs.map((t) => t.app).indexOf(boot));
+      setWins([mirrored({ key: WORKSPACE, z: 1, max: false, geom: g, spawnIndex: 0 }, tabs, at)]);
       setFocus(WORKSPACE);
       return;
     }
@@ -3087,17 +3156,19 @@ function Desk(props) {
             onForward={() => step(w.key, 1)}
             tabStrip={w.tabs && C.WindowTabs ? (
               <C.WindowTabs
-                tabs={w.tabs.map((t) => ({ id: t.id, app: t.app, icon: (APPS[t.app] || {}).icon, label: titleFor(t.app, t.record) }))}
+                tabs={w.tabs.map((t) => ({ id: t.id, app: t.app, fixed: !!t.fixed, icon: (APPS[t.app] || {}).icon, label: titleFor(t.app, t.record) }))}
                 at={w.at}
                 active={focus === w.key}
                 onSelect={selectTab}
                 onClose={closeTab}
                 onMenu={(n, pt) => openMenu(pt, { title: titleFor(w.tabs[n].app, w.tabs[n].record), items: [
                   { id: 'sel', label: 'Show this tab', icon: 'eye', disabled: n === w.at, onSelect: () => selectTab(n) },
-                  { id: 'out', label: 'Move to its own window', icon: 'external-link', disabled: w.tabs.length <= 1, onSelect: () => moveTabOut(n) },
+                  { id: 'out', label: 'Move to its own window', icon: 'external-link', disabled: w.tabs.length <= 1 || w.tabs[n].fixed, onSelect: () => moveTabOut(n) },
                   { divider: true },
-                  { id: 'others', label: 'Close other tabs', icon: 'x', disabled: w.tabs.length <= 1, onSelect: () => closeOtherTabs(n) },
-                  { id: 'close', label: 'Close tab', icon: 'x', danger: true, onSelect: () => closeTab(n) },
+                  { id: 'others', label: 'Close other tabs', icon: 'x', disabled: !w.tabs.some((t, i) => i !== n && !t.fixed), onSelect: () => closeOtherTabs(n) },
+                  /* Greyed rather than missing on the six: the item is where
+                     it always is, and says plainly that it does not apply. */
+                  { id: 'close', label: 'Close tab', icon: 'x', danger: true, disabled: w.tabs[n].fixed, onSelect: () => closeTab(n) },
                 ] })}
               />
             ) : null}

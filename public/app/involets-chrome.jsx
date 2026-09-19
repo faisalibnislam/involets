@@ -877,7 +877,7 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
               title={t.label}
               onPointerDown={(e) => { e.stopPropagation(); if (e.button === 0) onSelect(n); }}
               /* Middle-click closes, the way it does everywhere else. */
-              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onClose(n); } }}
+              onAuxClick={(e) => { if (e.button === 1 && !t.fixed) { e.preventDefault(); onClose(n); } }}
               onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (onMenu) onMenu(n, { x: e.clientX, y: e.clientY }); }}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -900,10 +900,12 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
                 fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
                 fontWeight: on ? 'var(--fw-medium)' : 'var(--fw-regular)',
               }}>{t.label}</span>
-              {/* The last tab keeps no close button: closing it would close the
+              {/* A fixed tab keeps no close button, because it cannot be
+                  closed — the six the product IS are always in the strip. And
+                  the last tab keeps none either: closing it would close the
                   window, and a tab that quietly does something bigger than the
                   others is how a window disappears by surprise. */}
-              {tabs.length > 1 ? (
+              {tabs.length > 1 && !t.fixed ? (
                 <button
                   type="button"
                   aria-label={'Close ' + t.label}
