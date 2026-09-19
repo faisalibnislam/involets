@@ -12,6 +12,9 @@
    everything, and deleting the account.
 
    window.IV2FA — the enrolment, the panel in Settings, and the gate. */
+/* Pre-created, like every other namespace here, because the file that fills it
+   and the files that read it load in parallel and either may be first. */
+window.IV2FA = window.IV2FA || {};
 (function () {
 const DS = window.DaylineDesignSystem_8d2489;
 const { Card, Button, IconButton, Icon, Badge, Input, Modal, Alert, Divider, Toggle } = DS;
@@ -498,7 +501,14 @@ function SecurityPanel({ onToast }) {
   );
 }
 
-window.IV2FA = {
+/* Filled IN PLACE, not assigned. This was the one namespace in the app that
+   replaced its object wholesale, and that is what made `window.IV2FA` a
+   question worth asking at a call site: until this line ran there was nothing
+   there, and anything that had already read the global kept a stale copy for
+   good. involets-screens.jsx now pre-creates it and puts a stand-in gate on
+   it, which a wholesale assignment here would throw away — along with the
+   reference every file that read it earlier is still holding. */
+Object.assign(window.IV2FA, {
   SecurityPanel: SecurityPanel,
   Gate: Gate,
   useGate: useGate,
@@ -512,5 +522,5 @@ window.IV2FA = {
     return !!(tf && tf.on);
   },
   Loader: () => null,
-};
+});
 })();

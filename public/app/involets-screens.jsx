@@ -29,6 +29,33 @@ window.IVSTORE = window.IVSTORE || {};
 window.IVDRAFT = window.IVDRAFT || {};
 window.IVADMIN = window.IVADMIN || {};
 window.IVADMINPAGE = window.IVADMINPAGE || {};
+window.IV2FA = window.IV2FA || {};
+/* A HOOK CANNOT BE ASKED FOR CONDITIONALLY.
+ *
+ * Settings called `window.IV2FA ? window.IV2FA.useGate() : { … }`, which made
+ * the number of hooks that render used depend on whether a sibling module had
+ * finished evaluating. Seventeen files load in parallel here, so that is a
+ * question with two answers on the same component — and React counts hooks by
+ * call order, not by name. One render with the object missing and the next
+ * with it there, and every piece of state in Settings shifts along by one.
+ *
+ * It cannot simply be made unconditional either: admin.html and
+ * extension.html load this file WITHOUT involets-2fa.jsx, so for them there
+ * genuinely is no gate, and asking for a code they cannot produce would lock
+ * the screen rather than protect it.
+ *
+ * So the namespace is pre-created like every other one, with a stand-in that
+ * lets the act through — and calls the same single useState the real gate
+ * does, so the hook order is identical whichever one answers. involets-2fa.jsx
+ * fills this in place a moment later wherever it is loaded at all. */
+if (!window.IV2FA.useGate) {
+  window.IV2FA.useGate = function () {
+    /* Not decoration. The real useGate holds one piece of state, and this has
+       to spend the same slot or swapping them mid-life would shift it. */
+    React.useState(null);
+    return { request: (what, run) => run(), node: null };
+  };
+}
 /* The 0×0 mount a DC uses to force this file to load. */
 window.IVS.Loader = window.IVS.Loader || (() => null);
 
@@ -3066,7 +3093,9 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
     bumpDefaults();
   };
   /* The two acts that cannot be undone ask for a second factor, if one is set. */
-  const gate = window.IV2FA ? window.IV2FA.useGate() : { request: (w, run) => run(), node: null };
+  /* Unconditional — see the note beside the IV2FA namespace at the top of
+     this file for why it has to be, and how it can be. */
+  const gate = window.IV2FA.useGate();
 
   /* All three Export buttons used to raise a toast claiming the work had been
      exported and do nothing else. IV.exportFiles builds the tables; this hands
