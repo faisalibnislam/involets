@@ -1628,7 +1628,19 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
   /* the rail is a fixed 300px, so the main column keeps what is left */
   const railed = gridW !== 0 && gridW - 300 - 24 < 520;
   const p = project || IV.projects[0];
-  const [tab, setTab] = React.useState('time');
+  /* A FIXED-PRICE PROJECT DOES NOT TRACK TIME.
+   *
+   * It used to offer the whole apparatus — a Time tab, a Start timer button,
+   * a Tracked figure in three places — and then a notice explaining that none
+   * of it affected the bill. A screen that has to apologise for a feature is
+   * telling you the feature does not belong there. The invoice follows the
+   * project value; the hours were decoration.
+   *
+   * Nothing is deleted. Time already logged against a fixed project stays in
+   * the data and stays visible in Timesheet, which is not filtered — it just
+   * cannot be added to from here any more. */
+  const tracksTime = p.model === 'hourly';
+  const [tab, setTab] = React.useState(tracksTime ? 'time' : 'invoices');
   const entries = IV.entries.filter((e) => e.project === p.id);
   /* Grouped by day, newest first, each day's sittings in clock order. */
   const dayGroups = (() => {
@@ -1676,7 +1688,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                 { label: 'Delete project', icon: 'trash-2', danger: true, onSelect: () => onDelete && onDelete(p) },
               ]}
             />
-            <Button size="sm" variant="secondary" iconLeft="play" onClick={() => onOpenSheet && onOpenSheet({ mode: 'start', project: p.id })}>Start timer</Button>
+            {tracksTime ? <Button size="sm" variant="secondary" iconLeft="play" onClick={() => onOpenSheet && onOpenSheet({ mode: 'start', project: p.id })}>Start timer</Button> : null}
             <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>
           </React.Fragment>
         }
@@ -1702,17 +1714,25 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                   {p.model === 'hourly' ? 'Hourly — tracked time becomes billable value' : 'Fixed price — bill against the project value'}
                 </span>
               </div>
+              {/* BillingProgress ends its fixed-price layout with "Tracked time,
+                for your own record", and draws it whether or not it was given
+                any — the prop defaults to 0 and the line is not conditional on
+                it, so there is nothing to pass that removes it. The marker is
+                what the stylesheet hides it by; see index.html. */}
+            <div data-no-tracked-time={tracksTime ? undefined : ''}>
               <BillingProgress model={p.model} price={p.price} billed={p.billed} rate={p.rate} trackedMinutes={p.trackedMinutes} billedMinutes={p.billedMinutes} height={10} />
+            </div>
             </Card>
 
             <Tabs
               activeId={tab}
               onSelect={setTab}
-              tabs={[{ id: 'time', label: 'Time', count: entries.length }, { id: 'invoices', label: 'Invoices', count: invoices.length }, { id: 'details', label: 'Details' }]}
+              tabs={(tracksTime ? [{ id: 'time', label: 'Time', count: entries.length }] : [])
+                .concat([{ id: 'invoices', label: 'Invoices', count: invoices.length }, { id: 'details', label: 'Details' }])}
               style={{ marginBottom: 18 }}
             />
 
-            {tab === 'time' ? (
+            {tab === 'time' && tracksTime ? (
               entries.length ? (
                 <React.Fragment>
                   {/* A day is the unit a freelancer remembers working in, so the
@@ -1780,8 +1800,9 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                   ['Client', p.client || 'No client yet'],
                   [p.model === 'hourly' ? 'Hourly rate' : 'Project value',
                     IV.business.currency + Number(p.model === 'hourly' ? p.rate : p.price).toLocaleString('en-US', { minimumFractionDigits: 2 }) + (p.model === 'hourly' ? ' /hour' : '')],
-                  ['Tracked', Math.floor((p.trackedMinutes || 0) / 60) + 'h ' + String((p.trackedMinutes || 0) % 60).padStart(2, '0') + 'm'],
-                ].map(([k, v], i) => (
+                ].concat(tracksTime
+                  ? [['Tracked', Math.floor((p.trackedMinutes || 0) / 60) + 'h ' + String((p.trackedMinutes || 0) % 60).padStart(2, '0') + 'm']]
+                  : []).map(([k, v], i) => (
                   <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
                     <span style={{ flex: '0 0 auto', width: 108, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{k}</span>
                     <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-title)', textWrap: 'pretty' }}>{v}</span>
@@ -1807,10 +1828,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
               caption={unbilledCaption}
               footer={<Button size="sm" fullWidth iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>}
             />
-            <KpiCard label="Tracked" icon="clock" value={<Duration minutes={p.trackedMinutes} size="lg" />} caption={entries.length + ' entries'} />
-            {p.model === 'fixed' ? (
-              <Alert tone="info" title="Time here is for you">Tracked hours do not change what this project bills — the invoice follows the project value.</Alert>
-            ) : null}
+            {tracksTime ? <KpiCard label="Tracked" icon="clock" value={<Duration minutes={p.trackedMinutes} size="lg" />} caption={entries.length + ' entries'} /> : null}
             <Card padding="md">
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Client</div>
               {/* A project without a client cannot be invoiced, so the card
@@ -2361,7 +2379,21 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
                 {unbilledEntries.length === 0 ? (
                   <EmptyState icon="circle-check" tint="sage" title="Everything is billed" description="There is no unbilled time on this project." style={{ padding: '28px 0' }} />
                 ) : unbilledEntries.map((e) => (
-                  <div key={e.id}>
+                  /* data-bill-row is what the stylesheet hides the kit's two
+                     controls by — see the note in index.html. TimeEntryRow
+                     draws a play button and a ⋯ menu whether or not it was
+                     given anything to do, and here it was given two empty
+                     functions: the play did nothing, Edit entry did nothing,
+                     and Mark non-billable and Delete were never wired at all.
+                     Four controls, none of them alive.
+
+                     Hidden rather than wired, because this list is a choice
+                     about WHICH time to bill, not a place to change it.
+                     Editing minutes or deleting an entry here would move the
+                     totals being added up in the panel to the right while the
+                     invoice is half-built. Time is edited in Timesheet, where
+                     all four of these work. */
+                  <div key={e.id} data-bill-row="">
                     <TimeEntryRow
                       selectable
                       selected={selected.indexOf(e.id) !== -1}
@@ -2370,11 +2402,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
                       tint={p.tint}
                       minutes={e.minutes}
                       value={(e.minutes / 60) * p.rate}
-                      onResume={() => {}}
-                      onEdit={() => {}}
-                     
                     />
-                    
                   </div>
                 ))}
               </Card>
@@ -2393,10 +2421,11 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
                     <Button variant="secondary" size="sm" onClick={() => setAmount((remaining / 2).toFixed(2))}>Half</Button>
                   </div>
                 </div>
-                <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--border-hairline)' }}>
-                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', marginBottom: 8 }}>Tracked time on this project — not part of the invoice</div>
-                  <Duration minutes={p.trackedMinutes} size="lg" icon="clock" />
-                </div>
+                {/* No tracked-time footnote. This is the fixed-price branch, and
+                    a figure introduced as "not part of the invoice" on the
+                    screen where you build the invoice is a line that exists
+                    only to be disregarded. A fixed project does not track time
+                    at all now — see the note in ProjectDetailScreen. */}
               </Card>
             )}
 

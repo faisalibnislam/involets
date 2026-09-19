@@ -199,6 +199,30 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     });
   } catch (e) { /* older engines keep the snapshot */ }
 
+  /* The same list, minus the projects that do not track time.
+   *
+   * A fixed-price project bills against its value, so an hour logged to one
+   * changed nothing and the project screen had to say so in a notice. The
+   * honest version is not to offer it: the timer, the add-time sheet, the
+   * extension and the phone all pick from this instead.
+   *
+   * NOT used by the invoice picker, which must still show every project —
+   * fixed ones are exactly the ones you invoice by value — and not used by
+   * the Timesheet filter, so time already logged against a fixed project
+   * stays reachable rather than being hidden along with the option. */
+  try {
+    delete IV.timeProjectOptions;
+    Object.defineProperty(IV, 'timeProjectOptions', {
+      configurable: true,
+      get: function () {
+        return IV.projectOptions.filter(function (o) {
+          var p = IV.projectById(o.value);
+          return !p || p.model === 'hourly';
+        });
+      },
+    });
+  } catch (e) { /* older engines: the unfiltered list is the fallback */ }
+
   /* ---------- derivation ---------- */
   IV.recount = function () {
     IV.entries = IV.entries.filter(function (e) { return !!IV.projectById(idOf(e.project)); });

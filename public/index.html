@@ -792,6 +792,26 @@ section > div > header { position: relative; z-index: 20; }
   white-space: normal;
 }
 
+/* A fixed-price project does not track time, and the billing bar ends with a
+   line saying how much of it there is. The kit draws that line from a prop it
+   defaults to 0 and never tests, so no value removes it — only this can. It
+   is the last of the three rows BillingProgress lays out, under the bar and
+   the legend. */
+[data-no-tracked-time] > div > div:last-child { display: none !important; }
+
+/* AND THE SAME THING ON A TIME ROW, WHILE AN INVOICE IS BEING BUILT.
+ *
+ * TimeEntryRow draws a play button and a ⋯ menu unconditionally — Edit entry,
+ * Mark non-billable, Delete — and wires them to props the caller may not
+ * pass. On the New invoice screen none of them had anywhere to go.
+ *
+ * Only there. The same row in Timesheet and on a project has all four wired,
+ * and this is scoped to data-bill-row so it cannot reach them.
+ *
+ * The 76px action cell stays, so the times stay in their column. */
+[data-bill-row] [aria-label="Resume this entry"],
+[data-bill-row] [aria-label="More"] { display: none !important; }
+
 /* THE KIT'S INVOICE MENU, WHICH GOES NOWHERE.
  *
  * InvoiceRow always draws an ellipsis with five items behind it — Resend,
