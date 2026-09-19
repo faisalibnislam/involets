@@ -38,11 +38,16 @@ function shim(res) {
   return res;
 }
 
+/* Returns the parse AND keeps the raw text on the request. A signed webhook
+   is signed over the bytes that arrived, so an endpoint that re-serialises
+   what it was handed can never verify one — and this server consumes the
+   stream, so the endpoint cannot go back for them itself. */
 async function body(req) {
   const chunks = [];
   for await (const c of req) chunks.push(c);
-  if (!chunks.length) return {};
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return {}; }
+  if (!chunks.length) { req.rawBody = ''; return {}; }
+  req.rawBody = Buffer.concat(chunks).toString('utf8');
+  try { return JSON.parse(req.rawBody); } catch { return {}; }
 }
 
 const server = http.createServer(async (req, res) => {

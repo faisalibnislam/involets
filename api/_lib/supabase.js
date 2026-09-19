@@ -46,7 +46,13 @@ export async function caller(req) {
     db,
     user: data.user,
     profile: profile || { id: data.user.id, email: data.user.email, name: '', role: 'user' },
-    isStaff: profile?.role === 'staff',
+    /* Four roles, not one. 0017 widened this vocabulary and set the account
+       that owns the console to 'owner' — and this line still asked for the
+       exact string 'staff', so the owner came back as not staff and could not
+       write to a requester on a ticket. The same comparison locked people out
+       in four places in the database and was fixed there; this copy in the
+       deployment was missed. */
+    isStaff: ['owner', 'admin', 'support', 'staff'].includes(String(profile?.role || '')),
   };
 }
 

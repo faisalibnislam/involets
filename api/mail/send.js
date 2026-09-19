@@ -90,7 +90,12 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         from: FROM,
         to: [recipient],
-        reply_to: REPLY_TO,
+        /* Addressed to the thread when there is one. A flat support@ address
+           cannot tell one reply from another, and api/mail/inbound.js reads
+           this plus-address back off the envelope to find the ticket — it is
+           the half of threading that survives every mail client, because the
+           client replies to whatever this says. */
+        reply_to: replyTo(ref),
         subject: outSubject,
         html: render(payload),
         text: plain(payload),
@@ -116,6 +121,18 @@ export default async function handler(req, res) {
     await who.db.rpc('mark_mail', { p_id: rowId, p_status: 'failed', p_error: String(e.message || e) });
     return send(res, 502, { error: 'The message could not be sent' });
   }
+}
+
+/* support@involets.com becomes support+T-1046@involets.com. Everything after
+   the + is ignored for delivery and comes back on the envelope, which is what
+   lets a reply name its own thread without asking the sender to. */
+function replyTo(ref) {
+  if (!ref) return REPLY_TO;
+  const at = REPLY_TO.lastIndexOf('@');
+  if (at < 1) return REPLY_TO;
+  const tag = String(ref).replace(/[^A-Za-z0-9-]/g, '');
+  if (!tag) return REPLY_TO;
+  return `${REPLY_TO.slice(0, at)}+${tag}${REPLY_TO.slice(at)}`;
 }
 
 /* True when this caller is allowed to write to this address. Which desk the
