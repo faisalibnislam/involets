@@ -492,11 +492,18 @@ function readSaved() {
    inside the tab that opened it, which is what the per-window history already
    modelled, so back still walks Projects -> a project -> an invoice.
 
-   Everything else keeps its own window on purpose. Settings, Reports, the App
-   Store and the add-ons are places you visit and leave, not records you hold
-   side by side, and folding them in would make the strip a second dock. */
+   Overview and Reports joined them. The note here used to argue the opposite —
+   that they are places you visit and leave rather than records you hold side
+   by side — and that reasoning was sound about Reports and wrong about how
+   the desk is actually used: Overview is the first thing open and the thing
+   you come back to between every other, which is the definition of a tab
+   rather than a window you dismiss.
+
+   Settings, the App Store and the add-ons still keep their own windows. They
+   are the ones you genuinely finish with, and folding everything in would
+   make the strip a second dock. */
 const TABBED = {
-  time: 1, projects: 1, clients: 1, invoices: 1,
+  dashboard: 1, time: 1, projects: 1, clients: 1, invoices: 1, reports: 1,
   projectDetail: 1, clientDetail: 1, invoicePreview: 1, createInvoice: 1,
 };
 /* One shared window, with a key that never moves. A window whose key changed
@@ -1561,6 +1568,15 @@ function Desk(props) {
         if (APPS[linked]) open(linked);
         return;
       }
+    }
+    /* A first sitting opens on Overview, and Overview is a tab now — so the
+       first window is the shared one with a single tab in it, not a loose
+       window that would fold into the strip on the next reload and jump. */
+    if (TABBED[boot]) {
+      const g = fitFor(APPS[boot], spawnAt(0, deskW), boot);
+      setWins([mirrored({ key: WORKSPACE, z: 1, max: false, geom: g, spawnIndex: 0 }, [makeTab(boot, null)], 0)]);
+      setFocus(WORKSPACE);
+      return;
     }
     setWins([{ key: boot, app: boot, z: 1, max: false, geom: fitFor(APPS[boot], spawnAt(0, deskW), boot), spawnIndex: 0, hist: [{ app: boot, ref: null }], hi: 0 }]);
     setFocus(boot);
