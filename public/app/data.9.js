@@ -197,6 +197,33 @@ S.projectOptions = S.projects.map(function (p) {
 S.unbilledValue = function (p) {
   return p.model === 'hourly' ? ((p.trackedMinutes - p.billedMinutes) / 60) * p.rate : Math.max(0, p.price - p.billed);
 };
+/* WHAT HAS ACTUALLY BEEN BILLED, RATHER THAN WHAT THE RECORD CLAIMS.
+ *
+ * Projects carry a `billing` field. It is written 'unbilled' when the project
+ * is created and written again only when an invoice is rolled back — never
+ * when one is SENT. So a project said Unbilled for ever: half billed, fully
+ * billed, it made no difference, and the Status column on Reports was a
+ * constant wearing the clothes of a fact.
+ *
+ * Derived from the two numbers that are maintained, so it cannot drift:
+ *
+ *   nothing billed yet          Unbilled
+ *   something billed, some left Partially billed
+ *   nothing left                Billed
+ *
+ * The status KEY is the kit's, because that is what colours the dot, and its
+ * vocabulary has no partial — a part-billed project is still owed for, so it
+ * keeps the unbilled colour and says so in words. */
+S.billingState = function (p) {
+  if (!p) return { status: 'unbilled', label: 'Unbilled' };
+  var billed = p.model === 'hourly'
+    ? ((Number(p.billedMinutes) || 0) / 60) * (Number(p.rate) || 0)
+    : (Number(p.billed) || 0);
+  var left = S.unbilledValue(p);
+  if (billed <= 0) return { status: 'unbilled', label: 'Unbilled' };
+  if (left <= 0) return { status: 'billed', label: 'Billed' };
+  return { status: 'unbilled', label: 'Partially billed' };
+};
 S.__seeded = true;
 }
 

@@ -50,3 +50,34 @@
     radial-gradient(70% 50% at 95% 4%, var(--paper-sky) 0%, rgba(0, 0, 0, 0) 58%),
     var(--accent-surface);
 }
+
+/* THE THIRTEEN FOLDER COLOURS THE KIT HAS NEVER HEARD OF.
+ *
+ * A project is given one of twenty colours — involets-desktop.jsx offers them
+ * all in the picker and randomFolder() draws a new project's from the same
+ * twenty. The design system defines --mount-* for seven of them. Everything
+ * that marks a project by rule rather than by drawn folder reads that token,
+ * so the other thirteen resolved to nothing and left a blank where the mark
+ * should be: a project with a perfectly good colour, invisible in the Reports
+ * table and on its own time rows. A new project had a thirteen-in-twenty
+ * chance of it.
+ *
+ * The seven the kit knows are left exactly as they are — its own ramp, not
+ * touched. These are the other thirteen, at the hex the desk already draws
+ * that folder with, so a rule and its folder are the same colour.
+ */
+:root {
+  --mount-teal: #33A9A0;
+  --mount-indigo: #5A65D6;
+  --mount-plum: #A063C4;
+  --mount-rose: #DE6E92;
+  --mount-clay: #B4785A;
+  --mount-moss: #7A9E4B;
+  --mount-ocean: #2F7EB5;
+  --mount-amber: #D98A2B;
+  --mount-slate: #6C7A8C;
+  --mount-mint: #5EC29A;
+  --mount-wine: #A9506B;
+  --mount-olive: #95893F;
+  --mount-ink: #5A5346;
+}

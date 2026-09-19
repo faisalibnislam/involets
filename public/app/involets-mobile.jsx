@@ -355,7 +355,7 @@ function MobileApp() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
             <Avatar name={pr.client} size="sm" />
             <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{pr.client}</span>
-            <ProjectStatus model={pr.model} rate={pr.rate} price={pr.price} billing={pr.billing} size="sm" />
+            <ProjectStatus model={pr.model} rate={pr.rate} price={pr.price} billing={IV.billingState ? IV.billingState(pr).status : pr.billing} size="sm" />
           </div>
           <Card padding="md" style={{ marginBottom: 14 }}>
             <BillingProgress
