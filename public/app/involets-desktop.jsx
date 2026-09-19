@@ -3004,6 +3004,37 @@ function Desk(props) {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {/* Something in flight looks different from something landed.
+
+              The desk saves by mirroring the whole store a beat after each
+              change, and until this there was no difference on screen between
+              "written" and "on its way" — so a change that had not reached the
+              server yet looked exactly like one that had. It shows only while
+              a push is actually running, which on a quick change is a blink
+              and on a slow connection is the honest answer.
+
+              It leads the right-hand cluster rather than sitting between the
+              bell and the clock: appearing and vanishing mid-row shunted the
+              three menus beside it sideways every time the desk saved. At the
+              head of the row it pushes from the edge, and nothing that was
+              already there moves under the pointer. */}
+          {syncing ? (
+            <span
+              title="Saving your changes"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 2, color: 'var(--text-muted)' }}
+            >
+              <span
+                className="iv-spin"
+                aria-hidden="true"
+                style={{
+                  width: 11, height: 11, borderRadius: '50%',
+                  border: '1.5px solid currentColor', borderTopColor: 'transparent',
+                }}
+              />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Saving</span>
+            </span>
+          ) : null}
+
           {/* timer */}
           <C.BarMenu
             align="right"
@@ -3058,31 +3089,6 @@ function Desk(props) {
               />
             )}
           />
-
-          {/* Something in flight looks different from something landed.
-
-              The desk saves by mirroring the whole store a beat after each
-              change, and until this there was no difference on screen between
-              "written" and "on its way" — so a change that had not reached the
-              server yet looked exactly like one that had. It shows only while
-              a push is actually running, which on a quick change is a blink
-              and on a slow connection is the honest answer. */}
-          {syncing ? (
-            <span
-              title="Saving your changes"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 4, color: 'var(--text-muted)' }}
-            >
-              <span
-                className="iv-spin"
-                aria-hidden="true"
-                style={{
-                  width: 11, height: 11, borderRadius: '50%',
-                  border: '1.5px solid currentColor', borderTopColor: 'transparent',
-                }}
-              />
-              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Saving</span>
-            </span>
-          ) : null}
 
           {/* clock */}
           <C.BarMenu
