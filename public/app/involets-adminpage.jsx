@@ -104,7 +104,7 @@ function AdminPage() {
 
   React.useEffect(() => {
     try {
-      document.title = 'Involet staff · ' + (TITLES[tab] || 'Console');
+      document.title = 'Involets staff · ' + (TITLES[tab] || 'Console');
       if (readHash() !== tab) window.location.hash = '/' + tab;
     } catch (e) { /* no document title in some hosts */ }
   }, [tab]);
@@ -135,7 +135,7 @@ function AdminPage() {
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: 'var(--text-title)' }}>
           <Logo variant="mark" height={20} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />
-          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Involet</span>
+          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Involets</span>
         </span>
         <span
           style={{

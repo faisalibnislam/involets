@@ -1,4 +1,4 @@
-/* Involet — support, privacy and terms.
+/* Involets — support, privacy and terms.
    One set of documents, two homes:
 
    • Signed in, they open as ordinary windows on the desk (embedded), so the
@@ -73,7 +73,7 @@ function Shell({ children, page }) {
       >
         <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, flex: '0 0 auto', color: 'var(--text-title)' }}>
           <Logo variant="mark" height={20} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />
-          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)' }}>Involet</span>
+          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)' }}>Involets</span>
         </a>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1, minWidth: 0, overflow: 'hidden' }}>
           {['support', 'privacy', 'terms'].map((k) => (
@@ -105,7 +105,7 @@ function Shell({ children, page }) {
         <a href="/terms">Terms</a>
         <a href="/support">Support</a>
         <span style={{ flex: 1 }}></span>
-        <span>Involet · involet.app</span>
+        <span>Involets · involet.app</span>
       </footer>
     </div>
   );
@@ -172,7 +172,7 @@ const useTitle = (t, embedded) => {
 
 /* ----------------------------------------------------------- privacy --- */
 function Privacy({ embedded, onOpen }) {
-  useTitle('Privacy policy \u00b7 Involet', embedded);
+  useTitle('Privacy policy \u00b7 Involets', embedded);
   return (
     <Doc embedded={embedded} page="privacy">
         <article>
@@ -250,7 +250,7 @@ function Privacy({ embedded, onOpen }) {
 
 /* ------------------------------------------------------------- terms --- */
 function Terms({ embedded, onOpen }) {
-  useTitle('Terms of service \u00b7 Involet', embedded);
+  useTitle('Terms of service \u00b7 Involets', embedded);
   return (
     <Doc embedded={embedded} page="terms">
         <article>
@@ -360,7 +360,7 @@ function Support({ embedded, onOpen, account }) {
   const [body, setBody] = React.useState('');
   const [sent, setSent] = React.useState(null);
 
-  useTitle('Support \u00b7 Involet', embedded);
+  useTitle('Support \u00b7 Involets', embedded);
 
   const ready = subject.trim() && body.trim() && (embedded || /.+@.+\..+/.test(email.trim()));
   const replyTo = embedded ? who.email : (email.trim() || 'the address you gave');
