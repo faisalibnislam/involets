@@ -168,7 +168,13 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
            scrolls; inside a window manager the thing behind it is another
            window, and 72% paper let that window's own title and breadcrumb
            read straight through this one's. */
-        : { background: 'var(--surface-paper)' }
+        /* Tinted by the wallpaper, not plain paper. --accent-wash is the
+           desk's own colour solved to sit a whisker off paper, so the header
+           belongs to whichever wallpaper is on and the screen below it reads
+           as a separate surface instead of one unbroken white field. It
+           falls back to paper wherever the desk has not published the
+           wallpaper family — the static pages, and the phone build. */
+        : { background: 'var(--accent-wash, var(--surface-paper))' }
     )}>
       {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap', rowGap: 12 }}>
@@ -540,7 +546,14 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             {IV.projects.length ? (
               <React.Fragment>
                 <SectionHead title="Recent projects" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('projects')}>All projects</Link>} />
-                <div style={{ display: 'grid', gridTemplateColumns: fits(MIN.projectCard, twoCol ? 0.3 : 0.5, 20) ? '1fr 1fr' : 'minmax(0,1fr)', gap: 20 }}>
+                {/* minmax(0,1fr), not 1fr. A 1fr track has an implicit minimum
+                    of auto, so it grows to fit its content rather than making
+                    the content fit: a long project name widened the card, and
+                    the folder tab — which is a percentage of that card — went
+                    with it, straight past the boundary it is drawn inside. The
+                    single-column case already said minmax(0,1fr); this one did
+                    not, and two columns is where the names run out of room. */}
+                <div style={{ display: 'grid', gridTemplateColumns: fits(MIN.projectCard, twoCol ? 0.3 : 0.5, 20) ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 20 }}>
                   {IV.projects.slice(0, 2).map((p) => (
                     <IVS.PinnableCard
                       key={p.id}
@@ -1918,7 +1931,10 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             <Tabs activeId={tab} onSelect={setTab} tabs={[{ id: 'projects', label: 'Projects', count: projects.length }, { id: 'invoices', label: 'Invoices', count: invoices.length }, { id: 'details', label: 'Details' }]} style={{ marginBottom: 18 }} />
 
             {tab === 'projects' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+              /* minmax(0,1fr): the same folder cards as Overview, and the same
+                 reason — a 1fr track grows to fit a long name instead of
+                 trimming it. */
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20 }}>
                 {projects.map((p) => (
                   <IVS.PinnableCard
                     key={p.id}
