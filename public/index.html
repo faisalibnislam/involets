@@ -115,7 +115,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
      is asked for, so a session that never exports pays nothing for it. -->
 <script src="app/involets-pdf.js"></script>
 <style>
-html, body { height: 100%; margin: 0; background: var(--bg-page-deep); }
+/* The cool ground. The desk paints a wallpaper over all of it, so this is
+   what you see at the overscroll edges and for the instant before the desk
+   draws — warm cream there and blue-grey everywhere else was a seam. */
+html, body { height: 100%; margin: 0; background: var(--page-wash); }
 a { color: var(--ink-lavender); text-decoration: none; }
 a:hover { color: var(--warm-950); }
 

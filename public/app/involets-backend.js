@@ -304,6 +304,7 @@ window.IVDB = window.IVDB || {};
 
     /* Before the desk reads localStorage, not after. */
     await pullDeskState();
+    await pullTwoFactor();
     watchDeskState();
 
     /* THE CRASH THIS FIXES.
@@ -644,6 +645,36 @@ window.IVDB = window.IVDB || {};
     'involet.store.meta.v1': { table: 'store_meta', column: 'meta' },
   };
 
+  /* TWO-FACTOR WAS WRITTEN AND NEVER READ.
+   *
+   * enable2FA puts the secret and the recovery codes in two_factor and holds
+   * a copy in ACC.__twofa for the rest of that page load. Nothing ever loaded
+   * it back. So the moment you reloaded — let alone opened another browser —
+   * __twofa was undefined, Settings said the authenticator was Off, and the
+   * gate had no secret to check a code against. The row was there the whole
+   * time; nobody asked for it.
+   *
+   * A TOTP secret has to be readable by the account it belongs to or it
+   * cannot verify anything. two_factor is behind RLS, so only that account
+   * can read this. */
+  async function pullTwoFactor() {
+    var ACC = window.IVACC;
+    if (!sb || !session || !ACC) return;
+    var r = await sb.from('two_factor').select('secret, codes, enabled_at')
+      .eq('user_id', session.user.id).maybeSingle();
+    if (r.error || !r.data || !r.data.secret) { ACC.__twofa = null; return; }
+    var when = r.data.enabled_at ? new Date(r.data.enabled_at) : null;
+    ACC.__twofa = {
+      on: true,
+      secret: r.data.secret,
+      codes: r.data.codes || [],
+      /* The same shape the local store writes, so the panel reads one thing. */
+      since: when && !isNaN(when.getTime())
+        ? when.getDate() + ' ' + (window.IV && window.IV.MONTHS_SHORT ? window.IV.MONTHS_SHORT[when.getMonth()] : (when.getMonth() + 1)) + ' ' + when.getFullYear()
+        : '',
+    };
+  }
+
   async function pullDeskState() {
     if (!sb || !session) return;
     var uid = session.user.id;
@@ -661,7 +692,28 @@ window.IVDB = window.IVDB || {};
       deskBase[key] = value && Object.keys(value).length ? value : null;
       try {
         if (value && Object.keys(value).length) {
-          window.localStorage.setItem(key, JSON.stringify(value));
+          /* THE PULL USED TO REPLACE, AND REPLACING DESTROYS.
+           *
+           * A push that has not gone out yet lives only in this browser, and
+           * overwriting local storage with the server copy threw it away.
+           * That is how a payment method added in one browser disappeared
+           * from the browser that added it: the server had none, the next
+           * pull wrote none over the top, and the desk then saved none back.
+           *
+           * So the pull rescues rather than replaces. It never overrides a
+           * value the server actually has — a stale tab must not resurrect
+           * old work — but where the server has nothing and this browser has
+           * something, this browser's is kept.
+           *
+           * Only for state belonging to THIS account. An unstamped copy, or
+           * one stamped with somebody else, is not ours to merge: the desk
+           * answers a missing key with the sample, and that is how a
+           * stranger's bank details reach a real invoice. */
+          var mine = readLocal(key);
+          var keep = mine && mine.__account && mine.__account === uid ? rescue(value, mine) : value;
+          keep.__account = uid;
+          deskBase[key] = keep;
+          window.localStorage.setItem(key, JSON.stringify(keep));
         } else if (key === 'involet.desktop.v7') {
           /* Nothing saved yet. Write an empty desk rather than leaving the key
              absent: absent means "no saved state", and the desk answers that
@@ -705,6 +757,34 @@ window.IVDB = window.IVDB || {};
    * Per-key and not per-field: two browsers editing the SAME key at the same
    * moment still resolve last-write-wins, and that is the honest limit of a
    * merge with no per-field clock behind it. */
+  function readLocal(key) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  /* Empty enough that the server plainly does not have it: an absent key, a
+     null, an empty list, an empty object, an empty string. Zero and false are
+     answers, not absences. */
+  function blank(v) {
+    if (v === undefined || v === null || v === '') return true;
+    if (Array.isArray(v)) return v.length === 0;
+    if (typeof v === 'object') return Object.keys(v).length === 0;
+    return false;
+  }
+
+  /* Server wins everywhere it has something to say; this browser fills the
+     silences. */
+  function rescue(theirs, ours) {
+    var out = Object.assign({}, theirs);
+    Object.keys(ours).forEach(function (k) {
+      if (k === '__account') return;
+      if (blank(out[k]) && !blank(ours[k])) out[k] = ours[k];
+    });
+    return out;
+  }
+
   function mergeDesk(base, theirs, ours) {
     if (!theirs || !Object.keys(theirs).length) return ours;
     if (!ours) return theirs;
@@ -746,6 +826,9 @@ window.IVDB = window.IVDB || {};
           .then(function (got) {
             var theirs = got && got.data ? got.data[t.column] : null;
             var merged = mergeDesk(deskBase[key], theirs, parsed);
+            /* Whose desk this is. The desk itself has no idea there are
+               accounts, so it is stamped here, on the way past. */
+            merged.__account = session.user.id;
             var row = { user_id: session.user.id };
             row[t.column] = merged;
             return sb.from(t.table).upsert(row, { onConflict: 'user_id' }).then(function (r) {
@@ -907,6 +990,12 @@ window.IVDB = window.IVDB || {};
       })[0];
       if (!hit) return false;
       hit.used = true;
+      /* Spent on the account, not just in this tab: the same code must not
+         work again in another browser. */
+      sb.from('two_factor').update({ codes: rec.codes }).eq('user_id', session.user.id)
+        .then(function (r) {
+          if (r && r.error && window.console) console.warn('Involets: a recovery code was spent but not recorded —', r.error.message);
+        });
       sb.from('two_factor').update({ codes: rec.codes }).eq('user_id', session.user.id);
       return true;
     };

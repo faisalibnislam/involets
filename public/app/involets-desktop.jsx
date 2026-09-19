@@ -1247,13 +1247,21 @@ function Desk(props) {
             at: w.at,
             tabs: w.tabs ? w.tabs.map((t) => ({ id: t.id, app: t.app, ref: refFor(t.app, t.record), hist: t.hist, hi: t.hi })) : undefined,
           })),
-          focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, items: items, drawerLayout: drawerLayout,
+          focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
           milestones: milestones, assist: assist,
           installed: installed, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
-      } catch (e) { /* private mode, or a full quota — the desktop still works */ }
+      } catch (e) {
+        /* Private mode and a full quota are the expected failures and the desk
+           still works through both. A ReferenceError is not: `items` outlived
+           the state it named by a whole commit, every save threw on it, and
+           the catch that was here swallowed it — so nothing the desk did was
+           written down for as long as that line stood, and the only symptom
+           was work quietly not being there after a reload. Say so. */
+        if (window.console) console.warn('Involets: the desk could not be saved —', e);
+      }
     };
     flushSave.current = write;
     const t = setTimeout(write, 320);
