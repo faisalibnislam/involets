@@ -2604,7 +2604,7 @@ function Desk(props) {
      everywhere rather than in one of three places. */
   const projectMenuItems = (pr, w) => [
     { id: 'open', label: 'Open project', icon: 'folder', onSelect: () => (w ? navigate(w.key, 'projectDetail', pr) : open('projectDetail', pr)) },
-    { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => openWindow('projectDetail', pr) },
+    { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', onSelect: () => openWindow('projectDetail', pr) },
     { divider: true },
     { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
     { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
@@ -3223,7 +3223,11 @@ function Desk(props) {
                Settings window saying Involets would be a window with no
                label at all. */
             title={w.app === 'admin' ? <StaffTitle /> : w.tabs ? 'Involets' : titleFor(w.app, w.record)}
-            icon={w.tabs ? 'layout-dashboard' : APPS[w.app].icon}
+            /* The workspace wears the brand mark — the same one every app icon
+               is generated from, in public/app/logo/involets-mark.svg — rather
+               than borrowing the icon of whatever screen is open. */
+            mark={!!w.tabs}
+            icon={w.tabs ? undefined : APPS[w.app].icon}
             /* Built here rather than by each screen, so there is one of them
                and it is the same shape everywhere: the section you are in,
                then the record. Only when you are actually inside something —
@@ -3248,7 +3252,7 @@ function Desk(props) {
             snug={!roomy && !w.max}
             bottomInset={DOCK_RESERVE}
             resizable={roomy}
-            app={w.app}
+            app={w.tabs ? undefined : w.app}
             onFocus={() => raise(w.key)}
             onClose={() => close(w.key)}
             onGeom={(g) => setGeom(w.key, g)}

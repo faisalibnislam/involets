@@ -971,7 +971,7 @@ function Crumbs({ home, icon, here, onHome }) {
 function WindowFrame2({
   title, icon, geom, minWidth, minHeight, active, zIndex, maximized, snug, bottomInset, bounds, closable,
   onFocus, onClose, onGeom, onReset, onMenu, resizable, children, style,
-  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip, crumbs,
+  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip, crumbs, mark,
 }) {
   const drag = React.useRef(null);
   const minW = minWidth || 460, minH = minHeight || 300;
@@ -1065,6 +1065,7 @@ function WindowFrame2({
         onPointerCancel={lp.handlers.onPointerCancel}
         onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (onMenu) onMenu({ x: e.clientX, y: e.clientY }); }}
         style={{
+          position: 'relative',
           display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto',
           height: 38, padding: '0 10px 0 12px',
           background: active ? 'var(--surface-sunken)' : 'var(--bg-page)',
@@ -1096,12 +1097,32 @@ function WindowFrame2({
             {canForward ? <IconButton icon="chevron-right" label={forwardLabel || 'Forward'} variant="ghost" size="sm" onClick={onForward} /> : null}
           </span>
         ) : null}
-        <span title="Double-click to reset the size" style={{ display: 'flex', alignItems: 'center', gap: 7, flex: 1, minWidth: 0, justifyContent: 'center' }}>
-          {app && window.IVICONS && window.IVICONS.hasIcon(app)
-            ? <window.IVICONS.AppIcon app={app} size={18} />
-            : icon ? <Icon name={icon} size={14} color="var(--text-muted)" /> : null}
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-semibold)', color: active ? 'var(--text-title)' : 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        {/* CENTRED ON THE WINDOW, NOT ON WHAT IS LEFT OVER.
+            As a flex child between the lights and the window menu, the title
+            sat in the middle of the remaining space — so it stepped sideways
+            the moment a back arrow appeared beside the close light, and
+            stepped back when it went. Taken out of the flow and pinned across
+            the header instead: the centre of the window is the centre of the
+            window whatever else is in the bar. Transparent to the pointer so
+            the bar can still be dragged through it, except the label itself,
+            which keeps its double-click. */}
+        <span
+          style={{
+            position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: 7, pointerEvents: 'none', padding: '0 96px',
+          }}
+        >
+          <span title="Double-click to reset the size" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, pointerEvents: 'auto' }}>
+            {mark
+              ? <Wordmark mark height={16} title="Involets" />
+              : app && window.IVICONS && window.IVICONS.hasIcon(app)
+                ? <window.IVICONS.AppIcon app={app} size={18} />
+                : icon ? <Icon name={icon} size={14} color="var(--text-muted)" /> : null}
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-semibold)', color: active ? 'var(--text-title)' : 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+          </span>
         </span>
+        <span style={{ flex: 1, minWidth: 0 }} />
         <span style={{ display: 'flex', alignItems: 'center', flex: '0 0 auto' }} onPointerDown={(e) => e.stopPropagation()}>
           <IconButton icon="ellipsis" label="Window menu" variant="ghost" size="sm" onClick={(e) => onMenu && onMenu({ x: e.clientX, y: e.clientY })} />
         </span>

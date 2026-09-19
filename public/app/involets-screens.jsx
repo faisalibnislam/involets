@@ -1761,7 +1761,16 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                         </span>
                         <Duration minutes={g.minutes} size="lg" style={{ flex: '0 0 auto', textAlign: 'right' }} />
                       </div>
-                      <Card padding="none" style={{ overflow: 'visible' }}>
+                      {/* Clipped, like every other row list here. A row's hover
+                          is a plain rectangle, so on the first and last rows it
+                          overhung the card's rounded corners by a few pixels and
+                          read as a square block sitting on a rounded card. The
+                          card does the rounding: the highlight takes the corner
+                          it is in and needs no rule of its own. Nothing in these
+                          rows reaches outside them — the timer button and the
+                          tint rule are both positioned within the row's own box
+                          — so there is nothing left for `visible` to protect. */}
+                      <Card padding="none" style={{ overflow: 'hidden' }}>
                         {g.items.map((e, ei) => {
                           const m = e.running ? timerMinutes : e.minutes;
                           return (
@@ -2210,7 +2219,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
                           { label: 'Mark as paid', icon: 'circle-check', disabled: i.status === 'paid', onSelect: () => onMarkPaid && onMarkPaid(i) },
                           /* The same offer a project has. Middle-click already
                              did this; only the menu never said so. */
-                          { label: 'Open in new window', icon: 'copy-plus', hint: 'middle-click', onSelect: () => onOpenInvoiceTab && onOpenInvoiceTab(i) },
+                          { label: 'Open in new window', icon: 'copy-plus', onSelect: () => onOpenInvoiceTab && onOpenInvoiceTab(i) },
                           { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(i) },
                           { divider: true },
                           /* Two ways out, and they are not the same one.
