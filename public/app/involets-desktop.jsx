@@ -1540,6 +1540,9 @@ function Desk(props) {
 
   const navigate = (key, app, record) => {
     if (!APPS[app]) return;
+    /* See the note below. */
+    const here = wins.filter((x) => x.key === key)[0];
+    if (here && here.tabs && homeOf(app)) { openTab(app, record); return; }
     const nextKey = keyOf(app, record);
     setWins((prev) => {
       const me = prev.filter((x) => x.key === key)[0];
@@ -1548,6 +1551,13 @@ function Desk(props) {
          stays WORKSPACE so the strip keeps its place, and the history that
          back and forward walk is the tab's own. */
       if (me.tabs) {
+        /* But a record goes to the tab it belongs to, wherever it was clicked
+           from. An invoice opened off a project used to appear INSIDE the
+           Projects tab, so the strip said Projects while the screen said
+           INV-0142 — two answers to where you are. openTab puts it in
+           Invoices and selects that tab, and the breadcrumb says how you got
+           there. Handled above, outside setWins, so it is one code path
+           whether the home tab is this one or another. */
         const base = me.hist || [entryOf(me.app, me.record)];
         const hist = base.slice(0, (me.hi == null ? base.length - 1 : me.hi) + 1).concat([entryOf(app, record)]);
         return prev.map((x) => (x.key === key ? intoTab(x, { app: app, record: record, hist: hist, hi: hist.length - 1 }) : x));
