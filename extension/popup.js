@@ -24,6 +24,16 @@
      first time this was served from the app's own origin. */
   IV.persist = function () {};
   const EXT = window.IVEXT;
+  /* Past this, the last answer is history rather than a head start. */
+  const STALE_MS = 12 * 60 * 60 * 1000;
+
+  /* Read straight from storage rather than through the worker: this is the
+     first paint, and waking a service worker to ask it something it has
+     already written down is the wait we are trying to remove. */
+  const cached = () => new Promise((resolve) => {
+    try { chrome.storage.local.get('snapshotCache', (o) => resolve((o && o.snapshotCache) || null)); }
+    catch (e) { resolve(null); }
+  });
   const ask = (type, body) => new Promise((resolve) => {
     try { chrome.runtime.sendMessage(Object.assign({ type }, body ? { body } : null), (r) => resolve(r || null)); }
     catch (e) { resolve(null); }
@@ -122,21 +132,48 @@
   /* ---- the screen ---- */
 
   function App() {
+    /* Declared before load(), which sets it, and read by the cache effect
+       below — a plain ref rather than state, because nothing should re-render
+       when it flips. */
+    const arrivedRef = React.useRef(false);
     const [snap, setSnap] = React.useState(null);
     const [phase, setPhase] = React.useState('loading');
     const [saved, setSaved] = React.useState(null);
 
     const load = React.useCallback(async () => {
       const s = await ask('snapshot');
+      arrivedRef.current = true;
       if (!s) { setPhase('signedout'); return; }
       if (!s.connected) { setPhase('signedout'); return; }
       if (s.offline) { setSnap(s); setPhase('offline'); return; }
       fill(s);
       setSnap(s);
-      setPhase((s.entries || []).some((e) => e.running) ? 'running' : 'idle');
+      /* The endpoint reports the running entry on its own, and that is what
+         decides the screen. Looking for it among the week's rows meant a
+         timer started before midnight read as stopped the moment the week
+         rolled over — and, while /api/extension was dropping named days,
+         read as stopped always, with the badge still counting beside it. */
+      setPhase(s.running || (s.entries || []).some((e) => e.running) ? 'running' : 'idle');
     }, []);
 
-    React.useEffect(() => { load(); }, [load]);
+    /* Two sources for one panel, and the FRESH one always wins: the cache
+       paints immediately, the request replaces it a moment later, and if the
+       request happens to get there first the cache is dropped on the floor
+       rather than painted over it.
+
+       Old enough and it is not worth showing at all — a week from a fortnight
+       ago is not a faster answer, it is a wrong one. */
+    React.useEffect(() => {
+      cached().then((c) => {
+        if (arrivedRef.current || !c || !c.payload || !c.payload.connected || c.payload.offline) return;
+        if (!c.at || Date.now() - c.at > STALE_MS) return;
+        const s = c.payload;
+        fill(s);
+        setSnap(s);
+        setPhase(s.running || (s.entries || []).some((e) => e.running) ? 'running' : 'idle');
+      });
+      load();
+    }, [load]);
 
     /* A minute is the panel's unit, so it is also the refresh rate: asking
        the worker again is cheaper than counting here and cannot disagree
@@ -148,7 +185,7 @@
     }, [phase, load]);
 
     const act = async (type, body) => {
-      const before = (snap && snap.entries || []).filter((e) => e.running)[0] || null;
+      const before = (snap && snap.running) || (snap && snap.entries || []).filter((e) => e.running)[0] || null;
       await ask(type, body);
       if (type === 'stop' && before) {
         const p = (snap.projects || []).filter((x) => x.id === before.project)[0];
@@ -159,7 +196,19 @@
       await load();
     };
 
-    if (phase === 'loading') return null;
+    if (phase === 'loading') {
+      /* Not null. Chrome has already opened a 380px window by this point, and
+         returning nothing leaves it blank until the worker wakes and a
+         request comes back — which is the several seconds this used to take
+         before anything appeared at all. */
+      return React.createElement('div', {
+        style: {
+          width: 380, minHeight: 168, boxSizing: 'border-box', padding: '18px 20px',
+          background: 'var(--bg-page, #F0EBE1)', color: 'var(--text-muted, #7A736A)',
+          font: '13px/1.5 var(--font-sans, system-ui, sans-serif)',
+        },
+      }, 'One moment\u2026');
+    }
 
     if (phase === 'signedout' || !EXT || !EXT.Popup) {
       if (!EXT || !EXT.Popup) {

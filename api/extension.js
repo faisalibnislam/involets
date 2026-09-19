@@ -12,10 +12,10 @@
 
 import { caller, send } from './_lib/supabase.js';
 
-/* The panel draws a week: this week's Monday, in UTC, because the entries it
-   counts are stored with UTC dates. A timezone-correct week belongs to the
-   desk, which knows the person's zone; the popup shows the same seven days
-   the server would agree with. */
+/* The panel draws a week, ending on the day the CALLER is having. The popup
+   sends it, because only the browser knows the person's zone and this runs in
+   UTC: a week computed here was a day out for anyone far enough east or west,
+   and 'today' resolved to the wrong date with it. */
 function mondayOf(d) {
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   const back = (t.getUTCDay() + 6) % 7;
@@ -23,6 +23,50 @@ function mondayOf(d) {
   return t;
 }
 const iso = (d) => d.toISOString().slice(0, 10);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/* An entry is filed under a day KEY, not a date. For anything outside the
+   named week the key IS the ISO date, but the week itself is named — 'today',
+   'yesterday', 'thursday' — and those names only mean something relative to
+   the day you are reading them on.
+
+   This is the same map involets-store.jsx builds in realIso(), and it has to
+   stay the same map: filtering the key column against ISO bounds instead is
+   what made this endpoint drop every named day, 'today' among them. A running
+   timer filed under 'today' then never reached the popup, so the badge
+   counted while the panel said nothing was running.
+
+   entry_date would be the honest column to read, and it is in the schema, but
+   the desk has never written it — it is null on every row — so the key is all
+   there is to go on. */
+function dayIndex(anchor) {
+  const at = (back) => { const d = new Date(anchor); d.setUTCDate(d.getUTCDate() - back); return d; };
+  /* A weekday name means the most recent one that has already happened,
+     which is what 'thursday' means to somebody filing time on a Friday. */
+  const lastWeekday = (target, atLeast) => {
+    for (let i = atLeast || 1; i < 14; i += 1) { const d = at(i); if (d.getUTCDay() === target) return d; }
+    return at(1);
+  };
+  return {
+    today: iso(at(0)),
+    yesterday: iso(at(1)),
+    monday: iso(lastWeekday(1)),
+    tuesday: iso(lastWeekday(2)),
+    wednesday: iso(lastWeekday(3)),
+    thursday: iso(lastWeekday(4)),
+    friday: iso(lastWeekday(5)),
+    saturday: iso(lastWeekday(6)),
+    sunday: iso(lastWeekday(0)),
+    lastfri: iso(lastWeekday(5, 8)),
+  };
+}
+
+function dateOf(entry, index) {
+  if (entry.entry_date) return String(entry.entry_date).slice(0, 10);
+  const key = String(entry.day || '');
+  if (ISO_DATE.test(key)) return key;
+  return index[key] || null;
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'GET only' });
@@ -30,7 +74,11 @@ export default async function handler(req, res) {
   const who = await caller(req);
   if (!who) return send(res, 401, { error: 'Sign in first' });
 
-  const now = new Date();
+  /* The caller's own date, when it sent one. Anything else is not a date and
+     is not trusted to be one. */
+  const asked = String((req.query && req.query.today) || '');
+  const now = ISO_DATE.test(asked) ? new Date(asked + 'T12:00:00Z') : new Date();
+  const index = dayIndex(now);
   const monday = mondayOf(now);
   const days = Array.from({ length: 7 }, (_, n) => {
     const d = new Date(monday);
@@ -46,8 +94,12 @@ export default async function handler(req, res) {
     who.db.from('projects')
       .select('id, name, client_id, tint, model, rate, price, billed, billed_minutes, history_minutes, archived')
       .order('name'),
-    who.db.from('entries').select('id, project_id, description, minutes, day, running, started_at, billable')
-      .gte('day', days[0]).lte('day', days[6]),
+    /* No range filter: 'day' holds keys, and comparing a key against a date
+       is what this endpoint got wrong. The week is chosen below, once each
+       key has been resolved to the date it stands for. Newest first, so the
+       bound cannot cut off the week being drawn. */
+    who.db.from('entries').select('id, project_id, description, minutes, day, entry_date, running, started_at, billable')
+      .order('created_at', { ascending: false }).limit(2000),
     /* A row says who the work is for, and client_id is not a name. */
     who.db.from('clients').select('id, name'),
   ]);
@@ -59,7 +111,12 @@ export default async function handler(req, res) {
   const clientName = {};
   (clients.data || []).forEach((c) => { clientName[c.id] = c.name; });
 
-  const rows = entries.data || [];
+  /* Every row, with the date its key stands for. Rows whose key resolves to
+     nothing are dropped here rather than silently earlier. */
+  const rows = (entries.data || [])
+    .map((e) => Object.assign({}, e, { at: dateOf(e, index) }))
+    .filter((e) => e.at);
+  const thisWeek = rows.filter((e) => e.at >= days[0] && e.at <= days[6]);
 
   /* The running entry's own figure is computed, never stored — the same rule
      /api/timer keeps, for the same reason: a number written down every minute
@@ -70,11 +127,21 @@ export default async function handler(req, res) {
     return (e.minutes || 0) + Math.max(0, Math.round((Date.now() - since) / 60000));
   };
 
+  /* One entry can be running at a time. It is reported on its own as well as
+     in the week, because a timer started before midnight is still running
+     after it and the popup must not decide it has stopped just because the
+     week it belongs to has rolled over. */
+  const onClock = rows.filter((e) => e.running)[0] || null;
+
   return send(res, 200, {
     today: iso(now),
+    running: onClock ? {
+      id: onClock.id, project: onClock.project_id, description: onClock.description || '',
+      day: onClock.at, minutes: live(onClock), startedAt: onClock.started_at,
+    } : null,
     week: days.map((d) => ({
       day: d,
-      minutes: rows.filter((e) => e.day === d).reduce((s, e) => s + live(e), 0),
+      minutes: thisWeek.filter((e) => e.at === d).reduce((s, e) => s + live(e), 0),
     })),
     projects: (projects.data || [])
       .filter((p) => !p.archived)
@@ -91,9 +158,11 @@ export default async function handler(req, res) {
         billedMinutes: p.billed_minutes || 0,
         historyMinutes: p.history_minutes || 0,
       })),
-    entries: rows.map((e) => ({
+    /* day is the resolved DATE, which is the key the popup files rows under
+       and looks back up. One spelling on both sides of the wire. */
+    entries: thisWeek.map((e) => ({
       id: e.id, project: e.project_id, description: e.description || '',
-      minutes: live(e), day: e.day, running: !!e.running, billable: e.billable !== false,
+      minutes: live(e), day: e.at, running: !!e.running, billable: e.billable !== false,
     })),
   });
 }

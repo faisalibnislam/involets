@@ -55,6 +55,16 @@ const CARRIED = [
   'app/involets-chrome.jsx',
   'app/involets-ext.jsx',
 ];
+/* Public Sans, carried rather than fetched. The design system asks Google for
+   it, which is right for a page and wrong for a popup: the request blocks the
+   first paint, happens on every open, and tells a third party each time the
+   toolbar button is pressed. Latin only — the panel is the product's own UI,
+   not a document — and one variable file per style covers 300..800. */
+const LOCAL_PUBLIC_SANS = `/* Public Sans, carried in by scripts/build-extension.mjs */
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:300 800;font-display:swap;src:url(fonts/public-sans-latin.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-style:italic;font-weight:300 600;font-display:swap;src:url(fonts/public-sans-latin-italic.woff2) format("woff2")}
+`;
+
 /* Token sheets first, then the components' own stylesheet — the cascade the
    DC helmets set up, kept intact. */
 const STYLES = [
@@ -87,8 +97,30 @@ async function carry() {
   /* The sheets reference ../assets for the typefaces; flattened into one file
      one level down, that relative path has to move with them. */
   css = css.replace(/url\((['"]?)\.\.\/assets\//g, 'url($1assets/');
+
+  /* styles.css ends with the nine token imports it was split into, and they
+     are all concatenated above. They resolve to nothing here — there is no
+     tokens/ folder in the extension — and survive only because CSS ignores an
+     @import that comes after a rule. Dropped rather than shipped as nine dead
+     requests waiting for a parser that changes its mind. */
+  css = css.replace(/@import\s+url\((['"]?)tokens\/[^)]+\1\);\s*/g, '');
+
+  /* The one @import that IS fetched, and the reason a popup could sit blank
+     for seconds: a stylesheet blocks the first paint, and this one is a round
+     trip to fonts.googleapis.com before anything can be drawn — on an
+     extension, on every single open, and to a third party. The same faces are
+     carried in instead. */
+  const remoteFont = /@import\s+url\((['"]?)https:\/\/fonts\.googleapis\.com\/[^)]+\1\);\s*/g;
+  if (!remoteFont.test(css)) throw new Error('the remote font @import is gone — check whether this rewrite is still needed');
+  css = css.replace(remoteFont, '');
+  css = LOCAL_PUBLIC_SANS + css;
+
   await writeFile(path.join(VENDOR, 'ds', 'styles.css'), css);
   await copyDir(path.join(PUBLIC, '_ds', DS, 'assets'), path.join(VENDOR, 'ds', 'assets'));
+  await mkdir(path.join(VENDOR, 'ds', 'fonts'), { recursive: true });
+  for (const f of ['public-sans-latin.woff2', 'public-sans-latin-italic.woff2']) {
+    await copyFile(path.join(PUBLIC, 'app', 'fonts', f), path.join(VENDOR, 'ds', 'fonts', f));
+  }
 
   /* The wordmark is a mask-image on a RELATIVE path — 'app/logo/…' — so the
      folder has to arrive at the same place beside popup.html rather than the
@@ -104,7 +136,58 @@ async function carry() {
       : src;
     await writeFile(path.join(VENDOR, 'app', path.basename(rel).replace(/\.jsx$/, '.js')), out);
   }
+
+  await carryIcons();
+
   return CARRIED.map((r) => 'vendor/app/' + path.basename(r).replace(/\.jsx$/, '.js'));
+}
+
+/* The design system's Icon masks an SVG fetched from unpkg, by name, at the
+   moment it renders. On a page that is a CDN; in a popup it is three or four
+   third-party requests every time the toolbar button is pressed, icons that
+   arrive after everything else, and — for a panel that has an OFFLINE state —
+   no icons at all in exactly the situation that state exists for.
+ *
+ * So they come with us. Not all 1,865 of them: every icon whose name appears
+ * as a string literal anywhere in the code we just carried. That is a
+ * superset of what can actually be asked for, because a name the code cannot
+ * spell is a name it cannot request — the Icon components that take `name`
+ * from a prop are passed one of these literals by their callers. */
+async function carryIcons() {
+  const from = path.join(ROOT, 'node_modules', 'lucide-static', 'icons');
+  const available = new Set((await readdir(from)).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)));
+
+  let js = await readFile(path.join(VENDOR, 'ds', 'bundle.js'), 'utf8');
+  const sources = [js, await readFile(path.join(SRC, 'popup.js'), 'utf8')];
+  for (const f of await readdir(path.join(VENDOR, 'app'))) {
+    sources.push(await readFile(path.join(VENDOR, 'app', f), 'utf8'));
+  }
+
+  const wanted = new Set(['circle']);          /* the Icon default */
+  for (const text of sources) {
+    for (const m of text.matchAll(/["'`]([a-z][a-z0-9]*(?:-[a-z0-9]+)*)["'`]/g)) {
+      if (available.has(m[1])) wanted.add(m[1]);
+    }
+  }
+
+  const to = path.join(VENDOR, 'ds', 'icons');
+  await mkdir(to, { recursive: true });
+  for (const name of wanted) await copyFile(path.join(from, name + '.svg'), path.join(to, name + '.svg'));
+
+  /* Both spellings: the base the Icon component builds its mask from, and the
+     two <img src> that name an icon outright.
+
+     The full path, not 'icons/'. A mask-image in an inline style resolves
+     against the DOCUMENT, and popup.html sits at the extension root — where
+     icons/ is already the extension's OWN folder, the one holding the
+     toolbar PNGs. Every glyph would have quietly resolved to a 16px icon. */
+  const before = js;
+  js = js.replace(/https:\/\/unpkg\.com\/lucide-static@[\d.]+\/icons\//g, 'vendor/ds/icons/');
+  if (js === before) throw new Error('no unpkg icon urls in the bundle — check whether this rewrite is still needed');
+  if (/unpkg\.com/.test(js)) throw new Error('an unpkg url survived the icon rewrite');
+  await writeFile(path.join(VENDOR, 'ds', 'bundle.js'), js);
+
+  return wanted.size;
 }
 
 async function copyDir(from, to) {
@@ -134,6 +217,30 @@ try {
 
 /* Manifest V2 has been unloadable in Chrome since 2024. */
 if (manifest.manifest_version !== 3) problems.push('manifest_version must be 3');
+
+/* Nothing the popup draws with may come off the network. Two already had:
+   the typeface, from an @import that blocked the first paint on every open,
+   and the icons, one request each at render time — which also meant a panel
+   with an explicit OFFLINE state had no icons in it. Both are carried in now,
+   and this is what stops a third arriving unnoticed. The origins the
+   extension is MEANT to reach are in host_permissions; these are the ones
+   nothing declared. */
+for (const [rel, allow] of [
+  ['vendor/ds/styles.css', []],
+  ['vendor/ds/bundle.js', []],
+  ['popup.css', []],
+  ['popup.js', ['https://www.involets.com']],
+]) {
+  let text;
+  try { text = await readFile(path.join(SRC, rel), 'utf8'); } catch { continue; }
+  const remote = [...text.matchAll(/https?:\/\/[^\s"'`)]+/g)]
+    .map((m) => m[0])
+    .filter((u) => !u.startsWith('http://www.w3.org/'))      /* SVG namespaces */
+    .filter((u) => !allow.some((a) => u.startsWith(a)));
+  if (remote.length) {
+    problems.push(rel + ' still reaches the network: ' + [...new Set(remote)].slice(0, 3).join(', '));
+  }
+}
 
 /* Every path the manifest names has to exist, or the load fails with a
    message that does not name the file. */
