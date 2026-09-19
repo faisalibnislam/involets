@@ -2920,7 +2920,17 @@ function Desk(props) {
           {focused ? (
             <C.BarMenu
               active
-              label={<span style={{ display: 'inline-flex', alignItems: 'center' }}>{titleFor(focused.app, focused.record)}</span>}
+              /* The fourth place the same name was appearing, and the last
+                 one still changing: it read "Retainer — Editing support"
+                 beside a wordmark that already says Involets. For the
+                 workspace it names the SECTION — the tab you are in — which
+                 is what a menu bar is for, and it stops moving when you open
+                 a record. A window of its own still names itself. */
+              label={<span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                {focused.tabs
+                  ? (APPS[(focused.tabs[focused.at] || {}).home || focused.app] || {}).label
+                  : titleFor(focused.app, focused.record)}
+              </span>}
               panelWidth={222}
               render={(dismiss) => <C.MenuItems items={windowMenuItems(focused)} onClose={dismiss} />}
             />
@@ -3175,8 +3185,19 @@ function Desk(props) {
         {(phone ? [] : roomy ? wins : wins.filter((w) => w.key === focus)).map((w) => (
           <C.WindowFrame2
             key={w.key}
-            title={w.app === 'admin' ? <StaffTitle /> : titleFor(w.app, w.record)}
-            icon={APPS[w.app].icon}
+            /* The workspace is the product, so its title bar says so and
+               stays saying so. It used to name whatever was on screen —
+               "Grant Application" — which put the same answer in three places
+               at once, each of them changing: the title, the tab, and the
+               breadcrumb. The tab says which of the six you are in and the
+               breadcrumb says where inside it; the title has nothing left to
+               add but the name of the thing you are using.
+
+               Windows that are not the workspace still name themselves. A
+               Settings window saying Involets would be a window with no
+               label at all. */
+            title={w.app === 'admin' ? <StaffTitle /> : w.tabs ? 'Involets' : titleFor(w.app, w.record)}
+            icon={w.tabs ? 'layout-dashboard' : APPS[w.app].icon}
             geom={w.geom}
             bounds={{ w: deskW, h: deskH }}
             active={focus === w.key}
