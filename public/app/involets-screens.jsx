@@ -185,7 +185,7 @@ function AppShell({ view, onView, timer, toast, onToastClose, children }) {
   );
 }
 
-function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows }) {
+function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows, style }) {
   return (
     <header style={Object.assign(
       { padding: tight ? '22px var(--screen-gutter, 36px) 14px' : '26px var(--screen-gutter, 36px) 18px', borderBottom: '1px solid var(--border-hairline)' },
@@ -201,7 +201,10 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
            as a separate surface instead of one unbroken white field. It
            falls back to paper wherever the desk has not published the
            wallpaper family — the static pages, and the phone build. */
-        : { background: 'var(--accent-wash, var(--surface-paper))' }
+        : { background: 'var(--accent-wash, var(--surface-paper))' },
+      /* Last, so a screen can trim one edge without restating the rest. The
+         same escape hatch Card and Alert already take. */
+      style
     )}>
       {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap', rowGap: 12 }}>
@@ -341,6 +344,12 @@ function SetupStrip({ steps, next, done }) {
     </Card>
   );
 }
+
+/* The greeting used to need its own space below it because a tinted band
+   ended there. With the band gone it sits on the same paper as the page, and
+   Scroll already brings 24px of its own — so the header's 18px was a second
+   gap doing the first one's job twice. */
+const GREETING_PAD = { paddingBottom: 4 };
 
 function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenProject, onOpenInvoice, onNewProject, onStartTimer, onAddTime, avatar, avatarPhoto, onOpenInNewWindow, onProjectMenu, onArchiveProject, onToast }) {
   const IV = window.IV;
@@ -502,6 +511,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
           header={
             <IVS.ScreenHeader
               flows
+              style={GREETING_PAD}
               title={
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
                   <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
@@ -553,6 +563,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
         header={
           <IVS.ScreenHeader
             flows
+            style={GREETING_PAD}
             title={
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
                 <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
