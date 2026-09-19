@@ -881,7 +881,12 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
               onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (onMenu) onMenu(n, { x: e.clientX, y: e.clientY }); }}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                flex: '0 1 auto', minWidth: 0, maxWidth: 190,
+                /* The strip is the six and they share the window between
+                   them, so a tab is a sixth of the width rather than as wide
+                   as its own name. Equal shares from a zero basis: the label
+                   inside already truncates, so a narrow window shortens every
+                   tab evenly instead of pushing the last one out of sight. */
+                flex: '1 1 0', minWidth: 0,
                 margin: '4px 0 0', padding: '0 4px 0 9px', height: 30,
                 borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
                 background: on ? 'var(--surface-paper)' : 'transparent',

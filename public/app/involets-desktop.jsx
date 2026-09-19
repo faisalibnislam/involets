@@ -1270,7 +1270,12 @@ function Desk(props) {
                restored session resolves them against current data rather than
                reviving a copy of a project that has since changed. */
             at: w.at,
-            tabs: w.tabs ? w.tabs.map((t) => ({ id: t.id, app: t.app, ref: refFor(t.app, t.record), hist: t.hist, hi: t.hi })) : undefined,
+            /* `home` goes with it. Without it a restore had to guess which of
+               the six a tab was from whatever it happened to be SHOWING — so
+               a Projects tab left on a project matched nothing, and the strip
+               came back reordered and renamed. It is the one field that says
+               what a tab IS rather than what is in it. */
+            tabs: w.tabs ? w.tabs.map((t) => ({ id: t.id, app: t.app, home: t.home, ref: refFor(t.app, t.record), hist: t.hist, hi: t.hi })) : undefined,
           })),
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
@@ -1607,7 +1612,13 @@ function Desk(props) {
              add-on) is dropped rather than restored as an empty frame. */
           const tabs = w.tabs
             .filter((t) => APPS[t.app])
-            .map((t) => Object.assign({}, t, { record: recordFrom(t.ref, IV.clients.concat(extraClients)) }));
+            .map((t) => Object.assign({}, t, {
+              record: recordFrom(t.ref, IV.clients.concat(extraClients)),
+              /* A session saved before `home` existed has none; fall back to
+                 where what it is showing belongs. */
+              home: t.home || homeOf(t.app),
+              fixed: CORE.indexOf(t.home || homeOf(t.app)) !== -1,
+            }));
           if (!tabs.length) return null;
           tabs.forEach((t) => { const n = Number(String(t.id).replace(/\D/g, '')); if (n > tabSeq.current) tabSeq.current = n; });
           const i = Math.max(0, Math.min(w.at || 0, tabs.length - 1));
