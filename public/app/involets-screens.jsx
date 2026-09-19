@@ -341,7 +341,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   const overdue = IV.invoices.filter((i) => i.status === 'overdue');
   const needsAttention = IV.invoices.filter((i) => i.status === 'overdue' || i.status === 'sent');
   const todayProjects = IV.entries
-    .filter((e) => e.day === 'today')
+    .filter((e) => e.day === 'today' || (IV.isoForDay && IV.isoForDay(e.day) === IV.isoForDay('today')))
     .reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
   const todayCaption = todayProjects
     ? 'across ' + todayProjects + (todayProjects === 1 ? ' project' : ' projects')
@@ -354,6 +354,74 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   const occupation = String(IV.business.occupation || '').trim();
   const trackedAll = IV.entries.reduce((s, e) => s + (e.minutes || 0), 0);
   const hm = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm';
+
+  /* IV.ACTIVITY IS A SEED ARRAY, AND THE BACKEND EMPTIES IT.
+
+     Three hand-written days in data.9.js, and involets-backend.js sets
+     IV.activity = [] the moment a real account is adopted, because there is
+     no table behind it. The section is drawn only when it has rows, so
+     Recent activity simply was not there for anybody signed in — the same
+     shape of bug as Reports reading IV.revenue.
+
+     Built from what the desk already knows instead: the time that was
+     tracked, and what happened to the invoices. */
+  const activity = (() => {
+    if (IV.activity && IV.activity.length) return IV.activity;
+
+    const todayIso = IV.isoForDay ? IV.isoForDay('today') : '';
+    const dayOf = (v) => {
+      const raw = String(v || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      const d = new Date(raw);
+      return isNaN(d.getTime()) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    const shift = (n) => {
+      const d = new Date(todayIso + 'T00:00:00');
+      d.setDate(d.getDate() - n);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    const labelFor = (iso) => (iso === todayIso ? 'Today' : iso === shift(1) ? 'Yesterday' : (IV.shortDate ? IV.shortDate(iso) : iso));
+
+    const bucket = {};
+    const put = (iso, item) => {
+      if (!iso) return;
+      (bucket[iso] = bucket[iso] || []).push(item);
+    };
+
+    (IV.entries || []).forEach((e) => {
+      const iso = IV.isoForDay ? dayOf(IV.isoForDay(e.day)) : dayOf(e.day);
+      const project = IV.projectById ? IV.projectById(e.project) : null;
+      const name = (project && project.name) || 'a project';
+      put(iso, e.running
+        ? { kind: 'timer', text: 'Tracking ' + (e.description || name), detail: name, time: e.start || '' }
+        : { kind: 'time', text: 'Added ' + hm(e.minutes || 0) + ' to ' + name, detail: e.description || '', time: e.start || '' });
+    });
+
+    (IV.invoices || []).forEach((inv) => {
+      const who = inv.client || '';
+      const amount = IV.business.currency + Number(inv.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (inv.paidAt) put(dayOf(inv.paidAt), { kind: 'paid', text: inv.id + ' was paid', detail: who, amount: amount, time: '' });
+      if (inv.status === 'draft') return;
+      put(dayOf(inv.issued), {
+        kind: inv.status === 'overdue' ? 'overdue' : 'invoice',
+        text: inv.id + (inv.status === 'overdue' ? ' became overdue' : ' was sent'),
+        detail: who, amount: amount, time: '',
+      });
+    });
+
+    /* Newest first, and only the last fortnight: a feed that scrolls back
+       through the whole account is not a recent anything. */
+    const cutoff = shift(14);
+    return Object.keys(bucket)
+      .filter((iso) => iso >= cutoff && iso <= todayIso)
+      .sort((a, b) => (a < b ? 1 : -1))
+      .slice(0, 5)
+      .map((iso) => ({
+        label: labelFor(iso),
+        items: bucket[iso].sort((a, b) => String(b.time || '').localeCompare(String(a.time || ''))),
+      }));
+  })();
+
   const has = { project: IV.projects.length > 0, time: IV.entries.length > 0, invoice: IV.invoices.length > 0 };
   const done = (has.project ? 1 : 0) + (has.time ? 1 : 0) + (has.invoice ? 1 : 0);
   /* One project is unambiguous, so the button starts it. More than one is a
@@ -414,6 +482,10 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
 
   return (
     <React.Fragment>
+      {/* No `actions`. Overview is where you look at the week, not where you
+          start work: the timer widget adds time, the Unbilled card leads to an
+          invoice, and Timesheet and Invoices each carry their own button for
+          it. Two more up here only said the same thing a third time. */}
       <IVS.ScreenHeader
         title={
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
@@ -421,23 +493,10 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             Good afternoon, {firstName}
           </span>
         }
-        actions={
-          <React.Fragment>
-            <Button variant="secondary" size="sm" iconLeft="plus" onClick={() => onAddTime && onAddTime()}>Add time</Button>
-            <Button size="sm" iconLeft="file-text" onClick={() => onView('create-invoice')}>New invoice</Button>
-          </React.Fragment>
-        }
-      >
-        {/* What you do, in the words the person typed. Not the `eyebrow` slot:
-            that upper-cases whatever it is given, which is right for a fixed
-            label and wrong for somebody's own sentence — and shouts once the
-            sentence is longer than two words. */}
-        {occupation ? (
-          <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            {occupation}
-          </div>
-        ) : null}
-      </IVS.ScreenHeader>
+      />
+      {/* No occupation line under the greeting. You know what you do; the
+          header is for the greeting and nothing else. It still belongs to the
+          account and still prints on invoices — Settings → Profile. */}
       <IVS.Scroll>
         {overdue.length ? (
           <Alert
@@ -463,7 +522,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
         {/* A section with nothing in it is not a section. Each one is present
             only while it has something to say, so the dashboard fills in as
             the work does rather than showing empty furniture. */}
-        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: twoCol && IV.activity.length ? 'minmax(0,1.5fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 26, alignItems: 'start' }}>
+        <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: twoCol && activity.length ? 'minmax(0,1.5fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 26, alignItems: 'start' }}>
           <div>
             {needsAttention.length ? (
               <React.Fragment>
@@ -500,11 +559,11 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             ) : null}
           </div>
 
-          {IV.activity.length ? (
+          {activity.length ? (
             <div>
               <SectionHead title="Recent activity" />
               <Card padding="sm" style={{ padding: '14px 8px' }}>
-                <ActivityList data-activity="" groups={IV.activity} onSelect={() => {}} />
+                <ActivityList data-activity="" groups={activity} onSelect={() => {}} />
               </Card>
             </div>
           ) : null}
@@ -536,7 +595,17 @@ function DeskRowMenu({ label, items, onRowMenu, top, right }) {
   if (!onRowMenu) return null;
   const open = (x, y) => onRowMenu({ x: x, y: y }, { label: label, items: items });
   return (
-    <span style={{ position: 'absolute', top: top === undefined ? 10 : top, right: right === undefined ? 10 : right, zIndex: 2 }}>
+    /* Centred, not pinned. top: 10 put the button 10px below the top of a row
+       that is 65px tall, so it sat a third of the way up and read as
+       misaligned against the figure beside it. A caller that passes `top`
+       still gets exactly that, because some rows do want it at the corner. */
+    <span style={{
+      position: 'absolute',
+      top: top === undefined ? '50%' : top,
+      transform: top === undefined ? 'translateY(-50%)' : undefined,
+      right: right === undefined ? 10 : right,
+      zIndex: 2,
+    }}>
       <IconButton
         icon="ellipsis"
         label={label + ' actions'}

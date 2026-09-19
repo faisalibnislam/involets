@@ -370,12 +370,28 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
    pill, so the two control families read as the same furniture. Both the track
    and its thumbs carry the kit's pill radius, so both are restated. */
 /* About is a plate, not a mode: it sits above the windows without dimming or
-   blurring the desk behind it. */
-[data-plate="about"] [aria-hidden="true"],
-[data-plate="about"] > div > div:first-child {
+   blurring the desk behind it.
+
+   Both selectors reached past the scrim they were aimed at.
+   `> div > div:first-child` is the SHEET, so the dialog itself was painted
+   with a 10% ink wash and you could read the desk straight through it. And
+   `[aria-hidden="true"]` matches every masked icon inside the plate — those
+   are spans that draw themselves with `background: currentcolor` — so their
+   colour was flooded too, which is why the close × was barely visible.
+
+   Name the two things separately: a scrim is a div, an icon is a span. */
+[data-plate="about"] div[aria-hidden="true"],
+[data-plate="about"] [data-scrim] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: rgb(var(--shadow-ink) / .10) !important;
+}
+/* The sheet is paper, and opaque. */
+[data-plate="about"] [role="dialog"],
+[data-plate="about"] [role="alertdialog"] {
+  background: var(--surface-paper) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* A dialog is never taller than the room it is in: header and footer stay
