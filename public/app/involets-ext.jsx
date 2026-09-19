@@ -554,15 +554,23 @@ function Extension() {
   const [state, setState] = React.useState('running');
   const [open, setOpen] = React.useState(true);
 
+  /* The signed-out pages' blue, and the wash behind them, read from the
+     module that owns both. Without it this page kept its own warm ground and
+     the product looked like two products either side of a link. */
+  const P = window.IVPAGES || {};
+  const wash = P.PAGE_WASH || 'var(--accent-surface)';
+  const blue = P.deskBlue ? P.deskBlue() : null;
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-page-deep)' }}>
+    <div style={Object.assign({ minHeight: '100vh', background: wash, color: 'var(--text-body)' }, blue)}>
       {/* The page had no header at all, which is what made it read as
           something internal: no way to tell whose it is, and no way back. */}
       <header
         style={{
           display: 'flex', alignItems: 'center', gap: 14,
-          padding: '0 22px', height: 58,
-          background: 'var(--surface-paper)',
+          padding: '0 22px', height: 62,
+          position: 'sticky', top: 0, zIndex: 20,
+          background: 'var(--surface-glass)', backdropFilter: 'blur(18px)',
           borderBottom: '1px solid var(--border-hairline)',
         }}
       >
@@ -632,7 +640,7 @@ function Extension() {
           <div
             style={{
               padding: '24px 26px 10px', marginBottom: 46,
-              background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)',
+              background: 'var(--surface-paper)', border: '1px solid var(--border-hairline)',
               borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)',
             }}
           >

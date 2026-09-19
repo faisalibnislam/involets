@@ -59,7 +59,7 @@ function Shell({ children, page }) {
            side of a blue-grey workspace, and a cream page beside it reads as a
            different product. The two washes are the same pair the landing
            hero uses. */
-        background: 'radial-gradient(90% 60% at 10% 0%, var(--paper-lavender) 0%, rgba(0,0,0,0) 60%), radial-gradient(70% 50% at 95% 4%, var(--paper-sky) 0%, rgba(0,0,0,0) 58%), var(--accent-surface)',
+        background: PAGE_WASH,
         color: 'var(--text-body)',
       }, deskBlue())}
     >
@@ -477,5 +477,10 @@ function Support({ embedded, onOpen, account }) {
    its own windows; the public pages mount the components directly. */
 function Loader() { return null; }
 
-window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader };
+/* The blue and the wash are the product's, not this file's. Anything that
+   draws a signed-out page reads them from here rather than keeping a second
+   copy that drifts — see involets-ext.jsx, which is the /extension page. */
+const PAGE_WASH = 'radial-gradient(90% 60% at 10% 0%, var(--paper-lavender) 0%, rgba(0,0,0,0) 60%), radial-gradient(70% 50% at 95% 4%, var(--paper-sky) 0%, rgba(0,0,0,0) 58%), var(--accent-surface)';
+
+window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader, deskBlue: deskBlue, PAGE_WASH: PAGE_WASH };
 })();
