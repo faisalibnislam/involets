@@ -1027,6 +1027,21 @@ function Desk(props) {
     () => window.IV_SESSION || { name: (IV.business && (IV.business.ownerName || IV.business.name)) || 'Mira Alvarez', email: 'mira@studio.com' },
     []
   );
+  /* The address this desk is SIGNED IN with, read at call time and never
+     memoised. window.IV_SESSION is written when the account is adopted, which
+     happens after this component first renders — so a value captured once is
+     the sample's, not yours.
+
+     IV.business.email is the LAST resort and means "no backend, no login":
+     it is the Company tab's address, the one printed on invoices, and showing
+     it as the account you are signed in as is what made the user menu name an
+     address that cannot sign in. */
+  const signInEmail = () =>
+    (window.IVDB && window.IVDB.auth && window.IVDB.auth.email && window.IVDB.auth.email())
+    || (window.IV_SESSION && window.IV_SESSION.email)
+    || IV.business.email
+    || '';
+
   /* null for a freelancer, 'support' or 'admin' for Involets staff. */
   const [staffRole, setStaffRole] = React.useState(() => {
     try {
@@ -2949,7 +2964,7 @@ function Desk(props) {
               <React.Fragment>
                 <div style={{ padding: '6px 10px 8px', borderBottom: '1px solid var(--border-hairline)', marginBottom: 4 }}>
                   <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{IV.business.ownerName || IV.business.name}</div>
-                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{IV.business.email}</div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{signInEmail()}</div>
                 </div>
                 <C.MenuItems
                   onClose={dismiss}

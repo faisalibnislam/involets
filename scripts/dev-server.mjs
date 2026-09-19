@@ -25,6 +25,10 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
   '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ttf': 'font/ttf',
   '.woff2': 'font/woff2', '.ico': 'image/x-icon',
+  /* robots.txt and sitemap.xml, which were octet-stream here for the same
+     reason the manifest was: no entry. A sitemap served as a binary download
+     is a sitemap a crawler is entitled to ignore. */
+  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
 };
 
 /* The shim is deliberately thin: res.status().setHeader().end() is the whole

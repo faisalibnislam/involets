@@ -101,6 +101,53 @@ for (const [name, size, mark, radius] of TARGETS) {
   console.log(`${String((bytes / 1024).toFixed(1)).padStart(7)} KB  ${name}`);
 }
 
+/* The card other sites draw when a link to Involets is pasted into them.
+   1200x630 is what Open Graph and Twitter both read, and it is the one image
+   here that is never an icon: a link preview is a poster, so it carries the
+   wordmark and a line saying what the thing IS, not a mark on its own. */
+{
+  const W = 1200;
+  const H = 630;
+  const full = fs.readFileSync(path.join(ROOT, 'public/app/logo/involets-full.svg'), 'utf8');
+  const wv = /viewBox="([^"]+)"/.exec(full)[1].split(/\s+/).map(Number);
+  const ww = wv[2];
+  const wh = wv[3];
+  const wordPaths = [...full.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((m) => m[1]);
+
+  /* No separate mark: the wordmark already opens with it, and stacking the
+     two just drew the same glyph twice. */
+  const logoW = 520;
+  const logoH = logoW * (wh / ww);
+  const left = 96;
+  const top = (H - (logoH + 150)) / 2;
+
+  const body = ''
+    + '<rect width="' + W + '" height="' + H + '" fill="url(#g)"/>'
+    + '<g transform="translate(' + left + ' ' + (top) + ') scale(' + (logoW / ww) + ')" fill="#FFFFFF">'
+    + wordPaths.map((d) => '<path d="' + d + '"/>').join('')
+    + '</g>'
+    + '<text x="' + left + '" y="' + (top + logoH + 76) + '" fill="#C4BEB4"'
+    + ' font-family="Georgia, serif" font-size="36">Invoicing and time tracking for one person.</text>'
+    + '<text x="' + left + '" y="' + (top + logoH + 128) + '" fill="#837C73"'
+    + ' font-family="Georgia, serif" font-size="27">Free, with no paid tier.</text>';
+
+  const svgCard = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">'
+    + '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="' + H + '" gradientUnits="userSpaceOnUse">'
+    + '<stop offset="0" stop-color="#2E3339"/><stop offset=".55" stop-color="#141517"/>'
+    + '<stop offset="1" stop-color="#08080A"/></linearGradient></defs>'
+    + body + '</svg>';
+
+  const page = '<!doctype html><meta charset="utf-8"><style>'
+    + 'html,body{margin:0;padding:0;overflow:hidden}svg{display:block}</style>' + svgCard;
+  const html = path.join(TMP, 'og.html');
+  fs.writeFileSync(html, page);
+  const dest = path.join(ROOT, 'public/icons/og.png');
+  execFileSync(CHROME, ['--headless', '--disable-gpu', '--hide-scrollbars',
+    '--force-device-scale-factor=1', '--window-size=' + W + ',' + H,
+    '--screenshot=' + dest, 'file://' + html], { stdio: 'ignore' });
+  console.log(String((fs.statSync(dest).size / 1024).toFixed(1)).padStart(7) + ' KB  public/icons/og.png');
+}
+
 /* The vector one, which is what a modern browser prefers and the only file
    here that is sharp at every display scale and zoom level. */
 const vector = path.join(ROOT, 'public/icons/icon.svg');

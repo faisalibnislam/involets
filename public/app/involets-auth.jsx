@@ -454,7 +454,7 @@ function AuthCard({ start, onDone, onHeight }) {
           <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Opening your desk…' : 'Log in'}</Button>
         </div>
         <AuthFoot>
-          <span>New to Involet?</span>
+          <span>New to Involets?</span>
           <Quiet onClick={() => go('signup')}>Create an account</Quiet>
         </AuthFoot>
       </React.Fragment>
@@ -701,7 +701,7 @@ function AuthCard({ start, onDone, onHeight }) {
   }, [view]);
 
   return (
-    <form ref={ref} onSubmit={submit} aria-label={view === 'signup' || view === 'verify' || view === 'picture' || view === 'setup' ? 'Create an Involet account' : 'Sign in to Involet'} style={{ padding: '22px 28px 24px' }}>
+    <form ref={ref} onSubmit={submit} aria-label={view === 'signup' || view === 'verify' || view === 'picture' || view === 'setup' ? 'Create an Involets account' : 'Sign in to Involets'} style={{ padding: '22px 28px 24px' }}>
       {body}
     </form>
   );
@@ -1455,7 +1455,7 @@ function LandingDesk({ onDone, start }) {
         {C.WindowFrame2 ? wins.map((w) => {
           const g = geoms[w.id] || geomFor(w.kind, w.app, w.nth || 0);
           const active = focus === w.id;
-          const title = w.kind === 'welcome' ? 'Welcome to Involet'
+          const title = w.kind === 'welcome' ? 'Welcome to Involets'
             : w.kind === 'auth' ? (w.start === 'signup' ? 'Create an account' : 'Sign in')
             : (APPS[w.app] && APPS[w.app].label) || w.app;
           return (
