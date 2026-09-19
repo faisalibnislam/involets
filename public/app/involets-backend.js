@@ -392,7 +392,12 @@ window.IVDB = window.IVDB || {};
   function fromEntryRow(e) {
     return {
       id: e.id, project: e.project_id, description: e.description, day: e.day,
-      date: e.entry_date, start: e.start_time, minutes: e.minutes,
+      /* An old row may have no entry_date and an ISO `day`, and the loop in
+         pull() is about to turn that day into a relative key so the Timesheet
+         can draw it — which would throw away the only date the row had. Take
+         it here, while it is still there. */
+      date: e.entry_date || isoDate(e.day),
+      start: e.start_time, minutes: e.minutes,
       billable: e.billable, billed: e.billed, running: e.running,
       note: e.note || undefined, share: e.share,
       startedAt: e.started_at || undefined,

@@ -240,7 +240,7 @@ function MobileApp() {
     subtitle: p.name + ' · ' + p.client,
     items: [
       { label: running ? 'Stop the timer' : 'Start the timer', icon: running ? 'square' : 'play', onSelect: () => setRunning(!running) },
-      { label: 'Edit this entry', icon: 'pencil', onSelect: () => { setEntryForm({ id: liveEntry && liveEntry.id, project: (liveEntry && liveEntry.project) || p.id, description: (liveEntry && liveEntry.description) || '', date: IV.isoForDay((liveEntry && liveEntry.day) || 'today'), duration: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0'), billable: !liveEntry || liveEntry.billable !== false }); setForm('edit'); } },
+      { label: 'Edit this entry', icon: 'pencil', onSelect: () => { setEntryForm({ id: liveEntry && liveEntry.id, project: (liveEntry && liveEntry.project) || p.id, description: (liveEntry && liveEntry.description) || '', date: liveEntry ? IV.entryIso(liveEntry) : IV.isoForDay('today'), duration: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0'), billable: !liveEntry || liveEntry.billable !== false }); setForm('edit'); } },
       { label: 'Open Time', icon: 'clock', onSelect: () => openApp('time') },
     ],
   });
@@ -251,7 +251,7 @@ function MobileApp() {
       title: e.description,
       subtitle: pr.name + ' · ' + Math.floor(e.minutes / 60) + 'h ' + String(e.minutes % 60).padStart(2, '0') + 'm',
       items: [
-        { label: 'Edit entry', icon: 'pencil', onSelect: () => { setEntryForm({ id: e.id, project: e.project, description: e.description, date: IV.isoForDay(e.day), duration: Math.floor(e.minutes / 60) + ':' + String(e.minutes % 60).padStart(2, '0'), billable: e.billable }); setForm('edit'); } },
+        { label: 'Edit entry', icon: 'pencil', onSelect: () => { setEntryForm({ id: e.id, project: e.project, description: e.description, date: IV.entryIso(e), duration: Math.floor(e.minutes / 60) + ':' + String(e.minutes % 60).padStart(2, '0'), billable: e.billable }); setForm('edit'); } },
         /* These three said they had done something and had not: the toast was
            the whole of it. The store has all three; they call it now. */
         { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dashed', onSelect: () => { IV.updateEntry(e.id, { billable: !e.billable }); say(e.billable ? 'Marked non-billable' : 'Marked billable'); } },
