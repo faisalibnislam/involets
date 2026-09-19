@@ -2652,7 +2652,93 @@ function ReportsScreen({ recentCur }) {
   const currencies = Object.keys(byCurrency);
   const mixed = currencies.length > 1;
 
-  const billed = IV.revenue.reduce((s, r) => s + r.billed, 0);
+  /* IV.REVENUE IS A SEED ARRAY, AND THE BACKEND EMPTIES IT.
+
+     It is six hand-written months in data.9.js, and involets-backend.js sets
+     IV.revenue = [] the moment a real account is adopted, because there is no
+     table behind it. So this card read $0 billed for every signed-in person
+     and the chart below had nothing to draw — while the Invoices app three
+     inches away showed the money perfectly well.
+
+     Derived from the invoices instead, which also makes the range control
+     mean something: a fixed six rows did not move when you chose 30 days or
+     Year, so those buttons relabelled the heading and changed nothing else.
+
+     Drafts are excluded. A draft has not been billed to anybody. */
+  const asDate = (v) => {
+    const raw = String(v || '').trim();
+    if (!raw) return null;
+    /* The database writes 2026-08-12. Built as local midnight, because the
+       range bounds are local too and mixing the two moves a date by a day. */
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return null;
+    /* The sample writes '12 Aug', with no year at all — and V8 files a bare
+       day and month under 2001, which is outside every range this screen can
+       ask for. So the sample's invoices were still worth nothing even after
+       the figures started coming from the invoices. */
+    if (!/\d{4}/.test(raw)) {
+      const year = Number(todayIso.slice(0, 4));
+      d.setFullYear(year);
+      /* '12 Dec' read in January belongs to last year, not next December. */
+      const now = new Date(todayIso + 'T00:00:00');
+      if (d.getTime() - now.getTime() > 32 * 86400000) d.setFullYear(year - 1);
+    }
+    return d;
+  };
+  const rangeFrom = (() => {
+    if (range === 'Custom') return asDate(from) || back(0);
+    if (range === '30 days') return back(29);
+    const d = back(0);
+    d.setMonth(d.getMonth() - ((range === 'Year' ? 12 : 6) - 1));
+    d.setDate(1);
+    return d;
+  })();
+  const rangeTo = range === 'Custom' ? (asDate(to) || back(0)) : back(0);
+  const inRange = (d) => d && d >= new Date(rangeFrom.getFullYear(), rangeFrom.getMonth(), rangeFrom.getDate())
+    && d <= new Date(rangeTo.getFullYear(), rangeTo.getMonth(), rangeTo.getDate(), 23, 59, 59);
+
+  const revenue = (() => {
+    const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const months = new Map();
+    /* Every month in the range gets a column, so an empty one is visibly
+       empty rather than missing. */
+    const walk = new Date(rangeFrom.getFullYear(), rangeFrom.getMonth(), 1);
+    const last = new Date(rangeTo.getFullYear(), rangeTo.getMonth(), 1);
+    while (walk <= last) {
+      months.set(key(walk), { label: MON[walk.getMonth()], billed: 0, unbilled: 0 });
+      walk.setMonth(walk.getMonth() + 1);
+    }
+
+    IV.invoices.forEach((inv) => {
+      if (inv.status === 'draft') return;
+      const d = asDate(inv.issued);
+      if (!inRange(d)) return;
+      const row = months.get(key(d));
+      if (row) row.billed += convert(inv.total, curOf(inv));
+    });
+
+    /* Unbilled work has no invoice and therefore no issue date, so it is
+       placed on the day it was TRACKED. Hourly only: a fixed-price project's
+       remaining value is not earned on any particular day, and spreading it
+       across months would be inventing a number. It still counts in full
+       towards the Unbilled figure above, which is not a monthly one. */
+    (IV.entries || []).forEach((e) => {
+      if (e.billed || e.billable === false) return;
+      const project = IV.projectById ? IV.projectById(e.project) : null;
+      if (!project || project.model !== 'hourly') return;
+      const d = asDate(IV.isoForDay ? IV.isoForDay(e.day) : e.day);
+      if (!inRange(d)) return;
+      const row = months.get(key(d));
+      if (row) row.unbilled += convert(((e.minutes || 0) / 60) * (Number(project.rate) || 0), IV.business.currencyCode || 'USD');
+    });
+
+    return [...months.values()];
+  })();
+
+  const billed = revenue.reduce((s, r) => s + r.billed, 0);
   const unbilled = IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
   const unbilledCount = IV.projects.filter((p) => IV.unbilledValue(p) > 0).length;
   const tracked = IV.projects.reduce((s, p) => s + p.trackedMinutes, 0);
@@ -2750,9 +2836,9 @@ function ReportsScreen({ recentCur }) {
         <Card padding="lg" style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Billed by month{mixed ? ', in ' + reportCur : ''}</h2>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>September is still open</span>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{MONTH_LONG[back(0).getMonth()]} is still open</span>
           </div>
-          <RevenueSummary data={IV.revenue} height={148} currency={IV.business.currency} />
+          <RevenueSummary data={revenue} height={148} currency={IV.business.currency} />
         </Card>
 
         <Card padding="lg">
