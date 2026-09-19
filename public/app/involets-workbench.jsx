@@ -104,11 +104,19 @@ function Stage({ app, size, custom, onCustom }) {
     e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
   };
+  /* The floor used to be the widget column, 226×200 — the narrowest surface
+     the desk actually renders an app at. That is the right floor for a
+     PRESET and the wrong one for the free handle: half the reason to drag a
+     corner is to find where a layout gives up, and a layout that has never
+     been below its intended minimum has never been asked. Half of each, so
+     the handle goes on past the smallest real surface into the sizes nobody
+     ships but everybody should have seen. */
+  const MIN_W = 113, MIN_H = 100;
   const move = (e) => {
     if (!drag.current) return;
     onCustom({
-      w: Math.max(226, Math.round(drag.current.w + (e.clientX - drag.current.x) / scale)),
-      h: Math.max(200, Math.round(drag.current.h + (e.clientY - drag.current.y) / scale)),
+      w: Math.max(MIN_W, Math.round(drag.current.w + (e.clientX - drag.current.x) / scale)),
+      h: Math.max(MIN_H, Math.round(drag.current.h + (e.clientY - drag.current.y) / scale)),
     });
   };
   const up = (e) => {
