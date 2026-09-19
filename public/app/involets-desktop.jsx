@@ -430,6 +430,16 @@ const PHONE_TABS = ['dashboard', 'time', 'projects', 'invoices'];
  * tabs in the strip and the tiles in the dock, in this order, and they are
  * the same six so they should not be two lists that can drift. */
 const CORE = ['dashboard', 'clients', 'projects', 'time', 'invoices', 'reports'];
+/* WHERE A RECORD LIVES. A project opens inside Projects, an invoice inside
+   Invoices — the strip is the six and only the six, so drilling in never adds
+   a tab and never renames one. The tab keeps its name and its icon while it
+   shows the record, and Back walks out of it, which is what the per-tab
+   history already modelled. */
+const HOME = {
+  projectDetail: 'projects', clientDetail: 'clients',
+  invoicePreview: 'invoices', createInvoice: 'invoices',
+};
+const homeOf = (app) => HOME[app] || (CORE.indexOf(app) !== -1 ? app : null);
 const DOCK_DEFAULT = CORE.concat(['appstore']);
 
 /* The six the product IS. They are always in the dock and the menu does not
@@ -1393,9 +1403,11 @@ function Desk(props) {
   const tabSeq = React.useRef(0);
   const makeTab = (app, record) => ({
     id: 'tb' + (tabSeq.current += 1), app: app, record: record,
-    /* A record opened from one of the six is a tab of its own and closes like
-       any other; the six themselves never do. */
-    fixed: !record && CORE.indexOf(app) !== -1,
+    /* Which of the six this tab is, whatever it happens to be showing. The
+       label and the icon come from here, so walking into a project does not
+       rename the Projects tab. */
+    home: homeOf(app),
+    fixed: CORE.indexOf(homeOf(app)) !== -1,
     hist: [entryOf(app, record)], hi: 0,
   });
   /* THE SIX ARE THE STRIP, AND THEY ARE ALWAYS IN IT, ALWAYS IN THIS ORDER.
@@ -1409,10 +1421,15 @@ function Desk(props) {
   const withCore = (existing) => {
     const had = existing || [];
     const core = CORE.map((app) => {
-      const mine = had.filter((t) => t.app === app && !t.record)[0];
-      return mine ? Object.assign({}, mine, { fixed: true }) : makeTab(app, null);
+      const mine = had.filter((t) => (t.home || t.app) === app)[0];
+      return mine ? Object.assign({}, mine, { home: app, fixed: true }) : makeTab(app, null);
     });
-    return core.concat(had.filter((t) => t.record || CORE.indexOf(t.app) === -1));
+    /* Anything that belongs in one of the six is not kept beside them: a
+       session saved while records opened as their own tabs comes back with
+       the strip it should have, not with the leftovers of that shape. What
+       the tab was showing is a click away in its home. Only a tab with no
+       home at all — nothing today — would survive here. */
+    return core.concat(had.filter((t) => !homeOf(t.home || t.app)));
   };
   /* The one place the mirror is written. Every tab mutation goes through it,
      so the window and its active tab can never disagree. */
@@ -1442,9 +1459,25 @@ function Desk(props) {
         const want = tabKeyOf(app, record);
         return prev.concat([mirrored(w, tabs, Math.max(0, tabs.map((t) => tabKeyOf(t.app, t.record)).indexOf(want)))]);
       }
+      const raised = Object.assign({}, me, { z: top });
+      /* A record goes into the tab it belongs to, pushing onto that tab's own
+         history so Back walks out of it. The tab is not renamed and no tab is
+         added: the strip is the six. */
+      const home = homeOf(app);
+      const at0 = home ? me.tabs.map((t) => t.home || t.app).indexOf(home) : -1;
+      if (at0 !== -1) {
+        const t = me.tabs[at0];
+        const same = t.app === app && tabKeyOf(t.app, t.record) === tabKeyOf(app, record);
+        if (same) return prev.map((w) => (w.key === WORKSPACE ? mirrored(raised, me.tabs, at0) : w));
+        const base = t.hist || [entryOf(t.app, t.record)];
+        const hist = base.slice(0, (t.hi == null ? base.length - 1 : t.hi) + 1).concat([entryOf(app, record)]);
+        const tabs = me.tabs.map((x, i) => (i === at0
+          ? Object.assign({}, x, { app: app, record: record, hist: hist, hi: hist.length - 1 })
+          : x));
+        return prev.map((w) => (w.key === WORKSPACE ? mirrored(raised, tabs, at0) : w));
+      }
       const want = tabKeyOf(app, record);
       const at = me.tabs.map((t) => tabKeyOf(t.app, t.record)).indexOf(want);
-      const raised = Object.assign({}, me, { z: top });
       const next = (!forceNew && at !== -1)
         ? mirrored(raised, me.tabs, at)
         : (function () { const tabs = me.tabs.concat([makeTab(app, record)]); return mirrored(raised, tabs, tabs.length - 1); }());
@@ -1502,21 +1535,10 @@ function Desk(props) {
 
   const navigate = (key, app, record) => {
     if (!APPS[app]) return;
-    /* See the note below: from one of the six, a record becomes its own tab. */
-    const ws = wins.filter((x) => x.key === key)[0];
-    if (ws && ws.tabs && ws.tabs[ws.at] && ws.tabs[ws.at].fixed) { openTab(app, record); return; }
     const nextKey = keyOf(app, record);
     setWins((prev) => {
       const me = prev.filter((x) => x.key === key)[0];
       if (!me) return prev;
-      /* One of the six cannot navigate away from itself. Walking Projects to
-         a project used to happen inside the Projects tab — which was right
-         when the strip was whatever you had opened, and is wrong now that the
-         strip always holds Projects: the tab would come back labelled
-         "Website Rewrite" and there would be no Projects tab at all. The
-         record opens as its own tab instead, after the six, and closes like
-         any other. Handled outside setWins because openTab has its own. */
-      if (me.tabs && me.tabs[me.at] && me.tabs[me.at].fixed) return prev;
       /* Inside a tabbed window the tab navigates, not the window: the key
          stays WORKSPACE so the strip keeps its place, and the history that
          back and forward walk is the tab's own. */
@@ -3156,12 +3178,20 @@ function Desk(props) {
             onForward={() => step(w.key, 1)}
             tabStrip={w.tabs && C.WindowTabs ? (
               <C.WindowTabs
-                tabs={w.tabs.map((t) => ({ id: t.id, app: t.app, fixed: !!t.fixed, icon: (APPS[t.app] || {}).icon, label: titleFor(t.app, t.record) }))}
+                /* Name and icon from the tab's home, not from what it is
+                   showing — walking Invoices into an invoice leaves the tab
+                   saying Invoices. Only a tab with no home (nothing has one
+                   today) is named after its contents. */
+                tabs={w.tabs.map((t) => {
+                  const h = t.home || t.app;
+                  return { id: t.id, app: h, fixed: !!t.fixed, icon: (APPS[h] || {}).icon,
+                    label: t.home ? (APPS[h] || {}).label : titleFor(t.app, t.record) };
+                })}
                 at={w.at}
                 active={focus === w.key}
                 onSelect={selectTab}
                 onClose={closeTab}
-                onMenu={(n, pt) => openMenu(pt, { title: titleFor(w.tabs[n].app, w.tabs[n].record), items: [
+                onMenu={(n, pt) => openMenu(pt, { title: w.tabs[n].home ? (APPS[w.tabs[n].home] || {}).label : titleFor(w.tabs[n].app, w.tabs[n].record), items: [
                   { id: 'sel', label: 'Show this tab', icon: 'eye', disabled: n === w.at, onSelect: () => selectTab(n) },
                   { id: 'out', label: 'Move to its own window', icon: 'external-link', disabled: w.tabs.length <= 1 || w.tabs[n].fixed, onSelect: () => moveTabOut(n) },
                   { divider: true },
