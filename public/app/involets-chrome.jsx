@@ -2301,7 +2301,7 @@ function timerSheetDraft(spec) {
       running: !!e.running,
       project: e.project,
       description: e.description || '',
-      date: IV.isoForDay(e.day),
+      date: IV.entryIso(e),
       minutes: e.minutes || 0,
       billable: e.billable !== false,
     };

@@ -243,11 +243,11 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     }
     var prevMinutes = 0;
     IV.entries.forEach(function (e) {
-      if (prevKeys.indexOf(IV.isoForDay(e.day)) !== -1) prevMinutes += e.minutes || 0;
+      if (prevKeys.indexOf(IV.entryIso(e)) !== -1) prevMinutes += e.minutes || 0;
     });
     var byProject = {};
     IV.entries.forEach(function (e) {
-      var at = keys.indexOf(IV.isoForDay(e.day));
+      var at = keys.indexOf(IV.entryIso(e));
       if (at === -1) return;
       var p = IV.projectById(idOf(e.project));
       if (!p) return;
@@ -379,6 +379,28 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   }
   function isoMap() { return liveAccount() ? realIso() : SAMPLE_ISO; }
   IV.isoForDay = function (key) { var m = isoMap(); return m[key] || key; };
+  /* WHAT DATE AN ENTRY IS ON — and why it is not isoForDay(e.day).
+   *
+   * A day key is RELATIVE. 'today' is whichever day you are having, and
+   * 'thursday' is the most recent Thursday as of now. That is the right thing
+   * for a column heading and the wrong thing for a stored fact, and an entry
+   * carried nothing else: every read resolved the key again against the
+   * current clock, and the sync sent that result to entry_date. So an hour
+   * filed on a Friday as 'today' came back on Saturday dated Saturday, and a
+   * 'thursday' walked forward seven days once a week had passed. On the data
+   * an invoice is made of.
+   *
+   * The date is stamped on the entry when it is made, and from then on it is
+   * the answer. The key stays, because the timesheet's columns are relative
+   * and should be. The fallback below is for rows written before this: they
+   * resolve the way they always did, and they stop moving the first time the
+   * account syncs, because the server sends a real date back. */
+  IV.entryIso = function (e) {
+    if (!e) return '';
+    var d = String(e.date || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+    return IV.isoForDay(e.day);
+  };
   /* toLocaleString gives "Sept" for September under current ICU, while every
      fixed date in the app reads "Sep". A date on a client's invoice may not
      disagree with the one in the menu bar, so the list is the source. */
@@ -415,9 +437,12 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   IV.idOf = idOf;
 
   IV.addEntry = function (spec) {
+    var day = spec.day || IV.dayForIso(spec.date);
     var e = {
       id: uid('e'),
-      day: spec.day || IV.dayForIso(spec.date),
+      day: day,
+      /* Resolved once, now, and never recomputed — see IV.entryIso. */
+      date: IV.isoForDay(day),
       project: idOf(spec.project),
       description: spec.description || '',
       minutes: Math.max(0, Math.round(Number(spec.minutes) || 0)),
@@ -440,6 +465,11 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       if (patch[k] !== undefined) e[k] = patch[k];
     });
     if (patch.minutes != null) e.minutes = Math.max(0, Math.round(Number(patch.minutes) || 0));
+    /* Moving an entry to another day is the one thing that may change its
+       date. Editing its minutes or its description is not, so an entry that
+       predates the stamp is left without one rather than being resolved at
+       some unrelated later moment — the sync will hand it a real date. */
+    if (patch.date || patch.day) e.date = IV.isoForDay(e.day);
     IV.recount();
     IV.bump();
     return e;
@@ -769,7 +799,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       var rows = (IV.entries || []).map(function (e) {
         var p = byId[e.project] || {};
         return [
-          e.id, IV.isoForDay(e.day), e.start || '', p.name || e.project || '', p.client || '',
+          e.id, IV.entryIso(e), e.start || '', p.name || e.project || '', p.client || '',
           e.description || '', e.minutes || 0, hours(e.minutes),
           e.billable === false ? 'no' : 'yes', e.billed ? 'yes' : 'no',
           e.running ? 'yes' : 'no', e.note || '',

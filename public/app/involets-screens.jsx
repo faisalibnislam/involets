@@ -347,7 +347,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   const overdue = IV.invoices.filter((i) => i.status === 'overdue');
   const needsAttention = IV.invoices.filter((i) => i.status === 'overdue' || i.status === 'sent');
   const todayProjects = IV.entries
-    .filter((e) => e.day === 'today' || (IV.isoForDay && IV.isoForDay(e.day) === IV.isoForDay('today')))
+    .filter((e) => (IV.entryIso ? IV.entryIso(e) : e.day) === (IV.isoForDay ? IV.isoForDay('today') : 'today'))
     .reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
   const todayCaption = todayProjects
     ? 'across ' + todayProjects + (todayProjects === 1 ? ' project' : ' projects')
@@ -395,7 +395,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
     };
 
     (IV.entries || []).forEach((e) => {
-      const iso = IV.isoForDay ? dayOf(IV.isoForDay(e.day)) : dayOf(e.day);
+      const iso = dayOf(IV.entryIso ? IV.entryIso(e) : e.day);
       const project = IV.projectById ? IV.projectById(e.project) : null;
       const name = (project && project.name) || 'a project';
       put(iso, e.running
@@ -2226,7 +2226,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
   const billedEntries = unbilledEntries
     .filter((e) => selected.indexOf(e.id) !== -1)
     .slice()
-    .sort((a, b) => String(IV.isoForDay(a.day)).localeCompare(String(IV.isoForDay(b.day))));
+    .sort((a, b) => String(IV.entryIso(a)).localeCompare(String(IV.entryIso(b))));
   const lines = p.model === 'hourly'
     ? billedEntries.map((e) => ({
         description: e.description || p.name,
@@ -2810,7 +2810,7 @@ function ReportsScreen({ recentCur }) {
       if (e.billed || e.billable === false) return;
       const project = IV.projectById ? IV.projectById(e.project) : null;
       if (!project || project.model !== 'hourly') return;
-      const d = asDate(IV.isoForDay ? IV.isoForDay(e.day) : e.day);
+      const d = asDate(IV.entryIso ? IV.entryIso(e) : e.day);
       if (!inRange(d)) return;
       const row = months.get(key(d));
       if (row) row.unbilled += convert(((e.minutes || 0) / 60) * (Number(project.rate) || 0), IV.business.currencyCode || 'USD');
