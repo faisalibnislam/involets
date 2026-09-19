@@ -109,6 +109,32 @@
   var got = await sb.auth.getSession();
   var session = got.data.session;
 
+  /* getSession() answers null for a session whose ACCESS token has expired —
+     no error, and no attempt to renew it, because the renewal happens on a
+     client that is already holding one. A desk that has been open is holding
+     one and keeps refreshing it, so it goes on looking signed in while this
+     page, opened fresh, declares that you are not. That is the whole of the
+     "Sign in to Involets first" nobody could act on: signing in again changed
+     nothing, because you already were.
+
+     The refresh token is sitting in the same storage. Spend it. */
+  if (!session) {
+    var stored = null;
+    try {
+      for (var i = 0; i < localStorage.length; i += 1) {
+        var k = localStorage.key(i);
+        if (/^sb-.+-auth-token$/.test(k)) { stored = JSON.parse(localStorage.getItem(k) || 'null'); break; }
+      }
+    } catch (e) { /* storage blocked, or something else wrote that key */ }
+
+    if (stored && stored.refresh_token) {
+      try {
+        var again = await sb.auth.refreshSession({ refresh_token: stored.refresh_token });
+        session = (again.data && again.data.session) || null;
+      } catch (e) { /* a dead refresh token: the message below is then true */ }
+    }
+  }
+
   if (!session) {
     return fail('Sign in to Involets first, then come back to this page.',
       'Open <a href="/">your desk</a>, sign in, and press Connect in the popup again.');

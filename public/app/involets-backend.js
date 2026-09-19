@@ -131,6 +131,7 @@ window.IVDB = window.IVDB || {};
     if (session) await adopt(session);
 
     window.IVDB.online = true;
+    watchForChangesElsewhere();
     bump();
     return true;
   })().then(function (online) {
@@ -494,6 +495,46 @@ window.IVDB = window.IVDB || {};
      This is a whole-state mirror rather than a change log, so one extra run
      after the current one catches everything that arrived while it was busy. */
   var dirty = false;
+
+  /* THE DESK ONLY EVER READ ONCE.
+
+     pull() runs when the session is adopted and mirror() pushes from then on,
+     so anything changed anywhere ELSE — the extension editing an entry, a
+     second tab, another machine — stayed invisible here until the page was
+     reloaded. Giving the extension a way to write entries is what made the
+     gap something you can watch happen: edit a row in the popup, look at the
+     Timesheet behind it, and it still says what it said before.
+
+     Coming back to the tab is the moment to ask again. It is cheap, it is
+     exactly when somebody is most likely to have just changed something
+     somewhere else, and it cannot fight a local write because anything
+     pending or in flight skips it — pulling on top of an edit that has not
+     been pushed yet would undo the edit. */
+  var lastPull = 0;
+  async function refetch(force) {
+    if (!sb || !session || !hydrated) return;
+    if (pushing || dirty || writing) return;
+    var now = Date.now();
+    if (!force && now - lastPull < 4000) return;
+    lastPull = now;
+    try {
+      await pull();
+      bump();
+    } catch (e) {
+      /* Offline, or a request that failed: the desk keeps what it has rather
+         than emptying itself over a bad connection. */
+    }
+  }
+  window.IVDB.refetch = function () { return refetch(true); };
+
+  function watchForChangesElsewhere() {
+    try {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') refetch();
+      });
+      window.addEventListener('focus', function () { refetch(); });
+    } catch (e) { /* no document to watch */ }
+  }
 
   async function mirror() {
     if (!sb || !session) return;

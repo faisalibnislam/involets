@@ -1040,6 +1040,33 @@ function Desk(props) {
   const [, restate] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => (IV.subscribe ? IV.subscribe(restate) : undefined), []);
 
+  /* THE IDLE CLOCK WAS A NUMBER THE DESK KEPT, not the entry it is showing.
+
+     Only the RUNNING clock is derived — from startedAt, which is what makes
+     it survive a sleeping laptop. The idle one is plain state, written into
+     the saved session and restored from it, and it never reconciled with the
+     store. So once the entry behind it changed anywhere else — the extension
+     editing 32 minutes to 33 — the face and the menu bar went on reading 32
+     while the row underneath, the day's total and the timer's own popover all
+     read 33. Two numbers for one fact, in one window.
+
+     While a timer runs, startedAt is the truth and this leaves it alone. */
+  React.useEffect(() => {
+    if (running) return;
+    /* Mid-hydration the store still holds the sample, and reading the face
+       off that would be worse than leaving it. */
+    if (window.IVDB && window.IVDB.online && !window.IVDB.hydrated) return;
+    const rows = (IV && IV.entries) || [];
+    const showing = rows.filter((e) => e.running)[0]
+      || rows.filter((e) => e.project === timerProject && (e.description || '') === (timerWhat || ''))[0]
+      || (timerProject ? rows.filter((e) => e.project === timerProject)[0] : null);
+    /* Nothing recognisable to follow: leave the face alone rather than point
+       it at an entry it was never about. */
+    if (!showing) return;
+    const real = Math.max(0, Math.min(TIMER_CEILING, Math.round(showing.minutes || 0)));
+    setMinutes((was) => (was === real ? was : real));
+  });
+
   /* The backend announces its own state on the same channel the desk already
      listens to, so a push starting or finishing redraws the bar like any
      other change. Without a backend it is never true and nothing appears. */
