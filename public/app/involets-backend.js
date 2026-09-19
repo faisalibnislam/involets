@@ -656,6 +656,9 @@ window.IVDB = window.IVDB || {};
     Object.keys(DESK_KEYS).forEach(function (key, i) {
       var t = DESK_KEYS[key];
       var value = rows[i] && rows[i].data ? rows[i].data[t.column] : null;
+      /* The copy we started from. A push compares against this to work out
+         which keys this browser actually changed. */
+      deskBase[key] = value && Object.keys(value).length ? value : null;
       try {
         if (value && Object.keys(value).length) {
           window.localStorage.setItem(key, JSON.stringify(value));
@@ -676,6 +679,53 @@ window.IVDB = window.IVDB || {};
      should not have to. Wrapping setItem keeps that true: the desk writes
      where it always wrote, and the write is forwarded. */
   var deskWrites = {};
+  /* What the server held when this browser last read or wrote it, per key. */
+  var deskBase = {};
+
+  /* THE DESK IS ONE BLOB, AND TWO BROWSERS BOTH WRITE ALL OF IT.
+   *
+   * Every save sends the whole desk — windows, wallpaper, dock, payment
+   * methods, the lot — and the last write won. So a second browser open at
+   * the same time did not merely fail to see a payment method added in the
+   * first: it wrote its own copy over the top, and the method was gone from
+   * the account. The same for a pinned dock item. Nothing failed; the write
+   * succeeded, carrying an older idea of the desk.
+   *
+   * A three-way merge fixes it at the granularity the state actually has,
+   * which is its top-level keys. For each one:
+   *
+   *   changed here since we pulled  ->  ours
+   *   otherwise                     ->  theirs
+   *
+   * So a browser that never touched payMethods cannot erase them, and one
+   * that did — including emptying them deliberately — still wins. Windows and
+   * geometry merge the same way, which is what keeps "carry my layout across
+   * devices" true without it trampling everything else.
+   *
+   * Per-key and not per-field: two browsers editing the SAME key at the same
+   * moment still resolve last-write-wins, and that is the honest limit of a
+   * merge with no per-field clock behind it. */
+  function mergeDesk(base, theirs, ours) {
+    if (!theirs || !Object.keys(theirs).length) return ours;
+    if (!ours) return theirs;
+    var out = Object.assign({}, theirs);
+    var seen = {};
+    Object.keys(ours).forEach(function (k) {
+      seen[k] = true;
+      var mine = JSON.stringify(ours[k]);
+      var was = base && Object.prototype.hasOwnProperty.call(base, k) ? JSON.stringify(base[k]) : undefined;
+      /* Either we changed it, or nobody on the server has it at all. */
+      if (mine !== was || !Object.prototype.hasOwnProperty.call(theirs, k)) out[k] = ours[k];
+    });
+    /* A key we deleted, which the base had and we no longer do. */
+    if (base) {
+      Object.keys(base).forEach(function (k) {
+        if (!seen[k] && Object.prototype.hasOwnProperty.call(out, k)
+          && JSON.stringify(base[k]) === JSON.stringify(theirs[k])) delete out[k];
+      });
+    }
+    return out;
+  }
   function watchDeskState() {
     if (window.IVDB.__watchingDesk) return;
     window.IVDB.__watchingDesk = true;
@@ -692,13 +742,29 @@ window.IVDB = window.IVDB || {};
         var t = DESK_KEYS[key];
         var parsed;
         try { parsed = JSON.parse(value); } catch (e) { return; }
-        var row = { user_id: session.user.id };
-        row[t.column] = parsed;
-        sb.from(t.table).upsert(row, { onConflict: 'user_id' }).then(function (r) {
-          if (r && r.error && window.console) {
-            console.warn('Involets: could not save the desk —', r.error.message);
-          }
-        });
+        sb.from(t.table).select(t.column).eq('user_id', session.user.id).maybeSingle()
+          .then(function (got) {
+            var theirs = got && got.data ? got.data[t.column] : null;
+            var merged = mergeDesk(deskBase[key], theirs, parsed);
+            var row = { user_id: session.user.id };
+            row[t.column] = merged;
+            return sb.from(t.table).upsert(row, { onConflict: 'user_id' }).then(function (r) {
+              if (r && r.error) {
+                if (window.console) console.warn('Involets: could not save the desk —', r.error.message);
+                return;
+              }
+              /* What the server now holds, and what the next push compares
+                 against. Without this every push after the first would think
+                 it had changed everything. */
+              deskBase[key] = merged;
+              /* Anything the merge brought back from the other browser has to
+                 reach this one too, or it would be pushed away again on the
+                 very next save. */
+              if (JSON.stringify(merged) !== JSON.stringify(parsed)) {
+                try { native(key, JSON.stringify(merged)); } catch (e) { /* storage blocked */ }
+              }
+            });
+          });
       }, 800);
     };
   }
