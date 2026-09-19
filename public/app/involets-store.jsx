@@ -95,6 +95,9 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
      in the key is how a seed change reaches a desk that already has one. */
   var DATA_KEY = 'involet.data.v4';
   var writing = null;
+  /* Failures already reported, so a broken save says so once and not sixty
+     times a minute. */
+  var said = {};
 
   function snapshot() {
     return {
@@ -106,6 +109,14 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       invoices: IV.invoices,
       trash: IV.trash,
       days: IV.days,
+      /* Deliberately NOT business. It looks like the one thing the store owns
+         and does not write down, and it is not: the desk keeps its own copy
+         under `biz` in involet.desktop.v7, applies it over IV.business on
+         mount, and that is what survives a reload on a desk with no account.
+         Writing a second copy here would not add persistence, only a rival —
+         one that always loses to the desk's and is free to disagree with it
+         in the meantime. Measured before believing it: with a probe value in
+         this snapshot and the real one in the desk's biz, the desk's won. */
     };
   }
 
@@ -116,7 +127,20 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (writing) clearTimeout(writing);
     writing = setTimeout(function () {
       writing = null;
-      try { window.localStorage.setItem(DATA_KEY, JSON.stringify(snapshot())); } catch (e) { /* full or blocked */ }
+      try {
+        window.localStorage.setItem(DATA_KEY, JSON.stringify(snapshot()));
+      } catch (e) {
+        /* This catch used to say nothing at all, and the desk's identical one
+           hid a ReferenceError for weeks: a name in the payload outlived the
+           thing it named, every save threw before writing a byte, and the only
+           symptom was work not being there after a reload. A full disk and a
+           private window are real and the store is meant to survive both —
+           but silently is not the same as gracefully. Said once per distinct
+           failure, because this runs behind a 300ms debounce and a flooded
+           console is a console nobody reads. */
+        var msg = String((e && e.name) || 'Error') + ': ' + String((e && e.message) || e);
+        if (!said[msg] && window.console) { said[msg] = true; console.warn('Involets: could not save your work —', e); }
+      }
     }, 300);
   };
 
