@@ -1,0 +1,238 @@
+/* Where a reply comes back in.
+ *
+ * Support mail has always gone out with a Reply-To on it, and replying to one
+ * put the answer in a mailbox nothing read. From where the person was
+ * standing they had answered; in the console the ticket still said it was
+ * waiting on them. That is worse than not offering the address at all.
+ *
+ * Resend delivers an inbound message here as a webhook. Three things have to
+ * be true before a word of it reaches a thread:
+ *
+ *   1. Resend really sent it   — the Svix signature over the RAW body.
+ *   2. It names a thread       — the plus-address it was sent to, or the tag
+ *                                in the subject. Never the sender's address:
+ *                                see the note in ingest_inbound_mail on what
+ *                                a From header is worth.
+ *   3. It is from the person   — checked in the database, against the thread
+ *                                that step 2 named.
+ *
+ * Steps 2 and 3 are in that order on purpose. Finding a thread BY the sender
+ * would let anyone with a forged From write into somebody else's ticket; the
+ * address is only ever a condition on a thread already named.
+ */
+
+import { createClient } from '@supabase/supabase-js';
+import crypto from 'node:crypto';
+import { send } from '../_lib/supabase.js';
+
+/* The signature covers the bytes as sent. A parsed and re-serialised body is
+   a different string and will not verify. */
+export const config = { api: { bodyParser: false } };
+
+const SIGNING_SECRET = process.env.RESEND_WEBHOOK_SECRET || '';
+const INBOUND_SECRET = process.env.INBOUND_SHARED_SECRET || '';
+const URL = process.env.SUPABASE_URL;
+const ANON = process.env.SUPABASE_ANON_KEY;
+
+/* Five minutes, which is Svix's own tolerance. A signature is only as good as
+   the window it is valid in: without this, one captured request is a forever
+   replay. */
+const TOLERANCE_MS = 5 * 60 * 1000;
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+
+  /* Unconfigured means closed. A deployment missing either secret must refuse
+     rather than wave things through, and it must say which is missing to the
+     log and nothing at all to the caller. */
+  if (!SIGNING_SECRET || !INBOUND_SECRET) {
+    console.warn('Involets: inbound mail is not configured —',
+      !SIGNING_SECRET ? 'RESEND_WEBHOOK_SECRET is unset' : 'INBOUND_SHARED_SECRET is unset');
+    return send(res, 503, { error: 'Inbound mail is not configured' });
+  }
+
+  const raw = await rawBody(req);
+  if (raw === null) return send(res, 400, { error: 'No body' });
+
+  const id = header(req, 'svix-id');
+  const timestamp = header(req, 'svix-timestamp');
+  const signature = header(req, 'svix-signature');
+
+  if (!verify({ id, timestamp, signature, raw })) {
+    return send(res, 401, { error: 'Bad signature' });
+  }
+
+  let event;
+  try { event = JSON.parse(raw); } catch { return send(res, 400, { error: 'Not JSON' }); }
+
+  /* Resend sends more than one kind down the same hook. Anything that is not
+     a delivery in is acknowledged and dropped — a 200, so it is not retried
+     forever for being uninteresting. */
+  const type = String(event?.type || '');
+  if (type && type !== 'email.received' && type !== 'inbound.email.received') {
+    return send(res, 200, { ignored: type });
+  }
+
+  const mail = event?.data || event || {};
+  const to = addresses(mail.to).concat(addresses(mail.cc));
+  const from = addressOf(mail.from);
+  const subject = String(mail.subject || '').slice(0, 300);
+  const body = readable(mail);
+
+  /* The webhook's own id, not the message's. Svix reuses it across retries of
+     the same delivery, which is exactly what makes it the right idempotency
+     key: a retry we already filed must not post the sentence twice. */
+  const messageId = id || String(mail.message_id || mail.email_id || mail.id || '');
+  if (!messageId) return send(res, 400, { error: 'No message id' });
+
+  const ticket = ticketFrom(to, subject);
+
+  const db = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await db.rpc('ingest_inbound_mail', {
+    p_secret: INBOUND_SECRET,
+    p_message_id: messageId,
+    p_from: from,
+    p_subject: subject,
+    p_body: body,
+    p_ticket: ticket,
+  });
+
+  if (error) {
+    /* A 500 asks Resend to try again, which is right for a database that was
+       briefly unavailable and harmless for one that refuses us — the
+       idempotency key means a later success files it exactly once. */
+    console.warn('Involets: could not file an inbound message —', error.message);
+    return send(res, 500, { error: 'Could not file the message' });
+  }
+
+  return send(res, 200, data || { outcome: 'unknown' });
+}
+
+/* ------------------------------------------------------------ the proof --- */
+
+function verify({ id, timestamp, signature, raw }) {
+  if (!id || !timestamp || !signature) return false;
+
+  const when = Number(timestamp) * 1000;
+  if (!isFinite(when) || Math.abs(Date.now() - when) > TOLERANCE_MS) return false;
+
+  const key = Buffer.from(SIGNING_SECRET.replace(/^whsec_/, ''), 'base64');
+  const expected = crypto
+    .createHmac('sha256', key)
+    .update(`${id}.${timestamp}.${raw}`)
+    .digest('base64');
+
+  /* The header carries a list, because a secret being rotated means two are
+     briefly valid. Compared byte-for-byte in constant time: a === on a
+     signature leaks how much of it was right. */
+  return String(signature).split(' ').some((part) => {
+    const value = part.startsWith('v1,') ? part.slice(3) : null;
+    if (!value) return false;
+    const a = Buffer.from(value);
+    const b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
+}
+
+/* ----------------------------------------------------------- the reading --- */
+
+/* Which thread this is a reply to. The plus-address first, because it is on
+   the envelope and survives every mail client; the subject tag second,
+   because a client that strips the address still carries "Re: [T-1046] …".
+   Both name the thread. Neither is trusted to say WHO — that is checked in
+   the database, against this thread. */
+function ticketFrom(to, subject) {
+  for (const address of to) {
+    const m = /\+([A-Za-z]{1,4}-\d{2,})@/.exec(address);
+    if (m) return m[1].toUpperCase();
+  }
+  const tag = /\[([A-Za-z]{1,4}-\d{2,})\]/.exec(String(subject || ''));
+  return tag ? tag[1].toUpperCase() : null;
+}
+
+/* What the person actually wrote, without the copy of our own email that
+   every mail client staples underneath it. Conservative on purpose: a quoted
+   history left in is untidy, and a reply cut short has lost what somebody
+   said, so anything not clearly a separator is kept. */
+function readable(mail) {
+  let text = String(mail.text || '');
+  if (!text && mail.html) text = stripTags(String(mail.html));
+
+  const cuts = [
+    /^On .*wrote:\s*$/m,
+    /^-{2,}\s*Original Message\s*-{2,}\s*$/mi,
+    /^_{5,}\s*$/m,
+    /^From:\s.*$/m,
+    /^>.*$/m,
+  ];
+  let end = text.length;
+  for (const rule of cuts) {
+    const hit = rule.exec(text);
+    if (hit && hit.index < end) end = hit.index;
+  }
+  /* Only if something is left. A reply that is nothing but quoted text is
+     better filed whole than filed empty. */
+  const trimmed = text.slice(0, end).trim();
+  return (trimmed || text.trim()).slice(0, 20000);
+}
+
+function stripTags(html) {
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    /* An HTML reply carries its quoted history inside markup rather than
+       behind an "On … wrote:" line, so the text rules below never see it.
+       blockquote is the standard; the other two are what Gmail and Outlook
+       actually emit. Without these the whole of our own email came back
+       stapled to the answer. */
+    .replace(/<blockquote[\s\S]*?<\/blockquote>/gi, '')
+    .replace(/<div[^>]*class="[^"]*(gmail_quote|yahoo_quoted)[^"]*"[\s\S]*$/i, '')
+    .replace(/<div[^>]*id="(divRplyFwdMsg|appendonsend)"[\s\S]*$/i, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|li|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, '\n\n');
+}
+
+/* Resend has sent `to` as a string and as a list over the life of the API,
+   and a header may carry a display name around the address. All of it comes
+   back as bare lowercase addresses. */
+function addresses(value) {
+  if (!value) return [];
+  const list = Array.isArray(value) ? value : String(value).split(',');
+  return list.map(addressOf).filter(Boolean);
+}
+
+function addressOf(value) {
+  if (!value) return '';
+  const raw = typeof value === 'object' ? (value.address || value.email || '') : String(value);
+  const angled = /<([^>]+)>/.exec(raw);
+  return String(angled ? angled[1] : raw).trim().toLowerCase();
+}
+
+/* ------------------------------------------------------------- plumbing --- */
+
+function header(req, name) {
+  const v = req.headers[name] ?? req.headers[name.toLowerCase()];
+  return Array.isArray(v) ? v[0] : (v ? String(v) : '');
+}
+
+/* The platform is asked not to parse this, and the development server hands
+   the same bytes over as rawBody. Either way what is hashed is what arrived. */
+async function rawBody(req) {
+  if (typeof req.rawBody === 'string') return req.rawBody;
+  if (Buffer.isBuffer(req.rawBody)) return req.rawBody.toString('utf8');
+  try {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    if (!chunks.length) return null;
+    return Buffer.concat(chunks).toString('utf8');
+  } catch {
+    return null;
+  }
+}
