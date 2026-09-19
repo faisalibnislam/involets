@@ -792,6 +792,28 @@ section > div > header { position: relative; z-index: 20; }
   white-space: normal;
 }
 
+/* THE KIT'S INVOICE MENU, WHICH GOES NOWHERE.
+ *
+ * InvoiceRow always draws an ellipsis with five items behind it — Resend,
+ * Mark as paid, Download PDF, Duplicate, Void — and wires them to props the
+ * caller may or may not pass. Three of the four places this app draws an
+ * invoice row pass none of them, so the menu opened and every line did
+ * nothing. Duplicate has no prop at all: it cannot be made to work from here
+ * whatever we pass.
+ *
+ * On the Invoices app it was worse than useless, it was a second button:
+ * that screen lays its own DeskRowMenu over the row, fully wired, so a row
+ * carried two ellipses a few pixels apart, one of them live.
+ *
+ * Hidden rather than wired, because acting on an invoice belongs in the
+ * Invoices app. Overview, a project and a client are places you look at an
+ * invoice and click through to it — the same reason Overview has no New
+ * invoice button. The 76px slot the kit reserves stays, which is what
+ * DeskRowMenu positions itself against.
+ *
+ * `!important` because the kit styles the button inline. */
+[aria-label="Invoice actions"] { display: none !important; }
+
 /* Each day group in the activity list gets a right inset, so its label and
    rows clear the card's edge instead of running into it. */
 [data-activity] > section { padding-right: 15px; }
