@@ -825,6 +825,23 @@ section > div > header { position: relative; z-index: 20; }
 [data-time-row] > div [aria-label="Resume this entry"] { display: none !important; }
 [data-time-row] > div > div:last-child { width: auto !important; }
 
+/* A day's total and one sitting inside it were the same 22px, so the list had
+   no hierarchy: five figures of equal weight, and the summary that ought to
+   lead the group read as just another row. The entries step down; the heading
+   keeps the large one.
+
+   One step, not two. --fs-duration-md is 15px, which put a sitting at exactly
+   the size of the money beside it and read as small rather than secondary.
+   This is the 18px rung of the same scale — named for a title because that is
+   where the scale happens to put it, but it is the value between the two
+   duration sizes, and taking it from the scale means a duration still follows
+   that scale if it is ever retuned.
+
+   Size only. The serif face and medium weight stay, so a duration is still
+   plainly a duration beside the sans figure of the money, and the fixed 92px
+   column keeps its right edge either way. */
+[data-time-row] .iv-duration-lg { font-size: var(--fs-title-sm); }
+
 /* A fixed-price project does not track time, and the billing bar ends with a
    line saying how much of it there is. The kit draws that line from a prop it
    defaults to 0 and never tests, so no value removes it — only this can. It
