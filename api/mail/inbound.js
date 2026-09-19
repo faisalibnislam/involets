@@ -199,13 +199,21 @@ function ticketFrom(to, subject) {
 async function fetchMessage(id, fallback) {
   if (fallback && (fallback.text || fallback.html)) return fallback;
   if (!id || !API_KEY) return null;
+  const url = `https://api.resend.com/emails/receiving/${encodeURIComponent(id)}`;
   try {
-    const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(id)}`, {
-      headers: { Authorization: `Bearer ${API_KEY}` },
-    });
-    if (!r.ok) return null;
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${API_KEY}` } });
+    if (!r.ok) {
+      /* Say WHICH failure. "Could not fetch the body" is true of a wrong path,
+         a key without permission to read and a message that has expired, and
+         those are three different things to go and do. A 404 is the path, a
+         401 or 403 is the key. */
+      const detail = await r.text().catch(() => '');
+      console.warn('Involets: Resend refused the body —', r.status, detail.slice(0, 300));
+      return null;
+    }
     return await r.json();
-  } catch {
+  } catch (e) {
+    console.warn('Involets: could not reach Resend for the body —', String(e && e.message || e));
     return null;
   }
 }
