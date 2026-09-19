@@ -230,15 +230,8 @@ function Rail({ tab, onTab, role, onRole, counts, allowed, live }) {
         borderRight: '1px solid var(--border-hairline)', overflow: 'hidden',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '4px 16px 14px' }}>
-        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: 'var(--accent-surface)', color: 'var(--accent)', border: '1px solid var(--accent-edge)' }}>
-          <Icon name="shield" size={16} />
-        </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Staff</span>
-          <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Involets internal</span>
-        </span>
-      </div>
+      {/* No second lockup. The page header above already carries the
+          wordmark and the badge saying which kind of staff you are. */}
 
       {/* Twelve sections overflow a short window, so they scroll — and the
           role block below is a sibling rather than the end of the same
@@ -288,13 +281,12 @@ function Rail({ tab, onTab, role, onRole, counts, allowed, live }) {
             </span>
           </span>
         </div>
-        {/* The switcher is for walking through the prototype. Once the role
-            comes from the account it can only lie: pressing Support would not
-            take anything away, because the sections are decided by the row in
-            the database and not by this control. */}
-        {live ? null : (
-          <SegmentedControl size="sm" value={role === 'admin' ? 'Admin' : 'Support'} onChange={(v) => onRole(v === 'Admin' ? 'admin' : 'support')} options={['Support', 'Admin']} />
-        )}
+        {/* No role switcher. It was a way to walk the prototype as somebody
+            else, and against real roles it can only misdescribe them: the
+            sections come from a row in the database, not from this control.
+            An owner who wants to see the console as one of their staff does
+            it from Administrative, where it is that person's real
+            permissions being applied. */}
       </div>
     </nav>
   );
@@ -947,7 +939,7 @@ function Apps({ role, onAudit, onToast }) {
  * is an owner. This screen hides what it should not offer, but hiding is not
  * the guard; the guard is in migration 0017.
  */
-function Administrative({ role, viewer, onToast, onAudit }) {
+function Administrative({ role, viewer, onToast, onAudit, onViewAs }) {
   const [team, setTeam] = React.useState([]);
   const [busy, setBusy] = React.useState(true);
   const [email, setEmail] = React.useState('');
@@ -1100,6 +1092,9 @@ function Administrative({ role, viewer, onToast, onAudit }) {
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
                 {locked ? 'every section' : allowed.length + ' of ' + SECTION_IDS.length + ' sections'}
               </span>
+              {onViewAs && !locked ? (
+                <Button size="sm" variant="ghost" iconLeft="eye" onClick={() => onViewAs(person)}>View as</Button>
+              ) : null}
               {isOwner && !locked ? (
                 <Button size="sm" variant="ghost" onClick={() => setOpen(expanded ? null : person.id)}>
                   {expanded ? 'Done' : 'Permissions'}
@@ -1568,9 +1563,25 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
       rootOwner: a.isRootOwner ? a.isRootOwner() : false,
     };
   })();
-  const role = (live && live.role) || roleProp;
+  const mine = (live && live.role) || roleProp;
   const viewer = live || { id: null, role: roleProp, sections: null, rootOwner: false };
-  const allowed = live ? sectionsFor(live) : SECTION_IDS;
+
+  /* VIEWING AS SOMEBODY ELSE.
+   *
+   * An owner can look at the console the way one of their staff sees it. It
+   * is a view, not an impersonation: nothing is done as that person and every
+   * write still goes out under the owner's own session, which is what the
+   * database checks. What changes is which sections are drawn — their real
+   * permissions, applied to your screen, so "what can Ruth actually see" is a
+   * question you answer by looking rather than by reasoning.
+   *
+   * Only an owner, and never while already viewing as somebody. */
+  const [viewAs, setViewAs] = React.useState(null);
+  const acting = mine === 'owner' ? viewAs : null;
+  const role = acting ? acting.role : mine;
+  const allowed = acting
+    ? sectionsFor(acting)
+    : (live ? sectionsFor(live) : SECTION_IDS);
   /* The page hosting the console keeps the section in the URL, so the tab is
      controlled when it is given and self-managed when it is not. */
   const [ownTab, setOwnTab] = React.useState('overview');
@@ -1721,7 +1732,7 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
     }} onAudit={log} />;
     if (tab === 'emails') return <Emails role={role} onAudit={log} templates={templates} />;
     if (tab === 'audit') return <Audit items={audit} />;
-    if (tab === 'administrative') return <Administrative role={role} viewer={viewer} onToast={onToast} onAudit={log} />;
+    if (tab === 'administrative') return <Administrative role={role} viewer={viewer} onToast={onToast} onAudit={log} onViewAs={mine === 'owner' ? setViewAs : null} />;
     return null;
   };
 
@@ -1746,6 +1757,26 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
         <Rail tab={tab} onTab={(t) => { setTab(t); setUser(null); }} role={role} onRole={onRole} counts={counts} allowed={allowed} live={!!live} />
+        {acting ? (
+          /* Pinned, because viewing as a support account can take
+             Administrative out of the sidebar — and with it the button that
+             would have put things back. */
+          <div
+            style={{
+              position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50,
+              display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+              padding: '10px 18px', background: 'var(--accent-surface)',
+              borderTop: '1px solid var(--accent-edge)',
+              fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--accent-ink)',
+            }}
+          >
+            <Icon name="eye" size={15} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              Seeing the console as <strong>{acting.name}</strong> — {acting.role}, {sectionsFor(acting).length} of {SECTION_IDS.length} sections. Nothing you do here is done as them.
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => setViewAs(null)}>Stop</Button>
+          </div>
+        ) : null}
         {pane()}
       </div>
     </div>
