@@ -2248,7 +2248,7 @@ function TimerSheetFields({ mode, value, onChange, liveMinutes }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
-        <PickerField id="ts-project" label="Project" value={v.project} onChange={(x) => set({ project: x })} options={IV.projectOptions} searchable />
+        <PickerField id="ts-project" label="Project" value={v.project} onChange={(x) => set({ project: x })} options={IV.timeProjectOptions || IV.projectOptions} searchable />
         {project ? (
           <span style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 7, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
             <span style={{ width: 8, height: 8, flex: '0 0 auto', borderRadius: 2, background: 'var(--mount-' + (project.tint || 'sky') + ')' }} />

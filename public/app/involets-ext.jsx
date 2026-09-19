@@ -106,7 +106,7 @@ function parseDur(text) {
 function AddSheet({ draft, onCancel, onSubmit }) {
   const [v, setV] = React.useState(draft);
   const [durText, setDurText] = React.useState(draft.minutes ? Math.floor(draft.minutes / 60) + ':' + String(draft.minutes % 60).padStart(2, '0') : '');
-  const options = (window.IV && window.IV.projectOptions) || [];
+  const options = (window.IV && (window.IV.timeProjectOptions || window.IV.projectOptions)) || [];
   const mins = parseDur(durText);
   /* Starting a timer asks the same first question as adding time — which
      project, and what is the work — and then stops. There is no duration to

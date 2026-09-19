@@ -667,7 +667,7 @@ function MobileApp() {
           }}
         >
           <TimeEntryEditor
-            projects={IV.projectOptions}
+            projects={IV.timeProjectOptions || IV.projectOptions}
             project={entryForm.project}
             description={entryForm.description}
             date={entryForm.date}
