@@ -603,10 +603,15 @@ function spawnAt(n, deskW) {
   return { x: Math.max(SPAWN_X, Math.min(wanted, limit)), y: WINDOW_INSET };
 }
 
-/* Apps that ship WITH Involets rather than being fetched from the store. The
-   catalog entry is the only place that says so, so every surface — the desk,
-   the drawer, the store — asks the same question and gets the same answer. */
-const bundledIds = () => ((window.IVADD && window.IVADD.CATALOG) || []).filter((a) => a.bundled).map((a) => a.id);
+/* Apps that ship WITH Involets rather than being fetched from the store, and
+   the sharper question of which of those may be sent away again.
+
+   `preinstalled` is on the desk from the first sitting and can be uninstalled
+   like anything else. `bundled` is part of the product: it arrives the same
+   way and has no uninstall anywhere. Every surface — the desk, the drawer,
+   the store — asks the catalog, so there is one answer rather than a list
+   here that would drift away from it. */
+const shippedIds = () => ((window.IVADD && window.IVADD.CATALOG) || []).filter((a) => a.bundled || a.preinstalled).map((a) => a.id);
 const isBundled = (id) => {
   const a = window.IVADD && window.IVADD.byId(id);
   return !!(a && a.bundled);
@@ -1051,15 +1056,25 @@ function Desk(props) {
      lives in these three pieces of state, so uninstalling is a matter of
      forgetting rather than unwinding.
 
-     Except for the ones the catalog marks `bundled`. Those ship WITH Involets:
-     they are merged in on every mount, so a desk saved before the app existed
-     gets it too, and a desk that somehow lost it gets it back. The catalog is
-     the only place that says which — a second list here would be a second
-     answer to the same question, and the two would drift. */
-  const [installed, setInstalled] = React.useState(() => {
+     Except for the ones that ship WITH Involets, and those come in two
+     strengths. A `bundled` app is merged in on EVERY mount, because it cannot
+     be uninstalled and so can never be legitimately absent. A `preinstalled`
+     one is merged in ONCE: it should be there the first time you open the
+     desk, and if you then remove it, removing it has to mean something — a
+     blanket merge would quietly reinstall it on the next reload.
+
+     `seeded` is what makes "once" possible: the ids this desk has already
+     been offered. An app added to the catalog later is not in that list, so
+     an existing desk gets it too. */
+  const ship = React.useMemo(() => {
     const was = (saved && saved.installed) || [];
-    return was.concat(bundledIds().filter((id) => was.indexOf(id) === -1));
-  });
+    const seen = (saved && saved.seeded) || [];
+    const ships = shippedIds();
+    const add = ships.filter((id) => was.indexOf(id) === -1 && (isBundled(id) || seen.indexOf(id) === -1));
+    return { installed: was.concat(add), seeded: seen.concat(ships.filter((id) => seen.indexOf(id) === -1)) };
+  }, []);
+  const seeded = ship.seeded;
+  const [installed, setInstalled] = React.useState(ship.installed);
   const [addonData, setAddonData] = React.useState((saved && saved.addonData) || {});
   const [addonWidgets, setAddonWidgets] = React.useState((saved && saved.addonWidgets) || []);
   const [installing, setInstalling] = React.useState(null);
@@ -1299,7 +1314,7 @@ function Desk(props) {
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
           milestones: milestones, assist: assist,
-          installed: installed, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
+          installed: installed, seeded: seeded, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
       } catch (e) {
         /* Private mode and a full quota are the expected failures and the desk

@@ -2028,6 +2028,10 @@ window.IVADD2 = [
     id: 'worldclock', name: 'World Clock', tagline: 'Everywhere you work, now', category: 'Time',
     icon: 'clock', tint: 'sky', w: 860, h: 580, view: WorldClockApp,
     widget: WorldClockWidget, widgetTitle: 'World clock', widgetIcon: 'globe', widgetH: 128,
+    /* On the desk from the first sitting — but yours to remove, unlike a
+       `bundled` app. A desk that uninstalls it keeps it uninstalled; it is
+       offered once, not re-added on every reload. */
+    preinstalled: true,
     popular: true, version: '1.1.0', updated: '7 September 2026', size: '42 KB', publisher: 'Involets Labs',
     blurb: 'A card per city with its time, date and whether it is day or night there.',
     overview: 'The wall of clocks in a newsroom, sized for a desk. Add the cities your clients are in and the tinted cards tell you at a glance who is awake.',
