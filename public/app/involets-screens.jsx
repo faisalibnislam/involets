@@ -501,6 +501,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
         <IVS.Scroll
           header={
             <IVS.ScreenHeader
+              flows
               title={
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
                   <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
@@ -551,6 +552,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
       <IVS.Scroll
         header={
           <IVS.ScreenHeader
+            flows
             title={
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
                 <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
