@@ -3268,11 +3268,13 @@ function Desk(props) {
                Windows that are not the workspace still name themselves. A
                Settings window saying Involets would be a window with no
                label at all. */
-            title={w.app === 'admin' ? <StaffTitle /> : w.tabs ? 'Involets' : titleFor(w.app, w.record)}
-            /* The workspace wears the brand mark — the same one every app icon
-               is generated from, in public/app/logo/involets-mark.svg — rather
-               than borrowing the icon of whatever screen is open. */
-            mark={!!w.tabs}
+            /* The workspace's title bar carries no title. The tab strip
+               directly under it already names every section the window can
+               show, and the menu bar names the one in front — a fixed
+               "Involets" between them was a third label saying less than
+               either. A window of its own still names itself, because nothing
+               else in it does. */
+            title={w.app === 'admin' ? <StaffTitle /> : w.tabs ? '' : titleFor(w.app, w.record)}
             icon={w.tabs ? undefined : APPS[w.app].icon}
             /* Built here rather than by each screen, so there is one of them
                and it is the same shape everywhere: the section you are in,
