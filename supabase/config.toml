@@ -31,6 +31,21 @@ additional_redirect_urls = [
   "http://localhost:4321/**",
 ]
 
+# What a password has to be, declared here so the server and the screen cannot
+# disagree. Settings already promises "At least 12 characters" under the New
+# password box, and until now nothing enforced it: the floor was Supabase's
+# default of six, so the hint was a suggestion the product did not keep.
+#
+# Twelve, and all four character classes. The composition rule is the weaker
+# half of this — length is what actually costs an attacker — but it is free
+# and it rules out the handful of short, obvious passwords that a length
+# floor alone still permits.
+#
+# This applies when a password is SET, not when one is used, so nobody with
+# an existing password is locked out by it.
+minimum_password_length = 12
+password_requirements = "lower_upper_letters_digits_symbols"
+
 # Auth mints its own tokens for confirmation and password reset, so it sends
 # those two itself rather than going through /api/mail/send. This is what makes
 # them arrive on the same paper as everything else — from involets.com, through
