@@ -30,7 +30,22 @@ import { send } from '../_lib/supabase.js';
 export const config = { api: { bodyParser: false } };
 
 const SIGNING_SECRET = process.env.RESEND_WEBHOOK_SECRET || '';
-const API_KEY = process.env.RESEND_API_KEY || '';
+/* READING INBOUND MAIL NEEDS A DIFFERENT KEY FROM SENDING IT.
+ *
+ * RESEND_API_KEY is a sending key, and Resend answers a read with a 401 and
+ * "This API key is restricted to only send emails". Fetching the body needs
+ * full access — Resend has no read-only tier, so the key that can do this can
+ * also do everything else on the account.
+ *
+ * Which is why it is its own variable rather than an upgrade of the sending
+ * one. Two keys means the powerful one is used by exactly this endpoint and
+ * can be revoked on its own, without taking every outgoing email down with
+ * it; one key would put full access behind every send in the product.
+ *
+ * It falls back to RESEND_API_KEY so nothing breaks if the two are ever
+ * merged deliberately — and a sending key failing here says so in the log,
+ * by name, rather than looking like a wrong path. */
+const API_KEY = process.env.RESEND_READ_KEY || process.env.RESEND_API_KEY || '';
 
 /* The word this endpoint says to the database to prove it is this endpoint.
  *
@@ -70,7 +85,7 @@ export default async function handler(req, res) {
      log and nothing at all to the caller. */
   if (!SIGNING_SECRET || !INBOUND_SECRET || !API_KEY) {
     console.warn('Involets: inbound mail is not configured —',
-      !API_KEY ? 'RESEND_API_KEY is unset' : 'RESEND_WEBHOOK_SECRET is unset');
+      !API_KEY ? 'RESEND_READ_KEY is unset' : 'RESEND_WEBHOOK_SECRET is unset');
     return send(res, 503, { error: 'Inbound mail is not configured' });
   }
 
