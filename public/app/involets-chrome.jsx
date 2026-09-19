@@ -1477,6 +1477,21 @@ function Shelf12({ layout, children }) {
 
 function AppDrawer({ apps, addons, canUnpin, onOpen, onPin, onUnpin, onReset, onClose, onStore, onUninstall, onToggleWidget, onTileMenu, layout: layoutProp, onLayout }) {
   const [q, setQ] = React.useState('');
+
+  /* Opening this is already the decision to look for something, so the field
+     takes the caret and you can just type. After a frame: the drawer animates
+     in, and focusing an element that is still moving makes the browser scroll
+     to catch it. */
+  const find = React.useRef(null);
+  React.useEffect(() => {
+    const at = requestAnimationFrame(() => {
+      const box = find.current;
+      if (!box) return;
+      const input = box.querySelector('input');
+      if (input) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+    });
+    return () => cancelAnimationFrame(at);
+  }, []);
   /* A list is the better default here: this modal is for finding an app you
      know the name of, and a row reads faster than a tile.
 
@@ -1509,7 +1524,11 @@ function AppDrawer({ apps, addons, canUnpin, onOpen, onPin, onUnpin, onReset, on
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)' }}>All apps</span>
             </span>
-            <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find an app" style={{ width: 172 }} />
+            {/* The kit's SearchField takes no ref of its own, so the input is
+                found through the span around it. */}
+            <span ref={find} style={{ display: 'inline-flex' }}>
+              <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find an app" style={{ width: 172 }} />
+            </span>
             <SegmentedControl size="sm" value={layout} onChange={setLayout} options={['Grid', 'List']} />
             {onStore ? <Button size="sm" variant="secondary" iconLeft="store" onClick={onStore}>App Store</Button> : null}
             <IconButton icon="x" label="Close" variant="ghost" size="md" onClick={onClose} />
