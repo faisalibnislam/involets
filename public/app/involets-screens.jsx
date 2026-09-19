@@ -1228,13 +1228,9 @@ const { ProjectCard, Button, IconButton, SearchField, SegmentedControl, EmptySta
    menu — right-click, touch and hold, or the desktop icon's ⋯ button. */
 function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWindow, onToast, onProjectMenu, onArchive }) {
   const lp = window.IVC.useLongPress((pt) => onProjectMenu && onProjectMenu(p, pt));
-  const [dragging, setDragging] = React.useState(false);
   return (
     <div
-      draggable
       {...lp.handlers}
-      onDragStart={(e) => { e.dataTransfer.setData('application/x-involet-project', p.id); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); }}
-      onDragEnd={() => setDragging(false)}
       onContextMenu={(e) => { e.preventDefault(); if (onProjectMenu) onProjectMenu(p, { x: e.clientX, y: e.clientY }); }}
       /* middle-click is the browser's own "open elsewhere" gesture, so it does
          the same here: a second window instead of replacing this one. auxclick
@@ -1242,8 +1238,8 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (onOpenInNewWindow) onOpenInNewWindow(p); } }}
       onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
       data-project-card=""
-      title="Drag onto the desktop to keep it there · middle-click opens a new window"
-      style={{ position: 'relative', opacity: dragging ? 0.5 : 1 }}
+      title="Middle-click opens a new window"
+      style={{ position: 'relative' }}
     >
       <span style={{ position: 'absolute', top: 42, right: 8, zIndex: 3, width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--paper-' + (p.tint || 'sky') + ')' }}>
         <IconButton
