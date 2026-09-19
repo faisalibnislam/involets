@@ -1792,8 +1792,11 @@ function Desk(props) {
     ? C.Z.widgetPinned - 1
     : Math.min(C.Z.windowTop, C.Z.windowBase + Math.max(0, zOrder.indexOf(w.key))));
   /* An app with a tab open is open, even when another tab is in front — the
-     dock dot would otherwise go out as soon as you switched tabs. */
-  const openApps = wins.reduce((list, w) => list.concat(w.tabs ? w.tabs.map((t) => t.app) : [w.app]), []);
+     dock dot would otherwise go out as soon as you switched tabs.
+     A tab is counted as the app it IS, not the page it happens to be showing:
+     the Projects tab stays the Projects tab while you read a project inside
+     it, so its dock tile keeps its dot instead of going dark. */
+  const openApps = wins.reduce((list, w) => list.concat(w.tabs ? w.tabs.map((t) => t.home || t.app) : [w.app]), []);
   /* the dock only ever shows what this account may open */
   const dockShown = dock.filter((id) => STAFF_ONLY.indexOf(id) === -1 || !!staffRole);
   const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || WALLPAPERS[0];
@@ -3484,13 +3487,18 @@ function Desk(props) {
             items={(function () {
               /* A window onto one record is that record on the dock: its own
                  name under the tile, its own colour behind the icon. */
-              /* An invoice is NOT one of these. A project or a client is a
-                 place you keep going back to, so a tile of its own earns its
-                 width; an invoice is read once and closed, and a morning of
-                 them silts up the dock with INV-0139, INV-0140, INV-0141 until
-                 the apps are pushed off the end. Opening one raises the
-                 Invoices tile it came from instead. */
-              const RECORD = { projectDetail: 1, clientDetail: 1 };
+              /* A tile is earned by a WINDOW, not by a page. A project read
+                 inside the workspace is the Projects tab looking at a project
+                 — that tab is already one of the six tiles, and growing a
+                 second one beside it says the desk has two things open when it
+                 has one. So a record only reaches the dock when somebody asks
+                 for it in a window of its own, which is exactly what "Open in
+                 new window" is for.
+                 That is also what makes an invoice safe to include now. It was
+                 excluded because a morning of reading them used to silt the
+                 dock up with INV-0139, INV-0140, INV-0141 until the apps were
+                 pushed off the end; detaching one is deliberate and rare. */
+              const RECORD = { projectDetail: 1, clientDetail: 1, invoicePreview: 1 };
               /* a window opened without a record shows the first of its kind,
                  so the tile names that one rather than falling back to "Project" */
               const standIn = { projectDetail: IV.projects[0], clientDetail: IV.clients[0], invoicePreview: IV.invoices[0] };
@@ -3501,9 +3509,10 @@ function Desk(props) {
                 /* Trash keeps a permanent tile in the dock's own furniture, so
                    an open trash window must not raise a second one beside it. */
                 if (w.app === 'trash') return;
-                /* Invoices already have a tile, and it is the one an open
-                   invoice belongs to. */
-                if (w.app === 'invoicePreview' || w.app === 'createInvoice') return;
+                /* Inside the workspace: the tab it is on answers for it. */
+                if (w.tabs) return;
+                /* A new invoice has no identity to name a tile after. */
+                if (w.app === 'createInvoice') return;
                 const rec = RECORD[w.app] ? (w.record || standIn[w.app]) : null;
                 if (rec) {
                   /* The record's own identity, so a second window onto the same
