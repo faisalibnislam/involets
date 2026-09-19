@@ -131,6 +131,7 @@ window.IVDB = window.IVDB || {};
     if (session) await adopt(session);
 
     window.IVDB.online = true;
+    watchForChangesElsewhere();
     bump();
     return true;
   })().then(function (online) {
@@ -494,6 +495,46 @@ window.IVDB = window.IVDB || {};
      This is a whole-state mirror rather than a change log, so one extra run
      after the current one catches everything that arrived while it was busy. */
   var dirty = false;
+
+  /* THE DESK ONLY EVER READ ONCE.
+
+     pull() runs when the session is adopted and mirror() pushes from then on,
+     so anything changed anywhere ELSE — the extension editing an entry, a
+     second tab, another machine — stayed invisible here until the page was
+     reloaded. Giving the extension a way to write entries is what made the
+     gap something you can watch happen: edit a row in the popup, look at the
+     Timesheet behind it, and it still says what it said before.
+
+     Coming back to the tab is the moment to ask again. It is cheap, it is
+     exactly when somebody is most likely to have just changed something
+     somewhere else, and it cannot fight a local write because anything
+     pending or in flight skips it — pulling on top of an edit that has not
+     been pushed yet would undo the edit. */
+  var lastPull = 0;
+  async function refetch(force) {
+    if (!sb || !session || !hydrated) return;
+    if (pushing || dirty || writing) return;
+    var now = Date.now();
+    if (!force && now - lastPull < 4000) return;
+    lastPull = now;
+    try {
+      await pull();
+      bump();
+    } catch (e) {
+      /* Offline, or a request that failed: the desk keeps what it has rather
+         than emptying itself over a bad connection. */
+    }
+  }
+  window.IVDB.refetch = function () { return refetch(true); };
+
+  function watchForChangesElsewhere() {
+    try {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') refetch();
+      });
+      window.addEventListener('focus', function () { refetch(); });
+    } catch (e) { /* no document to watch */ }
+  }
 
   async function mirror() {
     if (!sb || !session) return;
@@ -930,6 +971,35 @@ window.IVDB = window.IVDB || {};
        confirms by the link in the email instead of typing the code, because
        that route skips the last two steps entirely. */
     needsOnboarding: function () { return !!(me && !me.onboarded_at); },
+
+    /* The address you SIGN IN with, which is not the address on your
+       invoices. Settings read the business email for this and showed it under
+       "Sign-in", so an account whose company address differs from its login —
+       which is most of them — was told it signs in as somebody it does not. */
+    email: function () { return (me && me.email) || (session && session.user && session.user.email) || ''; },
+
+    /* When Supabase confirmed that address, as an ISO string, or '' if it
+       cannot say. The screen printed a fixed date next to a Verified badge,
+       which is a claim about somebody's account invented at design time. */
+    emailConfirmedAt: function () {
+      var u = session && session.user;
+      return (u && (u.email_confirmed_at || u.confirmed_at)) || '';
+    },
+
+    /* Supabase emails the NEW address and only moves the login once that link
+       is followed, so nothing here changes until the person proves they can
+       read it. The button that used to sit above this said "Confirmation sent
+       to your inbox" and sent nothing. */
+    changeEmail: async function (next) {
+      await ready;
+      var want = String(next || '').trim().toLowerCase();
+      if (!sb || !session) return { error: 'You are not signed in.' };
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(want)) return { error: 'That does not look like an email address.' };
+      if (want === (window.IVDB.auth.email() || '').toLowerCase()) return { error: 'That is already your address.' };
+      var r = await sb.auth.updateUser({ email: want }, { emailRedirectTo: (cfg.appUrl || location.origin) + '/#verified' });
+      if (r.error) return { error: r.error.message || 'That could not be changed.' };
+      return { sent: want };
+    },
 
     /* The console's Users pane. Counts and dates only — admin_user_list is
        SECURITY DEFINER so it can count rows staff may not read, and refuses

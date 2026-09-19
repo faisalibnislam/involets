@@ -645,7 +645,26 @@ function Desk(props) {
     }
     return blank;
   }, [blank]);
-  const boot = (props && APPS[props.startApp] && APPS[props.startApp].solo) ? props.startApp : 'dashboard';
+  /* ?app=time, and the three shortcuts in manifest.webmanifest — /?app=time,
+     /?app=invoices, /?app=projects — which have named this parameter since
+     the PWA shipped with nothing on the desk reading it. The extension's Open
+     Timesheet asks for it too.
+
+     Read ONCE, here, and spent on the way: left in the address bar it would
+     reopen the app on every reload, over whatever you had moved on to. */
+  const linked = React.useRef(function () {
+    var want = '';
+    try { want = new URLSearchParams(window.location.search).get('app') || ''; } catch (e) { return ''; }
+    if (!want) return '';
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.delete('app');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* no history to rewrite; the parameter simply stays */ }
+    return (ALIAS[want] || want);
+  }()).current;
+  const boot = (props && APPS[props.startApp] && APPS[props.startApp].solo) ? props.startApp
+    : (APPS[linked] ? linked : 'dashboard');
   const [deskRef, , deskW, deskH, measured] = window.useFold();
   /* read once: the desktop resumes exactly where it was left */
   const saved = React.useRef(blank ? null : readSaved()).current;
@@ -1040,6 +1059,33 @@ function Desk(props) {
   const [, restate] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => (IV.subscribe ? IV.subscribe(restate) : undefined), []);
 
+  /* THE IDLE CLOCK WAS A NUMBER THE DESK KEPT, not the entry it is showing.
+
+     Only the RUNNING clock is derived — from startedAt, which is what makes
+     it survive a sleeping laptop. The idle one is plain state, written into
+     the saved session and restored from it, and it never reconciled with the
+     store. So once the entry behind it changed anywhere else — the extension
+     editing 32 minutes to 33 — the face and the menu bar went on reading 32
+     while the row underneath, the day's total and the timer's own popover all
+     read 33. Two numbers for one fact, in one window.
+
+     While a timer runs, startedAt is the truth and this leaves it alone. */
+  React.useEffect(() => {
+    if (running) return;
+    /* Mid-hydration the store still holds the sample, and reading the face
+       off that would be worse than leaving it. */
+    if (window.IVDB && window.IVDB.online && !window.IVDB.hydrated) return;
+    const rows = (IV && IV.entries) || [];
+    const showing = rows.filter((e) => e.running)[0]
+      || rows.filter((e) => e.project === timerProject && (e.description || '') === (timerWhat || ''))[0]
+      || (timerProject ? rows.filter((e) => e.project === timerProject)[0] : null);
+    /* Nothing recognisable to follow: leave the face alone rather than point
+       it at an entry it was never about. */
+    if (!showing) return;
+    const real = Math.max(0, Math.min(TIMER_CEILING, Math.round(showing.minutes || 0)));
+    setMinutes((was) => (was === real ? was : real));
+  });
+
   /* The backend announces its own state on the same channel the desk already
      listens to, so a push starting or finishing redraws the bar like any
      other change. Without a backend it is never true and nothing appears. */
@@ -1252,31 +1298,6 @@ function Desk(props) {
   /* The single gate. Every route onto the desk passes through here or through
      the two filters below, so no entry point has to remember the rule. */
   const mayOpen = (app) => STAFF_ONLY.indexOf(app) === -1 || !!staffRole;
-
-  /* ?app=time, and the three shortcuts in manifest.webmanifest — /?app=time,
-     /?app=invoices, /?app=projects — which have named this parameter since
-     the PWA shipped with nothing on the desk reading it. The extension's Open
-     Timesheet wants it too: landing on the desk and leaving you to find the
-     app is not what that button says it does.
-
-     Declared before open() and read inside an effect, so the function is
-     defined by the time it runs. */
-  const deepLinked = React.useRef(false);
-  React.useEffect(() => {
-    if (deepLinked.current) return;
-    deepLinked.current = true;
-    let want = '';
-    try { want = new URLSearchParams(window.location.search).get('app') || ''; } catch (e) { return; }
-    if (!want) return;
-    /* Spent once used. Left in the address bar it would reopen the app on
-       every reload, over whatever you had moved on to. */
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('app');
-      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-    } catch (e) { /* no history to rewrite; the parameter simply stays */ }
-    open(want);
-  }, []);
 
   const open = (id, record) => {
     const app = ALIAS[id] || id;
@@ -1507,6 +1528,11 @@ function Desk(props) {
         const list2 = folded;
         setWins(list2);
         setFocus(saved.focus && list2.some((w) => w.key === saved.focus) ? saved.focus : list2.reduce((a, b) => (a.z > b.z ? a : b)).key);
+        /* A link asked for an app, and this restore has just replaced every
+           window with the ones from last time. Opening it before this point
+           is what made ?app= appear to do nothing: the window was there and
+           then it was not. */
+        if (APPS[linked]) open(linked);
         return;
       }
     }
