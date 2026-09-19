@@ -424,6 +424,13 @@ const PHONE_TABS = ['dashboard', 'time', 'projects', 'invoices'];
 
 const DOCK_DEFAULT = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore'];
 
+/* The six the product IS. They are always in the dock and the menu does not
+   offer to take them out: "Remove from dock" was drawn for them and then
+   refused — it only ever disabled itself once the dock was down to its last
+   tile — so it read as something you could do and then did nothing. The App
+   Store is deliberately not here; it is the one default you may put away. */
+const DOCK_FIXED = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports'];
+
 /* An installed app becomes a first-class window: same frame, same history,
    same dock behaviour. Registering them in APPS at load is what makes that
    true without a single special case in the window manager. */
@@ -2079,9 +2086,11 @@ function Desk(props) {
       { id: 'open', label: 'Open ' + a.label, icon: a.icon, onSelect: () => { setDrawer(false); open(a.id); } },
       { divider: true },
       a.pinned
-        ? { id: 'unpin', label: 'Remove from Dock', icon: 'pin-off', disabled: dock.length <= 1, onSelect: () => unpinApp(a.id) }
+        ? (DOCK_FIXED.indexOf(a.id) === -1
+          ? { id: 'unpin', label: 'Remove from Dock', icon: 'pin-off', onSelect: () => unpinApp(a.id) }
+          : null)
         : { id: 'pin', label: 'Add to Dock', icon: 'pin', onSelect: () => pinApp(a.id) },
-    ];
+    ].filter(Boolean);
     if (a.hasWidget) {
       items.push({ id: 'widget', label: a.widgetOn ? 'Remove desk widget' : 'Add desk widget', icon: 'layout-dashboard', onSelect: () => toggleAddonWidget(a.addon) });
     }
@@ -2098,6 +2107,10 @@ function Desk(props) {
     setToast({ tone: 'success', message: APPS[id].label + ' pinned to the dock' });
   };
   const unpinApp = (id) => {
+    /* However the request arrives. The menus no longer offer it for these
+       six, but the dock is also handed this as onUnpin for its own drag-off
+       gesture, and a guard on the menu is not a guard on the behaviour. */
+    if (DOCK_FIXED.indexOf(id) !== -1) return;
     if (dock.length <= 1) return;
     setDock((prev) => prev.filter((x) => x !== id));
     setToast({ tone: 'neutral', message: APPS[id].label + ' removed from the dock', actionLabel: 'Undo' });
@@ -3247,10 +3260,12 @@ function Desk(props) {
                 { id: 'open', label: openOnes.length ? 'Bring to front' : 'Open ' + it.label, icon: it.icon, onSelect: () => open(it.id) },
                 { divider: true },
                 dock.indexOf(it.id) === -1
-        ? { id: 'pin', label: 'Keep in dock', icon: 'pin', onSelect: () => pinApp(it.id) }
-        : { id: 'unpin', label: 'Remove from dock', icon: 'pin-off', disabled: dock.length <= 1, onSelect: () => unpinApp(it.id) },
+                  ? { id: 'pin', label: 'Keep in dock', icon: 'pin', onSelect: () => pinApp(it.id) }
+                  : (DOCK_FIXED.indexOf(it.id) === -1
+                    ? { id: 'unpin', label: 'Remove from dock', icon: 'pin-off', onSelect: () => unpinApp(it.id) }
+                    : null),
                 { id: 'close', label: 'Close app', icon: 'x', disabled: !openOnes.length, danger: true, onSelect: () => openOnes.forEach((w) => close(w.key)) },
-              ] });
+              ].filter(Boolean) });
             }}
             onReorder={setDock}
             items={(function () {
