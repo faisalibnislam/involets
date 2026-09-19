@@ -74,6 +74,14 @@ async function session() {
   }
 }
 
+/* The machine's own date, not the server's. /api/extension resolves day keys
+   like 'today' and 'thursday', and it runs in UTC: without this, somebody far
+   enough east or west is told about the wrong day. */
+function localDate() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
 async function api(path, init) {
   const s = await session();
   if (!s) return null;
@@ -82,7 +90,7 @@ async function api(path, init) {
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.accessToken, ...(init && init.headers) },
   });
   if (res.status === 401) {
-    await chrome.storage.local.remove('session');
+    await chrome.storage.local.remove(['session', 'snapshotCache']);
     return null;
   }
   if (!res.ok) throw new Error(path + ' \u2192 ' + res.status);
@@ -215,10 +223,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       const s = await session();
       if (!s) { reply({ connected: false }); return; }
       try {
-        const data = await api('/extension');
+        const data = await api('/extension?today=' + localDate());
         if (!data) { reply({ connected: false }); return; }
         const { awaySince, awayKind } = await chrome.storage.local.get(['awaySince', 'awayKind']);
-        reply({ connected: true, email: s.email || null, awaySince: awaySince || null, awayKind: awayKind || null, ...data });
+        const payload = { connected: true, email: s.email || null, awaySince: awaySince || null, awayKind: awayKind || null, ...data };
+        /* Kept so the next popup has something to draw the instant it opens.
+           A popup that waits for this worker to wake and then for a request
+           to come back is a popup that shows a white rectangle for seconds. */
+        await chrome.storage.local.set({ snapshotCache: { at: Date.now(), payload } });
+        reply(payload);
       } catch (e) {
         /* Offline is not signed out: the clock kept running, and the panel
            says so rather than asking the person to connect again. */
@@ -228,7 +241,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     }
 
     if (msg.type === 'disconnect') {
-      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind']);
+      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache']);
       await chrome.action.setBadgeText({ text: '' });
       reply({ ok: true });
       return;
@@ -239,7 +252,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       return;
     }
     if (msg.type === 'start' || msg.type === 'stop' || msg.type === 'trim') {
-      await api('/timer/' + msg.type, { method: 'POST', body: JSON.stringify(msg.body || {}) });
+      let body = msg.body || {};
+      if (msg.type === 'trim' && !body.until) {
+        /* The endpoint stops the clock at a MOMENT, not after a count of
+           minutes. The moment is the one this worker recorded when the idle
+           state changed; without it a trim banks the whole sitting, which is
+           what Stop already does. */
+        const { awaySince } = await chrome.storage.local.get('awaySince');
+        if (awaySince) body = Object.assign({}, body, { until: new Date(awaySince).toISOString() });
+      }
+      await api('/timer/' + msg.type, { method: 'POST', body: JSON.stringify(body) });
       await chrome.storage.local.remove(['awaySince', 'awayKind']);
       await paintBadge();
       reply({ ok: true });

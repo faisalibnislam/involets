@@ -379,7 +379,14 @@ window.IVDB = window.IVDB || {};
     return {
       user_id: uid, id: e.id, project_id: e.project || null,
       description: e.description || '', day: e.day || 'today',
-      entry_date: e.date || null, start_time: e.start || '',
+      /* The store carries a day KEY and, for rows outside the named week, no
+         date at all — so this was writing null on every entry and the column
+         has been empty since it was added. Resolving the key here is the only
+         place that CAN: 'today' and 'thursday' mean something relative to the
+         day the person is having, which the browser knows and the server does
+         not. Anything reading these rows later gets a real date. */
+      entry_date: isoDate(e.date) || isoDate(dayDate(e.day || 'today')),
+      start_time: e.start || '',
       minutes: int(e.minutes), billable: e.billable !== false,
       billed: !!e.billed, running: !!e.running,
       note: e.note || null, share: !!e.share,
@@ -429,6 +436,16 @@ window.IVDB = window.IVDB || {};
 
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function int(v) { var n = parseInt(v, 10); return isFinite(n) ? n : 0; }
+  /* entry_date is a date column, so anything that is not one has to arrive as
+     null — a stray key would fail the upsert and take the whole sync with it,
+     not just the row. */
+  function isoDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null; }
+  /* Read off window at call time: this file is evaluated while the page is
+     still assembling and the store's day map is not ours to snapshot. */
+  function dayDate(key) {
+    var IV = window.IV;
+    return (IV && IV.isoForDay) ? IV.isoForDay(key) : null;
+  }
   /* The screens carry dates as '12 Aug' as often as ISO; only a real date
      goes to a date column, and anything else stays null rather than throwing
      the whole sync away. */
