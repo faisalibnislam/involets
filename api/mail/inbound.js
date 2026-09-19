@@ -30,6 +30,7 @@ import { send } from '../_lib/supabase.js';
 export const config = { api: { bodyParser: false } };
 
 const SIGNING_SECRET = process.env.RESEND_WEBHOOK_SECRET || '';
+const API_KEY = process.env.RESEND_API_KEY || '';
 
 /* The word this endpoint says to the database to prove it is this endpoint.
  *
@@ -67,8 +68,9 @@ export default async function handler(req, res) {
   /* Unconfigured means closed. A deployment missing either secret must refuse
      rather than wave things through, and it must say which is missing to the
      log and nothing at all to the caller. */
-  if (!SIGNING_SECRET || !INBOUND_SECRET) {
-    console.warn('Involets: inbound mail is not configured — RESEND_WEBHOOK_SECRET is unset');
+  if (!SIGNING_SECRET || !INBOUND_SECRET || !API_KEY) {
+    console.warn('Involets: inbound mail is not configured —',
+      !API_KEY ? 'RESEND_API_KEY is unset' : 'RESEND_WEBHOOK_SECRET is unset');
     return send(res, 503, { error: 'Inbound mail is not configured' });
   }
 
@@ -95,10 +97,28 @@ export default async function handler(req, res) {
   }
 
   const mail = event?.data || event || {};
-  const to = addresses(mail.to).concat(addresses(mail.cc));
+  /* received_for is the ENVELOPE recipient — the address the sending server
+     was actually told to deliver to. That is where a plus-address lives most
+     reliably; a To: header can be rewritten by a forward or carry a list the
+     reader was only bcc'd on. To and Cc stay as a fallback. */
+  const to = addresses(mail.received_for).concat(addresses(mail.to)).concat(addresses(mail.cc));
   const from = addressOf(mail.from);
   const subject = String(mail.subject || '').slice(0, 300);
-  const body = readable(mail);
+
+  /* THE WEBHOOK DOES NOT CARRY THE MESSAGE.
+   *
+   * email.received is metadata and nothing else: from, to, cc, subject,
+   * message_id, email_id, a list of attachments. No text, no html. This code
+   * read data.text, found nothing, and filed a real reply as 'empty' — the
+   * ticket never moved and the words were never anywhere. It reads as a
+   * delivery that worked, which is the worst way for this to fail.
+   *
+   * The body is a second call, by the id the webhook hands over. */
+  const body = readable(await fetchMessage(mail.email_id, mail));
+  if (body === null) {
+    console.warn('Involets: could not fetch the body of', mail.email_id);
+    return send(res, 500, { error: 'Could not read the message' });
+  }
 
   /* The webhook's own id, not the message's. Svix reuses it across retries of
      the same delivery, which is exactly what makes it the right idempotency
@@ -171,11 +191,31 @@ function ticketFrom(to, subject) {
   return tag ? tag[1].toUpperCase() : null;
 }
 
+/* The words, fetched by id. Resend sends the notification and keeps the
+   message; GET /emails/receiving/{id} is where the text and html live.
+
+   An inline text/html on the payload still wins if one is ever there, so a
+   future shape that does carry the body costs no extra call. */
+async function fetchMessage(id, fallback) {
+  if (fallback && (fallback.text || fallback.html)) return fallback;
+  if (!id || !API_KEY) return null;
+  try {
+    const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(id)}`, {
+      headers: { Authorization: `Bearer ${API_KEY}` },
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
+}
+
 /* What the person actually wrote, without the copy of our own email that
    every mail client staples underneath it. Conservative on purpose: a quoted
    history left in is untidy, and a reply cut short has lost what somebody
    said, so anything not clearly a separator is kept. */
 function readable(mail) {
+  if (!mail) return null;
   let text = String(mail.text || '');
   if (!text && mail.html) text = stripTags(String(mail.html));
 
