@@ -603,6 +603,15 @@ function spawnAt(n, deskW) {
   return { x: Math.max(SPAWN_X, Math.min(wanted, limit)), y: WINDOW_INSET };
 }
 
+/* Apps that ship WITH Involets rather than being fetched from the store. The
+   catalog entry is the only place that says so, so every surface — the desk,
+   the drawer, the store — asks the same question and gets the same answer. */
+const bundledIds = () => ((window.IVADD && window.IVADD.CATALOG) || []).filter((a) => a.bundled).map((a) => a.id);
+const isBundled = (id) => {
+  const a = window.IVADD && window.IVADD.byId(id);
+  return !!(a && a.bundled);
+};
+
 /* The desk cannot draw without these, and they arrive as separate files. */
 const NEEDS = [
   ['IVC', 'WindowFrame2'], ['IVS', 'DashboardScreen'], ['IVICONS', 'AppIcon'],
@@ -1040,8 +1049,17 @@ function Desk(props) {
   const [dockH, setDockH] = React.useState(DOCK.height);
   /* Apps are removable; the core app is not. Everything about an app
      lives in these three pieces of state, so uninstalling is a matter of
-     forgetting rather than unwinding. */
-  const [installed, setInstalled] = React.useState((saved && saved.installed) || []);
+     forgetting rather than unwinding.
+
+     Except for the ones the catalog marks `bundled`. Those ship WITH Involets:
+     they are merged in on every mount, so a desk saved before the app existed
+     gets it too, and a desk that somehow lost it gets it back. The catalog is
+     the only place that says which — a second list here would be a second
+     answer to the same question, and the two would drift. */
+  const [installed, setInstalled] = React.useState(() => {
+    const was = (saved && saved.installed) || [];
+    return was.concat(bundledIds().filter((id) => was.indexOf(id) === -1));
+  });
   const [addonData, setAddonData] = React.useState((saved && saved.addonData) || {});
   const [addonWidgets, setAddonWidgets] = React.useState((saved && saved.addonWidgets) || []);
   const [installing, setInstalling] = React.useState(null);
@@ -2138,7 +2156,9 @@ function Desk(props) {
     if (installing && installing.id === id) return { phase: installing.phase, pct: installing.pct, message: installing.message, mode: installing.mode };
     const app = window.IVADD.byId(id);
     if (app && app.unavailable) return { phase: 'unavailable' };
-    if (installed.indexOf(id) === -1) return { phase: 'available' };
+    /* A bundled app is installed as a matter of fact, not as a matter of
+       record: it does not depend on the saved list having caught up. */
+    if (installed.indexOf(id) === -1 && !isBundled(id)) return { phase: 'available' };
     /* Installed, and possibly behind: the version on disk against the version
        the catalog now publishes. */
     const have = appVersions[id] || (app && app.version);
@@ -2218,7 +2238,9 @@ function Desk(props) {
   };
   const dismissFailure = () => setInstalling(null);
 
-  const uninstallAddon = (app) => setConfirm({
+  /* However the request arrives. Every surface below hides the control for a
+     bundled app, but a hidden control is not a guarded one. */
+  const uninstallAddon = (app) => ((app && isBundled(app.id)) ? undefined : setConfirm({
     title: 'Uninstall ' + app.name + '?',
     description: 'You can install it again anytime from the App Store.',
     confirmLabel: 'Uninstall',
@@ -2234,7 +2256,7 @@ function Desk(props) {
         setToast({ tone: 'neutral', message: app.name + ' uninstalled' });
       }, 700);
     },
-  });
+  }));
 
   const toggleAddonWidget = (id) => setAddonWidgets((prev) => {
     const on = prev.indexOf(id) !== -1;
@@ -2259,7 +2281,7 @@ function Desk(props) {
     if (a.hasWidget) {
       items.push({ id: 'widget', label: a.widgetOn ? 'Remove desk widget' : 'Add desk widget', icon: 'layout-dashboard', onSelect: () => toggleAddonWidget(a.addon) });
     }
-    if (a.addon) {
+    if (a.addon && !isBundled(a.addon)) {
       items.push({ divider: true });
       items.push({ id: 'uninstall', label: 'Uninstall', icon: 'trash-2', danger: true, onSelect: () => { setDrawer(false); uninstallAddon(window.IVADD.byId(a.addon)); } });
     }
@@ -2634,7 +2656,7 @@ function Desk(props) {
   const aboutFor = (w) => {
     const a = APPS[w.app] && APPS[w.app].addon ? window.IVADD.byId(APPS[w.app].addon) : null;
     return a
-      ? { app: w.app, title: a.name, lines: [['Version', a.version], ['Last updated', a.updated], ['Size', a.size], ['Publisher', a.publisher], ['Category', a.category]], icon: a.icon, tint: a.tint, blurb: a.blurb }
+      ? { app: w.app, title: a.name, lines: [['Version', a.version], ['Last updated', a.updated], ['Size', a.size], ['Publisher', a.publisher], ['Category', a.category]], icon: a.icon, tint: a.tint, blurb: a.bundled ? a.blurb + ' Included with Involets, so it cannot be uninstalled.' : a.blurb }
       : { app: w.app, title: (APPS[w.app] || {}).label || 'Involets', lines: [['Version', 'Involets 2.4.0'], ['Part of', 'Involets core'], ['Publisher', 'Involets'], ['Compatibility', 'Desktop and mobile']], icon: (APPS[w.app] || {}).icon || 'circle', tint: (APPS[w.app] || {}).tint || 'cream', blurb: 'A core part of Involets. Core apps cannot be uninstalled.' };
   };
   /* Which apps have settings of their own, and where those settings live. */
@@ -2703,7 +2725,7 @@ function Desk(props) {
         onRetry={retryInstall}
         onDismissFailure={dismissFailure}
         onOpen={(app) => open('addon:' + app.id)}
-        onUninstall={uninstallAddon}
+        onUninstall={(app) => (app && isBundled(app.id) ? undefined : uninstallAddon(app))}
       />
     );
     if (APPS[w.app] && APPS[w.app].addon) {
@@ -3403,10 +3425,10 @@ function Desk(props) {
             addons={installed.map((aid) => {
               const key = 'addon:' + aid;
               const a = window.IVADD.byId(aid);
-              return { id: key, label: a.name, tagline: a.tagline, icon: a.icon, tint: a.tint, pinned: dock.indexOf(key) !== -1, running: openApps.indexOf(key) !== -1, addon: aid, hasWidget: !!a.widget, widgetOn: addonWidgets.indexOf(aid) !== -1 };
+              return { id: key, label: a.name, tagline: a.tagline, icon: a.icon, tint: a.tint, pinned: dock.indexOf(key) !== -1, running: openApps.indexOf(key) !== -1, addon: aid, bundled: !!a.bundled, hasWidget: !!a.widget, widgetOn: addonWidgets.indexOf(aid) !== -1 };
             })}
             onStore={() => { setDrawer(false); open('appstore'); }}
-            onUninstall={(aid) => { setDrawer(false); uninstallAddon(window.IVADD.byId(aid)); }}
+            onUninstall={(aid) => { if (isBundled(aid)) return; setDrawer(false); uninstallAddon(window.IVADD.byId(aid)); }}
             onToggleWidget={toggleAddonWidget}
             onTileMenu={(a, pt) => openMenu(pt, { title: a.label, items: tileMenuFor(a) })}
             canUnpin={dock.length > 1}

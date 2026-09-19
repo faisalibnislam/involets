@@ -1403,6 +1403,73 @@ const CUR = {
 };
 const CUR_KEYS = Object.keys(CUR);
 
+/* ---------- live rates ----------
+ *
+ * Frankfurter (frankfurter.dev) republishes the European Central Bank's daily
+ * reference rates: no key, no quota, CORS open to anyone. Asked with base=USD
+ * it answers in units per dollar, which is exactly what `per` above already
+ * means — so a live figure drops into the same slot rather than needing a
+ * second kind of arithmetic.
+ *
+ * It quotes THIRTY currencies. The table above carries a hundred and fifty-
+ * four. So live is an overlay, not a replacement: a currency the ECB publishes
+ * shows today's figure, and the rest keep the indicative number they have
+ * always had and say so on their own row. A blanket "not a live feed" would
+ * now be wrong about most of what is on screen, and a silent swap would be
+ * wrong about the rest.
+ *
+ * One request per desk, not one per window: the promise IS the cache, so a
+ * second Currency window and the desk widget beside it join the first request
+ * instead of starting their own. The ECB publishes once each working day
+ * around 16:00 CET, so an hour is a conservative lifetime. A failure clears
+ * the cache so the next mount — or the refresh button — genuinely retries.
+ */
+const RATES_URL = 'https://api.frankfurter.dev/v1/latest?base=USD';
+const RATES_TTL = 3600000;
+let ratesCache = null;
+
+function fetchRates(force) {
+  if (!force && ratesCache && Date.now() - ratesCache.at < RATES_TTL) return ratesCache.promise;
+  const entry = { at: Date.now(), promise: null };
+  entry.promise = fetch(RATES_URL, { cache: 'no-store' })
+    .then((r) => {
+      if (!r.ok) throw new Error('The rates service answered ' + r.status + '.');
+      return r.json();
+    })
+    .then((j) => {
+      if (!j || !j.rates) throw new Error('The rates service sent nothing usable.');
+      /* the base is not in its own reply, and it is always exactly 1 */
+      return { rates: Object.assign({ USD: 1 }, j.rates), date: j.date };
+    })
+    .catch((err) => {
+      if (ratesCache === entry) ratesCache = null;
+      throw err;
+    });
+  ratesCache = entry;
+  return entry.promise;
+}
+
+/* The day the rates are for, in the product's own wording. Read off window at
+   call time, because the console mounts this app without the store beside it. */
+const rateDay = (iso) => ((window.IV && window.IV.shortDate && window.IV.shortDate(iso)) || iso);
+
+/* Shared by the app and its widget, so both tell the same story about the
+   same numbers. Resolution after unmount is ignored rather than warned about. */
+function useRates() {
+  const [state, setState] = React.useState({ live: null, error: null, busy: true });
+  const alive = React.useRef(true);
+  React.useEffect(() => () => { alive.current = false; }, []);
+  const load = React.useCallback((force) => {
+    setState((s) => Object.assign({}, s, { busy: true }));
+    fetchRates(force).then(
+      (live) => { if (alive.current) setState({ live: live, error: null, busy: false }); },
+      (err) => { if (alive.current) setState((s) => ({ live: s.live, error: err.message || 'Rates unavailable.', busy: false })); }
+    );
+  }, []);
+  React.useEffect(() => { load(false); }, [load]);
+  return { live: state.live, error: state.error, busy: state.busy, reload: () => load(true) };
+}
+
 function CurrencyApp({ data, save, ctx }) {
   const IV = ctx.IV;
   const d = data || {};
@@ -1420,7 +1487,12 @@ function CurrencyApp({ data, save, ctx }) {
     return () => window.removeEventListener('pointerdown', away, true);
   }, [open]);
 
-  const conv = (to) => (amount / CUR[base].per) * CUR[to].per;
+  const { live, error, busy, reload } = useRates();
+  /* today's figure where the ECB has one, the indicative figure where it does
+     not — and a row that can say which it used */
+  const quoted = (k) => !!(live && live.rates[k] != null);
+  const per = (k) => (quoted(k) ? live.rates[k] : CUR[k].per);
+  const conv = (to) => (amount / per(base)) * per(to);
   const left = CUR_KEYS.filter((k) => k !== base && list.indexOf(k) === -1);
   const needle = find.trim().toLowerCase();
   const hits = needle ? left.filter((k) => (k + ' ' + CUR[k].name).toLowerCase().indexOf(needle) !== -1) : left;
@@ -1429,10 +1501,13 @@ function CurrencyApp({ data, save, ctx }) {
   return (
     <Body>
       <Head
-        sub="Sample rates — not a live feed"
+        sub={error ? 'Rates unavailable — showing indicative figures'
+          : live ? 'European Central Bank · ' + rateDay(live.date)
+          : busy ? 'Fetching today’s rates' : 'Indicative figures'}
         title="Currency"
         right={
-          <span ref={ref} style={{ position: 'relative', display: 'inline-flex' }}>
+          <span ref={ref} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <IconButton icon="rotate-cw" label="Refresh the rates" variant="ghost" size="sm" disabled={busy} onClick={() => reload()} />
             <Button size="sm" iconLeft="plus" onClick={() => setOpen((v) => !v)} disabled={!left.length}>Add a currency</Button>
             {open ? (
               <span style={{ position: 'absolute', top: 38, right: 0, zIndex: 30, width: 274, background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--highlight-soft), var(--shadow-float)', overflow: 'hidden' }}>
@@ -1478,7 +1553,8 @@ function CurrencyApp({ data, save, ctx }) {
           <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
             <span style={{ width: 44, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)' }}>{k}</span>
             <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-              {CUR[k].name} · 1 {base} = {(CUR[k].per / CUR[base].per).toFixed(4)} {k}
+              {CUR[k].name} · 1 {base} = {(per(k) / per(base)).toFixed(4)} {k}
+              {quoted(k) && quoted(base) ? null : <span style={{ color: 'var(--text-faint)' }}> · indicative</span>}
             </span>
             <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)' }}>
               {CUR[k].sym}{conv(k).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1597,10 +1673,13 @@ function ZonesWidget({ data }) {
 }
 
 function CurrencyWidget({ data, ctx }) {
+  const { live } = useRates();
   const d = data || {};
   const base = d.base || 'USD';
   const to = (d.list || ['EUR'])[0] || 'EUR';
-  const rate = CUR[base] && CUR[to] ? CUR[to].per / CUR[base].per : 1;
+  const per = (k) => ((live && live.rates[k] != null) ? live.rates[k] : (CUR[k] ? CUR[k].per : 1));
+  const rate = CUR[base] && CUR[to] ? per(to) / per(base) : 1;
+  const fresh = !!(live && live.rates[to] != null && live.rates[base] != null);
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -1610,7 +1689,9 @@ function CurrencyWidget({ data, ctx }) {
       <div style={{ marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
         {CUR[base].sym}1,000 → {CUR[to].sym}{Math.round(1000 * rate).toLocaleString('en-US')}
       </div>
-      <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>Snapshot rate</div>
+      <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>
+        {fresh ? 'ECB · ' + rateDay(live.date) : 'Indicative rate'}
+      </div>
     </div>
   );
 }
@@ -1925,19 +2006,23 @@ window.IVADD2 = [
   {
     id: 'currency', name: 'Currency Converter', tagline: 'What it comes to over there', category: 'Clients',
     icon: 'coins', tint: 'sage', w: 880, h: 620, view: CurrencyApp, widget: CurrencyWidget, widgetTitle: 'Rate', widgetIcon: 'coins', widgetH: 122,
-    featured: true, version: '1.2.0', updated: '9 September 2026', size: '46 KB', publisher: 'Involets Labs',
+    /* Part of Involets, not an optional extra: it arrives installed and has no
+       uninstall. Anything that converts a figure you are about to put on an
+       invoice belongs with the invoicing, not in a drawer you might empty. */
+    bundled: true,
+    featured: true, version: '1.3.0', updated: '20 September 2026', size: '46 KB', publisher: 'Involets Labs',
     blurb: 'One amount in every currency you invoice in, with your outstanding total one tap away.',
-    overview: 'For the freelancer whose clients pay in three currencies. Add the ones you deal in, and see any figure across all of them at once. Rates are fixed sample figures, stated plainly — connect a rates service for live values.',
+    overview: 'For the freelancer whose clients pay in three currencies. Add the ones you deal in, and see any figure across all of them at once. Rates come from the European Central Bank’s daily reference figures; the currencies the ECB does not publish keep an indicative number and say so on their own row.',
     features: [
-      { icon: 'coins', title: 'As many as you like', body: 'Twelve currencies to add and remove.' },
+      { icon: 'coins', title: 'As many as you like', body: 'A hundred and fifty-four currencies to add and remove.' },
       { icon: 'download', title: 'Your real total', body: 'One tap to convert what you are owed.' },
-      { icon: 'percent', title: 'The rate on show', body: 'Each row states the pair it used.' },
+      { icon: 'percent', title: 'The rate on show', body: 'Each row states the pair it used, and where the figure came from.' },
     ],
     uses: [
       { title: 'Quote in their currency', body: 'Know what your rate looks like from their side.' },
       { title: 'Check what you are owed', body: 'Outstanding, in the currency you bank in.' },
     ],
-    integration: ['Reads your outstanding total', 'Uses your invoicing currency as a base', 'Sample rates — connect a service for live data'],
+    integration: ['Reads your outstanding total', 'Uses your invoicing currency as a base', 'Live daily rates from the European Central Bank'],
   },
   {
     id: 'worldclock', name: 'World Clock', tagline: 'Everywhere you work, now', category: 'Time',

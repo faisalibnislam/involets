@@ -163,7 +163,7 @@ function InstallButton({ app, state, size, onInstall, onOpen, onUninstall, onUpd
       <span style={{ display: 'inline-flex', gap: 6 }}>
         {state.update && onUpdate ? <Button size={size || 'sm'} iconLeft="circle-fading-arrow-up" onClick={() => onUpdate(app)}>Update</Button> : null}
         <Button size={size || 'sm'} variant={state.update ? 'secondary' : 'primary'} onClick={() => onOpen(app)}>Open</Button>
-        {onUninstall ? <IconButton icon="trash-2" label={'Uninstall ' + app.name} variant="ghost" size={size === 'md' ? 'md' : 'sm'} onClick={() => onUninstall(app)} /> : null}
+        {onUninstall && !app.bundled ? <IconButton icon="trash-2" label={'Uninstall ' + app.name} variant="ghost" size={size === 'md' ? 'md' : 'sm'} onClick={() => onUninstall(app)} /> : null}
       </span>
     );
   }
@@ -269,7 +269,7 @@ function AppCard({ app, state, onOpenDetails, onInstall, onOpen, onUpdate, onRet
         <span style={{ display: 'block', padding: wide ? '13px 18px 0' : '9px 14px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{app.blurb}</span>
       </button>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: wide ? '14px 18px 16px' : '12px 14px 14px', marginTop: 'auto' }}>
-        {installed ? <Badge tone="success">Installed</Badge> : app.widget ? <Badge tone="outline">Has widget</Badge> : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>{app.size}</span>}
+        {app.bundled ? <Badge tone="success">Included</Badge> : installed ? <Badge tone="success">Installed</Badge> : app.widget ? <Badge tone="outline">Has widget</Badge> : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>{app.size}</span>}
         <span style={{ flex: 1 }} />
         <InstallButton app={app} state={state} onInstall={onInstall} onOpen={onOpen} onUpdate={onUpdate} onRetry={onRetry} />
       </div>
@@ -398,7 +398,7 @@ function Details({ app, stateOf, ctx, dataFor, onBack, onOpenDetails, onInstall,
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 4, flexWrap: 'wrap' }}>
             <span style={label}>{app.category}</span>
             {app.beta ? <BetaChip /> : null}
-            {st.phase === 'installed' ? <Badge tone="success">Installed</Badge> : null}
+            {app.bundled ? <Badge tone="success">Included with Involets</Badge> : st.phase === 'installed' ? <Badge tone="success">Installed</Badge> : null}
             {st.update ? <Badge tone="info">Update available</Badge> : null}
             {st.phase === 'unavailable' ? <Badge tone="neutral">Not yet available</Badge> : null}
             {app.widget ? <Badge tone="outline">Widget</Badge> : null}

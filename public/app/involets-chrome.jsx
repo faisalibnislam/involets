@@ -1626,10 +1626,12 @@ function AppDrawer({ apps, addons, canUnpin, onOpen, onPin, onUnpin, onReset, on
             </Shelf12>
 
             {/* Apps are the removable half of the desk, so they are shelved
-                separately — and each one carries its own uninstall. */}
+                separately — and each one carries its own uninstall. All but the
+                ones that ship WITH Involets, which is why the shelf only
+                promises removal when there is something to remove. */}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '24px 0 10px' }}>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Installed apps</span>
-              <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>{shownAddons.length ? 'Yours to remove anytime' : ''}</span>
+              <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>{shownAddons.some((a) => !a.bundled) ? 'Yours to remove anytime' : ''}</span>
             </div>
             {!shownAddons.length ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 'var(--radius-md)', border: '1px dashed rgb(var(--shadow-ink) / .22)', background: 'var(--surface-sunken)' }}>
