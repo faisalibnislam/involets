@@ -1575,7 +1575,7 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
                   </span>
                 ) },
                 { key: 'client', header: 'Client', muted: true },
-                { key: 'model', header: 'Billing', render: (r) => <ProjectStatus model={r.raw.model} rate={r.raw.rate} price={r.raw.price} billing={r.raw.billing} size="sm" /> },
+                { key: 'model', header: 'Billing', render: (r) => <ProjectStatus model={r.raw.model} rate={r.raw.rate} price={r.raw.price} billing={(IV.billingState ? IV.billingState(r.raw).status : r.raw.billing)} size="sm" /> },
                 { key: 'tracked', header: 'Tracked', align: 'right', numeric: true, sortable: true, render: (r) => <Duration minutes={r.tracked} /> },
                 { key: 'unbilled', header: 'Unbilled', align: 'right', numeric: true, sortable: true, render: (r) => <Money amount={r.unbilled} size="sm" tone={r.unbilled ? 'default' : 'muted'} /> },
               ]}
@@ -1712,7 +1712,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <Avatar name={p.client} size="xs" />
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{p.client}</span>
-          <ProjectStatus model={p.model} rate={p.rate} price={p.price} billing={p.billing} size="sm" />
+          <ProjectStatus model={p.model} rate={p.rate} price={p.price} billing={(IV.billingState ? IV.billingState(p).status : p.billing)} size="sm" />
         </div>
       </IVS.ScreenHeader>
   );
@@ -3056,7 +3056,11 @@ function ReportsScreen({ recentCur }) {
                 </span>
               ) },
               { key: 'client', header: 'Client', muted: true },
-              { key: 'status', header: 'Status', render: (r) => <StatusIndicator status={r.raw.billing} variant="dot" size="sm" /> },
+              /* Derived, not read off the record — see IV.billingState. */
+              { key: 'status', header: 'Status', render: (r) => {
+                const b = IV.billingState ? IV.billingState(r.raw) : { status: r.raw.billing, label: undefined };
+                return <StatusIndicator status={b.status} label={b.label} variant="dot" size="sm" />;
+              } },
               { key: 'tracked', header: 'Tracked', align: 'right', numeric: true, sortable: true, render: (r) => <Duration minutes={r.tracked} /> },
               { key: 'billedValue', header: 'Billed', align: 'right', numeric: true, sortable: true, render: (r) => <Money amount={r.billedValue} size="sm" /> },
               { key: 'unbilled', header: 'Unbilled', align: 'right', numeric: true, sortable: true, render: (r) => <Money amount={r.unbilled} size="sm" tone={r.unbilled ? 'default' : 'muted'} /> },
