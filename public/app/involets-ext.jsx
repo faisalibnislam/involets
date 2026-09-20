@@ -55,7 +55,40 @@ function Shell({ children, footer, width, flush }) {
   );
 }
 
-function Head({ right, onClose, onOpen }) {
+/* WHOSE WEEK THIS IS.
+ *
+ * The popup is a window onto one account and used to say so nowhere. Somebody
+ * signed into two of them — their own and a client's — had no way to tell
+ * which one the toolbar was counting for, and no way to leave the wrong one
+ * without going to the desk. A face and a first name answer the first
+ * question; the button beside them answers the second.
+ *
+ * First name only. There is 380px here and most of it belongs to the week. */
+function Who({ who, onSignOut }) {
+  if (!who || !(who.name || who.email)) return null;
+  const first = String(who.name || '').trim().split(' ')[0] || String(who.email || '').split('@')[0];
+  const AV = window.IVAV && window.IVAV.UserAvatar;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      {AV ? <AV round id={who.avatar || undefined} size={20} /> : null}
+      <span
+        title={who.email || first}
+        style={{
+          maxWidth: 96, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
+          fontWeight: 'var(--fw-medium)', color: 'var(--text-title)',
+        }}
+      >
+        {first}
+      </span>
+      {onSignOut ? (
+        <IconButton icon="log-out" label={'Sign out' + (who.email ? ' of ' + who.email : '')} variant="ghost" size="sm" onClick={onSignOut} />
+      ) : null}
+    </span>
+  );
+}
+
+function Head({ right, onClose, onOpen, who, onSignOut }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '11px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
       <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}>
@@ -64,6 +97,7 @@ function Head({ right, onClose, onOpen }) {
           : <Logo variant="full" height={16} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />}
       </span>
       <span style={{ flex: 1 }} />
+      <Who who={who} onSignOut={onSignOut} />
       {right}
       {/* A real link on the desk, where "/" IS the desk. Inside the extension
           it is not: "/" there is chrome-extension://<id>/, which is nothing,
@@ -171,7 +205,7 @@ function AddSheet({ draft, onCancel, onSubmit }) {
 }
 
 /* ---------- the popup, in any of its states ---------- */
-function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, onSaveEntry, onDeleteEntry, flush }) {
+function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, onSaveEntry, onDeleteEntry, flush, who, onSignOut }) {
   const IV = window.IV;
   const C = window.IVC;
   /* One entry can be running at a time — entries_one_running is a unique index
@@ -235,6 +269,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   if (phase === 'signedout') {
     return (
       <Shell width={width} flush={flush}>
+        {/* Nobody to name here, and nowhere to sign out of. */}
         <Head onClose={onClose} onOpen={() => app()} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', transform: 'rotate(-4deg)' }}>
@@ -264,7 +299,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   if (phase === 'empty') {
     return (
       <Shell width={width} flush={flush}>
-        <Head onClose={onClose} onOpen={() => app()} />
+        <Head onClose={onClose} onOpen={() => app()} who={who} onSignOut={onSignOut} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)', color: 'var(--ink-butter)', transform: 'rotate(-4deg)' }}>
             <Icon name="folder-plus" size={19} />
@@ -281,7 +316,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   return (
     <Shell width={width} flush={flush}>
-      <Head onClose={onClose} onOpen={() => app()} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
+      <Head onClose={onClose} onOpen={() => app()} who={who} onSignOut={onSignOut} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
 
       {saved ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '9px 12px', background: 'var(--paper-sage)', borderBottom: '1px solid var(--edge-sage)' }}>

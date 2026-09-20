@@ -134,6 +134,14 @@ export default async function handler(req, res) {
   const onClock = rows.filter((e) => e.running)[0] || null;
 
   return send(res, 200, {
+    /* Whose week this is. The popup is a window onto one account and used to
+       say so nowhere — a person signed into two of them had no way to tell
+       which one the toolbar was counting for, and no way to leave. */
+    who: {
+      name: who.profile.name || '',
+      email: who.profile.email || '',
+      avatar: who.profile.avatar || '',
+    },
     today: iso(now),
     running: onClock ? {
       id: onClock.id, project: onClock.project_id, description: onClock.description || '',

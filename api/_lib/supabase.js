@@ -38,7 +38,9 @@ export async function caller(req) {
 
   const { data: profile } = await db
     .from('profiles')
-    .select('id, email, name, role')
+    /* avatar, because the extension shows who is signed in and a name on
+       its own is not who — see the head of the popup. */
+    .select('id, email, name, role, avatar')
     .eq('id', data.user.id)
     .maybeSingle();
 
