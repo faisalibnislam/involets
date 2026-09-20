@@ -776,7 +776,12 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
         })}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: dense ? 4 : 6, marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border-hairline)' }}>
+      {/* No margin above the rule. The list above this scrolls, and 8px of
+          blank paper between where it stops and the line it stops at reads as
+          the list having ended when it has only been cut. The rule is the
+          bottom of the scroll now; the 8px below it still keeps the buttons
+          off the line. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: dense ? 4 : 6, paddingTop: 8, borderTop: '1px solid var(--border-hairline)' }}>
         {noProjects || !onAdd ? null : (
           <span style={dense ? { flex: '1 1 0', minWidth: 0 } : undefined}>
             <Button size="sm" variant="ghost" fullWidth={dense} iconLeft="plus" onClick={() => onAdd(null, IV.isoForDay(day))}>Add time</Button>

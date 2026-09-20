@@ -72,6 +72,7 @@ function Shell({ children, footer, width, flush }) {
  * and leaving — and neither deserves its own icon in a 380px head. */
 function Who({ who, onSignOut, onOpen }) {
   const [open, setOpen] = React.useState(false);
+  const [hot, setHot] = React.useState(false);
   const ref = React.useRef(null);
 
   React.useEffect(() => {
@@ -108,17 +109,17 @@ function Who({ who, onSignOut, onOpen }) {
   );
 
   return (
-    <span ref={ref} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', minWidth: 0, lineHeight: 1.25 }}>
-        <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
-          {first}
-        </span>
-        {who.email ? (
-          <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>
-            {who.email}
-          </span>
-        ) : null}
-      </span>
+    <span ref={ref} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
+      {/* THE WHOLE BLOCK IS THE BUTTON, not the picture inside it. A 26px
+         target beside two lines of text that plainly belong to it is a target
+         somebody misses; the name, the address and the face are one thing and
+         answer one question, so they press as one.
+
+         Hover in state rather than in CSS, because this component is drawn in
+         two places that do not share a stylesheet: the desk's own document,
+         whose overrides live in index.html, and the extension popup, which
+         carries popup.css and none of that. The same is true of the focus
+         ring — keyboard focus lights the same way the pointer does. */}
       <button
         type="button"
         aria-haspopup="menu"
@@ -126,8 +127,28 @@ function Who({ who, onSignOut, onOpen }) {
         aria-label={'Account: ' + (who.email || first)}
         title={who.email || first}
         onClick={() => setOpen((v) => !v)}
-        style={{ display: 'inline-flex', flex: '0 0 auto', padding: 0, border: 'none', background: 'transparent', borderRadius: '50%', cursor: 'pointer' }}
+        onPointerEnter={() => setHot(true)}
+        onPointerLeave={() => setHot(false)}
+        onFocus={() => setHot(true)}
+        onBlur={() => setHot(false)}
+        style={{
+          display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0,
+          padding: '3px 3px 3px 9px', border: 'none', borderRadius: 999,
+          background: (hot || open) ? 'var(--surface-sunken)' : 'transparent',
+          cursor: 'pointer', textAlign: 'right',
+          transition: 'background var(--dur-fast) var(--ease-standard)',
+        }}
       >
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', minWidth: 0, lineHeight: 1.25 }}>
+          <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+            {first}
+          </span>
+          {who.email ? (
+            <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>
+              {who.email}
+            </span>
+          ) : null}
+        </span>
         {AV ? <AV round id={who.avatar || undefined} size={26} /> : <Icon name="user" size={16} />}
       </button>
       {open ? (
