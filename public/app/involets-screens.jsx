@@ -716,8 +716,8 @@ Object.assign(window.IVS, { DeskRowMenu: DeskRowMenu });
  * card's own edge. Measured against the rendered row rather than derived --
  * read the right edge of a row's duration and of each of these, and the
  * difference is the number to put here. */
-const DAY_TAIL = 33;
-const BAND_TAIL = 32;
+const DAY_TAIL = 15;
+const BAND_TAIL = 14;
 
 function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onNewProject, onToast, onConfirm, onRowMenu, onOpenSheet, onOpenProject }) {
   /* What the user wrote wins over what the entry shipped with. */
@@ -1692,18 +1692,20 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
    * cell for the row's controls. So the two stop at different places unless
    * this file is told where the kit's stops.
    *
-   * 33px, now that the ⋯ has gone to the head of the row and that trailing
-   * cell holds nothing at all. It was 103 while the cell held the play and
-   * the menu, and 61 while it held the menu alone -- each time this number
-   * followed, because a day's total, a sitting's duration and the project's
-   * total are one column and have to end on one line.
+   * 15px: the row's own padding plus the card's edge, now that the ⋯ has
+   * gone to the head and the trailing cell has been taken out of the flex
+   * line altogether. It was 103 while that cell held the play and the menu,
+   * 61 while it held the menu alone, and 33 while it was merely emptied and
+   * still took its gap -- each time this number followed, because a day's
+   * total, a sitting's duration and the project's total are one column and
+   * have to end on one line.
    *
    * Measured against the kit rather than derived: the row's own padding and
    * the gap before its empty cell are its business, not arithmetic to be
    * guessed at here. To re-measure, read the right edge of a row's duration
    * and of the card around it -- the difference is this number. If that cell
    * changes again, this is the single number to change. */
-  const ROW_TAIL = 33;
+  const ROW_TAIL = 15;
   const tracksTime = p.model === 'hourly';
   const [tab, setTab] = React.useState(tracksTime ? 'time' : 'invoices');
   const entries = IV.entries.filter((e) => e.project === p.id);

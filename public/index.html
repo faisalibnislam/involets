@@ -866,7 +866,13 @@ section > div > header { position: relative; z-index: 20; }
    same label, because it is the same act. Without the child combinator this
    rule hides the replacement along with the original. */
 [data-time-row] > div [aria-label="Resume this entry"] { display: none !important; }
-[data-time-row] > div > div:last-child { width: auto !important; }
+/* Gone, not narrowed. `width: auto` left the cell at nothing but kept the
+   14px flex gap before it, so the duration stopped 33px short of the row's
+   own padding. Taking the cell out of the line takes the gap with it and the
+   figures finish where the text does. A running row loses the kit's timer
+   button with it, which is the point: this row draws its own at the head,
+   and two of them is one too many. */
+[data-time-row] > div > div:last-child { display: none !important; }
 
 /* A day's total and one sitting inside it were the same 22px, so the list had
    no hierarchy: five figures of equal weight, and the summary that ought to
@@ -1197,8 +1203,9 @@ section > div > header { position: relative; z-index: 20; }
   top: 50%;
   transform: translateY(-50%);
 }
-/* Nothing is left in the trailing cell, so it takes no width. */
-[data-entry-row] > div > span > div > div:last-child { width: auto !important; }
+/* Nothing is left in the trailing cell, and it is taken out of the flex line
+   rather than merely emptied -- see the note on the project's rows above. */
+[data-entry-row] > div > span > div > div:last-child { display: none !important; }
 
 /* A DIVIDER BETWEEN TWO SITTINGS IS A STRAIGHT LINE.
  *
