@@ -118,7 +118,12 @@ of the day.
   triangle and a clock, and a popover anchored to the middle of something
   that is getting wider is a popover that slides. Items pack from the right,
   so it hangs from a mark's width of the trailing edge instead.
-- **Today is one press away.** The way back used to appear only when you had
+- **Today is one press away, and it is immediate.** Weeks are kept as they
+  are fetched — including the one you started in, which was the omission:
+  only the weeks reached with the arrows were remembered, so walking away
+  and pressing Today found nothing to show and waited on the account for a
+  week the panel had been holding a moment earlier. The way home was the one
+  journey with no map. The way back used to appear only when you had
   walked to another week — another day of *this* week, which is the
   commonest way to end up away from today, had no way back but finding the
   right circle in the strip.
@@ -233,6 +238,7 @@ Involets — self test
   ✓ draws — 380×347 points of panel
   ✓ opens in — 0 ms — painted from the cache, not the network
   ✓ week before — 2026-09-14 → 2026-09-07, and 1 entry on the day it landed on
+  ✓ and back — today again in 4 ms, from memory
   ✓ controls — 15 — Button “Keep the panel open”, …
   ✓ menu bar list — 6 to start from, newest first: …
   ✓ keep open — the panel becomes a window and goes back

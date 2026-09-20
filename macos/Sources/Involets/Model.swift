@@ -319,6 +319,14 @@ final class PanelModel: ObservableObject {
 
   private func apply(_ snap: Snapshot) {
     if paintedIn == nil, let askedAt = askedAt { paintedIn = Date().timeIntervalSince(askedAt) * 1000 }
+    /* KEPT, LIKE ANY OTHER WEEK.
+     *
+     * Only the weeks reached with the arrows were being remembered, and the
+     * week you START in is not one of those -- so walking away and pressing
+     * Today found nothing to show and waited on the account, about a second,
+     * for a week it had been holding a moment earlier. The way home was the
+     * one journey with no map. */
+    keep(snap)
     snapshot = snap
     if selectedDay == nil || !snap.week.contains(where: { $0.day == selectedDay }) {
       selectedDay = snap.today
@@ -515,14 +523,12 @@ final class PanelModel: ObservableObject {
   func goToday() {
     let wasAway = otherWeek != nil
     otherWeek = nil
-    selectedDay = today
-    if wasAway {
-      if let known = cachedWeek(for: today) {
-        show(known, anchor: today)
-        selectedDay = today
-      }
-      refresh()
+    if wasAway, let known = cachedWeek(for: today) {
+      show(known, anchor: today)
     }
+    selectedDay = today
+    buildCells()
+    if wasAway { refresh() }
   }
 
   var isOnToday: Bool { isThisWeek && day == today }
@@ -530,6 +536,11 @@ final class PanelModel: ObservableObject {
   /* Weeks that have already been fetched, so walking back and forth over
      the same fortnight asks the account once. */
   private var fetched: [String: Snapshot] = [:]
+
+  private func keep(_ snap: Snapshot) {
+    guard let first = snap.week.first?.day, let date = Self.date(first) else { return }
+    fetched[Self.iso(Self.monday(of: date))] = snap
+  }
 
   private func cachedWeek(for anchor: String) -> Snapshot? {
     guard let date = Self.date(anchor) else { return nil }
@@ -548,9 +559,7 @@ final class PanelModel: ObservableObject {
   private func loadWeek(_ anchor: String) {
     ask("week", ["day": anchor]) { [weak self] reply in
       guard let self = self, let snap: Snapshot = decode(reply), snap.connected, !snap.offline else { return }
-      if let first = snap.week.first?.day, let date = Self.date(first) {
-        self.fetched[Self.iso(Self.monday(of: date))] = snap
-      }
+      self.keep(snap)
       /* Only if the panel is still looking at the week that was asked for:
          two quick presses of the arrow must not be answered out of order. */
       guard self.otherWeek == anchor || (self.otherWeek == nil && self.isSameWeek(anchor)) else { return }

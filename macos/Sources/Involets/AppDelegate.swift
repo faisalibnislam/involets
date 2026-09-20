@@ -353,8 +353,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             line(moved, "week before", moved
                  ? "\(here) → \(there), and \(self.panel.model.rows.count == 1 ? "1 entry" : "\(self.panel.model.rows.count) entries") on the day it landed on"
                  : "the strip did not move")
+
+            /* AND HOME AGAIN WITHOUT ASKING. Pressing Today from another
+               week used to wait on the account for a week the panel had
+               been holding a moment earlier -- the way home was the one
+               journey with no map. Measured with no time allowed to pass:
+               whatever is on the strip immediately after the press is what
+               it drew from memory. */
+            let jump = Date()
             self.panel.model.goToday()
-            finish(moved)
+            let home = self.panel.model.snapshot.week.first?.day ?? ""
+            let onToday = self.panel.model.day == self.panel.model.today
+            let instant = home == here && onToday
+            line(instant, "and back", instant
+                 ? String(format: "today again in %.0f ms, from memory", Date().timeIntervalSince(jump) * 1000)
+                 : "pressing Today left the panel on \(home) — it is waiting on the account")
+            finish(moved && instant)
           }
         } else {
           finish(true)
