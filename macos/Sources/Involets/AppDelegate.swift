@@ -149,7 +149,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let rewritten = Bridge.connectTarget(for: URL(string: "https://www.involets.com/connect?ext=involets.macos")!).absoluteString
         let connectOK = rewritten.contains("target=mac") && rewritten.contains("nonce=")
 
+        /* The failures are collected as well as printed, so the LAST line
+           says which ones they were. Twice now a run has failed in a
+           terminal that was showing the last two lines of it, and "something
+           is wrong" with the ✗ scrolled off the top is a report of nothing. */
+        var failed: [String] = []
         func line(_ ok: Bool, _ label: String, _ detail: String = "") {
+          if !ok { failed.append(label) }
           print("  \(ok ? "✓" : "✗") \(label)\(detail.isEmpty ? "" : " — " + detail)")
         }
         line(workerAlive, "worker", "background.js ran and reached storage")
@@ -251,7 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
           let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && iconDrawn
             && becameWindow && cameBack && settingsHeight > 200
             && !(connected && recents.isEmpty) && !(connected && offline)
-          print(ok ? "All good." : "Something is wrong — see the ✗ above.")
+          print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")
           exit(ok ? 0 : 1)
         }
         }
