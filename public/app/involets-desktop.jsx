@@ -184,28 +184,22 @@ const RETIRED_WALLS = ['peach-cream', 'halftone', 'depth', 'grid', 'lagoon', 'cu
 /* Twenty folder colours: the seven stationery tints plus thirteen more in the
    same warm register, so a full grid is legible without any two reading as
    the same folder. */
-const FOLDER_HEX = {};
 /* an icon ground built from a project's own folder colour */
 function folderGround(tint) {
-  const hex = FOLDER_HEX[tint];
+  const hex = tint && window.IVC && window.IVC.folderHex ? window.IVC.folderHex(tint) : null;
   if (!hex) return null;
   const n = parseInt(hex.slice(1), 16);
   const dim = (v) => Math.max(0, Math.round(v * 0.9)).toString(16).padStart(2, '0');
   return [hex, '#' + dim((n >> 16) & 255) + dim((n >> 8) & 255) + dim(n & 255)];
 }
 
-const FOLDER_COLOURS = [
-  { id: 'sky', hex: '#4C9EE8' }, { id: 'lavender', hex: '#7C86E0' }, { id: 'sage', hex: '#4CAE74' },
-  { id: 'butter', hex: '#E2B03C' }, { id: 'peach', hex: '#E8925A' }, { id: 'coral', hex: '#E86D5C' },
-  { id: 'cream', hex: '#C0B49C' }, { id: 'teal', hex: '#33A9A0' }, { id: 'indigo', hex: '#5A65D6' },
-  { id: 'plum', hex: '#A063C4' }, { id: 'rose', hex: '#DE6E92' }, { id: 'clay', hex: '#B4785A' },
-  { id: 'moss', hex: '#7A9E4B' }, { id: 'ocean', hex: '#2F7EB5' }, { id: 'amber', hex: '#D98A2B' },
-  { id: 'slate', hex: '#6C7A8C' }, { id: 'mint', hex: '#5EC29A' }, { id: 'wine', hex: '#A9506B' },
-  { id: 'olive', hex: '#95893F' }, { id: 'ink', hex: '#5A5346' },
-];
-FOLDER_COLOURS.forEach((c) => { FOLDER_HEX[c.id] = c.hex; });
-const folderHex = (id) => (FOLDER_COLOURS.filter((c) => c.id === id)[0] || FOLDER_COLOURS[0]).hex;
-const randomFolder = () => FOLDER_COLOURS[Math.floor(Math.random() * FOLDER_COLOURS.length)].id;
+/* The list itself is in involets-chrome.jsx now -- the phone can make a
+   project too, and does not load this file. Read at CALL time, never at
+   module scope: seventeen files load in parallel and IVC is filled by one of
+   them a moment after this one evaluates. */
+const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
+const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#4C9EE8');
+const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
 const WALL_ACCENT = {
   'lavender-sky': '#4F5CB2',   /* the house colour */
@@ -3682,7 +3676,7 @@ function Desk(props) {
             <div>
               <span style={{ display: 'block', marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Folder colour</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 7 }}>
-                {FOLDER_COLOURS.map((c) => {
+                {folders().map((c) => {
                   const on = (draft.tint || 'sky') === c.id;
                   return (
                     <button
