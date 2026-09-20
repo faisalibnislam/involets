@@ -210,13 +210,76 @@ function InvoiceLine({ inv, onOpen, onHold }) {
   );
 }
 
-function MobileApp() {
+/* ---------------------------------------------------- signing in, on a phone
+   The phone had no way in at all. Every gate in the App DC -- signed out, the
+   wait while an account arrives, a brand-new account -- was written `desktop
+   && ...`, so a phone went straight to the sample desk: Mira's projects,
+   Mira's money, and no sign-in anywhere on the screen. A real account could
+   not reach its own work from a phone.
+
+   The flow itself is not rebuilt here. IVAUTH.AuthCard is the whole of it --
+   log in, create an account, the emailed code, the gate an unconfirmed
+   address gets, the reset, and the four setup steps -- and it is a form with
+   no width of its own. The desk puts it in a window; this puts it on a phone
+   screen. One flow, two frames, so a change to either lands on both. */
+function MobileAuth({ onDone, start }) {
+  const Card = window.IVAUTH && window.IVAUTH.AuthCard;
+  return (
+    <Phone>
+      <StatusBar />
+      {/* Its own scroller: an on-screen keyboard takes half the phone, and
+          the four setup steps are taller than what is left. The bottom
+          padding is what keeps the submit button clear of the home bar. */}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', background: 'var(--bg-page)' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '26px 0 6px' }}>
+          <span
+            role="img"
+            aria-label="Involets"
+            style={{
+              display: 'inline-block', height: 21, width: Math.round(21 * (1481 / 298)),
+              background: 'var(--text-title)',
+              WebkitMaskImage: 'url(app/logo/involets-full.svg)', maskImage: 'url(app/logo/involets-full.svg)',
+              WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center', maskPosition: 'center',
+              WebkitMaskSize: 'contain', maskSize: 'contain',
+            }}
+          />
+        </div>
+        <div style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}>
+          {Card
+            ? <Card start={start} onDone={onDone} />
+            : <div style={{ padding: '40px 28px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Opening…</div>}
+        </div>
+      </div>
+    </Phone>
+  );
+}
+
+function MobileApp(props) {
   const IV = window.IV;
+  /* A brand-new account has no projects, no time, no clients and no invoices,
+     and until now the phone would have filled all four from the sample -- the
+     desk swaps the store to empty for exactly this reason, before anything
+     reads it. Nothing this session does is written back over a real desk.
+     During render rather than in an effect: everything below reads IV while
+     it renders, and an effect runs after that. */
+  const blank = !!(props && props.fresh);
+  React.useMemo(() => {
+    if (IV.setData) IV.setData(blank ? 'empty' : 'seed');
+    /* And whoever just signed up: the name, the address, the currency and the
+       tax they typed on the way in. The same call the desk makes, for the
+       same reason -- setData swaps the lists, not the business. */
+    if (IV.adoptAccount) IV.adoptAccount(blank);
+  }, [blank]);
   const [app, setApp] = React.useState(null);
   const [sub, setSub] = React.useState(null);          /* pushed record inside an app */
   /* The sample's running timer, sitting at 2h 17m on a project called
      Website Rewrite, was the phone's opening screen for everybody. */
-  const sample = !(window.IVDB && window.IVDB.online && window.IVDB.auth && window.IVDB.auth.session && window.IVDB.auth.session());
+  /* ...and a brand-new account is not the sample, whatever the backend says:
+     a desk with no projects on it cannot be two hours into one. It showed
+     "TRACKING 2:17 · Website Rewrite" over an empty desk, which is the sample
+     leaking through the one gap setData does not cover. */
+  const sample = !blank && !(window.IVDB && window.IVDB.online && window.IVDB.auth && window.IVDB.auth.session && window.IVDB.auth.session());
   const liveEntry = IV.entries.filter((e) => e.running)[0] || null;
   const [running, setRunning] = React.useState(sample ? true : !!liveEntry);
   const [minutes, setMinutes] = React.useState(sample ? 137 : (liveEntry ? liveEntry.minutes || 0 : 0));
@@ -285,6 +348,9 @@ function MobileApp() {
      of what it saved. */
   const saveAddon = (id) => (next) => setAddonData((prev) => {
     const merged = Object.assign({}, prev, { [id]: next });
+    /* The desk's rule, which the phone is now subject to as well: a first-run
+       session is never written back over a real one. */
+    if (blank) return merged;
     try {
       const raw = deskState();
       raw.addonData = merged;
@@ -332,6 +398,25 @@ function MobileApp() {
     weekday: 'long', day: 'numeric', month: 'long',
     timeZone: (window.IVC && window.IVC.deskZone && window.IVC.deskZone()) || undefined,
   });
+
+  /* Who is looking at this. IV_SESSION is written by the auth window on the
+     way in; the store's own two names are what a desk with no account falls
+     back to, and the picture is the one the account chose -- all three read
+     exactly where the desk reads them. */
+  const account = {
+    name: String((IV.business && (IV.business.ownerName || IV.business.name))
+      || (window.IV_SESSION && window.IV_SESSION.name) || '').trim() || 'Your desk',
+    email: String((window.IV_SESSION && window.IV_SESSION.email) || (IV.business && IV.business.email) || '').trim(),
+    avatar: desk.avatar || undefined,
+    avatarPhoto: desk.avatarPhoto || '',
+  };
+  const taxHint = (IV.business && IV.business.taxRate)
+    ? ((IV.business.taxLabel || 'Tax') + ' ' + IV.business.taxRate + '%') : '';
+  const payHint = (() => {
+    const m = (desk.payMethods || []).filter((x) => x.default)[0] || (desk.payMethods || [])[0];
+    if (!m) return '';
+    return m.bank || m.link || m.type || '';
+  })();
 
   const openApp = (id) => { setApp(id); setSub(null); };
 
@@ -607,19 +692,29 @@ function MobileApp() {
     <React.Fragment>
       <Card padding="md" style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Avatar name="Mira Alvarez" size="md" shape="circle" tint="lavender" />
+          {/* Mira Alvarez and mira@involets.com were typed in here. Nobody
+              could sign in on a phone, so it was always going to be her;
+              now that somebody can, it has to be them. The picture is the
+              one the account chose, the same as the desk's menu bar. */}
+          {window.IVAV && window.IVAV.UserAvatar
+            ? <window.IVAV.UserAvatar round id={account.avatar} photo={account.avatarPhoto} size={44} />
+            : <Avatar name={account.name} size="md" shape="circle" tint="lavender" />}
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Mira Alvarez</span>
-            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>mira@involets.com</span>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.name}</span>
+            {account.email ? <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.email}</span> : null}
           </span>
         </div>
       </Card>
       <Card padding="none" style={{ overflow: 'hidden' }}>
         {[
-          { label: 'Business details', icon: 'building-2', hint: 'Berlin' },
-          { label: 'Invoicing', icon: 'file-text', hint: 'VAT 19%' },
-          { label: 'Time tracking', icon: 'clock', hint: 'Reminders on' },
-          { label: 'Payment details', icon: 'landmark', hint: 'IBAN ···2051' },
+          /* The hints were the sample's as well: Berlin, VAT 19%, an IBAN
+             ending 2051. Each one now says what this account actually has,
+             or nothing at all, which is the honest answer on a desk that has
+             not set it yet. */
+          { label: 'Business details', icon: 'building-2', hint: (IV.business && IV.business.name) || '' },
+          { label: 'Invoicing', icon: 'file-text', hint: taxHint },
+          { label: 'Time tracking', icon: 'clock', hint: '' },
+          { label: 'Payment details', icon: 'landmark', hint: payHint },
           { label: 'Log out', icon: 'log-out', danger: true },
         ].map((row, i) => (
           <button
@@ -851,5 +946,5 @@ function MobileApp() {
   );
 }
 
-Object.assign(window, { MobileApp: MobileApp });
+Object.assign(window, { MobileApp: MobileApp, MobileAuth: MobileAuth });
 })();

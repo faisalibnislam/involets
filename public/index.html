@@ -1373,9 +1373,34 @@ section > div > header { position: relative; z-index: 20; }
   </sc-if>
 </div>
 </sc-if>
+<!-- The phone has the same four states as the desk, and used to have one.
+     Every gate above is written `desktop && ...`, so a phone skipped all of
+     them and went straight to the sample: Mira's projects, Mira's money, and
+     nowhere on the screen to sign in. The frames differ; what decides between
+     them does not. -->
+<sc-if value="{{ isMobileAuth }}" hint-placeholder-val="{{ false }}">
+<div class="iv-phone-host">
+  <x-import component-from-global-scope="MobileAuth" from="./app/involets-mobile.jsx" on-done="{{ signIn }}" start="{{ authStart }}" hint-size="390px,820px"></x-import>
+</div>
+</sc-if>
+<sc-if value="{{ isMobileWaiting }}" hint-placeholder-val="{{ false }}">
+<div class="iv-phone-host">
+  <div style="min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: var(--bg-page)">
+    <span style="font-family: var(--font-sans); font-size: var(--fs-body-sm); color: var(--text-muted)">Waking up your workspace…</span>
+  </div>
+</div>
+</sc-if>
 <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
 <div class="iv-phone-host">
   <x-import component-from-global-scope="MobileApp" from="./app/involets-mobile.jsx" hint-size="390px,820px"></x-import>
+</div>
+</sc-if>
+<!-- Its own mount for the same reason the desk's fresh state is: the phone
+     reads the store as it renders, so the two states have to be two lifetimes
+     or the empty one inherits the full one. -->
+<sc-if value="{{ isMobileFresh }}" hint-placeholder-val="{{ false }}">
+<div class="iv-phone-host">
+  <x-import component-from-global-scope="MobileApp" from="./app/involets-mobile.jsx" fresh="{{ true }}" hint-size="390px,820px"></x-import>
 </div>
 </sc-if>
 </x-dc>
@@ -1470,7 +1495,12 @@ class Component extends DCLogic {
       : !!(this.props.newAccount ?? false);
     return {
       isDesktop: desktop,
-      isMobile: platform === 'mobile',
+      /* The phone's four, decided by the same three values the desk's are.
+         `gate` first, then the wait for the account, then which desk. */
+      isMobileAuth: !desktop && gate,
+      isMobileWaiting: !desktop && !gate && !this.state.hydrated,
+      isMobile: !desktop && !gate && !empty && this.state.hydrated,
+      isMobileFresh: !desktop && !gate && empty && this.state.hydrated,
       isAuth: desktop && gate,
       authStart: setupGate ? 'picture' : undefined,
       /* The desk reads its whole state once, as it mounts — wallpaper,
