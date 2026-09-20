@@ -2190,8 +2190,15 @@ function Desk(props) {
     get clients() { return allClients; },
     get invoices() { return IV.invoices; },
     currency: IV.business.currency,
-    today: '2026-09-09',
-    now: new Date(2026, 8, 9, 14, 20, 0).getTime(),
+    /* These were two literals -- 9 September 2026, 14:20 -- which disagreed
+       with the frozen date the REST of the desk uses by two days, and with
+       the reader's own clock by however long it has been. An add-on asking
+       the desk what day it is got a different answer from the menu bar above
+       it. baseDate() is that one answer, and the phone's ctx already reads
+       the store the same way. Getters, so an app that keeps its ctx does not
+       keep a "now" from whenever the desk mounted. */
+    get today() { return IV.isoForDay('today'); },
+    get now() { return baseDate().getTime(); },
     openClient: (c) => c && open('clientDetail', c),
     openProject: (p) => p && open('projectDetail', p),
     openInvoice: (i) => i && open('invoicePreview', i),
