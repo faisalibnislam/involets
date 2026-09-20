@@ -112,6 +112,16 @@ of the day.
 - **The keyboard.** The Timer menu carries ⌘⏎, ⌘N, ⌘T and ⌘K. There are no
   bare-letter shortcuts in the panel: they would fire while the description
   field had focus, so adding "notes" would open a second sheet on the n.
+- **The panel does not move.** It used to slide sideways the moment a timer
+  started, and again whenever the elapsed figure gained a digit. Nothing
+  about the panel changed: the menu bar ITEM gets wider when it grows a play
+  triangle and a clock, and a popover anchored to the middle of something
+  that is getting wider is a popover that slides. Items pack from the right,
+  so it hangs from a mark's width of the trailing edge instead.
+- **Today is one press away.** The way back used to appear only when you had
+  walked to another week — another day of *this* week, which is the
+  commonest way to end up away from today, had no way back but finding the
+  right circle in the strip.
 - **Start is in the day bar, always.** Every Start button used to hang off
   an entry that already existed, so a day could be continued and never
   begun — a project with nothing tracked against it today had no way in at

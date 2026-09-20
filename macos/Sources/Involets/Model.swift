@@ -509,11 +509,23 @@ final class PanelModel: ObservableObject {
     loadWeek(anchor)
   }
 
-  func thisWeek() {
+  /* Back to the day you are actually having, from wherever the strip has
+     wandered -- another day of this week, or another week entirely. One
+     control for both, because "take me back" is one thought. */
+  func goToday() {
+    let wasAway = otherWeek != nil
     otherWeek = nil
     selectedDay = today
-    refresh()
+    if wasAway {
+      if let known = cachedWeek(for: today) {
+        show(known, anchor: today)
+        selectedDay = today
+      }
+      refresh()
+    }
   }
+
+  var isOnToday: Bool { isThisWeek && day == today }
 
   /* Weeks that have already been fetched, so walking back and forth over
      the same fortnight asks the account once. */
