@@ -45,30 +45,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     Hotkey.shared.enable()
 
     /* --self-test opens and closes the panel on its own a moment after
-       launch, and writes down that it survived. It exists because the first
+       launch, says what happened, and quits. It exists because the first
        build of this crashed on the first click and the person who wrote it
-       cannot see a menu bar to click: a build can now be checked from a
-       terminal, end to end, without anybody's hands. */
+       cannot see a menu bar to click: a build can be checked end to end from
+       a terminal, without anybody's hands.
+
+       It PRINTS, and it EXITS. The first version did neither -- it left its
+       findings in a file and then sat there holding the terminal, which is
+       fine for something reading the file afterwards and useless to a person
+       who just ran a command and got a blinking cursor. */
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
   }
 
   private func runSelfTest() {
+    print("Involets — self test")
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-      guard let self = self, let button = self.statusItem.button else { return }
+      guard let self = self, let button = self.statusItem.button else {
+        print("  ✗ no status item — the menu bar item was never created")
+        exit(1)
+      }
       self.open(from: button)
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         let shown = self.popover.isShown
         self.popover.performClose(nil)
-        /* The connect URL goes in the breadcrumb too: it is the one thing
-           that cannot be checked by clicking without sending a browser
-           somewhere, and it is what the panel's Connect button now rewrites
-           to. */
+
+        let saved = self.worker.store.get(nil)
+        let panelLoaded = saved["panelReadyAt"] != nil
+        let workerAlive = saved.index(forKey: "running") != nil
+        let connect = Site.connectURL.absoluteString
+        let rewritten = Bridge.connectTarget(for: URL(string: "https://www.involets.com/connect?ext=involets.macos")!).absoluteString
+        let connectOK = rewritten.contains("target=mac") && rewritten.contains("nonce=")
+
+        func line(_ ok: Bool, _ label: String, _ detail: String = "") {
+          print("  \(ok ? "✓" : "✗") \(label)\(detail.isEmpty ? "" : " — " + detail)")
+        }
+        line(workerAlive, "worker", "background.js ran and reached storage")
+        line(panelLoaded, "panel", "the view was built and popup.html loaded")
+        line(shown, "popover", "opened by the same path a click takes")
+        line(connectOK, "connect", rewritten.replacingOccurrences(of: "https://www.involets.com", with: ""))
+        /* Not a tick: whether you have connected this Mac yet is a fact about
+           you, not a verdict on the build, and a ✓ beside "not yet" reads as
+           a pass for something that has not happened. */
+        print("  · session — " + (saved["session"] != nil ? "connected" : "not yet; use “Connect this Mac…” in the menu bar item"))
+
+        /* Written down as well as printed: the file is still what a script
+           reads, and the connect URL minted above is the one it reports. */
         self.worker.store.set(["selfTest": [
           "openedAt": Date().timeIntervalSince1970 * 1000,
           "popoverShown": shown,
-          "connectURL": Site.connectURL.absoluteString,
-          "rewrites": Bridge.connectTarget(for: URL(string: "https://www.involets.com/connect?ext=involets.macos")!).absoluteString,
+          "connectURL": connect,
+          "rewrites": rewritten,
         ]])
+
+        let ok = workerAlive && panelLoaded && shown && connectOK
+        print(ok ? "All good." : "Something is wrong — see the ✗ above.")
+        exit(ok ? 0 : 1)
       }
     }
   }
