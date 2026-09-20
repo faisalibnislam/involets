@@ -102,7 +102,15 @@ du -sh "$APP" | sed 's/^/  /'
 # again, so "Open at login" is dimmed until the app is in /Applications.
 if [ "$WANTED" = "--install" ]; then
   osascript -e 'tell application "Involets" to quit' >/dev/null 2>&1 || true
-  sleep 1
+  # WAITED FOR, not slept through. A quit takes as long as it takes, and a
+  # fixed second was sometimes not it: the old instance was still up when the
+  # next one created its status item, and the dying app's deactivation shut
+  # the new one's popover before it had finished opening. That is the
+  # intermittent ✗ popover that took three runs to catch.
+  for _ in $(seq 1 50); do
+    pgrep -x Involets >/dev/null 2>&1 || break
+    sleep 0.1
+  done
   rm -rf "/Applications/Involets.app"
   cp -R "$APP" "/Applications/Involets.app"
   echo "→ /Applications/Involets.app"
