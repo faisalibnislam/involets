@@ -582,8 +582,16 @@ nav[aria-label="App Store sections"] {
 }
 
 /* The bell and its neighbours: a plain surface on hover, so the menu bar's
-   glass does not tint the hover state a different colour on every desk. */
-[data-part="menubar"] button:hover {
+   glass does not tint the hover state a different colour on every desk.
+
+   Only the bar's OWN buttons. A menu opened from the bar is a descendant of
+   it, so this reached every row inside the panel as well and beat their
+   accent tint from a stylesheet with !important, which an inline style
+   cannot answer. The row then had two hovers -- the kit's beige from here
+   and the desk's blue from the component's own state -- and which one you
+   saw depended on whether :hover or React got there first. Moving down the
+   list flickered between them. */
+[data-part="menubar"] button:hover:not([data-part="panel"] *) {
   background: var(--surface-paper) !important;
 }
 /* ---- dialogs: no blur, and never taller than the desk ----
