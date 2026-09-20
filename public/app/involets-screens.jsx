@@ -673,7 +673,7 @@ const { Icon, IconButton, TimeEntryRow, DailyTimeSummary, WeeklyTimesheet, Segme
    containing block that keeps overflow:hidden clipping them. No restyling
    reaches them, so the row hides the kit's trigger and shows this one, which
    opens the desk's own menu layer outside every window. */
-function DeskRowMenu({ label, items, onRowMenu, top, right }) {
+function DeskRowMenu({ label, items, onRowMenu, top, right, left }) {
   if (!onRowMenu) return null;
   const open = (x, y) => onRowMenu({ x: x, y: y }, { label: label, items: items });
   return (
@@ -685,7 +685,10 @@ function DeskRowMenu({ label, items, onRowMenu, top, right }) {
       position: 'absolute',
       top: top === undefined ? '50%' : top,
       transform: top === undefined ? 'translateY(-50%)' : undefined,
-      right: right === undefined ? 10 : right,
+      /* A caller that gives a `left` is placing this at the HEAD of the row,
+         beside the timer button, rather than at the tail. */
+      left: left,
+      right: left === undefined ? (right === undefined ? 10 : right) : undefined,
       zIndex: 2,
     }}>
       <IconButton
@@ -1805,6 +1808,32 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                                   onClick={() => (e.running && running ? onToggleRunning && onToggleRunning() : onResumeEntry && onResumeEntry(e))}
                                 />
                               </span>
+                              {/* The kit's own ⋯ opens its menu INSIDE the
+                                  window, which is overflow:hidden -- on a row
+                                  near the bottom the last item was under the
+                                  edge and unclickable. This is the same
+                                  DeskRowMenu the Timesheet uses: it opens on
+                                  the desk's menu layer, outside the window.
+                                  At the head of the row, beside the play,
+                                  because starting a sitting again and
+                                  changing it are one pair of controls. */}
+                              <IVS.DeskRowMenu
+                                label={e.description || 'Untitled entry'}
+                                left={52}
+                                onRowMenu={onRowMenu}
+                                items={[
+                                  { label: 'Edit entry', icon: 'pencil', onSelect: () => onOpenSheet && onOpenSheet({ mode: 'edit', entry: e }) },
+                                  { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dollar-sign', onSelect: () => { IV.updateEntry(e.id, { billable: !e.billable }); if (onToast) onToast({ tone: 'neutral', message: e.billable ? 'Marked non-billable' : 'Marked billable' }); } },
+                                  { divider: true },
+                                  { label: 'Delete', icon: 'trash-2', danger: true, onSelect: () => onConfirm && onConfirm({
+                                    title: 'Delete this time entry?',
+                                    description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + p.name + '. This can\u2019t be undone.',
+                                    confirmLabel: 'Delete',
+                                    cancelLabel: 'Keep it',
+                                    onConfirm: () => { IV.deleteEntry(e.id); if (onToast) onToast({ tone: 'neutral', message: 'Time entry deleted' }); },
+                                  }) },
+                                ]}
+                              />
                               <TimeEntryRow running={e.running && running} description={e.description} tint={p.tint}
                                 style={ei === g.items.length - 1 ? { borderBottom: 'none' } : undefined}
                                 minutes={m} value={p.model === 'hourly' && e.billable ? (m / 60) * p.rate : undefined}
