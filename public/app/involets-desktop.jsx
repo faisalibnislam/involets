@@ -1252,11 +1252,15 @@ function Desk(props) {
       if (a && a.widget && installed.indexOf(aid) !== -1) {
         /* whichever column has more room left */
         const prefer = cols.length > 1 && cols[1].y <= cols[0].y ? 1 : 0;
-        place('aw:' + aid, a.widgetH || 140, prefer);
+        place('aw:' + aid, window.IVADD.widgetHeight(a, addonData[aid]), prefer);
       }
     });
     return out;
-  }, [measured, deskW, deskH, dockReserve, addonWidgets, installed, coreOff]);
+    /* addonData, because a widget whose height follows its own content —
+       Currency grows a row per currency — must be re-reserved when that
+       content changes. A widget the person has dragged keeps its place
+       regardless: widgetPos wins over this. */
+  }, [measured, deskW, deskH, dockReserve, addonWidgets, installed, coreOff, addonData]);
 
   const slotFits = (i) => !!widgetLayout[['timer', 'unbilled', 'today'][i]];
   const nextZ = (list) => list.reduce((m, x) => Math.max(m, x.z), 0) + 1;

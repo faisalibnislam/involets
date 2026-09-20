@@ -2119,5 +2119,16 @@ Object.assign(window.IVADD, {
   CATEGORIES: CATEGORIES, CATEGORY_META: CATEGORY_META,
   byId: (id) => catalog().filter((a) => a.id === id)[0],
   installable: (a) => !!a && !a.unavailable && !!a.view,
+  /* How tall a listing's widget will be, which the desk has to know BEFORE it
+     draws one: widgets are packed into columns by reserving space in order,
+     so a card that turns out taller than its reservation lands on top of the
+     next one. Most are a fixed number. A widget whose content is a list —
+     Currency shows a row per currency — gives a function of its own saved
+     data instead, and this is the one place that knows the difference. */
+  widgetHeight: (app, data) => {
+    const h = app && app.widgetH;
+    const n = typeof h === 'function' ? h(data) : h;
+    return Number(n) || 140;
+  },
 });
 })();

@@ -1594,26 +1594,65 @@ function ZonesWidget({ data }) {
   );
 }
 
-function CurrencyWidget({ data, ctx }) {
+/* The widget is the app's own reading, not a second opinion. It shows the
+   amount the app is set to, in the currency the app is based on, and then
+   every currency the app is comparing against it — same list, same order,
+   same rates, same arithmetic. A widget that showed only the first row, and
+   always against 1,000, disagreed with the window beside it whenever either
+   of those was not what you had set.
+
+   Which makes it as tall as the list is long, and the desk packs widgets by
+   reserving a height BEFORE it draws them, so the catalog entry's widgetH is
+   a function of this data rather than a number. */
+/* Measured on the desk, not guessed, and measured with the pin and menu
+   buttons present — a widget on the wallpaper carries them and is 8px taller
+   than the same card without. 161px at one row, 235 at four, 284 at six: a
+   row is 24.6 and everything else is 136.4. Both rounded UP, because a
+   reservation a pixel tall leaves a hairline gap and one a pixel short puts
+   the next widget through this one. */
+const CUR_WIDGET_BASE = 137;   /* padding, title row, the amount, the footer */
+const CUR_WIDGET_ROW = 25;
+
+function currencyWidgetHeight(data) {
+  const d = data || {};
+  const rows = (d.list || []).filter(curKnown);
+  return CUR_WIDGET_BASE + Math.max(1, rows.length) * CUR_WIDGET_ROW;
+}
+
+function CurrencyWidget({ data }) {
   const { live } = useRates();
   const d = data || {};
-  const base = d.base || 'USD';
-  const to = (d.list || ['EUR'])[0] || 'EUR';
+  const base = curKnown(d.base) ? d.base : 'USD';
+  const amount = d.amount == null ? 1000 : d.amount;
+  const rows = (d.list || ['EUR']).filter(curKnown);
   const per = (k) => ((live && live.rates[k] != null) ? live.rates[k] : (PER[k] == null ? null : PER[k]));
-  const priced = per(base) != null && per(to) != null;
-  const rate = priced ? per(to) / per(base) : 1;
-  const fresh = !!(live && live.rates[to] != null && live.rates[base] != null);
+  const priced = (k) => per(k) != null && per(base) != null;
+  const conv = (k) => (amount / per(base)) * per(k);
+  /* "ECB" only when every pair on show came from the ECB; one indicative row
+     makes the whole card indicative, because the footer speaks for all of it. */
+  const allLive = !!live && per(base) != null && live.rates[base] != null
+    && rows.length > 0 && rows.every((k) => live.rates[k] != null);
+  const anyPriced = rows.some(priced);
+
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: priced ? 'var(--text-title)' : 'var(--text-faint)' }}>{priced ? rate.toFixed(rate < 10 ? 4 : 2) : '—'}</span>
-        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{to} per {base}</span>
+      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)' }}>
+        {curFormat(amount, base)}
       </div>
-      <div style={{ marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-        {curFormat(1000, base)} → {curFormat(Math.round(1000 * rate), to)}
+      <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {rows.length === 0 ? (
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Add a currency in the app.</span>
+        ) : rows.map((k) => (
+          <span key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ flex: '0 0 auto', width: 34, color: 'var(--text-muted)' }}>{k}</span>
+            <span style={{ flex: 1, minWidth: 0, textAlign: 'right', color: priced(k) ? 'var(--text-secondary)' : 'var(--text-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {priced(k) ? curFormat(conv(k), k) : 'No rate'}
+            </span>
+          </span>
+        ))}
       </div>
       <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>
-        {fresh ? 'ECB · ' + rateDay(live.date) : priced ? 'Indicative rate' : 'No rate for this pair'}
+        {allLive ? 'ECB · ' + rateDay(live.date) : anyPriced ? 'Indicative rates' : 'No rates'}
       </div>
     </div>
   );
@@ -1928,7 +1967,7 @@ window.IVADD2 = [
   },
   {
     id: 'currency', name: 'Currency Converter', tagline: 'What it comes to over there', category: 'Clients',
-    icon: 'coins', tint: 'sage', w: 880, h: 620, view: CurrencyApp, widget: CurrencyWidget, widgetTitle: 'Rate', widgetIcon: 'coins', widgetH: 122,
+    icon: 'coins', tint: 'sage', w: 880, h: 620, view: CurrencyApp, widget: CurrencyWidget, widgetTitle: 'Rate', widgetIcon: 'coins', widgetH: currencyWidgetHeight,
     /* Part of Involets, not an optional extra: it arrives installed and has no
        uninstall. Anything that converts a figure you are about to put on an
        invoice belongs with the invoicing, not in a drawer you might empty. */

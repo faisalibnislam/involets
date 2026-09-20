@@ -199,7 +199,7 @@ function WidgetStage({ app }) {
         </div>
       </div>
       <div style={{ marginTop: 9, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-        Declared height {app.widgetH || 140}px. The widget reads the same demo data as the app.
+        Declared height {window.IVADD.widgetHeight(app, app.demo)}px{typeof app.widgetH === 'function' ? ', for this data — it follows the content' : ''}. The widget reads the same demo data as the app.
       </div>
     </div>
   );
