@@ -5,6 +5,11 @@ import WebKit
    them — the panel you can see and the worker you cannot. */
 final class AppDelegate: NSObject, NSApplicationDelegate {
   private var statusItem: NSStatusItem!
+  /* Loaded once. setBadge runs every minute while a timer is going, and
+     re-reading an SVG off disk sixty times an hour to draw the same 18
+     points is sixty times more than once. */
+  private lazy var mark = Self.markImage()
+  private lazy var playing = Self.playImage()
   private let popover = NSPopover()
   private var worker: Worker!
   private var panel: PanelController!
@@ -33,9 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     if let button = statusItem.button {
-      button.image = Self.markImage()
-      button.image?.isTemplate = true
+      button.image = mark
       button.imagePosition = .imageLeading
+      button.toolTip = "Involets"
       button.action = #selector(toggle(_:))
       button.target = self
       button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -83,6 +88,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         line(panelLoaded, "panel", "the view was built and popup.html loaded")
         line(shown, "popover", "opened by the same path a click takes")
         line(connectOK, "connect", rewritten.replacingOccurrences(of: "https://www.involets.com", with: ""))
+
+        /* Both states of the bar, driven the way the worker drives them. */
+        self.setBadge("2:17")
+        let whileRunning = self.badgeDescription
+        self.setBadge("")
+        let whileStopped = self.badgeDescription
+        line(whileRunning == "play + 2:17" && whileStopped == "mark, no time",
+             "menu bar", "running shows " + whileRunning + ", stopped shows " + whileStopped)
         /* Not a tick: whether you have connected this Mac yet is a fact about
            you, not a verdict on the build, and a ✓ beside "not yet" reads as
            a pass for something that has not happened. */
@@ -170,22 +183,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return image
   }
 
-  /* The running time sits beside the mark, which is where the extension puts
-     it in the toolbar and where a Mac puts anything it wants you to be able
-     to read without clicking. Monospaced digits, or the item resizes on every
-     tick and the whole right end of the menu bar shuffles. */
+  /* A running clock, the way a Mac shows one.
+   *
+   * Stopped, the bar carries the mark and nothing else. Running, it carries a
+   * play triangle and the elapsed time -- which is what every timer in a menu
+   * bar looks like, and what can be read from across the desk without
+   * clicking anything.
+   *
+   * The triangle REPLACES the mark rather than joining it. Three things in
+   * one menu bar item is an item nobody has room for, and the one dropped is
+   * the one you can identify by its neighbours anyway. The tooltip still says
+   * Involets.
+   *
+   * The figure is the extension's, unchanged: "45m" under an hour and "2:17"
+   * over it. That is what the toolbar badge says in Chrome and what the desk
+   * writes beside an entry; a third way of writing a duration would be one
+   * too many. Monospaced digits, or the item resizes on every tick and the
+   * whole right end of the bar shuffles sideways. */
   private func setBadge(_ text: String) {
     guard let button = statusItem.button else { return }
     if text.isEmpty {
+      button.image = mark
       button.title = ""
       return
     }
+    button.image = playing
     button.attributedTitle = NSAttributedString(
       string: " " + text,
       attributes: [
         .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize(for: .small), weight: .medium),
       ]
     )
+  }
+
+  /* The triangle, from the system's own set so it sits on the same baseline
+     and carries the same weight as every other glyph up there. */
+  private static func playImage() -> NSImage {
+    let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold)
+    let image = NSImage(systemSymbolName: "play.fill", accessibilityDescription: "Tracking")?
+      .withSymbolConfiguration(config)
+    image?.isTemplate = true
+    return image ?? markImage()
+  }
+
+  /* Both states in words, so the self test can say which one the bar is in
+     without anybody having to look at it. */
+  private var badgeDescription: String {
+    guard let button = statusItem?.button else { return "no status item" }
+    let title = button.title.trimmingCharacters(in: .whitespaces)
+    return title.isEmpty ? "mark, no time" : "play + " + title
   }
 
   @objc private func toggle(_ sender: NSStatusBarButton) {
