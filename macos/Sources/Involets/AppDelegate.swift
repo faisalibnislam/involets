@@ -122,7 +122,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                  ? (panelAgrees ? "your week, not a sign-in screen" : "STILL asking you to sign in, with a session in storage")
                  : "sign in — which is right, nothing is connected")
 
-          let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees
+          /* And whether it reached the account at all. The panel draws an
+             Offline strip when the worker's request failed, which is what a
+             file:// document's fetch does to a cross-origin API -- green
+             everywhere else and useless on screen. Only meaningful once
+             there is a session to fetch with. */
+          let offline = text.contains("Offline") || text.contains("sent the moment you are back")
+          if connected {
+            line(!offline, "reaches the account",
+                 offline ? "NO — the panel is showing Offline" : "yes, the week came back from the API")
+          }
+
+          let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && !(connected && offline)
           print(ok ? "All good." : "Something is wrong — see the ✗ above.")
           exit(ok ? 0 : 1)
         }

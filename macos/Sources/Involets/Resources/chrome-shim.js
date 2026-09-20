@@ -119,6 +119,64 @@
     list.forEach(function (fn) { try { fn({ reason: which }); } catch (e) {} });
   };
 
+  /* fetch, over the app's own connection.
+   *
+   * These documents are loaded from file://, and a file:// page asking for
+   * https://www.involets.com is a cross-origin request with an origin of
+   * "null" -- refused before it leaves, whatever the server would have said.
+   * In Chrome the extension's host_permissions are what make that request
+   * ordinary; there is no such grant here.
+   *
+   * So the request goes out through Swift instead, which is what a native
+   * app does and is subject to no origin policy at all. background.js is
+   * untouched: it reads res.ok, res.status and res.json(), and that is
+   * exactly what comes back.
+   *
+   * A TRANSPORT failure still throws, as the real fetch does, because the
+   * offline queue tells "no network" from "the server refused" by whether
+   * there is a status attached.
+   *
+   * Only http(s) is taken over. Anything else -- a local file, a blob --
+   * goes to the real fetch, which handles it correctly already. */
+  var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!/^https?:/i.test(url)) {
+      if (nativeFetch) return nativeFetch(input, init);
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }
+    var o = init || {};
+    var headers = {};
+    if (o.headers) {
+      if (typeof o.headers.forEach === 'function' && !Array.isArray(o.headers)) {
+        o.headers.forEach(function (v, k) { headers[k] = String(v); });
+      } else {
+        Object.keys(o.headers).forEach(function (k) { headers[k] = String(o.headers[k]); });
+      }
+    }
+    return call('http', {
+      url: url,
+      method: o.method || 'GET',
+      headers: headers,
+      body: typeof o.body === 'string' ? o.body : null,
+    }).then(function (r) {
+      if (!r || r.failed) throw new TypeError('Failed to fetch');
+      var text = r.text || '';
+      return {
+        ok: r.status >= 200 && r.status < 300,
+        status: r.status,
+        url: url,
+        text: function () { return Promise.resolve(text); },
+        json: function () {
+          return new Promise(function (resolve, reject) {
+            try { resolve(text ? JSON.parse(text) : null); }
+            catch (e) { reject(e); }
+          });
+        },
+      };
+    });
+  };
+
   window.chrome = {
     __iv: true,
     storage: { local: storage },

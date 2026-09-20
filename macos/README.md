@@ -18,6 +18,17 @@ used to: storage on disk, messages routed between the two web views, alarms
 on an `NSTimer`, idle from `IOHIDSystem`, the badge on the status item. The
 two extension files are unmodified.
 
+`fetch` is in there too, and for a reason worth knowing: these documents load
+from `file://`, and a `file://` page asking for `https://www.involets.com` is
+a cross-origin request with an origin of `null` — refused before it leaves,
+whatever the server would have said. In Chrome the extension's
+`host_permissions` make that request ordinary; there is no such grant here.
+So the request goes out through `URLSession`, which is what a native app
+does and is subject to no origin policy at all. `background.js` reads
+`res.ok`, `res.status` and `res.json()`, and that is exactly what comes back
+— including a throw on a transport failure, which is how the offline queue
+tells "no network" from "the server refused".
+
 ## What is native, because it has to be
 
 | | |
