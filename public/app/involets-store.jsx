@@ -251,6 +251,47 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     });
     IV.rebuildWeek();
     IV.rebuildDays();
+    IV.refreshOverdue();
+  };
+
+  /* ---------- overdue is not a state anybody chooses ----------
+
+     An invoice has three states, and you put it into each of them yourself:
+     draft while you are writing it, sent once it has gone, paid once the
+     money has. Overdue is none of those. It is what a SENT invoice becomes
+     when its due date passes, and nothing but the calendar decides it.
+
+     Until now nothing decided it at all: 'overdue' appeared in the seed and
+     could be reached in no other way, so a real invoice sailed past its due
+     date and went on saying "Due in 3d" for ever. The figure on the
+     Invoices screen that counts overdue money counted the sample's.
+
+     It runs with every other derived figure, so the answer cannot be stale
+     while the desk is open, and it is reversible: move a due date forward
+     and the invoice is merely sent again. Dates the sample writes as "26
+     Aug" are left alone -- a day and a month with no year is not a date to
+     compute with. */
+  IV.refreshOverdue = function () {
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    IV.invoices.forEach(function (inv) {
+      if (inv.status !== 'sent' && inv.status !== 'overdue') return;
+      var due = /^\d{4}-\d{2}-\d{2}$/.test(String(inv.due || ''))
+        ? new Date(String(inv.due) + 'T00:00:00')
+        : null;
+      if (!due || isNaN(due.getTime())) return;
+      var days = Math.round((today - due) / 86400000);
+      if (days > 0) {
+        inv.status = 'overdue';
+        inv.daysOverdue = days;
+        delete inv.dueInDays;
+      } else {
+        inv.status = 'sent';
+        inv.daysOverdue = 0;
+        /* What the status pill reads to say "Due in 3d" or "Due today". */
+        inv.dueInDays = -days;
+      }
+    });
   };
 
   /* The day rows keep the sample's labels — "Today · Mon 7 Sep", "Sunday ·
@@ -437,6 +478,15 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   }
   function isoMap() { return liveAccount() ? realIso() : SAMPLE_ISO; }
   IV.isoForDay = function (key) { var m = isoMap(); return m[key] || key; };
+  /* THE DAY THE PERSON IS HAVING.
+   *
+   * Not new Date().toISOString().slice(0, 10), which is the day UTC is
+   * having. Anybody far enough east spends the end of every evening in
+   * yesterday by that measure: an invoice marked paid at ten at night in
+   * Dhaka was stamped with the day before, on the document that goes to the
+   * client. The desk already had this right for entries -- iso() reads the
+   * local clock -- and the invoice stamps were reaching past it. */
+  IV.todayISO = function () { return iso(new Date()); };
   /* WHAT DATE AN ENTRY IS ON — and why it is not isoForDay(e.day).
    *
    * A day key is RELATIVE. 'today' is whichever day you are having, and
@@ -630,11 +680,42 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     return inv;
   };
 
+  /* ---------- the three states, and the way back out of each ----------
+
+     Draft, sent, paid. Each act has its reverse, because each can be done by
+     mistake: a document marked sent that never went, a payment that has not
+     cleared. The states are a line and you can walk it in both directions --
+     what you cannot do is skip backwards over a fact, so unmarking a payment
+     returns the invoice to sent if it was ever sent, and to draft if it was
+     not. */
   IV.sendInvoice = function (id) {
     var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
-    if (!inv) return null;
-    if (inv.status === 'draft') inv.status = 'sent';
-    inv.sentOn = '14 Sep 2026';
+    if (!inv || inv.status !== 'draft') return null;
+    inv.status = 'sent';
+    /* The day it actually went. This was the string '14 Sep 2026', written
+       into every invoice anybody ever sent -- the same fault paidOn had, and
+       the same answer: the only honest date is the one on the clock, and the
+       only checkable one is the timestamp beside it. */
+    /* The moment, and the day. The timestamp is UTC because a moment has no
+       nationality; the stamp on the document is the local calendar date,
+       because that is the day the person sending it is having. */
+    inv.sentAt = new Date().toISOString();
+    inv.sentOn = IV.shortDate ? IV.shortDate(IV.todayISO()) : IV.todayISO();
+    IV.refreshOverdue();
+    IV.bump();
+    return inv;
+  };
+
+  /* Sent by mistake, or to a stale address: back to a draft, with no record
+     of a sending that did not happen. */
+  IV.unmarkSent = function (id) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv || (inv.status !== 'sent' && inv.status !== 'overdue')) return null;
+    inv.status = 'draft';
+    delete inv.sentOn;
+    delete inv.sentAt;
+    delete inv.daysOverdue;
+    delete inv.dueInDays;
     IV.bump();
     return inv;
   };
@@ -644,9 +725,13 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   IV.unmarkPaid = function (id) {
     var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
     if (!inv || inv.status !== 'paid') return null;
-    inv.status = 'sent';
+    /* Back to where it came from. A payment recorded against a document that
+       was never sent -- cash in hand, an invoice raised after the fact --
+       returns to a draft, not to a sent state it was never in. */
+    inv.status = inv.sentAt ? 'sent' : 'draft';
     delete inv.paidOn;
     delete inv.paidAt;
+    IV.refreshOverdue();
     IV.bump();
     return inv;
   };
@@ -729,7 +814,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     /* The stamp on the document reads this. It was set by the desk to a fixed
        '9 Sep 2026'; the day it was actually paid is the only honest answer,
        and the only one a later reader can check. */
-    inv.paidOn = IV.shortDate ? IV.shortDate(new Date().toISOString().slice(0, 10)) : new Date().toDateString();
+    inv.paidOn = IV.shortDate ? IV.shortDate(IV.todayISO()) : IV.todayISO();
     inv.paidAt = new Date().toISOString();
     IV.bump();
     return inv;

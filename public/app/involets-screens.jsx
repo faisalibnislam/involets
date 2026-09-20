@@ -2181,15 +2181,21 @@ const { InvoiceRow, Button, SearchField, SegmentedControl, Card, EmptyState, Ale
    so each one did its work and THEN threw "onToast is not defined" — the
    invoice was already sent by the time the screen fell over. Guarded as well
    as passed, because the landing desk renders this screen with no props. */
-function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMarkPaid, onExport, onDelete, onRowMenu, onToast }) {
+function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMarkPaid, onUnmarkPaid, onExport, onDelete, onRowMenu, onToast }) {
   const IV = window.IV;
   const [filter, setFilter] = React.useState('All');
   const [q, setQ] = React.useState('');
 
+  /* The three states an invoice is put into, in the order it passes through
+     them. "Unpaid" used to stand where Sent stands now, which named the one
+     thing the invoice was NOT rather than the thing it was -- and left the
+     state with no tab of its own. Overdue is not a fourth tab: it is a sent
+     invoice whose due date has passed, so it belongs under Sent, where the
+     pill says how late it is. */
   const byFilter = (i) => {
     if (filter === 'All') return true;
-    if (filter === 'Unpaid') return i.status === 'sent' || i.status === 'overdue';
     if (filter === 'Drafts') return i.status === 'draft';
+    if (filter === 'Sent') return i.status === 'sent' || i.status === 'overdue';
     return i.status === 'paid';
   };
   const shown = IV.invoices.filter(byFilter).filter((i) => !q || (i.id + ' ' + i.client + ' ' + i.project).toLowerCase().indexOf(q.toLowerCase()) !== -1);
@@ -2215,7 +2221,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
         }
       >
         <div style={{ marginTop: 14 }}>
-          <SegmentedControl size="sm" value={filter} onChange={setFilter} options={['All', 'Unpaid', 'Drafts', 'Paid']} />
+          <SegmentedControl size="sm" value={filter} onChange={setFilter} options={['All', 'Drafts', 'Sent', 'Paid']} />
         </div>
       </IVS.ScreenHeader>
   );
@@ -2252,7 +2258,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
         {shown.length === 0 ? (
           IV.invoices.length === 0 ? (
             <window.IVDELIGHT.PlayfulEmpty kind="invoices" onAction={onCreateInvoice} />
-          ) : filter === 'Unpaid' ? (
+          ) : filter === 'Sent' ? (
             <window.IVDELIGHT.PlayfulEmpty kind="unpaid" />
           ) : <EmptyState icon="file-text" tint="sky" title="Nothing here" description="Bill a project and the invoice will show up in this list." action={<Button iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>} aside={filter === 'All' && !q ? 'your first one is the best one' : undefined} />
         ) : (
@@ -2293,8 +2299,17 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
                              item wearing a different word, and a menu that
                              offers to send a document again every time you
                              open it is how one goes out twice. */
-                          { label: 'Send invoice', icon: 'send', disabled: i.status !== 'draft', onSelect: () => { IV.sendInvoice(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' sent' }); } },
-                          { label: 'Mark as paid', icon: 'circle-check', disabled: i.status === 'paid', onSelect: () => onMarkPaid && onMarkPaid(i) },
+                          /* Each act and the way back out of it, because
+                             each can be done by mistake. Only the one that
+                             applies is offered: an invoice cannot be sent
+                             twice, and unsending one that never went out is
+                             not a thing to put in front of somebody. */
+                          i.status === 'draft'
+                            ? { label: 'Mark as sent', icon: 'send', onSelect: () => { IV.sendInvoice(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' marked as sent' }); } }
+                            : { label: 'Unmark sent', icon: 'undo-2', disabled: i.status === 'paid', onSelect: () => { IV.unmarkSent(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' is a draft again' }); } },
+                          i.status === 'paid'
+                            ? { label: 'Mark as unpaid', icon: 'rotate-ccw', onSelect: () => onUnmarkPaid && onUnmarkPaid(i) }
+                            : { label: 'Mark as paid', icon: 'circle-check', onSelect: () => onMarkPaid && onMarkPaid(i) },
                           /* The same offer a project has. Middle-click already
                              did this; only the menu never said so. */
                           { label: 'Open in new window', icon: 'copy-plus', onSelect: () => onOpenInvoiceTab && onOpenInvoiceTab(i) },
@@ -2686,6 +2701,16 @@ function PaidStamp({ date, fresh }) {
   );
 }
 
+/* Through the store's one abbreviation list, like every other date in the
+   product. The seed's invoices carry "12 Aug" and printed fine; one made
+   here carries an ISO date and came out as "issued 2026-09-20" -- the same
+   fault the phone found and fixed on its own screen months ago. */
+function when(date) {
+  const IV = window.IV;
+  if (!date) return '';
+  return (/^\d{4}-\d{2}-\d{2}$/.test(String(date)) && IV && IV.shortDate ? IV.shortDate(date) : null) || String(date);
+}
+
 function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
@@ -2747,7 +2772,8 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
             <DropdownMenu
               trigger={<IconButton icon="ellipsis" label="Invoice actions" />}
               items={[
-                { label: 'Mark as sent', icon: 'check', disabled: inv.status !== 'draft', onSelect: () => { IV.sendInvoice(inv.id); onToast({ tone: 'success', message: inv.id + ' marked as sent' }); } },
+                { label: 'Mark as sent', icon: 'send', disabled: inv.status !== 'draft', onSelect: () => { IV.sendInvoice(inv.id); onToast({ tone: 'success', message: inv.id + ' marked as sent' }); } },
+                { label: 'Unmark sent', icon: 'undo-2', disabled: inv.status !== 'sent' && inv.status !== 'overdue', onSelect: () => { IV.unmarkSent(inv.id); onToast({ tone: 'success', message: inv.id + ' is a draft again' }); } },
                 { label: 'Mark as paid', icon: 'circle-check', disabled: inv.status === 'paid', onSelect: () => { setStamped(true); if (onMarkPaid) onMarkPaid(inv); } },
                 { label: 'Mark as unpaid', icon: 'rotate-ccw', disabled: inv.status !== 'paid', onSelect: () => { setStamped(false); if (onUnmarkPaid) onUnmarkPaid(inv); } },
                 { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(inv) },
@@ -2765,10 +2791,18 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
                 { label: 'Delete invoice', icon: 'trash-2', danger: true, onSelect: () => onDelete && onDelete(inv) },
               ]}
             />
-            {inv.status === 'paid' ? (
+            {/* THE BUTTON IS WHATEVER COMES NEXT.
+                A draft's next act is sending it, not marking it paid -- the
+                screen offered the last step of three whatever state the
+                document was in, so the ordinary path went through a menu
+                while the unusual one had a button. Every other act is still
+                in the menu beside it. */}
+            {inv.status === 'draft' ? (
+              <Button size="sm" iconLeft="send" onClick={() => { IV.sendInvoice(inv.id); onToast({ tone: 'success', message: inv.id + ' marked as sent' }); }}>Mark as sent</Button>
+            ) : inv.status === 'paid' ? (
               <Button size="sm" variant="secondary" iconLeft="rotate-ccw" onClick={() => { setStamped(false); if (onUnmarkPaid) onUnmarkPaid(inv); }}>Mark as unpaid</Button>
             ) : (
-              <Button size="sm" variant="secondary" iconLeft="circle-check" onClick={() => { setStamped(true); if (onMarkPaid) onMarkPaid(inv); }}>Mark as paid</Button>
+              <Button size="sm" iconLeft="circle-check" onClick={() => { setStamped(true); if (onMarkPaid) onMarkPaid(inv); }}>Mark as paid</Button>
             )}
           </React.Fragment>
         }
@@ -2777,7 +2811,15 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
             three independent runs, and a narrow window has to stack them */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 12, flexWrap: 'wrap', rowGap: 8 }}>
           <InvoiceStatus status={inv.status} daysOverdue={inv.daysOverdue} dueInDays={inv.dueInDays} size="sm" />
-          <span style={{ flex: '1 1 220px', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{inv.client} · issued {inv.issued}, due {inv.due}</span>
+          {/* What has happened to this document, in the order it happened.
+              Issued and due were here; sent and paid were facts the desk
+              held and never showed, so the only way to know when an invoice
+              went out was to remember. */}
+          <span style={{ flex: '1 1 220px', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+            {inv.client} · issued {when(inv.issued)}
+            {inv.sentOn ? ', sent ' + inv.sentOn : ''}
+            {inv.status === 'paid' ? (inv.paidOn ? ', paid ' + inv.paidOn : ', paid') : ', due ' + when(inv.due)}
+          </span>
           <Money amount={inv.total} size="md" tone={inv.status === 'overdue' ? 'owed' : 'default'} />
         </div>
       </IVS.ScreenHeader>

@@ -2372,8 +2372,14 @@ function Desk(props) {
      wallet, and — the first time ever, and again when a month beats every
      month before it — a short celebration. */
   const unmarkPaid = (inv) => {
-    IV.unmarkPaid(inv.id);
-    setToast({ tone: 'neutral', message: inv.id + ' is outstanding again' });
+    /* What it says depends on where the invoice landed: back to outstanding
+       if it had been sent, back to a draft if the payment was recorded
+       against a document that never went out. */
+    const back = IV.unmarkPaid(inv.id);
+    setToast({
+      tone: 'neutral',
+      message: inv.id + (back && back.status === 'draft' ? ' is a draft again' : ' is outstanding again'),
+    });
   };
   const markPaid = (inv) => {
     const wasOutstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue');
@@ -2800,7 +2806,7 @@ function Desk(props) {
       });
       return <View data={addonData[a.id]} save={saveAddon(a.id)} ctx={ctx} />;
     }
-    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInvoiceTab={(i) => openWindow('invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
+    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInvoiceTab={(i) => openWindow('invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
     /* Support is a conversation now, not only a page: the threads, the emails
        Involets sent, and the help articles that were already here. */
     if (w.app === 'support' && window.IVSUPUI) {
