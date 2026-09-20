@@ -43,6 +43,13 @@
   <style>
     doc-page:not(:defined) { visibility: hidden; }
     a { color: var(--accent); text-decoration: none; }
+
+    /* One arrow, everywhere: no pointing hand on this desk. Said in full in
+       index.html, and repeated here because each document carries its own CSS. */
+    a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
+    input[type="checkbox"], input[type="radio"],
+    [style*="cursor: pointer"] { cursor: default !important; }
+    button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     a:hover { color: var(--ink-lavender); text-decoration: underline; }
     /* The design system ships no monospaced face, so a filename is set in the
        sans and marked by a tinted chip instead of a borrowed typeface. */

@@ -61,6 +61,13 @@
    workspace reads as a different product. */
 html, body { margin: 0; background: var(--page-wash); }
 a { color: var(--ink-lavender); text-decoration: none; }
+
+/* One arrow, everywhere: no pointing hand on this desk. Said in full in
+   index.html, and repeated here because each document carries its own CSS. */
+a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
+input[type="checkbox"], input[type="radio"],
+[style*="cursor: pointer"] { cursor: default !important; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 a:hover { color: var(--text-link-hover); text-decoration: underline; }
 
 /* ---------- the app's own scrollbars ----------

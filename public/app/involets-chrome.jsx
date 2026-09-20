@@ -698,7 +698,13 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
       ) : null}
 
       {/* today's rows — press play on any of them */}
-      <div style={{ maxHeight: compact ? 168 : 236, overflowY: 'auto', margin: '6px -6px 0' }}>
+      {/* The 6px of air above the first row is PADDING, not margin, and the
+          difference is what happens when the list is scrolled. A margin sits
+          outside the scroll box and stays: the rows then clip 6px below the
+          rule above them, leaving a white band that reads as the list having
+          started there. Padding is inside, so it scrolls away and the rule
+          itself becomes the edge — while a list at rest still has its air. */}
+      <div style={{ maxHeight: compact ? 168 : 236, overflowY: 'auto', margin: '0 -6px', paddingTop: 6 }}>
         {rows.length === 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9, padding: '22px 14px 18px', textAlign: 'center' }}>
             <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 'var(--radius-md)', background: noProjects ? 'var(--paper-lavender)' : 'var(--paper-cream)', color: noProjects ? 'var(--ink-lavender)' : 'var(--ink-cream)', transform: 'rotate(-4deg)' }}>
@@ -1089,6 +1095,9 @@ function WindowFrame2({
           title="Close window"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); if (onClose) onClose(); }}
+          /* The hover lives in the App DC's override block, beside the
+             !important that paints this light coral in the first place —
+             an inline style loses to it, so the two belong together. */
           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 15, padding: 0, flex: '0 0 auto', borderRadius: 'var(--radius-xs)', border: '1px solid rgb(var(--shadow-ink) / .16)', background: 'var(--mount-coral)', color: 'rgb(var(--shadow-ink) / .55)', cursor: 'pointer' }}
         >
           <Icon name="x" size={8} />

@@ -122,24 +122,22 @@ html, body { height: 100%; margin: 0; background: var(--page-wash); }
 a { color: var(--ink-lavender); text-decoration: none; }
 a:hover { color: var(--warm-950); }
 
-/* The cursor is the operating system's.
+/* ---- there is no pointing hand ----
 
-   It used to be a set of SVG data-URI cursors — arrow, hand, text, grab, two
-   grabs, three resizes and a no-entry — declared as custom properties and
-   forced past every inline `cursor` with !important. They flickered. A
-   data-URI cursor is decoded at the moment it is applied, and a desk made of
-   dozens of small hit areas re-applies it constantly, so the pointer
-   stuttered on every boundary it crossed. A cursor that blinks is worse than
-   a cursor that is not ours.
+   A desk points at everything with the same arrow. The hand is a web
+   convention for "this is a link", and on a surface made of windows, dock
+   tiles, menu rows and folders it fires constantly — every small hit area is
+   another boundary for the cursor to change shape at. One arrow, everywhere.
 
-   What remains is only the semantics the browser does not supply by itself:
-   a <button> is a plain arrow in every engine, so that affordance still has
-   to be said out loud. The inline `cursor:` values the app sets all over
-   itself need nothing here — the [style*="cursor: …"] rules existed purely to
-   force the custom image past them. */
+   This is the only place that decides it, so it carries the weight to beat
+   both the kit's stylesheets and the `cursor: pointer` the app sets inline on
+   its own controls. A cursor that genuinely differs — the text bar in a
+   field, the grab on a title bar, the resize edges — says so inline and is
+   not matched here. */
 a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
-input[type="checkbox"], input[type="radio"] { cursor: pointer; }
-button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+input[type="checkbox"], input[type="radio"],
+[style*="cursor: pointer"] { cursor: default !important; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
 /* An open dropdown must clear the cards below it. Its panel is a positioned
    descendant, so raising the panel alone is not enough — every ancestor between
@@ -426,20 +424,6 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 [data-project-card] span[style*="width: 62%"] { width: 90% !important; }
 [data-project-card] div[style*="62%"] { max-width: 90% !important; }
 
-/* One folder, one cursor.
-
-   A project folder is two nested elements: the wrapper that carries its menu
-   and its long-press, which is the default arrow, and the card the kit draws
-   inside it, which asks for a pointer. The inner one does not cover the outer,
-   so moving across a single folder crossed the boundary over and over and the
-   cursor flickered hand, arrow, hand.
-
-   The arrow wins. !important because the pointer is set inline, and a rule in
-   a stylesheet does not beat that on its own. The ⋯ keeps its pointer: it is
-   a button, every other button in the product has one, and changing at that
-   edge is a boundary you mean to cross rather than a flicker. */
-[data-project-card],
-[data-project-card] *:not(button):not([role="button"]) { cursor: default !important; }
 [data-project-card] div[style*="62%"] span[style*="--fs-body-lg"] { font-size: 15px !important; letter-spacing: -.008em; }
 
 /* A search field is something you type into, so it takes the input radius
@@ -689,6 +673,19 @@ section > div > header { position: relative; z-index: 20; }
 }
 [data-part="titlebar"] button[aria-label="Close"] {
   background-color: var(--mount-coral) !important;
+  transition: background-color var(--dur-fast) var(--ease-standard),
+              border-color var(--dur-fast) var(--ease-standard),
+              color var(--dur-fast) var(--ease-standard);
+}
+/* Under the pointer the light DEEPENS rather than brightening: closing is the
+   one thing in this bar that cannot be undone, and a control that recedes
+   when you reach for it reads as a mistake. The coral ramp has nothing
+   between 350 and 600, so the hover is mixed from the two ends of it. */
+[data-part="titlebar"] button[aria-label="Close"]:hover,
+[data-part="titlebar"] button[aria-label="Close"]:focus-visible {
+  background-color: color-mix(in oklab, var(--mount-coral) 76%, var(--ink-coral)) !important;
+  border-color: rgb(var(--shadow-ink) / .26) !important;
+  color: rgb(var(--shadow-ink) / .78) !important;
 }
 /* ---- interaction states, said once ----
    Disabled, hover and focus were each expressed a few different ways across

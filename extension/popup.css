@@ -28,3 +28,10 @@ html, body {
 /* --text-muted is tuned against the page, not against tinted paper, so on the
    running panel it steps up a role — the design system's own remedy. */
 #root [style*="background: var(--paper-"] [style*="color: var(--text-muted)"] { color: var(--text-secondary) !important; }
+
+/* One arrow, everywhere: no pointing hand. The popup carries its own CSS and
+   none of index.html's, so the desk's rule has to be said again here. */
+a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
+input[type="checkbox"], input[type="radio"],
+[style*="cursor: pointer"] { cursor: default !important; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
