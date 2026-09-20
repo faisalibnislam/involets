@@ -1,0 +1,54 @@
+# Involets in the menu bar
+
+The Chrome extension's panel, living on the macOS menu bar instead of in a
+browser toolbar.
+
+## What it is
+
+Not a second app. `popup.html`, `background.js` and everything under
+`vendor/` are the extension's own files, copied into the bundle by `build.sh`
+after it has run `scripts/build-extension.mjs` — the same build a deploy runs.
+The panel you click is that popup in a `WKWebView`, so it is identical to the
+one in Chrome because it *is* the one in Chrome. The worker runs in a second,
+hidden web view, so the timer, the badge, the idle question and the queue of
+acts made offline all keep their single implementation.
+
+`Sources/Involets/Resources/chrome-shim.js` is what stands where `chrome.*`
+used to: storage on disk, messages routed between the two web views, alarms
+on an `NSTimer`, idle from `IOHIDSystem`, the badge on the status item. The
+two extension files are unmodified.
+
+## What is native, because it has to be
+
+| | |
+| --- | --- |
+| Menu bar item | the mark, plus the running time beside it — the toolbar badge's equivalent |
+| Panel | `NSPopover`, sized to whatever the document turns out to be |
+| Open at login | `SMAppService.mainApp` — right-click the menu bar item |
+| ⌥⇧T | registered with the system, so it works whatever is in front |
+| Connect | `involets://` and the `?target=mac` branch of `public/connect.html` |
+
+## Building it
+
+```
+./build.sh          # → build/Involets.app
+open build/Involets.app
+```
+
+Needs Xcode's Swift toolchain. The signature is ad-hoc, which is enough to
+run it on the machine that built it.
+
+## Two things to know before shipping it to anybody else
+
+**It is not notarised.** An ad-hoc signature runs here and nowhere else.
+Distributing it means a Developer ID certificate, `codesign --options
+runtime`, and `notarytool submit`. Until then it is a build for you.
+
+**The handoff uses a custom URL scheme.** `connect.html` hands the session to
+`involets://connect?session=…`, and the app checks a nonce it minted itself,
+so a page somebody else wrote cannot push a session at a running app. What a
+nonce cannot fix is that *any* app on the Mac may claim the `involets://`
+scheme and receive the handoff instead. The sturdier version is a loopback
+listener: the app opens a port on `127.0.0.1`, passes it in the connect URL,
+and the page POSTs the session to it — a port cannot be squatted the way a
+scheme can. That is the change to make if this ever leaves your own machine.
