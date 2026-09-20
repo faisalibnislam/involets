@@ -93,6 +93,10 @@ final class Bridge: NSObject, WKScriptMessageHandler {
   let store: Store
   weak var worker: Worker?
   var onBadge: ((String) -> Void)?
+  /* popup.js follows every tabs.create with window.close(), which is how a
+     Chrome popup dismisses itself. A WKWebView has no window to close, so
+     the panel has to be told. */
+  var onOpenedTab: (() -> Void)?
 
   init(store: Store) { self.store = store }
 
@@ -151,13 +155,30 @@ final class Bridge: NSObject, WKScriptMessageHandler {
 
     case "tabs.create":
       if let s = payload?["url"] as? String, let u = URL(string: s) {
-        DispatchQueue.main.async { NSWorkspace.shared.open(u) }
+        /* popup.js asks for /connect?ext=<chrome.runtime.id>, because in
+           Chrome that id is how the page knows which extension to answer.
+           Here it is 'involets.macos', which is not 32 lowercase letters and
+           the page rightly refuses it. The Connect button in the panel is the
+           same act as "Connect this Mac…" in the menu, so it is sent the same
+           way: rewritten here rather than by editing popup.js, which is
+           carried in unmodified on purpose. */
+        let target = Bridge.connectTarget(for: u)
+        DispatchQueue.main.async {
+          NSWorkspace.shared.open(target)
+          self.onOpenedTab?()
+        }
       }
       reply(web, id, nil)
 
     default:
       reply(web, id, nil)
     }
+  }
+
+  /* Named, so the self-test can ask what a given URL becomes without a
+     browser having to open to find out. */
+  static func connectTarget(for u: URL) -> URL {
+    u.path.hasPrefix("/connect") ? Site.connectURL : u
   }
 
   private func reply(_ web: WKWebView, _ id: String, _ value: Any?) {

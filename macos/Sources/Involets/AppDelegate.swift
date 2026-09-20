@@ -17,7 +17,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     worker = Worker(onBadge: { [weak self] text in self?.setBadge(text) })
     worker.start()
 
+    /* Menu bar and Dock unless the person has said otherwise -- see
+       DockPresence. The main menu goes in either way: without one, an app
+       with a Dock icon has no ⌘Q and no Edit menu, so the panel's own fields
+       would not take ⌘C or ⌘V. */
+    buildMainMenu()
+    DockPresence.apply()
+
     panel = PanelController(worker: worker, store: worker.store)
+    panel.onOpenedTab = { [weak self] in self?.popover.performClose(nil) }
     panel.preload()
     popover.contentViewController = panel
     popover.behavior = .transient
@@ -51,29 +59,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         let shown = self.popover.isShown
         self.popover.performClose(nil)
-        self.worker.store.set(["selfTest": ["openedAt": Date().timeIntervalSince1970 * 1000, "popoverShown": shown]])
+        /* The connect URL goes in the breadcrumb too: it is the one thing
+           that cannot be checked by clicking without sending a browser
+           somewhere, and it is what the panel's Connect button now rewrites
+           to. */
+        self.worker.store.set(["selfTest": [
+          "openedAt": Date().timeIntervalSince1970 * 1000,
+          "popoverShown": shown,
+          "connectURL": Site.connectURL.absoluteString,
+          "rewrites": Bridge.connectTarget(for: URL(string: "https://www.involets.com/connect?ext=involets.macos")!).absoluteString,
+        ]])
       }
     }
   }
 
-  /* The mark, drawn rather than shipped as a PNG: a template image has to be
-     a silhouette to tint correctly in a dark menu bar, and the wordmark's
-     glyph is a simple enough shape to draw. */
+  /* Small, and every item of it earns its place: Involets for the app menu
+     macOS insists on, and Edit so that ⌘A, ⌘C, ⌘V and ⌘Z reach the fields
+     inside the panel -- those are menu commands on a Mac, and a text field in
+     an app with no Edit menu simply does not answer them. */
+  private func buildMainMenu() {
+    let main = NSMenu()
+
+    let appItem = NSMenuItem()
+    let appMenu = NSMenu()
+    appMenu.addItem(withTitle: "About Involets", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+    appMenu.addItem(.separator())
+    let hide = NSMenuItem(title: "Hide Involets", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+    appMenu.addItem(hide)
+    appMenu.addItem(.separator())
+    appMenu.addItem(withTitle: "Quit Involets", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appItem.submenu = appMenu
+    main.addItem(appItem)
+
+    let editItem = NSMenuItem()
+    let edit = NSMenu(title: "Edit")
+    edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+    edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+    edit.addItem(.separator())
+    edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    editItem.submenu = edit
+    main.addItem(editItem)
+
+    NSApp.mainMenu = main
+  }
+
+  /* Clicking the Dock icon opens the panel, because on a Mac clicking an
+     app's icon shows you the app, and this app is the panel. */
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    if !popover.isShown, let button = statusItem?.button { open(from: button) }
+    return true
+  }
+
+  /* The mark, from the drawing rather than from a guess at it.
+   *
+   * NSImage reads SVG, so the file goes into the bundle as it was drawn and
+   * is asked for whatever size the bar turns out to be: sharp on a Retina
+   * display and sharp on one that is not, with no set of PNGs to keep.
+   *
+   * isTemplate is what makes it behave: macOS then ignores the colours in it
+   * entirely and re-tints the silhouette to match the bar, so it is black on
+   * a light menu bar, white on a dark one, and white again when the item is
+   * held open. A non-template image is the one that looks wrong half the day.
+   *
+   * 18pt tall, which is what fits the 22pt bar with the air Apple leaves
+   * around its own. */
   private static func markImage() -> NSImage {
-    let size = NSSize(width: 15, height: 15)
-    return NSImage(size: size, flipped: false) { rect in
-      let c = NSPoint(x: rect.midX, y: rect.midY)
-      let r: CGFloat = 5.4
-      NSColor.black.setFill()
-      /* six petals around a centre — the wordmark's flower, at menu bar size */
-      for i in 0..<6 {
-        let a = (Double(i) / 6.0) * 2 * .pi
-        let p = NSPoint(x: c.x + cos(a) * r * 0.62, y: c.y + sin(a) * r * 0.62)
-        NSBezierPath(ovalIn: NSRect(x: p.x - 2.0, y: p.y - 2.0, width: 4.0, height: 4.0)).fill()
-      }
-      NSBezierPath(ovalIn: NSRect(x: c.x - 1.7, y: c.y - 1.7, width: 3.4, height: 3.4)).fill()
-      return true
-    }
+    let fallback = NSImage(size: NSSize(width: 18, height: 18))
+    guard
+      let url = Bundle.main.url(forResource: "menubar-icon", withExtension: "svg", subdirectory: "Resources"),
+      let image = NSImage(contentsOf: url)
+    else { return fallback }
+    let side: CGFloat = 18
+    let aspect = image.size.height > 0 ? image.size.width / image.size.height : 1
+    image.size = NSSize(width: side * aspect, height: side)
+    image.isTemplate = true
+    return image
   }
 
   /* The running time sits beside the mark, which is where the extension puts
@@ -130,6 +193,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     hotkey.state = Hotkey.shared.isEnabled ? .on : .off
     menu.addItem(hotkey)
 
+    let dock = NSMenuItem(title: "Show in Dock", action: #selector(toggleDock), keyEquivalent: "")
+    dock.target = self
+    dock.state = DockPresence.isOn ? .on : .off
+    menu.addItem(dock)
+
     menu.addItem(.separator())
 
     let open = NSMenuItem(title: "Open Involets", action: #selector(openSite), keyEquivalent: "")
@@ -150,6 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     statusItem.menu = nil
   }
 
+  @objc private func toggleDock() { DockPresence.set(!DockPresence.isOn) }
   @objc private func toggleLogin() { LoginItem.set(!LoginItem.isEnabled) }
   @objc private func toggleHotkey() { Hotkey.shared.set(!Hotkey.shared.isEnabled) }
   @objc private func openSite() { NSWorkspace.shared.open(Site.url) }
