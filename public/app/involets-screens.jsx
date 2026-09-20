@@ -1731,7 +1731,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
   const trackedTotal = p.trackedMinutes || 0;
   const invoices = IV.invoices.filter((i) => i.project === p.name);
   const unbilled = IV.unbilledValue(p);
-  const unbilledMinutes = p.model === 'hourly' ? p.trackedMinutes - p.billedMinutes : 0;
+  const unbilledMinutes = IV.unbilledMinutes ? IV.unbilledMinutes(p) : 0;
   const unbilledCaption = p.model === 'hourly'
     ? Math.floor(unbilledMinutes / 60) + 'h ' + (unbilledMinutes % 60) + 'm at ' + IV.business.currency + p.rate + '/hour'
     : 'of ' + IV.business.currency + Number(p.price).toLocaleString('en-US');

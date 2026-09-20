@@ -194,8 +194,36 @@ S.projectById = function (id) {
 S.projectOptions = S.projects.map(function (p) {
   return { value: p.id, label: p.name, sub: p.client, tint: p.tint, meta: p.model === 'hourly' ? '$' + p.rate + '/h' : 'Fixed' };
 });
+/* WHAT IS STILL OWED FOR, AND NEVER LESS THAN NOTHING.
+ *
+ * The fixed-price half clamped at zero and the hourly half did not, which is
+ * the sort of asymmetry that survives because it is only visible when the
+ * two numbers disagree -- and they do disagree. billedMinutes is what
+ * invoices have taken off the project and trackedMinutes is what the entries
+ * add up to now, so an entry trimmed or deleted after it was billed leaves
+ * the first larger than the second. A project billed to the minute and then
+ * corrected by one came out as MINUS forty-two cents owed, on the project
+ * page, in the Unbilled widget and in the client's outstanding total.
+ *
+ * Over-billed is a real state and worth knowing about, but "unbilled" is not
+ * the place it can be said: a negative amount of work left to bill is not a
+ * thing, and every reader of this figure treats it as money owed. */
 S.unbilledValue = function (p) {
-  return p.model === 'hourly' ? ((p.trackedMinutes - p.billedMinutes) / 60) * p.rate : Math.max(0, p.price - p.billed);
+  if (!p) return 0;
+  if (p.model === 'hourly') {
+    return Math.max(0, ((Number(p.trackedMinutes) || 0) - (Number(p.billedMinutes) || 0)) / 60) * (Number(p.rate) || 0);
+  }
+  return Math.max(0, (Number(p.price) || 0) - (Number(p.billed) || 0));
+};
+
+/* The same figure in minutes, for the screens that say how long rather than
+   how much. One place, so the clamp cannot be remembered in one of them and
+   forgotten in the other -- which is exactly how "-1h -1m" reached a
+   project page: floor(-1/60) is -1 and -1 % 60 is -1, and the caption was
+   splitting hours and minutes by hand. */
+S.unbilledMinutes = function (p) {
+  if (!p || p.model !== 'hourly') return 0;
+  return Math.max(0, (Number(p.trackedMinutes) || 0) - (Number(p.billedMinutes) || 0));
 };
 /* WHAT HAS ACTUALLY BEEN BILLED, RATHER THAN WHAT THE RECORD CLAIMS.
  *
@@ -224,6 +252,40 @@ S.billingState = function (p) {
   if (left <= 0) return { status: 'billed', label: 'Billed' };
   return { status: 'unbilled', label: 'Partially billed' };
 };
+/* AND THE BUNDLE DOES NOT GET TO REPLACE THEM.
+ *
+ * The guard below stops window.IV being ASSIGNED over. It does not stop
+ * anything assigning onto the object it returns, and the design system's
+ * bundle ships its own copy of this seed and does exactly that:
+ *
+ *   window.IV.unbilledValue = function (p) { ... }
+ *
+ * with the older, unclamped body. It runs after this file, so it won. The
+ * clamp added above was present in the source, absent at run time, and the
+ * project page went on saying minus forty-two cents -- which is a confusing
+ * afternoon for anybody who edits this file and reloads.
+ *
+ * So these two are read-only in the way that matters: reading gives the
+ * seed's, writing is ignored. Ignored rather than refused, because a write
+ * to a property with no setter throws in strict mode and the bundle is not
+ * ours to break.
+ *
+ * The bundle assigns two others -- projectById and projectOptions -- and
+ * those are left alone deliberately: its versions read window.IV.projects,
+ * so they behave identically today, and protecting them would swap an
+ * implementation for no reason. If one of them ever starts disagreeing,
+ * this is the list to add it to. */
+['unbilledValue', 'unbilledMinutes'].forEach(function (name) {
+  var fn = S[name];
+  try {
+    Object.defineProperty(S, name, {
+      configurable: true,
+      get: function () { return fn; },
+      set: function () { /* the bundle's copy is not the one we want */ },
+    });
+  } catch (e) { /* a host that will not redefine it keeps the old behaviour */ }
+});
+
 S.__seeded = true;
 }
 
