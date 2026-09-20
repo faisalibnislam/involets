@@ -25,6 +25,21 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web" "$APP/Contents/Reso
 
 cp .build/release/Involets "$APP/Contents/MacOS/Involets"
 cp -R "$ROOT/extension/." "$APP/Contents/Resources/web/"
+
+# The Mac's own panel frame -- the only web file in this app that is not the
+# extension's. Transformed with the same options scripts/build-extension.mjs
+# uses on the carried .jsx, because it is the same kind of file: a plain
+# script filling a global, no bundler. It lands beside the extension's files
+# and is pulled in by the document Scheme.swift makes up at /panel.html.
+echo "→ the Mac panel"
+( cd "$ROOT" && node --input-type=module -e '
+  import { transform } from "esbuild";
+  import { readFile, writeFile } from "node:fs/promises";
+  const src = await readFile(process.argv[1], "utf8");
+  const out = await transform(src, { loader: "jsx", jsx: "transform", jsxFactory: "React.createElement", jsxFragment: "React.Fragment", target: "safari16" });
+  await writeFile(process.argv[2], out.code);
+' "$ROOT/macos/Sources/Involets/Resources/mac-panel.jsx" "$ROOT/macos/$APP/Contents/Resources/web/mac-panel.js" )
+cp Sources/Involets/Resources/mac-panel.css "$APP/Contents/Resources/web/mac-panel.css"
 cp Sources/Involets/Resources/chrome-shim.js "$APP/Contents/Resources/Resources/"
 cp Sources/Involets/Resources/menubar-icon.svg "$APP/Contents/Resources/Resources/"
 

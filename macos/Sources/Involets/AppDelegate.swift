@@ -3,7 +3,7 @@ import WebKit
 
 /* The app itself: one status item, one popover, and the two web views behind
    them — the panel you can see and the worker you cannot. */
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private var statusItem: NSStatusItem!
   /* Loaded once. setBadge runs every minute while a timer is going, and
      re-reading an SVG off disk sixty times an hour to draw the same 18
@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var panel: PanelController!
   private var monitor: Any?
   private var settings: SettingsWindowController?
+  /* The panel, when it has been kept open. See keepOpen(). */
+  private var kept: NSWindow?
   /* What the bar was last told, so the menu-bar setting can be applied to a
      timer that is already running rather than at the next tick. */
   private var badgeText = ""
@@ -35,6 +37,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     panel = PanelController(worker: worker, store: worker.store)
     panel.onOpenedTab = { [weak self] in self?.popover.performClose(nil) }
+    panel.onPin = { [weak self] on in self?.keepOpen(on) }
+    panel.isPinned = { [weak self] in self?.kept != nil }
     panel.preload()
     popover.contentViewController = panel
     popover.behavior = .transient
@@ -63,6 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
        findings in a file and then sat there holding the terminal, which is
        fine for something reading the file afterwards and useless to a person
        who just ran a command and got a blinking cursor. */
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.readPaper() }
+
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
 
     /* --shot-settings <file> does the same for the settings window, which is
@@ -209,6 +215,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
              reading the words would ever have said so. */
           line(iconDrawn, "icons", iconDetail)
 
+          /* What the menu bar item offers without the panel being opened at
+             all. It is read out of the cached snapshot, so an empty list is
+             not a design decision -- it is a shape that changed. */
+          let recents = self.recentProjects()
+          if connected {
+            line(!recents.isEmpty, "menu bar list",
+                 recents.isEmpty ? "no projects — the snapshot's shape may have changed"
+                   : String(recents.count) + " to start from, newest first: " + recents.prefix(2).map { $0.name }.joined(separator: ", "))
+          }
+
+          /* Kept open and put back, by the same calls the pin makes. The
+             panel is ONE view controller moved between a popover and a
+             window, and a move that half happens leaves the app with a
+             panel in neither -- which is a blank menu bar item and no way
+             to get the panel back. */
+          self.keepOpen(true)
+          let becameWindow = self.kept != nil && self.kept?.contentViewController === self.panel
+          self.keepOpen(false)
+          let cameBack = self.kept == nil && self.popover.contentViewController === self.panel
+          line(becameWindow && cameBack, "keep open",
+               becameWindow
+                 ? (cameBack ? "the panel becomes a window and goes back" : "it became a window and did not come back")
+                 : "the panel did not become a window")
+
           /* The settings window, built and shown by the same call the menu
              makes. It is all programmatic AppKit, so the way it fails is the
              way the panel first failed: not visibly wrong, but not there. */
@@ -219,13 +249,103 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
 
           let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && iconDrawn
-            && settingsHeight > 200 && !(connected && offline)
+            && becameWindow && cameBack && settingsHeight > 200
+            && !(connected && recents.isEmpty) && !(connected && offline)
           print(ok ? "All good." : "Something is wrong — see the ✗ above.")
           exit(ok ? 0 : 1)
         }
         }
       }
     }
+  }
+
+  /* KEEPING THE PANEL OPEN.
+   *
+   * A popover closes the moment you touch anything else, which is right for
+   * something you open to press one button and wrong for the thing you are
+   * watching. Until now that was the whole reason the menu bar item had to
+   * carry the time: the panel could not be looked at, so the bar did the
+   * looking.
+   *
+   * Pinned, the same view controller moves into a small floating window and
+   * stays there while you work -- the SAME view controller, so the panel
+   * does not reload, the session does not blink and the week on screen is
+   * the one that was already there. Unpinned, it goes back to the popover.
+   *
+   * The title bar is paper-coloured and transparent so the window reads as
+   * one piece with the panel rather than as a browser window with a document
+   * in it. */
+  private func keepOpen(_ on: Bool) {
+    if on {
+      if kept != nil { kept?.makeKeyAndOrderFront(nil); return }
+      popover.performClose(nil)
+      popover.contentViewController = nil
+
+      let size = panel.preferredContentSize
+      let window = NSWindow(
+        contentRect: NSRect(origin: .zero, size: size),
+        styleMask: [.titled, .closable],
+        backing: .buffered,
+        defer: false
+      )
+      window.title = "Involets"
+      window.titlebarAppearsTransparent = true
+      window.isMovableByWindowBackground = true
+      window.backgroundColor = paperColor ?? NSColor.windowBackgroundColor
+      /* Above ordinary windows, because the point of it is to stay in sight
+         while you work in something else. */
+      window.level = .floating
+      window.isReleasedWhenClosed = false
+      window.delegate = self
+      window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+      panel.windowed = true
+      window.contentViewController = panel
+      /* Under the menu bar item it came from, rather than in the middle of
+         the screen: it is the same panel, so it should appear where the
+         panel was. */
+      if let bar = statusItem.button?.window?.frame, let screen = NSScreen.main {
+        let x = min(max(bar.midX - size.width / 2, screen.visibleFrame.minX + 8), screen.visibleFrame.maxX - size.width - 8)
+        window.setFrameTopLeftPoint(NSPoint(x: x, y: bar.minY - 6))
+      } else {
+        window.center()
+      }
+      kept = window
+      NSApp.activate(ignoringOtherApps: true)
+      window.makeKeyAndOrderFront(nil)
+      panel.pinnedChanged(true)
+      return
+    }
+
+    guard let window = kept else { return }
+    kept = nil
+    window.delegate = nil
+    window.contentViewController = nil
+    window.close()
+    panel.windowed = false
+    popover.contentViewController = panel
+    panel.pinnedChanged(false)
+    if let button = statusItem.button { open(from: button) }
+  }
+
+  /* The red button is the same act as pressing the pin again. */
+  func windowWillClose(_ note: Notification) {
+    guard let window = note.object as? NSWindow, window === kept else { return }
+    kept = nil
+    window.delegate = nil
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else { return }
+      window.contentViewController = nil
+      self.panel.windowed = false
+      self.popover.contentViewController = self.panel
+      self.panel.pinnedChanged(false)
+    }
+  }
+
+  /* The panel's own paper, read from the document rather than guessed, so
+     the window around it is the same colour as the thing inside it. */
+  private var paperColor: NSColor?
+  private func readPaper() {
+    panel.paper { [weak self] color in self?.paperColor = color }
   }
 
   /* Small, and every item of it earns its place: Involets for the app menu
@@ -262,12 +382,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     editItem.submenu = edit
     main.addItem(editItem)
 
+    /* THE TIMER MENU.
+     *
+     * The same four acts the panel offers, in the place a Mac keeps acts: so
+     * they have key equivalents, so they can be found through Help's menu
+     * search by somebody who has never opened the panel, and so that what
+     * this app can do is written down somewhere other than in a popover that
+     * closes when you look away.
+     *
+     * Start/Stop is ⌘⏎ rather than ⌥⇧T because ⌥⇧T is registered with the
+     * SYSTEM: as a menu key equivalent as well it would fire twice whenever
+     * Involets happened to be in front. */
+    let timerItem = NSMenuItem()
+    let timer = NSMenu(title: "Timer")
+    timerItem.title = "Timer"
+    let toggle = NSMenuItem(title: "Start or Stop", action: #selector(menuToggle), keyEquivalent: "\r")
+    toggle.keyEquivalentModifierMask = [.command]
+    toggle.target = self
+    timer.addItem(toggle)
+    let add = NSMenuItem(title: "Add Time…", action: #selector(menuAdd), keyEquivalent: "n")
+    add.target = self
+    timer.addItem(add)
+    let sheet = NSMenuItem(title: "Open Timesheet", action: #selector(menuTimesheet), keyEquivalent: "t")
+    sheet.target = self
+    timer.addItem(sheet)
+    timer.addItem(.separator())
+    let keep = NSMenuItem(title: "Keep the Panel Open", action: #selector(menuKeepOpen), keyEquivalent: "k")
+    keep.target = self
+    keep.state = kept != nil ? .on : .off
+    timer.addItem(keep)
+    timerItem.submenu = timer
+    main.addItem(timerItem)
+
     NSApp.mainMenu = main
   }
 
   /* Clicking the Dock icon opens the panel, because on a Mac clicking an
      app's icon shows you the app, and this app is the panel. */
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    if let kept = kept { kept.makeKeyAndOrderFront(nil); return true }
     if !popover.isShown, let button = statusItem?.button { open(from: button) }
     return true
   }
@@ -362,6 +515,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       showMenu()
       return
     }
+    /* Kept open, the panel is a window: the bar item brings it forward
+       rather than opening a second copy of it in a popover. */
+    if let kept = kept {
+      if kept.isKeyWindow { kept.orderOut(nil); kept.orderFront(nil); return }
+      NSApp.activate(ignoringOtherApps: true)
+      kept.makeKeyAndOrderFront(nil)
+      return
+    }
     if popover.isShown {
       popover.performClose(sender)
       return
@@ -383,10 +544,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     popover.contentViewController?.view.window?.makeKey()
   }
 
-  /* Right-click is the Mac's answer to a settings screen in a panel this
-     small: the things that are about the APP rather than about your time. */
+  /* THE BAR ITEM DOES THE COMMON THING ON ITS OWN.
+   *
+   * Starting and stopping is most of what this app is for, and it used to
+   * cost a click to open the panel, a hunt down the list and a second click
+   * on a 22-point button. A menu is the Mac's own list: it is one press away,
+   * it can be walked with the arrow keys, it reads itself out to VoiceOver,
+   * and its rows are as wide as the menu -- none of which is true of a row
+   * in a popover.
+   *
+   * The projects come off the same snapshot the panel draws, so the two can
+   * never offer different work. */
   private func showMenu() {
     let menu = NSMenu()
+
+    let running = self.running
+    for project in recentProjects() {
+      let item = NSMenuItem(title: project.name, action: #selector(pickProject(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = project.id
+      if project.id == running?.project {
+        /* A tick, because it is the state of a thing rather than a button:
+           choosing it again is how you stop. */
+        item.state = .on
+        item.toolTip = "Stop the timer"
+      } else if let client = project.client, !client.isEmpty {
+        item.toolTip = client
+      }
+      menu.addItem(item)
+    }
+    if !menu.items.isEmpty { menu.addItem(.separator()) }
 
     let open = NSMenuItem(title: "Open Involets", action: #selector(openSite), keyEquivalent: "")
     open.target = self
@@ -414,7 +601,102 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     statusItem.menu = nil
   }
 
+  /* What is running, and what you were lately on -- read out of the snapshot
+     the worker cached for the panel rather than asked for again, so opening
+     the menu costs nothing and cannot disagree with what the panel shows. */
+  private struct Recent { let id: String; let name: String; let client: String? }
+
+  private var snapshot: [String: Any]? {
+    guard
+      let cache = worker.store.get(["snapshotCache"])["snapshotCache"] as? [String: Any],
+      let payload = cache["payload"] as? [String: Any]
+    else { return nil }
+    return payload
+  }
+
+  private var running: (project: String, minutes: Int)? {
+    guard let entry = snapshot?["running"] as? [String: Any], let project = entry["project"] as? String else {
+      /* Offline, the worker keeps the running entry in storage instead. */
+      guard
+        let local = worker.store.get(["running"])["running"] as? [String: Any],
+        let project = local["project"] as? String
+      else { return nil }
+      return (project, (local["minutes"] as? Int) ?? 0)
+    }
+    return (project, (entry["minutes"] as? Int) ?? 0)
+  }
+
+  /* Today's work first, in the order it happened, then anything else on the
+     account -- six at most, because a menu of everything is a menu nobody
+     reads. */
+  private func recentProjects() -> [Recent] {
+    guard let snapshot = snapshot else { return [] }
+    let projects = (snapshot["projects"] as? [[String: Any]]) ?? []
+    let entries = (snapshot["entries"] as? [[String: Any]]) ?? []
+    var order: [String] = []
+    if let live = running?.project { order.append(live) }
+    for entry in entries {
+      guard let id = entry["project"] as? String, !order.contains(id) else { continue }
+      order.append(id)
+    }
+    for project in projects {
+      guard let id = project["id"] as? String, !order.contains(id) else { continue }
+      order.append(id)
+    }
+    return order.prefix(6).compactMap { id in
+      guard let project = projects.first(where: { ($0["id"] as? String) == id }) else { return nil }
+      return Recent(id: id, name: (project["name"] as? String) ?? "Untitled project", client: project["client"] as? String)
+    }
+  }
+
+  /* Choosing the one that is running stops it; choosing another switches --
+     a stop and a start, in that order, because one person has one clock and
+     the endpoint refuses a second. */
+  @objc private func pickProject(_ sender: NSMenuItem) {
+    guard let id = sender.representedObject as? String else { return }
+    let live = running?.project
+    if live == id {
+      worker.deliver(["type": "stop"]) { [weak self] _ in
+        DispatchQueue.main.async { self?.panel.refresh() }
+      }
+      return
+    }
+    let go: () -> Void = { [weak self] in
+      self?.worker.deliver(["type": "start", "body": ["project": id, "description": ""]]) { _ in
+        DispatchQueue.main.async { self?.panel.refresh() }
+      }
+    }
+    if live != nil {
+      worker.deliver(["type": "stop"]) { _ in DispatchQueue.main.async { go() } }
+    } else {
+      go()
+    }
+  }
+
   @objc private func openSite() { NSWorkspace.shared.open(Site.url) }
+
+  /* Every one of these is performed BY THE PANEL, not beside it: the menu
+     and the buttons are two doors into one room. */
+  /* Through the WORKER, not the panel -- the same path ⌥⇧T takes.
+     background.js is the one thing that knows whether a timer is running;
+     a panel that has been shut for an hour is holding an hour-old opinion,
+     and a menu item that acts on one would stop something that had already
+     stopped. */
+  @objc private func menuToggle() {
+    worker.toggleTimer()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.panel.refresh() }
+  }
+  @objc private func menuAdd() { showPanel(); panel.command("add") }
+  @objc private func menuTimesheet() { panel.command("timesheet") }
+  @objc private func menuKeepOpen() { keepOpen(kept == nil) }
+
+  /* Some acts need the panel in front of somebody -- adding time opens a
+     sheet, and a sheet inside a popover nobody opened is a sheet nobody
+     answers. */
+  private func showPanel() {
+    if kept != nil { kept?.makeKeyAndOrderFront(nil); return }
+    if !popover.isShown, let button = statusItem.button { open(from: button) }
+  }
 
   /* Built once and kept: the window remembers where it was put, and reads
      everything afresh each time it is shown. */

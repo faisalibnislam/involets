@@ -8,10 +8,67 @@ browser toolbar.
 Not a second app. `popup.html`, `background.js` and everything under
 `vendor/` are the extension's own files, copied into the bundle by `build.sh`
 after it has run `scripts/build-extension.mjs` — the same build a deploy runs.
-The panel you click is that popup in a `WKWebView`, so it is identical to the
-one in Chrome because it *is* the one in Chrome. The worker runs in a second,
-hidden web view, so the timer, the badge, the idle question and the queue of
-acts made offline all keep their single implementation.
+The worker runs in a hidden web view, so the timer, the badge, the idle
+question and the queue of acts made offline all keep their single
+implementation.
+
+One thing is the Mac's own: the frame around the panel. See **The panel is
+not the popup** below for what changed and why.
+
+## The panel is not the popup
+
+It was, and that was right while the app was being got working. It is not
+right as a design.
+
+A toolbar popup is a page that exists for four seconds. It cannot be moved,
+kept, resized or looked at while you work, and it opens in a browser you may
+be signed into twice over. Given all that, spending the first and most
+valuable row on a wordmark, your name, your address and a close button is
+exactly correct: it says which of your two accounts is being counted, and
+gives you the only way out of a window with no chrome of its own.
+
+On a Mac not one of those conditions holds. The app is yours, one account is
+connected to it and the address is in Settings; the close button is a button
+for something Escape and a click anywhere else already do. So the head was
+four answers to questions nobody was asking, in the place the eye lands
+first.
+
+What you open a menu bar timer to find out is: **is it running, on what, and
+for how long.** That is the head now, in the largest type on the panel, and
+the whole of it is the control that stops it. Idle, the same row says what
+today comes to and offers to start the last thing you were on — the
+commonest act of the day, which used to take a hunt down the list.
+
+Four more things follow from being an app rather than a page:
+
+- **It can be kept.** The pin moves the same view controller into a small
+  floating window, so the panel stays while you work. This is why the menu
+  bar had to carry the time at all: the panel could not be looked at, so the
+  bar did the looking.
+- **It answers the keyboard.** ⏎ starts or stops, N adds time, T opens the
+  timesheet, ⌘Z takes back the last save — and the same four acts are in a
+  Timer menu, where a Mac keeps acts, so they have key equivalents and turn
+  up in Help's menu search.
+- **The menu bar item does the common thing on its own.** Right-click and
+  today's projects are there with a tick on the one running; choosing it
+  stops, choosing another switches. A menu is one press away, walks with the
+  arrow keys and reads itself to VoiceOver, none of which is true of a 22pt
+  button in a popover.
+- **The question about being away is finally asked.** `background.js` has
+  recorded the moment you went idle since the day it was written, and
+  `/api/timer/trim` has been able to stop the clock at that moment for just
+  as long. `popup.js` passed both into the panel; the panel's props never
+  listed them, so they were dropped, and the question had never once been
+  put. It is a strip in the panel and **not** a notification, because the
+  extension's own page promises "no notifications, no nudges, no prompts
+  about idle time" and a Mac having a Notification Centre is not a reason to
+  break a promise the product makes in writing.
+
+The seam is one line. `popup.js` renders `window.IVPANEL_VIEW || EXT.Popup`,
+and `mac-panel.jsx` sets it; the wiring, the store-filling and every message
+to the worker stay in `popup.js`, where there is one of them. The week strip
+and the day's rows are still `IVC.TimerPanel`, the desk's own. What running
+MEANS is still `background.js` and nowhere else.
 
 `Sources/Involets/Resources/chrome-shim.js` is what stands where `chrome.*`
 used to: storage on disk, messages routed between the two web views, alarms
@@ -52,8 +109,9 @@ written into `extension/`, which is carried in exactly as it ships.
 
 | | |
 | --- | --- |
-| Menu bar item | the mark, plus the running time beside it — the toolbar badge's equivalent |
-| Panel | `NSPopover`, sized to whatever the document turns out to be |
+| Menu bar item | the mark, plus the running time beside it — the toolbar badge's equivalent. Right-click starts, stops and switches project without opening anything |
+| Panel | `NSPopover`, sized to whatever the document turns out to be — or a floating window, when it is pinned |
+| Timer menu | Start or Stop ⌘⏎, Add Time ⌘N, Open Timesheet ⌘T, Keep the Panel Open ⌘K |
 | Dock icon | on by default, turned off in Settings — the activation policy changes live, no restart |
 | Open at login | `SMAppService.mainApp` |
 | ⌥⇧T | registered with the system, so it works whatever is in front |
@@ -111,6 +169,8 @@ Involets — self test
   ✓ panel says — your week, not a sign-in screen
   ✓ reaches the account — yes, the week came back from the API
   ✓ icons — the play icon is drawn, not a blank shape
+  ✓ menu bar list — 6 to start from, newest first: …
+  ✓ keep open — the panel becomes a window and goes back
   ✓ settings — the window builds and reads this Mac
 All good.
 ```
