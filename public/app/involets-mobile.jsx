@@ -11,7 +11,7 @@ const {
   Wallpaper, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
   TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard, Input, Field, Select, Checkbox, Textarea, Toggle,
   BillingProgress, ProjectStatus, InvoiceStatus, KpiCard, RevenueSummary, Alert, Toast,
-  ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
+  ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider, SearchField,
 } = DS;
 
 /* The desk's saved state, which is where the things an invoice needs that the
@@ -1252,6 +1252,14 @@ function MobileApp(props) {
   const meta = metaFor(app);
   /* `art` is the key IVICONS draws by: an app is itself, and a store app is
      prefixed, exactly as the desk asks for it. */
+  /* The drawer: every app in one list, with a field to find one by name.
+     The home screen shows the same apps, and on a phone with a dozen add-ons
+     installed that grid runs past the fold -- which is the point at which
+     "the one I want is somewhere below" becomes "type three letters". The
+     desk has had exactly this since it had a dock. */
+  const [drawer, setDrawer] = React.useState(false);
+  const [drawerQ, setDrawerQ] = React.useState('');
+
   const tiles = Object.keys(APPS).map((id) => Object.assign({ id: id, art: id }, APPS[id]))
     .concat(addons.map((a) => ({ id: a.id, art: 'addon:' + a.id, label: a.name, icon: markOf(a), tint: a.tint })));
 
@@ -1322,6 +1330,8 @@ function MobileApp(props) {
                   <HomeTile app={t.art} label={t.label} icon={t.icon} tint={t.tint} badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined} onOpen={() => openApp(t.id)} />
                 </HoldRow>
               ))}
+              {/* last, the way the desk's dock keeps it last */}
+              <HomeTile app="drawer" label="All apps" icon="grid" tint="lavender" onOpen={() => { setDrawerQ(''); setDrawer(true); }} />
             </div>
           </div>
         </div>
@@ -1343,6 +1353,55 @@ function MobileApp(props) {
               <IconButton icon="x" label="Close" variant="ghost" size="lg" onClick={() => { setApp(null); setSub(null); }} />
             </header>
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 28px' }}>{bodyFor(app)}</div>
+          </div>
+        ) : null}
+
+        {/* every app, and a field to find one */}
+        {drawer ? (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg-page)', animation: 'iv-enter-up var(--dur-slow) var(--ease-out-soft) both' }}>
+            <StatusBar />
+            <header style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '4px 10px 12px 14px', borderBottom: '1px solid var(--border-hairline)' }}>
+              <AppArt app="drawer" icon="grid" tint="lavender" size={30} />
+              <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>All apps</span>
+              <IconButton icon="x" label="Close" variant="ghost" size="lg" onClick={() => setDrawer(false)} />
+            </header>
+            <div style={{ flex: '0 0 auto', padding: '12px 16px 4px' }}>
+              <SearchField
+                value={drawerQ}
+                onChange={(e) => setDrawerQ(e.target.value)}
+                onClear={() => setDrawerQ('')}
+                placeholder="Find an app"
+                style={{ width: '100%' }}
+              />
+            </div>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px 28px' }}>
+              {(() => {
+                /* By name, because a drawer is a place to look something up
+                   and the home screen already has the useful order. */
+                const found = tiles
+                  .slice()
+                  .sort((a, b) => a.label.localeCompare(b.label))
+                  .filter((t) => !drawerQ || t.label.toLowerCase().indexOf(drawerQ.toLowerCase()) !== -1);
+                if (!found.length) {
+                  return <EmptyState icon="search" tint="lavender" title="No app by that name" description="Every app you have is in here; try fewer letters." />;
+                }
+                return (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '20px 8px', justifyItems: 'center' }}>
+                    {found.map((t) => (
+                      <HomeTile
+                        key={t.id}
+                        app={t.art}
+                        label={t.label}
+                        icon={t.icon}
+                        tint={t.tint}
+                        badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined}
+                        onOpen={() => { setDrawer(false); openApp(t.id); }}
+                      />
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         ) : null}
 
