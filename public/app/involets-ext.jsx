@@ -367,7 +367,10 @@ function Popup({ state, offline, onState, width, live, onClose, today, saved: sa
     setMins(0);
     go('idle');
   };
-  const start = (id, description) => {
+  /* `entry` is the sitting being PICKED UP, when there is one. Without it
+     /timer/start can only insert, so pressing play on a row that already had
+     time on it wrote a second row for the same work. */
+  const start = (id, description, entry) => {
     /* Switching projects is a stop and a start, in that order: the whole
        entry on the clock is written down — project, description and all —
        before the next one begins, which is what makes Undo truthful. */
@@ -379,7 +382,7 @@ function Popup({ state, offline, onState, width, live, onClose, today, saved: sa
     /* go('running') is a state name and nothing more — it cannot say WHICH
        project, which is fine for the prototype and useless to a real backend.
        A host that needs to know is told directly. */
-    if (onStart) { onStart(id || project, description || ''); return; }
+    if (onStart) { onStart(id || project, description || '', entry || null); return; }
     go('running');
   };
   const undo = () => {
@@ -520,7 +523,7 @@ function Popup({ state, offline, onState, width, live, onClose, today, saved: sa
                guess was a sample id that did not exist on the account. It asks
                now, which is what the button says it will do. */
             onPick={(id) => setSheet({ mode: 'start', id: null, project: id || project, description: '', minutes: 0, billable: true })}
-            onResume={(entry) => start(entry.project, entry.description)}
+            onResume={(entry) => start(entry.project, entry.description, entry.id)}
             onEdit={(row) => setSheet({
               id: row && row.target ? row.target.id : null,
               project: (row && row.target ? row.target.project : null) || project,

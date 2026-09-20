@@ -655,6 +655,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
   }
 
+  /* The latest entry filed under today for a project, which is the one a
+     press of play would pick up. The snapshot's week is the caller's own
+     days, so "today" is the day the worker asked for. */
+  private func todaysEntry(for project: String) -> [String: Any]? {
+    guard let snapshot = snapshot else { return nil }
+    let today = snapshot["today"] as? String
+    let entries = (snapshot["entries"] as? [[String: Any]]) ?? []
+    return entries.last { entry in
+      (entry["project"] as? String) == project && (today == nil || (entry["day"] as? String) == today)
+    }
+  }
+
   /* Choosing the one that is running stops it; choosing another switches --
      a stop and a start, in that order, because one person has one clock and
      the endpoint refuses a second. */
@@ -667,8 +679,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       }
       return
     }
+    /* Picking up today's sitting on that project, if there is one, rather
+       than opening a second row beside it -- the same thing pressing play on
+       the row does. */
+    var body: [String: Any] = ["project": id, "description": ""]
+    if let entry = todaysEntry(for: id) {
+      body["entry"] = entry["id"]
+      body["description"] = entry["description"] ?? ""
+    }
     let go: () -> Void = { [weak self] in
-      self?.worker.deliver(["type": "start", "body": ["project": id, "description": ""]]) { _ in
+      self?.worker.deliver(["type": "start", "body": body]) { _ in
         DispatchQueue.main.async { self?.panel.refresh() }
       }
     }

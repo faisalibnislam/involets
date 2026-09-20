@@ -283,7 +283,7 @@
       onState: (next) => { if (next === 'running') act('start'); else if (next === 'idle') act('stop'); },
       /* The project and the description the person actually chose, rather than
          a bare "start" the server has to guess the subject of. */
-      onStart: (project, description) => act('start', { project: project, description: description }),
+      onStart: (project, description, entry) => act('start', { project: project, description: description, entry: entry || null }),
       onTrim: (minutes) => act('trim', { minutes }),
       onClearAway: () => ask('clearAway').then(load),
       onUndo: () => { const s = saved; setSaved(null); if (s) act('start', { project: s.project, description: s.what }); },
