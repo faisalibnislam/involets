@@ -24,6 +24,7 @@ two extension files are unmodified.
 | --- | --- |
 | Menu bar item | the mark, plus the running time beside it — the toolbar badge's equivalent |
 | Panel | `NSPopover`, sized to whatever the document turns out to be |
+| Dock icon | on by default, and turned off from the menu bar item's own menu — the activation policy changes live, no restart |
 | Open at login | `SMAppService.mainApp` — right-click the menu bar item |
 | ⌥⇧T | registered with the system, so it works whatever is in front |
 | Connect | `involets://` and the `?target=mac` branch of `public/connect.html` |
@@ -56,6 +57,18 @@ keys say the whole chain worked:
 
 This exists because the first build crashed on the first click and the person
 who wrote it cannot see a menu bar.
+
+## The two icons
+
+`Resources/menubar-icon.svg` is the bar's, loaded as a vector — `NSImage`
+reads SVG, so there is no ladder of PNGs to keep and it is sharp at any
+scale. It is a *template* image, which is what lets macOS ignore its colours
+and re-tint the silhouette: black on a light bar, white on a dark one, white
+again while the panel is open.
+
+The app's own icon is built by `build.sh` from `public/icons/icon-512.png` —
+the same drawing the PWA and the extension use — through `sips` and
+`iconutil`. One drawing for every place Involets has an icon.
 
 ## Two things to know before shipping it to anybody else
 

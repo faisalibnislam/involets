@@ -39,6 +39,7 @@ final class PanelController: NSViewController, WKNavigationDelegate {
   private let store: Store
   private var web: WKWebView!
   private var bridge: Bridge!
+  var onOpenedTab: (() -> Void)?
 
   /* The panel shares the worker's Store rather than opening its own. Two
      instances over one file are two in-memory copies of it, and the second
@@ -54,6 +55,7 @@ final class PanelController: NSViewController, WKNavigationDelegate {
   override func loadView() {
     bridge = Bridge(store: store)
     bridge.worker = worker
+    bridge.onOpenedTab = { [weak self] in self?.onOpenedTab?() }
     let config = WKWebViewConfiguration()
     config.userContentController = Shim.controller(bridge)
     /* Nothing in the panel is a document you scroll to read; it manages its
@@ -117,6 +119,36 @@ final class PanelController: NSViewController, WKNavigationDelegate {
         }
       }
     }
+  }
+}
+
+/* Where the app shows itself.
+ *
+ * It is a menu bar app that also keeps a Dock icon, because that is what most
+ * people expect of something they installed and what makes it findable in the
+ * switcher. Somebody who wants only the menu bar can say so, and then it is
+ * .accessory: no Dock tile, no ⌘-Tab entry, nothing but the item in the bar.
+ *
+ * Changed live rather than at the next launch. A setting that asks you to
+ * restart the app is a setting that does not believe in itself.
+ */
+enum DockPresence {
+  private static let key = "showInDock"
+
+  static var isOn: Bool {
+    UserDefaults.standard.object(forKey: key) as? Bool ?? true
+  }
+
+  static func set(_ on: Bool) {
+    UserDefaults.standard.set(on, forKey: key)
+    apply()
+  }
+
+  static func apply() {
+    NSApp.setActivationPolicy(isOn ? .regular : .accessory)
+    /* Coming back to .regular leaves the app behind whatever was in front,
+       which reads as nothing having happened. */
+    if isOn { NSApp.activate(ignoringOtherApps: true) }
   }
 }
 

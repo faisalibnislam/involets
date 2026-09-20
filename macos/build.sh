@@ -22,6 +22,25 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web" "$APP/Contents/Reso
 cp .build/release/Involets "$APP/Contents/MacOS/Involets"
 cp -R "$ROOT/extension/." "$APP/Contents/Resources/web/"
 cp Sources/Involets/Resources/chrome-shim.js "$APP/Contents/Resources/Resources/"
+cp Sources/Involets/Resources/menubar-icon.svg "$APP/Contents/Resources/Resources/"
+
+# The app icon, from the same 512 the PWA and the extension use — one drawing
+# for every place Involets has an icon. iconutil wants the whole ladder of
+# sizes, and sips makes them from the one file rather than from five.
+echo "→ icon"
+ICONSET="build/Involets.iconset"
+rm -rf "$ICONSET"; mkdir -p "$ICONSET"
+SRC="$ROOT/public/icons/icon-512.png"
+for spec in "16 16x16" "32 16x16@2x" "32 32x32" "64 32x32@2x" "128 128x128" \
+            "256 128x128@2x" "256 256x256" "512 256x256@2x" "512 512x512"; do
+  set -- $spec
+  sips -z "$1" "$1" "$SRC" --out "$ICONSET/icon_$2.png" >/dev/null 2>&1
+done
+# 1024 for the @2x of the largest rung: upscaled from 512, which is what the
+# Finder asks for at its biggest and nothing else ever does.
+sips -z 1024 1024 "$SRC" --out "$ICONSET/icon_512x512@2x.png" >/dev/null 2>&1
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Involets.icns"
+rm -rf "$ICONSET"
 
 VERSION="$(node -p "require('$ROOT/extension/manifest.json').version")"
 
@@ -36,10 +55,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>${VERSION}</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleExecutable</key><string>Involets</string>
+  <key>CFBundleIconFile</key><string>Involets</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
-  <!-- No Dock icon and no app menu: it lives in the menu bar. -->
-  <key>LSUIElement</key><true/>
+  <!-- Not LSUIElement: it keeps a Dock icon like anything else you
+       installed, and the person can turn that off in the menu bar item's
+       own menu, which switches the activation policy live. -->
   <!-- The site hands this Mac its session down involets://, which is this
        app's half of what externally_connectable does for the extension. -->
   <key>CFBundleURLTypes</key>
