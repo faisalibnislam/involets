@@ -819,6 +819,34 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     IV.recount();
   };
 
+  /* Whoever just signed up, written onto the business.
+
+     setData swaps the arrays but not the business -- a name and a currency
+     are not data the way a project is -- so the profile is applied over a
+     kept copy of the sample's, and that copy goes back the moment a seeded
+     desk mounts. This lived inside the desk, which is where it was needed
+     until the phone gained a sign-in and needed exactly the same thing. Two
+     copies of a rule about somebody's own name is one too many.
+
+     Call it right after setData, before anything reads IV.business. */
+  IV.adoptAccount = function (blank) {
+    var p = blank && window.IV_NEWACCOUNT;
+    if (p) {
+      IV.__bizStash = IV.__bizStash || Object.assign({}, IV.business);
+      if (p.name) { IV.business.ownerName = p.name; IV.business.name = p.name; }
+      if (p.email) IV.business.email = p.email;
+      if (p.currencyCode && window.IVCUR) {
+        IV.business.currencyCode = p.currencyCode;
+        IV.business.currency = window.IVCUR.symbol(p.currencyCode);
+      }
+      if (p.taxLabel) IV.business.taxLabel = p.taxLabel;
+      if (p.taxRate != null) IV.business.taxRate = p.taxRate;
+    } else if (!blank && IV.__bizStash) {
+      Object.assign(IV.business, IV.__bizStash);
+    }
+    return !!blank;
+  };
+
   /* ---------- export ----------
 
      The three buttons under Settings -> Account used to raise a toast saying

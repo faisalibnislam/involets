@@ -1617,5 +1617,11 @@ function LandingDesk({ onDone, start }) {
 function Loader() { return null; }
 
 /* AuthDesk is the name the app mounts; the desk it opens is the landing page. */
-window.IVAUTH = { AuthDesk: LandingDesk, LandingDesk: LandingDesk, Loader: Loader, strengthOf: strengthOf };
+/* AuthCard is exported as well as the desk it normally sits in. It is a plain
+   <form> with no width of its own and no window around it, so the phone build
+   mounts the same one inside a phone-shaped screen: sign-in, sign-up, the
+   verification code, the unconfirmed-address gate, the reset and the four
+   setup steps are one flow with two frames, not two flows that have to be
+   kept in step. */
+window.IVAUTH = { AuthDesk: LandingDesk, LandingDesk: LandingDesk, AuthCard: AuthCard, Loader: Loader, strengthOf: strengthOf };
 })();

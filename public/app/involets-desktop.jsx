@@ -695,25 +695,11 @@ function Desk(props) {
   const noSample = blank || !!(window.IVDB && window.IVDB.online);
   React.useMemo(() => {
     if (IV.setData) IV.setData(blank ? 'empty' : 'seed');
-    /* Whoever just signed up. setData swaps the arrays but not the business —
-       a name and a currency are not data the way a project is — so the profile
-       is applied here, over a kept copy of the sample business, and that copy
-       goes back the moment a seeded desk mounts. */
-    const fresh = blank && window.IV_NEWACCOUNT;
-    if (fresh) {
-      IV.__bizStash = IV.__bizStash || Object.assign({}, IV.business);
-      const p = window.IV_NEWACCOUNT;
-      if (p.name) { IV.business.ownerName = p.name; IV.business.name = p.name; }
-      if (p.email) IV.business.email = p.email;
-      if (p.currencyCode && window.IVCUR) {
-        IV.business.currencyCode = p.currencyCode;
-        IV.business.currency = window.IVCUR.symbol(p.currencyCode);
-      }
-      if (p.taxLabel) IV.business.taxLabel = p.taxLabel;
-      if (p.taxRate != null) IV.business.taxRate = p.taxRate;
-    } else if (!blank && IV.__bizStash) {
-      Object.assign(IV.business, IV.__bizStash);
-    }
+    /* Whoever just signed up, written onto the business. The rule moved into
+       the store when the phone gained a sign-in and needed the same one --
+       IV.adoptAccount in involets-store.jsx, which is also where the comment
+       explaining it now lives. */
+    if (IV.adoptAccount) IV.adoptAccount(blank);
     return blank;
   }, [blank]);
   /* ?app=time, and the three shortcuts in manifest.webmanifest — /?app=time,
