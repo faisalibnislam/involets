@@ -33,6 +33,9 @@ window.IVPDF = window.IVPDF || {};
 
   var INK = [0.07, 0.06, 0.05];     /* --warm-950 */
   var QUIET = [0.46, 0.43, 0.39];   /* --warm-600 */
+  /* The two stamps, in the colours the state pills wear on screen. */
+  var SETTLED = [0.29, 0.45, 0.31]; /* --ink-sage */
+  var GONE = [0.31, 0.36, 0.70];    /* --lav-600, the accent */
   var RULE = [0.91, 0.88, 0.83];    /* --warm-200 */
   var ACCENT = [0.31, 0.36, 0.70];  /* --lav-600 */
 
@@ -421,8 +424,27 @@ window.IVPDF = window.IVPDF || {};
     if (Number(inv.tax)) total((biz.taxLabel || 'Tax') + ' ' + (biz.taxRate || 0) + '%', inv.tax);
     total('TOTAL', inv.total, true);
 
+    /* WHERE THE DOCUMENT STANDS, under the total.
+     *
+     * One line, whichever applies: a paid invoice says it is settled, and a
+     * sent one says the day it went. Both are facts the reader can use — the
+     * first because it closes the matter, the second because it is the date
+     * everything else is counted from, the due date included, and a client
+     * filing the PDF has nothing else to file it by.
+     *
+     * An overdue invoice is a sent invoice, so it carries the same line: how
+     * late it is belongs in the words you send with it, not printed on the
+     * document itself.
+     *
+     * It is a line and not the diagonal stamp the preview draws. That one is
+     * a decoration on the screen and has never been exported; a rubber stamp
+     * across the middle of a document somebody has to read is a thing to do
+     * to a copy, not to the original. */
     if (inv.status === 'paid') {
-      right('PAID' + (inv.paidOn ? ' · ' + inv.paidOn : ''), W - M, y, sansBold, 10, [0.29, 0.45, 0.31]);
+      right('PAID' + (inv.paidOn ? ' · ' + inv.paidOn : ''), W - M, y, sansBold, 10, SETTLED);
+      y -= 20;
+    } else if (inv.status === 'sent' || inv.status === 'overdue') {
+      right('SENT' + (inv.sentOn ? ' · ' + inv.sentOn : ''), W - M, y, sansBold, 10, GONE);
       y -= 20;
     }
 
