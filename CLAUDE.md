@@ -103,6 +103,13 @@ In Claude Code, edit in place and leave the filename alone; if a rename is neede
   you did not write.
 - **Dates** are formatted through the store helper (`shortDate`), not per screen.
 - Copy is sentence case, second person, present tense. No emoji anywhere.
+- **One arrow, everywhere.** No pointing hand in Involets — not on a button, a link, a
+  menu row, a tab or a dock tile. Each document's override block sets `cursor: default
+  !important` on the affordance selectors and on `[style*="cursor: pointer"]`, so a new
+  inline `cursor: 'pointer'` is harmless, but do not add one. The cursors that genuinely
+  differ — text, grab on a title bar, the resize edges, not-allowed on a disabled control
+  — stay. `index.html` carries the reasoning; the other documents and `extension/popup.css`
+  repeat the rule because none of them see that CSS.
 - **Involets is free.** No subscription, no card, no paid tier, and no donation ask — the Coffee app and
   the console's Donations pane were removed deliberately. The legal pages in `app/involets-pages.8.jsx`
   say so; keep them true if the commercial model ever changes.
