@@ -1816,6 +1816,11 @@ const CATALOG = [
     ] },
     id: 'sticky', name: 'Sticky Notes', tagline: 'Paper squares for the desk', category: 'Productivity',
     icon: 'sticky-note', tint: 'butter', w: 760, h: 580, view: StickyNotes, widget: StickyWidget, widgetTitle: 'Note', widgetIcon: 'sticky-note', widgetH: 130,
+    /* A window may be dragged narrower than the 460 every other window stops
+       at. A stickie is a square of paper you put in a corner and glance at —
+       it is the one app here you would WANT at a quarter of the screen, and
+       its whole layout is one textarea over one bar, which survives it. */
+    minW: 276,
     popular: true, version: '1.0.4', updated: '21 August 2026', size: '64 KB', publisher: 'Involets Labs',
     blurb: 'Five coloured pages you write on. Flip with the dots, keep it on top, export as text.',
     overview: 'The digital version of the square of paper stuck to a monitor. Write on it, pick a colour, close the app — it is still there tomorrow, and the first note can sit on your desktop as a widget.',
