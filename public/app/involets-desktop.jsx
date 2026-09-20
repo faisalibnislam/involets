@@ -453,7 +453,9 @@ const DOCK_FIXED = CORE;
    same dock behaviour. Registering them in APPS at load is what makes that
    true without a single special case in the window manager. */
 const registerAddon = (a) => {
-  APPS['addon:' + a.id] = { solo: true, label: a.name, icon: a.icon, tint: a.tint, w: a.w, h: a.h, addon: a.id, art: a.art || a.id };
+  /* minW/minH are OPTIONAL and usually absent: a window stops at 460×300
+     unless its listing says it is happy to go smaller. */
+  APPS['addon:' + a.id] = { solo: true, label: a.name, icon: a.icon, tint: a.tint, w: a.w, h: a.h, minW: a.minW, minH: a.minH, addon: a.id, art: a.art || a.id };
 };
 ((window.IVADD && window.IVADD.CATALOG) || []).forEach(registerAddon);
 /* A listing published or duplicated while the desk is running is a window the
@@ -3304,6 +3306,10 @@ function Desk(props) {
             snug={!roomy && !w.max}
             bottomInset={DOCK_RESERVE}
             resizable={roomy}
+            /* Absent for almost everything, which leaves WindowFrame2's own
+               460×300 in place. An app that says it reads smaller gets to. */
+            minWidth={(APPS[w.app] || {}).minW}
+            minHeight={(APPS[w.app] || {}).minH}
             app={w.tabs ? undefined : w.app}
             onFocus={() => raise(w.key)}
             onClose={() => close(w.key)}
