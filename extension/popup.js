@@ -239,7 +239,7 @@
       if (!EXT || !EXT.Popup) {
         return React.createElement('div', { style: { padding: 16 } }, 'Open Involets and sign in.');
       }
-      return React.createElement(window.IVPANEL_VIEW || EXT.Popup, {
+      return React.createElement(EXT.Popup, {
         state: 'signedout',
         width: 380,
         flush: true,
@@ -262,12 +262,7 @@
       setPhase('signedout');
     };
 
-    /* One seam, for one reason: the Mac app draws its own frame around the
-       same panel (macos/Sources/Involets/Resources/mac-panel.jsx) and is
-       wired by this file rather than by a second copy of it that would drift.
-       Nothing sets this in Chrome, where EXT.Popup is the view. */
-    const View = window.IVPANEL_VIEW || EXT.Popup;
-    return React.createElement(View, {
+    return React.createElement(EXT.Popup, {
       width: 380,
       /* Whose week this is, and the way out of it. */
       who: snap && snap.who,

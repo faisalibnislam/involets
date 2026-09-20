@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import WebKit
 import ServiceManagement
 import Carbon.HIToolbox
@@ -35,249 +36,189 @@ enum Shim {
   }
 }
 
-/* The panel: the extension's popup, in a popover.
+/* The panel: a view controller with the panel in it.
  *
- * 380 wide because that is what popup.css is; the height is whatever the
- * document turns out to be, measured after it has drawn rather than guessed,
- * because the panel is a different height when a timer is running, when one
- * has just been stopped, and when there is an away question to answer.
+ * 380 wide because that is the design's width, and as tall as the content
+ * turns out to be -- SwiftUI measures itself and the popover follows, which
+ * is three lines here and was four rounds of asking a web view for its
+ * scrollHeight before.
  */
-final class PanelController: NSViewController, WKNavigationDelegate {
-  private let worker: Worker
-  private let store: Store
-  private var web: WKWebView!
-  private var bridge: Bridge!
+final class PanelController: NSHostingController<PanelRoot> {
+  let model: PanelModel
   var onOpenedTab: (() -> Void)?
   var onPin: ((Bool) -> Void)?
   var isPinned: (() -> Bool)?
+  var onOpenApp: ((String?) -> Void)?
+  var onConnect: (() -> Void)?
   /* A popover is sized by preferredContentSize; a window is not, so it has
      to be told. */
   var windowed = false
 
-  /* The panel shares the worker's Store rather than opening its own. Two
-     instances over one file are two in-memory copies of it, and the second
-     write wins whatever the first one said. */
+  private let store: Store
+
   init(worker: Worker, store: Store) {
-    self.worker = worker
     self.store = store
-    super.init(nibName: nil, bundle: nil)
+    self.model = PanelModel(worker: worker)
+    let model = self.model
+    /* The closures are filled in after init -- the root view reads them
+       through the box so that assigning one later still reaches the view. */
+    let box = Handlers()
+    super.init(rootView: PanelRoot(model: model, handlers: box))
+    self.handlers = box
+    box.pin = { [weak self] in self?.onPin?(!(self?.isPinned?() ?? false)) }
+    box.open = { [weak self] which in self?.onOpenApp?(which) }
+    box.connect = { [weak self] in self?.onConnect?() }
+    sizingOptions = [.preferredContentSize]
   }
 
-  required init?(coder: NSCoder) { fatalError("not from a nib") }
+  @MainActor required dynamic init?(coder: NSCoder) { fatalError("not from a nib") }
 
-  override func loadView() {
-    bridge = Bridge(store: store)
-    bridge.worker = worker
-    bridge.onOpenedTab = { [weak self] in self?.onOpenedTab?() }
-    bridge.onPin = { [weak self] on in self?.onPin?(on) }
-    bridge.isPinned = { [weak self] in self?.isPinned?() ?? false }
-    let config = Shim.configuration(bridge)
-    /* Nothing in the panel is a document you scroll to read; it manages its
-       own scrolling inside. */
-    web = WKWebView(frame: NSRect(x: 0, y: 0, width: 380, height: 420), configuration: config)
-    web.navigationDelegate = self
-    web.setValue(false, forKey: "drawsBackground")
-    view = web
-    preferredContentSize = NSSize(width: 380, height: 420)
-  }
+  private var handlers: Handlers?
 
-  /* Built and loaded at launch rather than on the first click.
-   *
-   * Two reasons, and the first one is a crash: a view controller's view is
-   * built the first time somebody asks for it, and willOpen() asked for the
-   * web view before anybody had asked for the view -- straight through an
-   * implicitly unwrapped nil, every first click. The popover would have
-   * built it a moment later, which is exactly the kind of "a moment later"
-   * not to depend on.
-   *
-   * The second is that a panel which starts loading when you click it is a
-   * panel that opens empty. This one is drawn before you ask.
-   */
+  /* Asked at launch rather than at the first click, so the panel is drawn
+     before you press anything. */
   func preload() {
     _ = view
-    if web.url == nil { web.load(URLRequest(url: AppScheme.popup)) }
+    model.load()
+    /* A breadcrumb, so a build can be checked from a terminal by somebody
+       who cannot see a menu bar. */
+    store.set(["panelReadyAt": Date().timeIntervalSince1970 * 1000])
   }
 
-  /* Opened fresh, every time.
-   *
-   * In Chrome a popup is a new document on every click: it mounts, asks the
-   * worker what is true, and is thrown away when you look elsewhere. Here it
-   * is one long-lived web view, so the first render is the one you keep --
-   * and the first render happened at launch, before this Mac had been
-   * connected to anything. The panel went on saying "Sign in to track time"
-   * for the rest of the session with a perfectly good session sitting in
-   * storage beside it.
-   *
-   * The previous attempt at this dispatched a focus event and hoped popup.js
-   * was listening. It is not; it has no listeners at all. Guessing at
-   * somebody else's event was the mistake -- reloading the document is what
-   * Chrome actually does, it costs a few milliseconds off local files, and
-   * WKWebView holds the old frame until the new one paints, so there is
-   * nothing to see. */
+  /* Opened fresh, every time: in Chrome a popup is a new document on every
+     click, and a panel that answers with what was true an hour ago is worse
+     than one that takes a moment. */
   func willOpen() {
     preload()
-    refresh()
-    measure()
+    model.load()
   }
 
-  /* One of the four acts in the Timer menu, performed by the panel itself so
-     that the menu and the buttons cannot mean different things. */
+  func refresh() { model.load() }
+
+  func pinnedChanged(_ on: Bool) { model.pinned = on }
+
+  /* The four acts in the Timer menu, performed by the panel itself so that
+     the menu and the buttons cannot mean different things. */
   func command(_ name: String) {
-    guard isViewLoaded, web != nil else { return }
-    web.evaluateJavaScript("window.__ivCommands && window.__ivCommands.\(name) && window.__ivCommands.\(name)();", completionHandler: nil)
-  }
-
-  /* Told, rather than asked again: the window can be closed from its own
-     red button, which the panel has no way of noticing. */
-  func pinnedChanged(_ on: Bool) {
-    guard isViewLoaded, web != nil else { return }
-    web.evaluateJavaScript("window.__ivPinnedChanged && window.__ivPinnedChanged(\(on ? "true" : "false"));", completionHandler: nil)
-  }
-
-  func refresh() {
-    guard isViewLoaded, web != nil else { return }
-    web.load(URLRequest(url: AppScheme.popup))
-  }
-
-  /* The paper the panel is drawn on, asked of the document rather than
-     written down twice. The window that holds the panel when it is kept open
-     is painted with it, so the title bar is the same colour as the head
-     underneath it instead of a grey strip above it. */
-  func paper(_ done: @escaping (NSColor?) -> Void) {
-    guard isViewLoaded, web != nil else { done(nil); return }
-    let js = """
-    (function () {
-      var c = getComputedStyle(document.body).backgroundColor;
-      var m = c && c.match(/rgba?\\(([^)]+)\\)/);
-      if (!m) return null;
-      var p = m[1].split(',').map(function (n) { return parseFloat(n); });
-      return [p[0] / 255, p[1] / 255, p[2] / 255];
-    }())
-    """
-    web.evaluateJavaScript(js) { value, _ in
-      guard let rgb = value as? [Double], rgb.count >= 3 else { done(nil); return }
-      done(NSColor(srgbRed: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1))
+    switch name {
+    case "toggle": model.toggle()
+    case "add":
+      model.sheet = PanelModel.Draft(entryID: nil, project: model.snapshot.latest?.project ?? model.snapshot.projects.first?.id)
+    case "timesheet": onOpenApp?("time")
+    case "undo": model.undo()
+    default: break
     }
   }
 
-  /* What the panel is actually showing, for the self test. The bug this was
-     written for was invisible to every other check: the session was in
-     storage, the worker was answering, the popover opened -- and the panel
-     said "Sign in to track time" because it had been drawn before any of
-     that. Nothing short of reading the words on it would have noticed. */
-  func visibleText(_ done: @escaping (String) -> Void) {
-    guard isViewLoaded, web != nil else { done(""); return }
-    web.evaluateJavaScript("document.body.innerText") { value, _ in
-      done((value as? String) ?? "")
-    }
-  }
-
-  /* What the panel LOOKS like, which is one further than what it says.
-   *
-   * The bug this was written for could not be read out of the document at
-   * all: every icon was present, correctly sized, correctly named -- and
-   * drawing nothing, because the mask behind it had been refused. The words
-   * were right and the panel was unusable. So the self test takes the picture
-   * a person would take, and --shot writes it out to be looked at.
-   *
-   * takeSnapshot, not a screen capture: it asks the web view what it drew,
-   * needs no permission from anybody, and works whether or not the popover
-   * happens to be in front. */
-  func snapshot(_ done: @escaping (NSImage?) -> Void) {
-    guard isViewLoaded, web != nil else { done(nil); return }
-    let config = WKSnapshotConfiguration()
-    config.afterScreenUpdates = true
-    web.takeSnapshot(with: config) { image, _ in done(image) }
-  }
-
-  /* Whether the icons are actually drawn: the first one's rectangle, out of
-     the picture, asked whether anything in it differs from its own corner.
-     An icon is currentColor on paper -- if that patch is all one colour then
-     nothing was painted into it. */
-  func iconIsDrawn(_ done: @escaping (Bool, String) -> Void) {
-    guard isViewLoaded, web != nil else { done(false, "no panel"); return }
-    let js = """
-    (function () {
-      var el = document.querySelector('[data-icon]');
-      if (!el) return null;
-      var r = el.getBoundingClientRect();
-      return { name: el.getAttribute('data-icon'), x: r.left, y: r.top, w: r.width, h: r.height };
-    }())
-    """
-    web.evaluateJavaScript(js) { value, _ in
-      guard let box = value as? [String: Any],
-            let x = box["x"] as? CGFloat, let y = box["y"] as? CGFloat,
-            let w = box["w"] as? CGFloat, let h = box["h"] as? CGFloat, w > 2, h > 2
-      else { done(false, "no icon on the panel to look at"); return }
-      let name = (box["name"] as? String) ?? "icon"
-      self.snapshot { image in
-        guard let image = image else { done(false, "could not take the picture"); return }
-        let painted = Self.hasInk(image, in: CGRect(x: x, y: y, width: w, height: h))
-        done(painted, painted ? "the \(name) icon is drawn, not a blank shape" : "the \(name) icon is a blank shape — nothing painted into it")
+  /* What the panel is showing, in words, for the self test. The web panel
+     had to be asked for document.body.innerText; this one knows. */
+  func describe() -> String {
+    switch model.phase {
+    case .loading: return "still loading"
+    case .signedOut: return "Connect this Mac"
+    case .ready:
+      var parts: [String] = []
+      if let live = model.snapshot.liveEntry {
+        parts.append("running " + (model.snapshot.project(live.project)?.name ?? "something") + " at " + hm(live.minutes))
+      } else {
+        parts.append(hm(model.todayMinutes) + " today")
       }
+      parts.append("\(model.snapshot.week.count) days")
+      parts.append("\(model.rows.count) entries on \(model.day)")
+      if model.snapshot.offline { parts.append("OFFLINE") }
+      return parts.joined(separator: ", ")
     }
   }
 
-  func writeSnapshot(to path: String, _ done: @escaping (Bool) -> Void) {
-    snapshot { image in
-      guard
-        let image = image,
-        let tiff = image.tiffRepresentation,
-        let bitmap = NSBitmapImageRep(data: tiff),
-        let png = bitmap.representation(using: .png, properties: [:])
-      else { done(false); return }
-      done((try? png.write(to: URL(fileURLWithPath: path))) != nil)
+  /* WHAT A SCREEN READER WOULD FIND.
+   *
+   * Two jobs. It is how the self test checks controls that cannot be drawn
+   * to a picture -- ImageRenderer draws a text field as a placeholder, so
+   * the add sheet's picture proves its layout and not its fields. And it is
+   * the check on a claim this app now makes: a native panel is legible to
+   * VoiceOver, where a web view full of masked spans was not.
+   */
+  func controls() -> [String] {
+    var found: [String] = []
+    /* Down the ACCESSIBILITY tree, not the view tree: SwiftUI draws the
+       whole panel into one NSView and publishes its controls as elements
+       hanging off it, so walking subviews finds exactly one thing and none
+       of what is on screen. */
+    func walk(_ node: Any, _ depth: Int) {
+      if depth > 14 || found.count > 60 { return }
+      let element = node as AnyObject
+      let role = (element.accessibilityRole?()?.rawValue) ?? ""
+      let interesting = [
+        NSAccessibility.Role.button.rawValue,
+        NSAccessibility.Role.textField.rawValue,
+        NSAccessibility.Role.checkBox.rawValue,
+        NSAccessibility.Role.popUpButton.rawValue,
+      ]
+      if interesting.contains(role) {
+        let label = (element.accessibilityLabel?() ?? nil) ?? (element.accessibilityTitle?() ?? nil) ?? ""
+        found.append(role.replacingOccurrences(of: "AX", with: "") + (label.isEmpty ? "" : " “\(label)”"))
+      }
+      for child in element.accessibilityChildren?() ?? [] { walk(child, depth + 1) }
     }
+    walk(view, 0)
+    return found
   }
 
-  /* CSS pixels from the top-left, which is how the bitmap is laid out too --
-     so the only conversion is the backing scale. */
-  private static func hasInk(_ image: NSImage, in rect: CGRect) -> Bool {
+  var isOffline: Bool { model.snapshot.offline }
+  var isReady: Bool { model.phase == .ready }
+
+  /* A picture of the panel, for --shot and for the self test.
+   *
+   * ImageRenderer, which draws the SwiftUI tree itself. The first attempt
+   * used the view's PDF path, as the settings window does -- and it came
+   * back with every word in place and not one shape: no play button, no
+   * pin, no circle around today, because SwiftUI composites those through
+   * layers that a draw(_:) pass never visits. A picture that shows the text
+   * and silently drops the controls is worse than no picture, since it is
+   * the controls this check exists to look at.
+   */
+  @MainActor func snapshot() -> NSImage? {
+    let renderer = ImageRenderer(content: PanelRoot(model: model, handlers: handlers ?? Handlers()))
+    renderer.scale = 2
+    /* Proposed rather than left to itself: a ScrollView offered no height at
+       all lays out none of its rows, and the picture came back with the week
+       strip, the footer, and a blank space where the day's work belongs. */
+    renderer.proposedSize = ProposedViewSize(width: 380, height: max(360, view.bounds.height))
+    return renderer.nsImage
+  }
+
+  func writeSnapshot(to path: String) -> Bool {
     guard
+      let image = snapshot(),
       let tiff = image.tiffRepresentation,
       let bitmap = NSBitmapImageRep(data: tiff),
-      image.size.width > 0
+      let png = bitmap.representation(using: .png, properties: [:])
     else { return false }
-    let scale = CGFloat(bitmap.pixelsWide) / image.size.width
-    let x0 = max(0, Int(rect.minX * scale)), x1 = min(bitmap.pixelsWide - 1, Int(rect.maxX * scale))
-    let y0 = max(0, Int(rect.minY * scale)), y1 = min(bitmap.pixelsHigh - 1, Int(rect.maxY * scale))
-    guard x1 > x0, y1 > y0 else { return false }
-    var lowest = 2.0, highest = -1.0
-    for y in stride(from: y0, through: y1, by: 1) {
-      for x in stride(from: x0, through: x1, by: 1) {
-        guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-        let luminance = 0.2126 * Double(c.redComponent) + 0.7152 * Double(c.greenComponent) + 0.0722 * Double(c.blueComponent)
-        lowest = min(lowest, luminance)
-        highest = max(highest, luminance)
-      }
-    }
-    /* Paper against ink is not a close thing. A tenth is far more than
-       antialiasing or a tint, and far less than a drawn glyph. */
-    return highest - lowest > 0.1
+    return (try? png.write(to: URL(fileURLWithPath: path))) != nil
   }
+}
 
-  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-    /* A breadcrumb, so a build can be checked from a terminal by somebody who
-       cannot see a menu bar: if this key is in storage.json then the view was
-       built, the document loaded and popup.html ran. */
-    store.set(["panelReadyAt": Date().timeIntervalSince1970 * 1000])
-    measure()
-  }
+/* The closures the app supplies, in a box the root view can hold. A SwiftUI
+   view is a value: handing it a closure that is not known yet means handing
+   it something that can be filled in later. */
+final class Handlers {
+  var pin: () -> Void = {}
+  var open: (String?) -> Void = { _ in }
+  var connect: () -> Void = {}
+}
 
-  /* Measured a few times as the panel settles: the first paint is the header
-     alone, and the week and the day's rows arrive when the worker answers. */
-  private func measure() {
-    for delay in [0.15, 0.4, 0.9, 1.6] {
-      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-        self?.web.evaluateJavaScript("document.documentElement.scrollHeight") { value, _ in
-          guard let self = self, let h = value as? CGFloat, h > 80 else { return }
-          let height = min(max(h, 180), 720)
-          if abs(self.preferredContentSize.height - height) < 2 { return }
-          self.preferredContentSize = NSSize(width: 380, height: height)
-          if self.windowed { self.view.window?.setContentSize(NSSize(width: 380, height: height)) }
-        }
-      }
-    }
+struct PanelRoot: View {
+  @ObservedObject var model: PanelModel
+  let handlers: Handlers
+
+  var body: some View {
+    PanelView(
+      model: model,
+      pinned: model.pinned,
+      onPin: { handlers.pin() },
+      onOpen: { handlers.open($0) },
+      onConnect: { handlers.connect() }
+    )
   }
 }
 

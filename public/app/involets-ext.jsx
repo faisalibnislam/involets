@@ -901,8 +901,5 @@ function Extension() {
   );
 }
 
-/* AddSheet is exported because the Mac app's own frame mounts it: one
-   description of what adding or editing an entry looks like, whichever frame
-   is around it. */
-window.IVEXT = { Extension: Extension, Popup: Popup, AddSheet: AddSheet, Loader: () => null };
+window.IVEXT = { Extension: Extension, Popup: Popup, Loader: () => null };
 })();

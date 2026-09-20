@@ -13,9 +13,6 @@ WANTED="${1:-}"
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
 
-echo "→ building the extension's web files"
-( cd "$ROOT" && node scripts/build-extension.mjs >/dev/null )
-
 echo "→ compiling"
 swift build -c release --scratch-path .build >/dev/null
 
@@ -24,22 +21,22 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web" "$APP/Contents/Resources/Resources"
 
 cp .build/release/Involets "$APP/Contents/MacOS/Involets"
-cp -R "$ROOT/extension/." "$APP/Contents/Resources/web/"
 
-# The Mac's own panel frame -- the only web file in this app that is not the
-# extension's. Transformed with the same options scripts/build-extension.mjs
-# uses on the carried .jsx, because it is the same kind of file: a plain
-# script filling a global, no bundler. It lands beside the extension's files
-# and is pulled in by the document Scheme.swift makes up at /panel.html.
-echo "→ the Mac panel"
-( cd "$ROOT" && node --input-type=module -e '
-  import { transform } from "esbuild";
-  import { readFile, writeFile } from "node:fs/promises";
-  const src = await readFile(process.argv[1], "utf8");
-  const out = await transform(src, { loader: "jsx", jsx: "transform", jsxFactory: "React.createElement", jsxFragment: "React.Fragment", target: "safari16" });
-  await writeFile(process.argv[2], out.code);
-' "$ROOT/macos/Sources/Involets/Resources/mac-panel.jsx" "$ROOT/macos/$APP/Contents/Resources/web/mac-panel.js" )
-cp Sources/Involets/Resources/mac-panel.css "$APP/Contents/Resources/web/mac-panel.css"
+# ONE web file, and it is the worker's.
+#
+# The panel is drawn by the app now, so React, the design system's bundle and
+# the popup's own three files are not carried at all -- the bundle went from
+# four megabytes to a few hundred kilobytes with it. What IS carried is
+# background.js, unmodified, because it is the one description of what
+# running means and the app and the extension must not be a version apart.
+mkdir -p "$APP/Contents/Resources/web/fonts"
+cp "$ROOT/extension/background.js" "$APP/Contents/Resources/web/background.js"
+
+# Public Sans, the same variable file the website serves. CoreText reads
+# woff2, so there is no second copy in another format to keep in step.
+cp "$ROOT/public/app/fonts/public-sans-latin.woff2" "$APP/Contents/Resources/web/fonts/"
+cp "$ROOT/public/app/fonts/public-sans-latin-italic.woff2" "$APP/Contents/Resources/web/fonts/"
+
 cp Sources/Involets/Resources/chrome-shim.js "$APP/Contents/Resources/Resources/"
 cp Sources/Involets/Resources/menubar-icon.svg "$APP/Contents/Resources/Resources/"
 

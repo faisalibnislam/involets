@@ -177,14 +177,6 @@
     });
   };
 
-  /* The two things the panel asks of the app rather than of the browser: to
-     be kept open as a window, and whether it is one at the moment. There is
-     no chrome.* for this because a Chrome popup cannot be kept at all. */
-  window.__ivPanel = {
-    pin: function (on) { return call('panel.pin', { on: !!on }); },
-    pinned: function () { return call('panel.pinned').then(function (v) { return !!v; }); },
-  };
-
   window.chrome = {
     __iv: true,
     storage: { local: storage },
