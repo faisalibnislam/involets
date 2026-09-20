@@ -150,6 +150,34 @@ final class Bridge: NSObject, WKScriptMessageHandler {
       DispatchQueue.main.async { self.worker?.idleSeconds = (payload?["seconds"] as? Double) ?? 600 }
       reply(web, id, nil)
 
+    case "http":
+      /* The app's own request, because a file:// document cannot make one.
+         A transport failure comes back as failed:true rather than as an
+         error, so the shim can throw the way fetch throws and the offline
+         queue can tell it from a server that answered. */
+      guard
+        let payload = payload,
+        let urlString = payload["url"] as? String,
+        let url = URL(string: urlString)
+      else { reply(web, id, ["failed": true]); return }
+      var request = URLRequest(url: url)
+      request.httpMethod = (payload["method"] as? String) ?? "GET"
+      if let headers = payload["headers"] as? [String: String] {
+        for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
+      }
+      if let body = payload["body"] as? String { request.httpBody = body.data(using: .utf8) }
+      request.timeoutInterval = 20
+      URLSession.shared.dataTask(with: request) { data, response, _ in
+        guard let http = response as? HTTPURLResponse else {
+          self.reply(web, id, ["failed": true])
+          return
+        }
+        self.reply(web, id, [
+          "status": http.statusCode,
+          "text": String(data: data ?? Data(), encoding: .utf8) ?? "",
+        ])
+      }.resume()
+
     case "tabs.query":
       reply(web, id, [])
 
