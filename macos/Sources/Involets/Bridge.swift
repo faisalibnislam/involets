@@ -1,0 +1,181 @@
+import AppKit
+import WebKit
+
+enum Site {
+  static let url = URL(string: "https://www.involets.com/")!
+
+  /* The nonce this Mac is currently asking with. Minted fresh every time the
+     connect page is opened and checked when the answer comes back, so a page
+     somebody else wrote cannot fire an involets:// link at a running app with
+     a session of its choosing. */
+  private(set) static var nonce = ""
+
+  /* The same page the extension is handed its session by. `target=mac` is
+     what tells it to answer down the URL scheme instead of through
+     chrome.runtime. */
+  static var connectURL: URL {
+    nonce = UUID().uuidString
+    var c = URLComponents(string: "https://www.involets.com/connect")!
+    c.queryItems = [.init(name: "target", value: "mac"), .init(name: "nonce", value: nonce)]
+    return c.url!
+  }
+
+  static func matches(nonce candidate: String) -> Bool {
+    !nonce.isEmpty && candidate == nonce
+  }
+}
+
+/* chrome.storage.local, on disk.
+ *
+ * One file, rewritten whole, in Application Support. The extension's storage
+ * is a handful of small keys — a session, the running entry, a cached
+ * snapshot, the queue of acts made offline — and anything cleverer than this
+ * would be a database for four objects. */
+final class Store {
+  private let url: URL
+  private var values: [String: Any]
+  private let queue = DispatchQueue(label: "involets.store")
+
+  init() {
+    let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("Involets", isDirectory: true)
+    try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    url = base.appendingPathComponent("storage.json")
+    if let data = try? Data(contentsOf: url),
+       let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+      values = obj
+    } else {
+      values = [:]
+    }
+  }
+
+  func get(_ keys: [String]?) -> [String: Any] {
+    queue.sync {
+      guard let keys = keys else { return values }
+      var out: [String: Any] = [:]
+      for k in keys where values[k] != nil { out[k] = values[k] }
+      return out
+    }
+  }
+
+  func set(_ patch: [String: Any]) {
+    queue.sync {
+      for (k, v) in patch { values[k] = v }
+      flush()
+    }
+  }
+
+  func remove(_ keys: [String]) {
+    queue.sync {
+      for k in keys { values.removeValue(forKey: k) }
+      flush()
+    }
+  }
+
+  func clear() { queue.sync { values = [:]; flush() } }
+
+  /* Called on the queue. A write that fails is not worth a crash: the app
+     keeps working from memory and the next write may succeed. */
+  private func flush() {
+    guard let data = try? JSONSerialization.data(withJSONObject: values, options: [.sortedKeys]) else { return }
+    try? data.write(to: url, options: .atomic)
+  }
+}
+
+/* The switchboard.
+ *
+ * Every chrome.* call from either web view arrives here as one message with
+ * an id, and every answer goes back by calling __ivReply with that id. The
+ * two web views cannot see each other, so a sendMessage from the panel is
+ * routed across by hand.
+ */
+final class Bridge: NSObject, WKScriptMessageHandler {
+  let store: Store
+  weak var worker: Worker?
+  var onBadge: ((String) -> Void)?
+
+  init(store: Store) { self.store = store }
+
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    guard
+      let body = message.body as? [String: Any],
+      let id = body["id"] as? String,
+      let kind = body["kind"] as? String
+    else { return }
+    let payload = body["payload"] as? [String: Any]
+    guard let web = message.webView else { return }
+
+    switch kind {
+    case "storage.get":
+      reply(web, id, store.get(payload?["keys"] as? [String]))
+    case "storage.set":
+      store.set(payload?["values"] as? [String: Any] ?? [:])
+      reply(web, id, nil)
+    case "storage.remove":
+      store.remove(payload?["keys"] as? [String] ?? [])
+      reply(web, id, nil)
+    case "storage.clear":
+      store.clear()
+      reply(web, id, nil)
+
+    case "message":
+      /* The panel asking the worker something. The worker answers when it
+         answers -- it may be making a request -- so this is the one case
+         that does not reply on this turn of the loop. */
+      guard let worker = worker else { reply(web, id, nil); return }
+      worker.deliver(payload ?? [:]) { [weak self] value in
+        self?.reply(web, id, value)
+      }
+
+    case "badge.text":
+      let text = (payload?["text"] as? String) ?? ""
+      DispatchQueue.main.async { self.onBadge?(text) }
+      reply(web, id, nil)
+
+    case "alarms.create":
+      let period = (payload?["periodInMinutes"] as? Double) ?? 1
+      let name = (payload?["name"] as? String) ?? "tick"
+      DispatchQueue.main.async { self.worker?.schedule(name: name, minutes: period) }
+      reply(web, id, nil)
+
+    case "alarms.clear":
+      DispatchQueue.main.async { self.worker?.cancelAlarm() }
+      reply(web, id, nil)
+
+    case "idle.interval":
+      DispatchQueue.main.async { self.worker?.idleSeconds = (payload?["seconds"] as? Double) ?? 600 }
+      reply(web, id, nil)
+
+    case "tabs.query":
+      reply(web, id, [])
+
+    case "tabs.create":
+      if let s = payload?["url"] as? String, let u = URL(string: s) {
+        DispatchQueue.main.async { NSWorkspace.shared.open(u) }
+      }
+      reply(web, id, nil)
+
+    default:
+      reply(web, id, nil)
+    }
+  }
+
+  private func reply(_ web: WKWebView, _ id: String, _ value: Any?) {
+    let json: String
+    if let value = value,
+       let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]),
+       let s = String(data: data, encoding: .utf8) {
+      json = s
+    } else {
+      json = "null"
+    }
+    let js = "window.__ivReply(\(quoted(id)), \(json));"
+    DispatchQueue.main.async { web.evaluateJavaScript(js, completionHandler: nil) }
+  }
+
+  private func quoted(_ s: String) -> String {
+    let data = try? JSONSerialization.data(withJSONObject: [s], options: [])
+    guard let data = data, let text = String(data: data, encoding: .utf8) else { return "\"\"" }
+    return String(text.dropFirst().dropLast())
+  }
+}

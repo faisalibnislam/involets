@@ -23,3 +23,8 @@ public/involets-extension.zip
 # system and the transformed app modules. Generated, not authored.
 extension/vendor/
 extension/app/
+
+# The menu bar app's build output — assembled by macos/build.sh, like the
+# extension's zip, and rebuilt from source on every run.
+macos/.build/
+macos/build/

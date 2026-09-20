@@ -102,16 +102,24 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     if (hint) { foot.hidden = false; foot.innerHTML = hint; }
   }
 
-  if (!extId) {
+  /* The Mac app asks for the same session and cannot be sent a
+     chrome.runtime message, so it says who it is in the query string and is
+     answered down its own URL scheme instead. Everything between here and
+     the button is identical either way -- it is the same session, and the
+     same sentence about what is being handed over. */
+  var target = new URLSearchParams(location.search).get('target');
+  var toMac = target === 'mac';
+
+  if (!toMac && !extId) {
     return fail('This page has to be opened from the extension itself.',
       'Open the Involets popup and press Connect there.');
   }
   /* An extension id is 32 lowercase letters. Anything else is somebody
      handing this page an id of their choosing. */
-  if (!/^[a-p]{32}$/.test(extId)) {
+  if (!toMac && !/^[a-p]{32}$/.test(extId)) {
     return fail('That does not look like an extension id.', null);
   }
-  if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) {
+  if (!toMac && (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage)) {
     return fail('This browser cannot talk to extensions.',
       'Chrome, Edge or Brave — the extension is a Chrome extension.');
   }
@@ -157,13 +165,46 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
       'Open <a href="/">your desk</a>, sign in, and press Connect in the popup again.');
   }
 
-  title.textContent = 'Connect the extension';
-  body.textContent = 'This gives the Involets extension access to your timer — starting it, stopping it, and reading what is running. Nothing else.';
+  title.textContent = toMac ? 'Connect this Mac' : 'Connect the extension';
+  body.textContent = 'This gives Involets ' + (toMac ? 'in your menu bar' : 'in your toolbar')
+    + ' access to your timer — starting it, stopping it, and reading what is running. Nothing else.';
   go.hidden = false;
 
   go.addEventListener('click', function () {
     go.disabled = true;
     go.textContent = 'Connecting…';
+
+    if (toMac) {
+      /* The nonce comes from the app and goes back unread by this page. It
+         is what stops a page somebody else wrote from firing an involets://
+         link at a running app with a session of its choosing: the app knows
+         which nonce it asked with and refuses any other.
+
+         What it does NOT stop is another app on the same Mac claiming the
+         involets:// scheme and receiving this instead. A custom scheme has
+         no owner, which is the known weakness of handing a token to a
+         desktop app this way -- see macos/README.md, which says what the
+         sturdier version would be. */
+      var payload = {
+        type: 'involets:session',
+        nonce: new URLSearchParams(location.search).get('nonce') || '',
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token,
+        expiresAt: session.expires_at,
+        email: session.user && session.user.email,
+        apiBase: location.origin,
+        supabaseUrl: cfg.supabaseUrl,
+        supabaseKey: cfg.supabaseKey,
+      };
+      var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      location.href = 'involets://connect?session=' + b64;
+      title.textContent = 'Connected';
+      body.className = '';
+      body.textContent = 'The timer is in your menu bar now. You can close this tab.';
+      go.hidden = true;
+      return;
+    }
     /* The refresh token goes with it: an access token lasts an hour, and a
        popup that stops working after an hour is a popup nobody trusts. */
     chrome.runtime.sendMessage(extId, {
