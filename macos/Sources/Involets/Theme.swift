@@ -18,31 +18,78 @@ import SwiftUI
  */
 enum Paper {
   /* the warm scale — paper, and the ink on it */
-  static let paper = Color(hex: 0xFFFDF9)       // --surface-paper
-  static let raised = Color(hex: 0xFFFFFF)      // --surface-raised
-  static let sunken = Color(hex: 0xF6F2EA)      // --surface-sunken / --warm-100
-  static let title = Color(hex: 0x12100C)       // --text-title / --warm-950
-  static let body = Color(hex: 0x211E19)        // --text-body / --warm-900
-  static let secondary = Color(hex: 0x544E45)   // --text-secondary / --warm-700
-  static let muted = Color(hex: 0x756E63)       // --text-muted / --warm-600
-  static let faint = Color(hex: 0x9C9384)       // --text-faint / --warm-500
+  static let paper = tone(0xFFFDF9, 0x211E19)        // --surface-paper / --warm-900
+  static let raised = tone(0xFFFFFF, 0x35312B)       // --surface-raised / --warm-800
+  static let sunken = tone(0xF6F2EA, 0x12100C)       // --warm-100 / --warm-950
+  static let title = tone(0x12100C, 0xFAF7F1)        // --warm-950 / --warm-50
+  static let body = tone(0x211E19, 0xF6F2EA)         // --warm-900 / --warm-100
+  static let secondary = tone(0x544E45, 0xD9D0BF)    // --warm-700 / --warm-300
+  static let muted = tone(0x756E63, 0xBFB5A2)        // --warm-600 / --warm-400
+  static let faint = tone(0x9C9384, 0x9C9384)        // --warm-500, which reads on both
 
   /* the one accent, which is what "running" looks like everywhere in
-     Involets — see TimerPanel, which paints the row on the clock with it */
-  static let accent = Color(hex: 0x4F5CB2)      // --accent / --lav-600
-  static let accentSurface = Color(hex: 0xE9EAFA) // --accent-surface / --lav-100
+     Involets. On dark paper the ink and the surface swap ends of the ramp:
+     lav-600 on lav-100 is unreadable the other way up. */
+  static let accent = tone(0x4F5CB2, 0xD3D7F5)       // --lav-600 / --lav-200
+  static let accentSurface = tone(0xE9EAFA, 0x313A78) // --lav-100 / --lav-800
+  /* what sits ON the accent when the accent is the fill */
+  static let onAccent = tone(0xFFFDF9, 0x12100C)
 
   /* the two tinted papers the panel uses for a question and for a receipt */
-  static let butter = Color(hex: 0xFBF3DA)      // --paper-butter / --but-100
-  static let butterEdge = Color(hex: 0xF6E5B2)  // --edge-butter / --but-200
-  static let sage = Color(hex: 0xE5EEE3)        // --paper-sage / --sag-100
-  static let sageEdge = Color(hex: 0xCADDC7)    // --edge-sage / --sag-200
+  static let butter = tone(0xFBF3DA, 0x584512)       // --but-100 / --but-800
+  static let butterEdge = tone(0xF6E5B2, 0x6E561A)   // --but-200 / a step above but-800
+  static let sage = tone(0xE5EEE3, 0x2F4E2D)         // --sag-100 / --sag-800
+  static let sageEdge = tone(0xCADDC7, 0x3D6339)     // --sag-200 / a step above sag-800
 
-  /* --border-hairline and --border-subtle are the same ink at two strengths */
-  static let hairline = Color(hex: 0x211E19, opacity: 0.07)
-  static let border = Color(hex: 0x211E19, opacity: 0.10)
+  /* --border-hairline and --border-subtle are one ink at two strengths, and
+     the ink changes ends with the paper */
+  static let hairline = ink(0x211E19, 0.07, 0xFFFFFF, 0.07)
+  static let border = ink(0x211E19, 0.10, 0xFFFFFF, 0.14)
 
-  static let nsPaper = NSColor(srgbRed: 1, green: 0.992, blue: 0.976, alpha: 1)
+  /* The window that holds the panel when it is pinned is painted with this,
+     so its title bar is the same colour as the head underneath it. */
+  static var nsPaper: NSColor { NSColor(name: nil) { appearance in
+    dark(appearance) ? rgb(0x211E19, 1) : rgb(0xFFFDF9, 1)
+  } }
+
+  /* DARK MODE IS NOT A SECOND DESIGN.
+   *
+   * Every value above is one of the design system's own tokens at each end
+   * of the same ramp: paper is warm-900 instead of surface-paper, ink is
+   * warm-50 instead of warm-950, and the accent swaps lav-600 for lav-200
+   * because a colour chosen to be read on cream cannot be read on coal.
+   *
+   * It matters more here than on the website. A menu bar panel drops out of
+   * a dark bar at eleven at night, and a cream rectangle doing that is a
+   * torch in the face. The panel was briefly nailed to light -- it had to
+   * be, because the controls were picking their own colours and drawing
+   * white on cream -- and being nailed to light is exactly what makes an
+   * app feel like it was ported rather than written here.
+   */
+  private static func tone(_ light: UInt32, _ dark: UInt32) -> Color {
+    Color(nsColor: NSColor(name: nil) { appearance in
+      Paper.dark(appearance) ? rgb(dark, 1) : rgb(light, 1)
+    })
+  }
+
+  private static func ink(_ light: UInt32, _ lightAlpha: Double, _ darkHex: UInt32, _ darkAlpha: Double) -> Color {
+    Color(nsColor: NSColor(name: nil) { appearance in
+      Paper.dark(appearance) ? rgb(darkHex, darkAlpha) : rgb(light, lightAlpha)
+    })
+  }
+
+  private static func dark(_ appearance: NSAppearance) -> Bool {
+    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+  }
+
+  private static func rgb(_ hex: UInt32, _ alpha: Double) -> NSColor {
+    NSColor(
+      srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+      green: CGFloat((hex >> 8) & 0xFF) / 255,
+      blue: CGFloat(hex & 0xFF) / 255,
+      alpha: CGFloat(alpha)
+    )
+  }
 }
 
 /* Two faces, and both of them are already on the Mac.

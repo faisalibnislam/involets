@@ -56,14 +56,30 @@ is still served from a real origin, for the same reason it always needed one.
 | --- | --- |
 | `Model.swift` | the only thing that talks to the worker — the very messages `popup.js` sent: `snapshot`, `state`, `start`, `stop`, `trim`, `clearAway`, `saveEntry`, `deleteEntry`, `disconnect` |
 | `PanelView.swift` | the panel: head, the week, the day's rows, the away question, adding by hand |
-| `Theme.swift` | the design system's tokens, copied — the short list is the point; read the comment at the top of the file |
+| `Theme.swift` | the accent, both appearances of it, and the two faces |
 | `background.js` | unmodified, and the only description of what running means |
 
-`Theme.swift` holds the one copy of anything in this app, and it is a
-deliberate trade: the web panel resolved the design system's tokens at run
-time and got them right for free. Drawing natively costs that list. It is
-kept to what the panel actually uses, and every value names the token it came
-from.
+### The surface is the system's
+
+The panel was drawn in the product's paper for exactly one version, and it
+was wrong in a way that is hard to see until you put it beside a Mac app: a
+flat cream rectangle dropping out of the menu bar does not pick up what is
+behind it, does not dim when it loses focus, and at eleven at night is a
+torch. It also had to be nailed to light, because every unstyled control was
+choosing its own colour and drawing dark-mode white on cream.
+
+So the surface is `.regularMaterial`, the controls are Liquid Glass, and the
+text uses the system's own label styles, which have the vibrancy everything
+else on the screen has. Light and dark come free and correctly.
+
+What stays Involets is the part that should: **the accent that means
+"running"** — `--lav-600` on light, `--lav-200` on dark, because a colour
+chosen to be read on cream cannot be read on coal — **the two faces**, the
+way a duration is written, and the words. That is the whole of `Theme.swift`
+now; the warm ramp went back to being the website's business.
+
+Liquid Glass is asked for with `if #available(macOS 26, *)` and falls back to
+a bordered fill, which is what earlier systems draw for the same control.
 
 Both faces are already here. Public Sans is the same variable `woff2` the
 website serves — CoreText reads `woff2`, so there is no second copy in
@@ -84,6 +100,12 @@ of the day.
   floating window, so the panel stays while you work. This is why the menu
   bar item had to carry the time at all: the panel could not be looked at, so
   the bar did the looking.
+- **The week has arrows.** `/api/extension` has always drawn the week around
+  whatever date it is handed, and until now every caller handed it today — so
+  no surface in this product could look back a week. The worker takes a
+  `week` message for it, deliberately not `snapshot`: snapshot caches its
+  answer so the next panel opens instantly, and a cache holding last week is
+  a panel that opens on last week.
 - **The menu bar item does the common thing on its own.** Right-click and
   today's projects are there with a tick on the one running; choosing it
   stops, choosing another switches.
@@ -174,6 +196,8 @@ Involets — self test
   ✓ panel says — your week, not a sign-in screen
   ✓ reaches the account — yes, the week came back from the API
   ✓ draws — 380×347 points of panel
+  ✓ opens in — 0 ms — painted from the cache, not the network
+  ✓ week before — 2026-09-14 → 2026-09-07, and 1 entry on the day it landed on
   ✓ controls — 15 — Button “Keep the panel open”, …
   ✓ menu bar list — 6 to start from, newest first: …
   ✓ keep open — the panel becomes a window and goes back
@@ -196,7 +220,7 @@ picture.
 ### Looking at it
 
 ```
-Involets --shot panel.png
+Involets --shot panel.png            # and --dark / --light for either one
 Involets --shot-settings settings.png
 ```
 

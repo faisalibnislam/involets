@@ -185,12 +185,25 @@ final class PanelModel: ObservableObject {
     self.store = store
   }
 
-  var day: String { selectedDay ?? snapshot.today ?? "" }
+  /* THE DAY THE PERSON IS HAVING, decided here rather than taken from the
+     answer. When the panel is showing another week the server is asked about
+     that week and reports its anchor as `today`, which is true of the
+     question and false of the calendar. */
+  static var localDay: String {
+    let f = DateFormatter()
+    f.dateFormat = "yyyy-MM-dd"
+    return f.string(from: Date())
+  }
+
+  var today: String { snapshot.today ?? Self.localDay }
+  var day: String { selectedDay ?? today }
+  /* Nil while the panel is showing the week it is in. */
+  @Published private(set) var otherWeek: String?
+  var isThisWeek: Bool { otherWeek == nil }
   var isRunning: Bool { snapshot.liveEntry != nil || snapshot.running != nil }
   var rows: [Snapshot.Entry] { snapshot.entries.filter { $0.day == day } }
-  var todayMinutes: Int {
-    snapshot.week.first { $0.day == snapshot.today }?.minutes ?? 0
-  }
+  var todayMinutes: Int { snapshot.week.first { $0.day == today }?.minutes ?? 0 }
+  var dayMinutes: Int { snapshot.week.first { $0.day == day }?.minutes ?? 0 }
 
   // MARK: - asking
 
@@ -216,6 +229,7 @@ final class PanelModel: ObservableObject {
   }
 
   func refresh() {
+    if let anchor = otherWeek { loadWeek(anchor); return }
     ask("snapshot") { [weak self] reply in
       guard let self = self else { return }
       guard let snap: Snapshot = decode(reply), snap.connected else {
@@ -402,6 +416,64 @@ final class PanelModel: ObservableObject {
   }
 
   func select(_ day: String) { selectedDay = day }
+
+  /* Back and forward a week. The week that is asked for is the one seven
+     days from the first day of the one on screen, so it walks rather than
+     counting from today -- which is the only way that stays right when the
+     panel has been open across midnight on a Sunday. */
+  func step(_ weeks: Int) {
+    guard let first = snapshot.week.first?.day, let date = Self.date(first) else { return }
+    let moved = date.addingTimeInterval(Double(weeks) * 7 * 86400)
+    let anchor = Self.iso(moved)
+    /* Walking back to the week you are in is not "another week". */
+    let home = Self.date(today).map { Self.iso(Self.monday(of: $0)) }
+    otherWeek = (home == Self.iso(Self.monday(of: moved))) ? nil : anchor
+    loadWeek(anchor)
+  }
+
+  func thisWeek() {
+    otherWeek = nil
+    selectedDay = today
+    refresh()
+  }
+
+  private func loadWeek(_ anchor: String) {
+    ask("week", ["day": anchor]) { [weak self] reply in
+      guard let self = self, var snap: Snapshot = decode(reply), snap.connected, !snap.offline else { return }
+      /* The answer's `today` is the day that was ASKED about. The panel's
+         today is the one the person is having, and the two are only the same
+         in the week they are in. */
+      snap.today = self.snapshot.today ?? Self.localDay
+      self.snapshot = snap
+      /* Land on the first day of the week that has anything on it, or its
+         Monday -- opening a past week on a blank Sunday is a panel that
+         looks like it failed. */
+      self.selectedDay = snap.week.first(where: { $0.minutes > 0 })?.day ?? snap.week.first?.day
+      self.phase = .ready
+    }
+  }
+
+  static func date(_ iso: String) -> Date? {
+    let f = DateFormatter()
+    f.dateFormat = "yyyy-MM-dd"
+    f.timeZone = TimeZone(identifier: "UTC")
+    return f.date(from: iso)
+  }
+
+  static func iso(_ date: Date) -> String {
+    let f = DateFormatter()
+    f.dateFormat = "yyyy-MM-dd"
+    f.timeZone = TimeZone(identifier: "UTC")
+    return f.string(from: date)
+  }
+
+  static func monday(of date: Date) -> Date {
+    var cal = Calendar(identifier: .iso8601)
+    cal.timeZone = TimeZone(identifier: "UTC")!
+    let weekday = cal.component(.weekday, from: date)
+    let back = (weekday + 5) % 7
+    return cal.date(byAdding: .day, value: -back, to: date) ?? date
+  }
 
   // MARK: - plumbing
 

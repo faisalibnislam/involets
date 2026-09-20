@@ -50,6 +50,7 @@ final class PanelController: NSHostingController<PanelRoot> {
   var isPinned: (() -> Bool)?
   var onOpenApp: ((String?) -> Void)?
   var onConnect: (() -> Void)?
+  var onSettings: (() -> Void)?
   /* A popover is sized by preferredContentSize; a window is not, so it has
      to be told. */
   var windowed = false
@@ -68,16 +69,12 @@ final class PanelController: NSHostingController<PanelRoot> {
     box.pin = { [weak self] in self?.onPin?(!(self?.isPinned?() ?? false)) }
     box.open = { [weak self] which in self?.onOpenApp?(which) }
     box.connect = { [weak self] in self?.onConnect?() }
+    box.settings = { [weak self] in self?.onSettings?() }
     sizingOptions = [.preferredContentSize]
-    /* THE PANEL IS ALWAYS LIGHT.
-     *
-     * Its paper is a fixed colour from the design system, and every control
-     * on it was left to pick its own: so on a Mac in dark mode SwiftUI drew
-     * the text field's text, its caret and the checkbox in dark-mode
-     * white -- white on cream, which is a field you can type into and cannot
-     * read. Telling the view it is a light surface is one line and puts
-     * every unstyled control right at once. */
-    view.appearance = NSAppearance(named: .aqua)
+    /* No appearance forced here any more. It was, and had to be while the
+       palette was light-only: the controls were choosing their own colours
+       and drawing dark-mode white on cream. Theme.swift has both ends of the
+       ramp now, so the panel follows the Mac. */
   }
 
   @MainActor required dynamic init?(coder: NSCoder) { fatalError("not from a nib") }
@@ -186,8 +183,14 @@ final class PanelController: NSHostingController<PanelRoot> {
    * and silently drops the controls is worse than no picture, since it is
    * the controls this check exists to look at.
    */
-  @MainActor func snapshot() -> NSImage? {
-    let renderer = ImageRenderer(content: PanelRoot(model: model, handlers: handlers ?? Handlers()))
+  @MainActor func snapshot(_ scheme: ColorScheme? = nil) -> NSImage? {
+    /* The scheme is handed to the CONTENT, not to the app: ImageRenderer
+       draws the SwiftUI tree on its own and never sees NSApp.appearance, so
+       a dark picture asked for that way comes back light and looks like a
+       palette that does not work. */
+    let root = PanelRoot(model: model, handlers: handlers ?? Handlers())
+      .environment(\.colorScheme, scheme ?? (view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .dark : .light))
+    let renderer = ImageRenderer(content: root)
     renderer.scale = 2
     /* Proposed rather than left to itself: a ScrollView offered no height at
        all lays out none of its rows, and the picture came back with the week
@@ -196,9 +199,9 @@ final class PanelController: NSHostingController<PanelRoot> {
     return renderer.nsImage
   }
 
-  func writeSnapshot(to path: String) -> Bool {
+  func writeSnapshot(to path: String, scheme: ColorScheme? = nil) -> Bool {
     guard
-      let image = snapshot(),
+      let image = snapshot(scheme),
       let tiff = image.tiffRepresentation,
       let bitmap = NSBitmapImageRep(data: tiff),
       let png = bitmap.representation(using: .png, properties: [:])
@@ -214,6 +217,7 @@ final class Handlers {
   var pin: () -> Void = {}
   var open: (String?) -> Void = { _ in }
   var connect: () -> Void = {}
+  var settings: () -> Void = {}
 }
 
 struct PanelRoot: View {
@@ -226,7 +230,8 @@ struct PanelRoot: View {
       pinned: model.pinned,
       onPin: { handlers.pin() },
       onOpen: { handlers.open($0) },
-      onConnect: { handlers.connect() }
+      onConnect: { handlers.connect() },
+      onSettings: { handlers.settings() }
     )
   }
 }

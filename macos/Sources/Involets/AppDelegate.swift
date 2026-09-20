@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import WebKit
 
 /* The app itself: one status item, one popover, and the two web views behind
@@ -39,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     panel.onPin = { [weak self] on in self?.keepOpen(on) }
     panel.isPinned = { [weak self] in self?.kept != nil }
     panel.onConnect = { [weak self] in self?.connect() }
+    panel.onSettings = { [weak self] in self?.showSettings() }
     panel.onOpenApp = { [weak self] which in
       self?.popover.performClose(nil)
       NSWorkspace.shared.open(Site.app(which))
@@ -114,13 +116,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
        would take, for somebody who cannot see the screen. */
     if let i = CommandLine.arguments.firstIndex(of: "--shot"), i + 1 < CommandLine.arguments.count {
       let path = CommandLine.arguments[i + 1]
+      /* --shot --dark takes the same picture in the other appearance, which
+         is the only way to look at both without asking somebody to change a
+         system setting and press the button again. */
+      if CommandLine.arguments.contains("--dark") {
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+      } else if CommandLine.arguments.contains("--light") {
+        NSApp.appearance = NSAppearance(named: .aqua)
+      }
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
         guard let self = self, let button = self.statusItem.button else { exit(1) }
         /* Opened first: a view that is in no window has not been laid out,
            and a view that has not been laid out has no size to draw. */
         self.open(from: button)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-          let ok = self.panel.writeSnapshot(to: path)
+          let scheme: ColorScheme? = CommandLine.arguments.contains("--dark") ? .dark
+            : (CommandLine.arguments.contains("--light") ? .light : nil)
+          let ok = self.panel.writeSnapshot(to: path, scheme: scheme)
           self.popover.performClose(nil)
           print(ok ? "wrote " + path : "could not write " + path)
           exit(ok ? 0 : 1)
@@ -245,6 +257,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                  : String(recents.count) + " to start from, newest first: " + recents.prefix(2).map { $0.name }.joined(separator: ", "))
         }
 
+        /* THE WEEK BEFORE THIS ONE, which nothing in this product could
+           reach until now: /api/extension has always drawn the week around
+           whatever date it is handed, and every caller handed it today. The
+           check walks back, reads what came, and walks home -- three parts
+           (an endpoint, a worker message and the model) that have to agree
+           about which seven days they mean. */
+        if connected {
+          let here = self.panel.model.snapshot.week.first?.day ?? ""
+          self.panel.model.step(-1)
+          DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            let there = self.panel.model.snapshot.week.first?.day ?? ""
+            let moved = !here.isEmpty && !there.isEmpty && there < here
+            line(moved, "week before", moved
+                 ? "\(here) → \(there), and \(self.panel.model.rows.count == 1 ? "1 entry" : "\(self.panel.model.rows.count) entries") on the day it landed on"
+                 : "the strip did not move")
+            self.panel.model.thisWeek()
+            finish(moved)
+          }
+        } else {
+          finish(true)
+        }
+
+        func finish(_ weekOK: Bool) {
+
         /* Kept open and put back, by the same calls the pin makes. The panel
            is ONE view controller moved between a popover and a window, and a
            move that half happens leaves the app with a panel in neither --
@@ -268,11 +304,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
              settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
 
         let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && drew
-          && controls.count >= 3 && painted < 400
+          && controls.count >= 3 && painted < 400 && weekOK
           && becameWindow && cameBack && settingsHeight > 200
           && !(connected && recents.isEmpty) && !(connected && self.panel.isOffline)
         print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")
         exit(ok ? 0 : 1)
+        }
       }
     }
   }

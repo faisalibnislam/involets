@@ -321,6 +321,27 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     /* Everything the panel draws, proxied rather than fetched by the popup:
        the token lives here, and a popup that held one would have to refresh
        it too. One round trip, because a popup is open for seconds. */
+    /* ANOTHER WEEK.
+     *
+     * /api/extension has always drawn the week around whatever date it is
+     * given; nothing ever gave it one but today, so no surface could look
+     * back. This is that message, and it is deliberately NOT `snapshot`:
+     * snapshot caches its answer so the next panel opens instantly, and a
+     * cache holding last week is a panel that opens on last week. */
+    if (msg.type === 'week') {
+      const s = await session();
+      if (!s) { reply({ connected: false }); return; }
+      try {
+        const day = (msg.body && msg.body.day) || localDate();
+        const data = await api('/extension?today=' + encodeURIComponent(day));
+        if (!data) { reply({ connected: false }); return; }
+        reply(Object.assign({ connected: true, email: s.email || null }, data));
+      } catch (e) {
+        reply({ connected: true, offline: true });
+      }
+      return;
+    }
+
     if (msg.type === 'snapshot') {
       const s = await session();
       if (!s) { reply({ connected: false }); return; }
