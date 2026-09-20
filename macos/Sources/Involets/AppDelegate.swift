@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var worker: Worker!
   private var panel: PanelController!
   private var monitor: Any?
+  private var settings: SettingsWindowController?
+  /* What the bar was last told, so the menu-bar setting can be applied to a
+     timer that is already running rather than at the next tick. */
+  private var badgeText = ""
 
   func applicationDidFinishLaunching(_ note: Notification) {
     /* The worker first: the panel asks it what is true as soon as it opens,
@@ -60,6 +64,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
        fine for something reading the file afterwards and useless to a person
        who just ran a command and got a blinking cursor. */
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
+
+    /* --shot-settings <file> does the same for the settings window, which is
+       drawn by AppKit rather than by a web view and so is cached out of its
+       own view rather than photographed off the screen -- no permission to
+       record anything, and it works whatever is in front. */
+    if let i = CommandLine.arguments.firstIndex(of: "--shot-settings"), i + 1 < CommandLine.arguments.count {
+      let path = CommandLine.arguments[i + 1]
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        self?.showSettings()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+          guard let view = self?.settings?.window?.contentView else {
+            print("could not draw the settings window"); exit(1)
+          }
+          /* Through the PDF drawing path, not cacheDisplay: caching a
+             layer-backed hierarchy brings back the controls and leaves every
+             word out of them, which is a picture that lies. */
+          let size = view.bounds.size
+          guard let drawn = NSImage(data: view.dataWithPDF(inside: view.bounds)) else {
+            print("could not draw the settings window"); exit(1)
+          }
+          let sheet = NSImage(size: size)
+          sheet.lockFocus()
+          NSColor.windowBackgroundColor.setFill()
+          NSBezierPath.fill(NSRect(origin: .zero, size: size))
+          drawn.draw(in: NSRect(origin: .zero, size: size))
+          sheet.unlockFocus()
+          guard
+            let tiff = sheet.tiffRepresentation,
+            let flat = NSBitmapImageRep(data: tiff),
+            let png = flat.representation(using: .png, properties: [:]),
+            (try? png.write(to: URL(fileURLWithPath: path))) != nil
+          else { print("could not write " + path); exit(1) }
+          print("wrote " + path)
+          exit(0)
+        }
+      }
+    }
+
+    /* --shot <file> writes a PNG of the panel and quits: the picture a person
+       would take, for somebody who cannot see the screen. */
+    if let i = CommandLine.arguments.firstIndex(of: "--shot"), i + 1 < CommandLine.arguments.count {
+      let path = CommandLine.arguments[i + 1]
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        guard let self = self, let button = self.statusItem.button else { exit(1) }
+        /* Opened first: a web view that is in no window has nothing to be
+           photographed, and the picture would come back empty or not at all. */
+        self.open(from: button)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+          self.panel.writeSnapshot(to: path) { ok in
+            self.popover.performClose(nil)
+            print(ok ? "wrote " + path : "could not write " + path)
+            exit(ok ? 0 : 1)
+          }
+        }
+      }
+    }
   }
 
   private func runSelfTest() {
@@ -72,6 +132,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       self.open(from: button)
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         let shown = self.popover.isShown
+        /* The picture is taken before the popover closes -- see --shot. */
+        self.panel.iconIsDrawn { iconDrawn, iconDetail in
         self.popover.performClose(nil)
 
         let saved = self.worker.store.get(nil)
@@ -86,7 +148,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         line(workerAlive, "worker", "background.js ran and reached storage")
         line(panelLoaded, "panel", "the view was built and popup.html loaded")
-        line(shown, "popover", "opened by the same path a click takes")
+        /* A popover that does not open says nothing about why. The two
+           reasons it can fail are worth telling apart: an item that never got
+           into the bar (a full menu bar drops the newest one) has no window
+           to anchor to, and everything else is the popover itself. */
+        let anchored = self.statusItem.button?.window != nil
+        let visible = (self.statusItem.button?.window?.frame.width ?? 0) > 0 && self.statusItem.isVisible
+        line(shown, "popover", shown ? "opened by the same path a click takes"
+             : (!anchored ? "the menu bar item has no window to open from"
+                : (!visible ? "the menu bar item is not on screen — the bar may be full" : "the popover refused to open")))
         line(connectOK, "connect", rewritten.replacingOccurrences(of: "https://www.involets.com", with: ""))
 
         /* Both states of the bar, driven the way the worker drives them. */
@@ -133,9 +203,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                  offline ? "NO — the panel is showing Offline" : "yes, the week came back from the API")
           }
 
-          let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && !(connected && offline)
+          /* And what it LOOKS like. Everything above this line passed while
+             every icon in the panel was a blank shape: the document said
+             "play", the mask behind it had been refused, and no amount of
+             reading the words would ever have said so. */
+          line(iconDrawn, "icons", iconDetail)
+
+          /* The settings window, built and shown by the same call the menu
+             makes. It is all programmatic AppKit, so the way it fails is the
+             way the panel first failed: not visibly wrong, but not there. */
+          self.showSettings()
+          let settingsHeight = self.settings?.window?.contentView?.fittingSize.height ?? 0
+          self.settings?.close()
+          line(settingsHeight > 200, "settings",
+               settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
+
+          let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && iconDrawn
+            && settingsHeight > 200 && !(connected && offline)
           print(ok ? "All good." : "Something is wrong — see the ✗ above.")
           exit(ok ? 0 : 1)
+        }
         }
       }
     }
@@ -151,6 +238,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let appItem = NSMenuItem()
     let appMenu = NSMenu()
     appMenu.addItem(withTitle: "About Involets", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+    appMenu.addItem(.separator())
+    let prefs = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+    prefs.target = self
+    appMenu.addItem(prefs)
     appMenu.addItem(.separator())
     let hide = NSMenuItem(title: "Hide Involets", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
     appMenu.addItem(hide)
@@ -225,7 +316,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
    * too many. Monospaced digits, or the item resizes on every tick and the
    * whole right end of the bar shuffles sideways. */
   private func setBadge(_ text: String) {
+    badgeText = text
+    applyBadge()
+  }
+
+  /* Applied separately from being told, so that turning the setting off puts
+     the bar right immediately rather than at the next minute's tick. */
+  private func applyBadge() {
     guard let button = statusItem.button else { return }
+    let text = MenuBarTime.isOn ? badgeText : ""
     if text.isEmpty {
       button.image = mark
       button.title = ""
@@ -272,10 +371,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   private func open(from anchor: NSStatusBarButton) {
     panel.willOpen()
+    /* Activated FIRST, then shown. A transient popover closes on the next
+       event outside it, and the activation is such an event: opening and then
+       activating is a race that this app won in a build folder and lost from
+       /Applications, where the Dock has an icon to bring forward. Which way
+       round it happens to land is not something to leave to the machine. */
+    NSApp.activate(ignoringOtherApps: true)
     popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
     /* A popover in an accessory app does not take key focus on its own, so a
        field inside it could not be typed into. */
-    NSApp.activate(ignoringOtherApps: true)
     popover.contentViewController?.view.window?.makeKey()
   }
 
@@ -284,30 +388,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private func showMenu() {
     let menu = NSMenu()
 
-    let login = NSMenuItem(title: "Open at login", action: #selector(toggleLogin), keyEquivalent: "")
-    login.target = self
-    login.state = LoginItem.isEnabled ? .on : .off
-    menu.addItem(login)
-
-    let hotkey = NSMenuItem(title: "Start/stop with ⌥⇧T", action: #selector(toggleHotkey), keyEquivalent: "")
-    hotkey.target = self
-    hotkey.state = Hotkey.shared.isEnabled ? .on : .off
-    menu.addItem(hotkey)
-
-    let dock = NSMenuItem(title: "Show in Dock", action: #selector(toggleDock), keyEquivalent: "")
-    dock.target = self
-    dock.state = DockPresence.isOn ? .on : .off
-    menu.addItem(dock)
-
-    menu.addItem(.separator())
-
     let open = NSMenuItem(title: "Open Involets", action: #selector(openSite), keyEquivalent: "")
     open.target = self
     menu.addItem(open)
 
-    let reconnect = NSMenuItem(title: "Connect this Mac…", action: #selector(connect), keyEquivalent: "")
-    reconnect.target = self
-    menu.addItem(reconnect)
+    /* Only while there is nothing to disconnect. Once this Mac is connected,
+       connecting again is a settings matter and lives with its opposite. */
+    if worker.store.get(["session"])["session"] == nil {
+      let reconnect = NSMenuItem(title: "Connect this Mac…", action: #selector(connect), keyEquivalent: "")
+      reconnect.target = self
+      menu.addItem(reconnect)
+    }
+
+    let prefs = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+    prefs.target = self
+    menu.addItem(prefs)
 
     menu.addItem(.separator())
     let quit = NSMenuItem(title: "Quit Involets", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -319,10 +414,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     statusItem.menu = nil
   }
 
-  @objc private func toggleDock() { DockPresence.set(!DockPresence.isOn) }
-  @objc private func toggleLogin() { LoginItem.set(!LoginItem.isEnabled) }
-  @objc private func toggleHotkey() { Hotkey.shared.set(!Hotkey.shared.isEnabled) }
   @objc private func openSite() { NSWorkspace.shared.open(Site.url) }
+
+  /* Built once and kept: the window remembers where it was put, and reads
+     everything afresh each time it is shown. */
+  @objc private func showSettings() {
+    if settings == nil {
+      settings = SettingsWindowController(
+        store: worker.store,
+        onConnect: { [weak self] in self?.connect() },
+        onDisconnect: { [weak self] done in
+          /* The same message the popup sends in Chrome, to the same worker,
+             which is what clears the session, the queue and the badge. */
+          self?.worker.deliver(["type": "disconnect"]) { _ in
+            DispatchQueue.main.async {
+              self?.setBadge("")
+              self?.panel.refresh()
+              done()
+            }
+          }
+        },
+        onMenuBarChange: { [weak self] in self?.applyBadge() }
+      )
+    }
+    settings?.present()
+  }
   @objc private func connect() { NSWorkspace.shared.open(Site.connectURL) }
 
   /* The handoff from the site comes back as involets://connect?…, which is

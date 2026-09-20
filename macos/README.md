@@ -18,16 +18,35 @@ used to: storage on disk, messages routed between the two web views, alarms
 on an `NSTimer`, idle from `IOHIDSystem`, the badge on the status item. The
 two extension files are unmodified.
 
-`fetch` is in there too, and for a reason worth knowing: these documents load
-from `file://`, and a `file://` page asking for `https://www.involets.com` is
-a cross-origin request with an origin of `null` — refused before it leaves,
-whatever the server would have said. In Chrome the extension's
-`host_permissions` make that request ordinary; there is no such grant here.
-So the request goes out through `URLSession`, which is what a native app
-does and is subject to no origin policy at all. `background.js` reads
-`res.ok`, `res.status` and `res.json()`, and that is exactly what comes back
-— including a throw on a transport failure, which is how the offline queue
-tells "no network" from "the server refused".
+`fetch` is in there too, and for a reason worth knowing: a page may only ask
+the network for what its origin allows, and in Chrome the extension's
+`host_permissions` are what make `https://www.involets.com` ordinary for the
+popup. There is no such grant here, so the request goes out through
+`URLSession`, which is what a native app does and is subject to no origin
+policy at all. `background.js` reads `res.ok`, `res.status` and `res.json()`,
+and that is exactly what comes back — including a throw on a transport
+failure, which is how the offline queue tells "no network" from "the server
+refused".
+
+## The origin (`Scheme.swift`)
+
+Both web views are served from `involets-ext://panel/` by a
+`WKURLSchemeHandler` reading the bundle, rather than from `file://`.
+
+That is not tidiness. **In WebKit every `file://` document is an opaque
+origin**: it can be shown things, but it may not *read* anything through a
+path that is origin-checked — not even the file lying beside it in the same
+folder. An `<img src>` is not origin-checked, and drew perfectly. A CSS mask
+is. The design system draws every icon as a `mask-image` filled with
+`currentColor`, so on `file://` the panel came up with an empty circle where
+the play triangle belongs, another where your picture belongs, and nothing on
+any button — with a document that was, by every other measure, correct.
+
+Chrome never meets this, because the popup runs on `chrome-extension://<id>/`:
+a real origin, with its icons same-origin beside it. So the panel is given a
+real origin here too. Both views share it, as they do in Chrome. The worker's
+one-line document is made up by the handler at `/worker.html` rather than
+written into `extension/`, which is carried in exactly as it ships.
 
 ## What is native, because it has to be
 
@@ -35,15 +54,37 @@ tells "no network" from "the server refused".
 | --- | --- |
 | Menu bar item | the mark, plus the running time beside it — the toolbar badge's equivalent |
 | Panel | `NSPopover`, sized to whatever the document turns out to be |
-| Dock icon | on by default, and turned off from the menu bar item's own menu — the activation policy changes live, no restart |
-| Open at login | `SMAppService.mainApp` — right-click the menu bar item |
+| Dock icon | on by default, turned off in Settings — the activation policy changes live, no restart |
+| Open at login | `SMAppService.mainApp` |
 | ⌥⇧T | registered with the system, so it works whatever is in front |
 | Connect | `involets://` and the `?target=mac` branch of `public/connect.html` |
+| Settings | `⌘,`, or from the menu bar item — an ordinary AppKit window |
+
+### What is in Settings, and what is deliberately not
+
+Open at login, the Dock icon, the ⌥⇧T shortcut, whether the bar shows the
+running time, and the account this Mac is connected to. That is the whole
+list, and the rule behind it is that **only what this Mac decides lives
+here**. Rates, rounding, the working week and everything else about your time
+belong to the account and are set on the desk, where they follow you between
+machines; a second copy here would be a second copy to drift.
+
+The away threshold is the one that looks like it belongs and does not.
+`background.js` holds it as `IDLE_SECONDS` and writes `awaySince` by
+subtracting it from the clock, so a Mac that disagreed with that constant
+would not shorten the away question — it would misdate it. The setting is
+worth having the day that constant is asked for rather than assumed.
+
+"Open at login" is dimmed unless the app is in `/Applications`: macOS keeps a
+login item only for an app it can find again, and a switch that turns on and
+then quietly does nothing is worse than one that explains itself.
 
 ## Building it
 
 ```
-./build.sh          # → build/Involets.app
+./build.sh              # → build/Involets.app
+./build.sh --install    # → /Applications/Involets.app, which is where
+                        #   "Open at login" needs it to be
 open build/Involets.app
 ```
 
@@ -65,7 +106,12 @@ Involets — self test
   ✓ panel — the view was built and popup.html loaded
   ✓ popover — opened by the same path a click takes
   ✓ connect — /connect?target=mac&nonce=…
-  · session — not yet; use “Connect this Mac…” in the menu bar item
+  ✓ menu bar — running shows play + 2:17, stopped shows mark, no time
+  · session — connected
+  ✓ panel says — your week, not a sign-in screen
+  ✓ reaches the account — yes, the week came back from the API
+  ✓ icons — the play icon is drawn, not a blank shape
+  ✓ settings — the window builds and reads this Mac
 All good.
 ```
 
@@ -73,7 +119,26 @@ The same findings are written to `~/Library/Application
 Support/Involets/storage.json`, which is what a script would read.
 
 This exists because the first build crashed on the first click and the person
-who wrote it cannot see a menu bar.
+who wrote it cannot see a menu bar. **Every check below the fourth was added
+after something shipped broken with the ones above it all green** — a panel
+still asking you to sign in with a session in storage, a panel showing
+Offline with a working connection, a panel of blank shapes where the icons
+belong. The pattern each time was the same: the plumbing was tested and the
+screen was not. So the last checks read the panel — its words, and then its
+picture.
+
+### Looking at it
+
+```
+Involets --shot panel.png
+Involets --shot-settings settings.png
+```
+
+The panel is asked what it drew (`WKWebView.takeSnapshot`) and the settings
+window is drawn through its own PDF path; neither is a screen capture, so
+neither needs permission to record anything and both work with the window
+behind something else. `--shot-settings` does *not* use `cacheDisplay`, which
+brings back a picture of the controls with every word missing from them.
 
 ## The two icons
 
