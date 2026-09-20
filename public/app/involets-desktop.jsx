@@ -1692,11 +1692,17 @@ function Desk(props) {
   React.useEffect(() => {
     if (!measured || wins.length || hydrated.current) return;
     hydrated.current = true;
-    const clamp = (g) => ({
+    /* 460x300 is where a window stops, unless the app says otherwise -- and
+       the apps that say otherwise are the reason this had to change. Sticky
+       Notes sets minW 276 precisely so it can be dragged down to a square of
+       paper in a corner; every reload put it back to 460 and the size the
+       person chose was gone. The floor is the app's own, and 460 only for the
+       screens that never asked for another. */
+    const clamp = (g, meta) => ({
       x: Math.max(0, Math.min(g.x, Math.max(0, deskW - 240))),
       y: Math.max(0, Math.min(g.y, Math.max(0, deskH - dockReserve - 120))),
-      w: Math.max(460, Math.min(g.w, deskW - 8)),
-      h: Math.max(300, Math.min(g.h, deskH - dockReserve - 8)),
+      w: Math.max((meta && meta.minW) || 460, Math.min(g.w, deskW - 8)),
+      h: Math.max((meta && meta.minH) || 300, Math.min(g.h, deskH - dockReserve - 8)),
     });
     if (saved && saved.wins && saved.wins.length) {
       const list = saved.wins
@@ -1707,7 +1713,7 @@ function Desk(props) {
           /* Only a window the freelancer resized keeps its own box; every
              other one comes back at the default, in the place it was left. */
           const def = fitFor(APPS[w.app], spawnAt(w.spawnIndex || 0, deskW), w.app);
-          const geom = w.sized ? clamp(w.geom) : Object.assign({}, def, { x: clamp(w.geom).x });
+          const geom = w.sized ? clamp(w.geom, APPS[w.app]) : Object.assign({}, def, { x: clamp(w.geom, APPS[w.app]).x });
           const back = Object.assign({}, w, { geom: geom, record: recordFrom(w.ref, IV.clients.concat(extraClients)) });
           if (!w.tabs || !w.tabs.length) return back;
           /* A tab whose app has since been withdrawn (staff, or an uninstalled
