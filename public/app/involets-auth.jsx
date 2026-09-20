@@ -54,13 +54,15 @@ const HERO = {
   marks: [['gift', 'Free, with every feature and no limits'], ['credit-card', 'No card required']],
 };
 
+/* icon, title, body, tint — and the app whose real screen sits above the
+   words. A claim about a product is worth what the product shows. */
 const FEATURES = [
-  ['timer', 'Time tracking', 'A timer on your desk, a week at a glance, and entries you can edit after the fact.', 'sky'],
-  ['folder', 'Projects & billing', 'Hourly or fixed price, with tracked hours and remaining value on the same folder.', 'butter'],
-  ['file-text', 'Invoices & PDF', 'Build it from tracked work, export a real PDF, send it however you like.', 'sage'],
-  ['building-2', 'Clients', 'A directory, not a CRM. A name, a contact, and what they owe you.', 'peach'],
-  ['chart-no-axes-column', 'Reports', 'Billed, outstanding, and the rate you actually earned per hour worked.', 'cream'],
-  ['layout-dashboard', 'A desk, not a dashboard', 'Windows, widgets and a dock. Arrange it once and it stays where you put it.', 'lavender'],
+  ['timer', 'Time tracking', 'A timer on your desk, a week at a glance, and entries you can edit after the fact.', 'sky', 'time'],
+  ['folder', 'Projects & billing', 'Hourly or fixed price, with tracked hours and remaining value on the same folder.', 'butter', 'projects'],
+  ['file-text', 'Invoices & PDF', 'Build it from tracked work, export a real PDF, send it however you like.', 'sage', 'invoices'],
+  ['building-2', 'Clients', 'A directory, not a CRM. A name, a contact, and what they owe you.', 'peach', 'clients'],
+  ['chart-no-axes-column', 'Reports', 'Billed, outstanding, and the rate you actually earned per hour worked.', 'cream', 'reports'],
+  ['layout-dashboard', 'A desk, not a dashboard', 'Windows, widgets and a dock. Arrange it once and it stays where you put it.', 'lavender', 'dashboard'],
 ];
 
 const STEPS = [
@@ -77,7 +79,13 @@ const DEMO_APPS = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'repo
 /* Signed out, the two legal documents are public pages at their own addresses
    rather than windows on somebody's desk — so they open in a tab of their own,
    from the dock and from the logo menu alike. */
+/* The pages that exist whether or not anybody is signed in. One list, because
+   the href is the kind of thing that gets written twice and then drifts.
+   `dock: false` keeps Support out of the landing dock — it belongs in the
+   menu, where somebody goes looking for help, rather than as a third tile
+   beside the two legal ones. */
 const PUBLIC_PAGES = [
+  { id: 'support', label: 'Support', icon: 'life-buoy', tint: 'lavender', href: '/support', dock: false },
   { id: 'privacy', label: 'Privacy', icon: 'shield', tint: 'sky', href: '/privacy' },
   { id: 'terms', label: 'Terms', icon: 'scale', tint: 'cream', href: '/terms' },
 ];
@@ -716,6 +724,84 @@ function AuthCard({ start, onDone, onHeight }) {
    tint changes where the subject changes, which is what tells you a new
    section has started without a rule to announce it. Two grounds and paper,
    no more — the app must stay quiet even when it is selling itself. */
+/* ------------------------------------------------------- feature shots ---
+   A screenshot that is not a screenshot.
+
+   The six cards used to be words about the product. A picture would say more,
+   and the honest way to get one here is not to photograph the app and paste a
+   PNG: that is a file to keep, a file to re-cut every time a screen changes,
+   and a file that is a lie the day after it stops matching. The app is already
+   on this page — the demo windows render the real screens against the real
+   seed — so the card shows the SCREEN, scaled down, running on the same eight
+   projects and five clients the live demo uses. It cannot go stale, because
+   there is nothing to go stale.
+
+   Rendered at a fixed logical size and scaled to the card, so every card
+   frames the same amount of screen whatever the column width turns out to be.
+   Inert: pointer-events off, every handler a no-op, aria-hidden so a screen
+   reader is not walked through an entire application inside a marketing card
+   whose text says the same thing in one line.
+
+   Mounted only when it is nearly in view. Six live screens built during the
+   first paint is a bill the hero should not pay, and most visitors never
+   scroll this far. */
+const SHOT_W = 1040;
+const SHOT_H = 660;
+const SHOT_H_CSS = 168;
+
+function Shot({ app, tint }) {
+  const S = window.IVS;
+  const Screen = S && S[DEMO_SCREEN[app]];
+  const box = React.useRef(null);
+  const [width, setWidth] = React.useState(0);
+  const [near, setNear] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const read = () => setWidth(el.clientWidth);
+    read();
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(read); ro.observe(el); }
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return () => { if (ro) ro.disconnect(); };
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); }
+    }, { rootMargin: '300px' });
+    io.observe(el);
+    return () => { if (ro) ro.disconnect(); io.disconnect(); };
+  }, []);
+
+  const scale = width ? width / SHOT_W : 0;
+  return (
+    <div
+      ref={box}
+      aria-hidden="true"
+      style={{
+        position: 'relative', height: SHOT_H_CSS, flex: '0 0 auto', overflow: 'hidden',
+        borderRadius: 'var(--radius-md)',
+        background: 'var(--surface-paper)',
+        border: '1px solid var(--edge-' + tint + ')',
+        boxShadow: 'var(--highlight-soft)',
+        pointerEvents: 'none', userSelect: 'none',
+      }}
+    >
+      {near && Screen && scale ? (
+        <div style={{
+          position: 'absolute', left: 0, top: 0, width: SHOT_W, height: SHOT_H,
+          transform: 'scale(' + scale + ')', transformOrigin: 'top left',
+          display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          background: 'var(--surface-paper)',
+        }}>
+          <Screen {...demoProps(null)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function Band({ tint, wash, children, last }) {
   return (
     <section
@@ -783,25 +869,30 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
           title="Six things, done properly."
           sub="Everything a one-person business bills with. Nothing an accounting department would need."
         />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(212px, 1fr))', gap: 12 }}>
-          {FEATURES.map(([ic, t, body, tint]) => (
+        {/* Wider than it was: a card carrying a picture of a screen needs the
+            width to frame one, so two columns where there were three. */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(292px, 1fr))', gap: 12 }}>
+          {FEATURES.map(([ic, t, body, tint, app]) => (
             <div
               key={t}
               style={{
-                display: 'flex', flexDirection: 'column', gap: 10, padding: '16px 16px 18px',
+                display: 'flex', flexDirection: 'column', gap: 12, padding: 12,
                 background: 'var(--paper-' + tint + ')',
                 border: '1px solid var(--edge-' + tint + ')',
                 borderRadius: 'var(--radius-card)',
                 boxShadow: 'var(--highlight-soft)',
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid var(--edge-' + tint + ')', color: 'var(--ink-' + tint + ')' }}>
-                <Icon name={ic} size={16} />
-              </span>
-              <span>
-                <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{t}</span>
-                <span style={{ display: 'block', marginTop: 5, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{body}</span>
-              </span>
+              <Shot app={app} tint={tint} />
+              <div style={{ display: 'flex', gap: 10, padding: '0 4px 6px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid var(--edge-' + tint + ')', color: 'var(--ink-' + tint + ')' }}>
+                  <Icon name={ic} size={16} />
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{t}</span>
+                  <span style={{ display: 'block', marginTop: 5, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{body}</span>
+                </span>
+              </div>
             </div>
           ))}
         </div>
@@ -1128,6 +1219,7 @@ function Bar({ onNav, onDemo, onLogin, onSignup }) {
               { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: onSignup },
               { id: 'login', label: 'Log in', icon: 'log-in', onSelect: onLogin },
               { divider: true },
+              { id: 'support', label: 'Support', icon: 'life-buoy', hint: 'New tab', onSelect: () => openPage('support') },
               { id: 'privacy', label: 'Privacy policy', icon: 'shield', hint: 'New tab', onSelect: () => openPage('privacy') },
               { id: 'terms', label: 'Terms of service', icon: 'scale', hint: 'New tab', onSelect: () => openPage('terms') },
             ]}
@@ -1211,7 +1303,7 @@ function DeskDock({ open, onItemMenu, activeId, order, onReorder, hidden }) {
     icon: (APPS[id] && APPS[id].icon) || 'square',
     tint: (APPS[id] && APPS[id].tint) || 'sky',
     running: activeId === id,
-  })).concat([{ divider: true }], PUBLIC_PAGES.map((p) => ({
+  })).concat([{ divider: true }], PUBLIC_PAGES.filter((p) => p.dock !== false).map((p) => ({
     id: p.id, label: p.label, icon: p.icon, tint: p.tint, fixed: true,
   })));
   return (
