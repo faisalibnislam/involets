@@ -110,9 +110,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           "rewrites": rewritten,
         ]])
 
-        let ok = workerAlive && panelLoaded && shown && connectOK
-        print(ok ? "All good." : "Something is wrong — see the ✗ above.")
-        exit(ok ? 0 : 1)
+        /* And what the panel is SHOWING, which is the only check that would
+           have caught a panel drawn before the Mac was connected. */
+        let connected = saved["session"] != nil
+        self.panel.visibleText { text in
+          let asksToSignIn = text.contains("Sign in to track time")
+          let showsWork = text.contains("THIS WEEK") || text.contains("Add time")
+          let panelAgrees = connected ? (!asksToSignIn && showsWork) : asksToSignIn
+          line(panelAgrees, "panel says",
+               connected
+                 ? (panelAgrees ? "your week, not a sign-in screen" : "STILL asking you to sign in, with a session in storage")
+                 : "sign in — which is right, nothing is connected")
+
+          let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees
+          print(ok ? "All good." : "Something is wrong — see the ✗ above.")
+          exit(ok ? 0 : 1)
+        }
       }
     }
   }
@@ -307,6 +320,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     for url in urls where url.scheme == "involets" {
       worker.adopt(url: url)
       popover.performClose(nil)
+      /* The session has just arrived, so whatever the panel is holding was
+         drawn before it existed. Give it a moment to reach storage, then let
+         the panel ask again -- the next open would do it anyway, but being
+         connected is exactly the moment to be sure. */
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.panel.refresh() }
     }
   }
 }

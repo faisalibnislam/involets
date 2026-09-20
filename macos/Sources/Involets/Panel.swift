@@ -86,16 +86,43 @@ final class PanelController: NSViewController, WKNavigationDelegate {
     }
   }
 
+  /* Opened fresh, every time.
+   *
+   * In Chrome a popup is a new document on every click: it mounts, asks the
+   * worker what is true, and is thrown away when you look elsewhere. Here it
+   * is one long-lived web view, so the first render is the one you keep --
+   * and the first render happened at launch, before this Mac had been
+   * connected to anything. The panel went on saying "Sign in to track time"
+   * for the rest of the session with a perfectly good session sitting in
+   * storage beside it.
+   *
+   * The previous attempt at this dispatched a focus event and hoped popup.js
+   * was listening. It is not; it has no listeners at all. Guessing at
+   * somebody else's event was the mistake -- reloading the document is what
+   * Chrome actually does, it costs a few milliseconds off local files, and
+   * WKWebView holds the old frame until the new one paints, so there is
+   * nothing to see. */
   func willOpen() {
     preload()
-    if web.url == nil {
-      web.loadFileURL(Assets.popup, allowingReadAccessTo: Assets.root)
-    } else {
-      /* Reload the panel's own view of things without reloading the document:
-         popup.js asks the worker again whenever it is shown. */
-      web.evaluateJavaScript("window.dispatchEvent(new Event('focus'));", completionHandler: nil)
-    }
+    refresh()
     measure()
+  }
+
+  func refresh() {
+    guard isViewLoaded, web != nil else { return }
+    web.loadFileURL(Assets.popup, allowingReadAccessTo: Assets.root)
+  }
+
+  /* What the panel is actually showing, for the self test. The bug this was
+     written for was invisible to every other check: the session was in
+     storage, the worker was answering, the popover opened -- and the panel
+     said "Sign in to track time" because it had been drawn before any of
+     that. Nothing short of reading the words on it would have noticed. */
+  func visibleText(_ done: @escaping (String) -> Void) {
+    guard isViewLoaded, web != nil else { done(""); return }
+    web.evaluateJavaScript("document.body.innerText") { value, _ in
+      done((value as? String) ?? "")
+    }
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
