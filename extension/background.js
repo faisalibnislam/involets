@@ -93,8 +93,103 @@ async function api(path, init) {
     await chrome.storage.local.remove(['session', 'snapshotCache']);
     return null;
   }
-  if (!res.ok) throw new Error(path + ' \u2192 ' + res.status);
+  if (!res.ok) {
+    /* Marked, because the queue below has to tell two failures apart: a
+       server that refused (409, 400 — sending it again will be refused
+       again) from a network that was not there (fetch throws, and there is
+       no status at all). Only the second is worth keeping. */
+    const err = new Error(path + ' \u2192 ' + res.status);
+    err.status = res.status;
+    throw err;
+  }
   return res.json();
+}
+
+/* ---------- acts made with no connection ----------
+ *
+ * The clock keeps going offline -- the badge is derived from a start time in
+ * local storage and needs nobody -- but pressing Start or Stop used to reach
+ * api() and throw, and the handler never replied. Nothing was written, queued
+ * or reported: the panel sat there and the act was gone. The download page
+ * has been promising the opposite of that.
+ *
+ * So an act that cannot be sent is written down with the MOMENT it happened
+ * and sent when the connection returns. The moment is the whole point -- a
+ * stop replayed an hour later would otherwise bank that hour -- which is why
+ * /api/timer/start and /api/timer/stop now take an `at`.
+ */
+const QUEUE = 'pendingActs';
+
+async function queued() {
+  const { [QUEUE]: q } = await chrome.storage.local.get(QUEUE);
+  return Array.isArray(q) ? q : [];
+}
+
+async function enqueue(act) {
+  const q = await queued();
+  q.push(act);
+  await chrome.storage.local.set({ [QUEUE]: q });
+}
+
+/* One at a time and in order, because these acts are a sequence: a start
+   replayed after the stop that followed it leaves a timer running that the
+   person stopped. A refusal is dropped rather than retried -- the server has
+   answered, and it will answer the same way for ever -- and the first
+   network failure ends the run, leaving the rest for the next attempt. */
+async function flush() {
+  const q = await queued();
+  if (!q.length) return false;
+  let sent = 0;
+  for (const act of q) {
+    try {
+      await api(act.path, { method: 'POST', body: JSON.stringify(act.body || {}) });
+      sent += 1;
+    } catch (e) {
+      if (e && e.status) { sent += 1; continue; }
+      break;
+    }
+  }
+  if (!sent) return false;
+  await chrome.storage.local.set({ [QUEUE]: q.slice(sent) });
+  return true;
+}
+
+/* What the badge and the panel read while the queue waits. The store's own
+   cache is the only description of "running" this worker has offline, so a
+   queued act updates it as if it had been accepted -- which it will be. */
+async function assume(entry) {
+  await chrome.storage.local.set({ running: entry, at: Date.now() });
+}
+
+/* Every timer act goes through here, from the popup and from the keyboard
+   shortcut alike, so there is one answer to what happens with no network. */
+async function timer(type, body) {
+  const at = new Date().toISOString();
+  const payload = Object.assign({}, body, { at: at });
+  try {
+    /* Anything already waiting goes FIRST. These acts are a sequence, and a
+       start replayed after the stop that followed it leaves a timer running
+       that the person stopped. flush() swallows its own failures, so this
+       cannot stop the act in hand from being sent. */
+    await flush();
+    await api('/timer/' + type, { method: 'POST', body: JSON.stringify(payload) });
+    return { ok: true };
+  } catch (e) {
+    if (e && e.status) return { ok: false, error: e.message };
+    await enqueue({ path: '/timer/' + type, body: payload, at: at });
+    if (type === 'start') {
+      await assume({
+        id: 'queued-' + Date.now().toString(36),
+        project: (body && body.project) || null,
+        description: (body && body.description) || '',
+        startedAt: at,
+        minutes: 0,
+      });
+    } else {
+      await assume(null);
+    }
+    return { ok: true, queued: true };
+  }
 }
 
 /* The handoff. The site is listed in externally_connectable, so the connect
@@ -185,16 +280,23 @@ chrome.runtime.onInstalled.addListener(async () => {
   await paintBadge();
 });
 
-chrome.runtime.onStartup.addListener(paintBadge);
+chrome.runtime.onStartup.addListener(async () => { await flush(); await paintBadge(); });
 
-chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === ALARM) paintBadge();
+/* The minute tick is also when the queue drains: it is already the one thing
+   that wakes this worker on its own, and a flush costs nothing when there is
+   nothing to send. */
+chrome.alarms.onAlarm.addListener(async (a) => {
+  if (a.name !== ALARM) return;
+  await flush();
+  await paintBadge();
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'toggle-timer') return;
   const entry = await running();
-  await api(entry ? '/timer/stop' : '/timer/start', { method: 'POST' });
+  /* Through timer(), so Alt+Shift+T offline is queued like a press in the
+     popup rather than thrown away. */
+  await timer(entry ? 'stop' : 'start');
   await paintBadge();
 });
 
@@ -234,8 +336,21 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         reply(payload);
       } catch (e) {
         /* Offline is not signed out: the clock kept running, and the panel
-           says so rather than asking the person to connect again. */
-        reply({ connected: true, email: s.email || null, offline: true, error: String((e && e.message) || e) });
+           says so rather than asking the person to connect again.
+
+           `who` comes off the last good snapshot. The panel reads the name,
+           the address and the picture from it, so without this the account
+           block vanished the moment the connection did -- the one part of
+           the head that has nothing to do with the network. */
+        const { snapshotCache } = await chrome.storage.local.get('snapshotCache');
+        const last = (snapshotCache && snapshotCache.payload) || {};
+        reply({
+          connected: true, email: s.email || null, offline: true,
+          who: last.who || (s.email ? { email: s.email } : null),
+          today: last.today || null,
+          pending: (await queued()).length,
+          error: String((e && e.message) || e),
+        });
       }
       return;
     }
@@ -284,10 +399,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         const { awaySince } = await chrome.storage.local.get('awaySince');
         if (awaySince) body = Object.assign({}, body, { until: new Date(awaySince).toISOString() });
       }
-      await api('/timer/' + msg.type, { method: 'POST', body: JSON.stringify(body) });
+      const out = await timer(msg.type, body);
       await chrome.storage.local.remove(['awaySince', 'awayKind']);
       await paintBadge();
-      reply({ ok: true });
+      reply(out);
       return;
     }
     reply({ ok: false, error: 'unknown message: ' + msg.type });

@@ -292,7 +292,7 @@ function AddSheet({ draft, onCancel, onSubmit }) {
 }
 
 /* ---------- the popup, in any of its states ---------- */
-function Popup({ state, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, onSaveEntry, onDeleteEntry, flush, who, onSignOut }) {
+function Popup({ state, offline, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, onSaveEntry, onDeleteEntry, flush, who, onSignOut }) {
   const IV = window.IV;
   const C = window.IVC;
   /* One entry can be running at a time — entries_one_running is a unique index
@@ -307,8 +307,16 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   const [what, setWhat] = React.useState(onClock ? onClock.description : '');
   const [saved, setSaved] = React.useState(null);
   const [sheet, setSheet] = React.useState(null);
-  const phase = state;
-  const running = phase === 'running' || phase === 'offline';
+  /* Being offline and being on the clock are two facts, and folding them
+     into one state made the panel lie as soon as you pressed Stop with no
+     connection: the act was taken, and the panel went on showing a running
+     timer because 'offline' was the only thing it had been told. `offline`
+     now says whether the connection is there and `state` says what the timer
+     is doing. A caller that still passes 'offline' as the state gets the old
+     reading -- offline and running -- which is what it always meant. */
+  const off = !!offline || state === 'offline';
+  const phase = state === 'offline' ? 'running' : state;
+  const running = phase === 'running';
   const go = (next) => onState && onState(next);
   /* Optionally WHICH app. Open Timesheet opened the desk and stopped there,
      which is half of what it offers to do. */
@@ -441,7 +449,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   return (
     <Shell width={width} flush={flush}>
-      <Head onClose={onClose} who={who} onSignOut={onSignOut} onOpenApp={() => app()} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
+      <Head onClose={onClose} who={who} onSignOut={onSignOut} onOpenApp={() => app()} right={off ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
 
       {saved ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '9px 12px', background: 'var(--paper-sage)', borderBottom: '1px solid var(--edge-sage)' }}>
@@ -455,9 +463,10 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
         </div>
       ) : null}
 
-      {phase === 'offline' ? (
+      {off ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', padding: '8px 12px', background: 'var(--paper-butter)', borderBottom: '1px solid var(--edge-butter)', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-secondary)' }}>
-          <Icon name="cloud-off" size={12} />The clock keeps running. The entry syncs when you are back.
+          <Icon name="cloud-off" size={12} />
+          {running ? 'The clock keeps running. The entry syncs when you are back.' : 'Kept here, and sent the moment you are back.'}
         </div>
       ) : null}
 

@@ -142,6 +142,9 @@
     const arrivedRef = React.useRef(false);
     const [snap, setSnap] = React.useState(null);
     const [phase, setPhase] = React.useState('loading');
+    /* Separate from the phase, because being offline and being on the clock
+       are two facts -- see Popup in involets-ext.jsx. */
+    const [offline, setOffline] = React.useState(false);
     const [saved, setSaved] = React.useState(null);
 
     const load = React.useCallback(async () => {
@@ -149,7 +152,18 @@
       arrivedRef.current = true;
       if (!s) { setPhase('signedout'); return; }
       if (!s.connected) { setPhase('signedout'); return; }
-      if (s.offline) { setSnap(s); setPhase('offline'); return; }
+      if (s.offline) {
+        setSnap(s);
+        setOffline(true);
+        /* What the timer is doing is a local question -- the worker keeps the
+           running entry in storage and a queued Start or Stop updates it --
+           so the panel can still answer it with no connection. Without this
+           the panel showed a running timer after you had stopped one. */
+        const local = await ask('state');
+        setPhase(local && local.entry ? 'running' : 'idle');
+        return;
+      }
+      setOffline(false);
       fill(s);
       setSnap(s);
       /* The endpoint reports the running entry on its own, and that is what
@@ -251,6 +265,7 @@
       live: true,
       today: snap && snap.today,
       state: phase,
+      offline: offline,
       saved: saved,
       away: snap && snap.awaySince ? { since: snap.awaySince, kind: snap.awayKind } : null,
       onState: (next) => { if (next === 'running') act('start'); else if (next === 'idle') act('stop'); },
