@@ -4,7 +4,7 @@ import WebKit
 
 /* The app itself: one status item, one popover, and the two web views behind
    them — the panel you can see and the worker you cannot. */
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
   private var statusItem: NSStatusItem!
   /* Loaded once. setBadge runs every minute while a timer is going, and
      re-reading an SVG off disk sixty times an hour to draw the same 18
@@ -23,6 +23,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private var badgeText = ""
 
   func applicationDidFinishLaunching(_ note: Notification) {
+    /* ONE AT A TIME.
+     *
+     * Two copies of this app sign you out between them. Each runs a worker
+     * on the same session; Supabase rotates refresh tokens, so the second
+     * one's refresh fails, and background.js reads a failed refresh as a
+     * sign-in that has ended and clears it. The session is then gone for
+     * both, and the only way back is to connect again.
+     *
+     * So the second copy hands over and leaves. --self-test and --shot are
+     * copies too, and they say so rather than quietly taking the session
+     * down with them; that is how this was found. */
+    if let other = Self.alreadyRunning() {
+      if Self.isDiagnostic {
+        FileHandle.standardError.write(Data("Involets is already running (pid \(other.processIdentifier)). Quit it first — two copies share one session and sign each other out.\n".utf8))
+        exit(2)
+      }
+      other.activate(options: [.activateAllWindows])
+      NSApp.terminate(nil)
+      return
+    }
+
     /* The worker first: the panel asks it what is true as soon as it opens,
        and a panel that opens onto an unanswered question shows a white
        rectangle for as long as the answer takes. */
@@ -73,8 +94,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
        findings in a file and then sat there holding the terminal, which is
        fine for something reading the file afterwards and useless to a person
        who just ran a command and got a blinking cursor. */
-    if CommandLine.arguments.contains("--minute-test") { runMinuteTest() }
-
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
 
     /* --shot-settings <file> does the same for the settings window, which is
@@ -143,43 +162,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
   }
 
-  /* TEMPORARY. Tracks a real minute the way the panel does and asks the
-     account whether it arrived. */
-  private func runMinuteTest() {
-    print("Involets — a minute, end to end")
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-      guard let self = self else { exit(1) }
-      self.worker.deliver(["type": "snapshot"]) { before in
-        let today = (before?["today"] as? String) ?? "?"
-        let entries = (before?["entries"] as? [[String: Any]]) ?? []
-        let mine = entries.filter { ($0["day"] as? String) == today }
-        let project = (before?["projects"] as? [[String: Any]])?.first?["id"] as? String ?? ""
-        print("  today is \(today); \(mine.count) entries on it; starting \(project)")
+  private static var isDiagnostic: Bool {
+    let flags: Set<String> = ["--self-test", "--shot", "--shot-settings"]
+    return CommandLine.arguments.contains { flags.contains($0) }
+  }
 
-        self.worker.deliver(["type": "start", "body": ["project": project, "description": "minute test"]]) { started in
-          print("  start replied: \(started ?? [:])")
-          print("  …waiting 70s so a whole minute exists…")
-          DispatchQueue.main.asyncAfter(deadline: .now() + 70) {
-            self.worker.deliver(["type": "stop"]) { stopped in
-              print("  stop  replied: \(stopped ?? [:])")
-              DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                self.worker.deliver(["type": "snapshot"]) { after in
-                  let rows = (after?["entries"] as? [[String: Any]]) ?? []
-                  let mineAfter = rows.filter { ($0["day"] as? String) == today }
-                  print("  after: \(mineAfter.count) entries on \(today)")
-                  for row in mineAfter {
-                    print("    \(row["id"] ?? "?") — \(row["minutes"] ?? "?")m — \(row["description"] ?? "")")
-                  }
-                  let found = mineAfter.contains { ($0["description"] as? String) == "minute test" }
-                  print(found ? "The minute is on the account." : "THE MINUTE IS NOT THERE.")
-                  exit(found ? 0 : 1)
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+  private static func alreadyRunning() -> NSRunningApplication? {
+    guard let id = Bundle.main.bundleIdentifier else { return nil }
+    let mine = ProcessInfo.processInfo.processIdentifier
+    return NSRunningApplication.runningApplications(withBundleIdentifier: id)
+      .first { $0.processIdentifier != mine }
   }
 
   private func runSelfTest() {
@@ -275,9 +267,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
            for a whole snapshot -- one to three seconds of nothing, on every
            open -- because it stopped painting from the worker's cache when
            it stopped being popup.js. */
+        /* Only meaningful once there is a week to paint: a Mac that has
+           never connected has nothing cached and nothing to be quick about. */
         let painted = self.panel.model.paintedIn ?? 99999
-        line(painted < 400, "opens in", String(format: "%.0f ms", painted)
-             + (painted < 400 ? " — painted from the cache, not the network" : " — WAITING ON THE NETWORK"))
+        if connected {
+          line(painted < 400, "opens in", String(format: "%.0f ms", painted)
+               + (painted < 400 ? " — painted from the cache, not the network" : " — WAITING ON THE NETWORK"))
+        }
 
         /* How long a whole draw of the panel takes. It was formatting dates
            while it drew -- twenty-one DateFormatters per frame in the week
@@ -293,7 +289,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
            and this is also the check on a claim the native panel makes that
            the web one could not: that its controls are real controls. */
         let controls = self.panel.controls()
-        line(controls.count >= 3, "controls",
+        let wanted = connected ? 3 : 2
+        line(controls.count >= wanted, "controls",
              controls.isEmpty ? "nothing a screen reader could find"
                : "\(controls.count) — " + controls.prefix(3).joined(separator: ", "))
 
@@ -354,7 +351,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
              settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
 
         let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && drew
-          && controls.count >= 3 && painted < 400 && weekOK && perDraw < 120
+          && controls.count >= wanted && weekOK && perDraw < 120
+          && !(connected && painted >= 400)
           && becameWindow && cameBack && settingsHeight > 200
           && !(connected && recents.isEmpty) && !(connected && self.panel.isOffline)
         print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")
@@ -496,6 +494,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     toggle.keyEquivalentModifierMask = [.command]
     toggle.target = self
     timer.addItem(toggle)
+    /* Which project, without opening anything. The same list the menu bar
+       item offers, in the place a Mac keeps acts -- so starting something
+       new is reachable from the keyboard and turns up in Help's search. */
+    let startItem = NSMenuItem(title: "Start", action: nil, keyEquivalent: "")
+    startItem.submenu = NSMenu(title: "Start")
+    startItem.submenu?.delegate = self
+    timer.addItem(startItem)
+
     let add = NSMenuItem(title: "Add Time…", action: #selector(menuAdd), keyEquivalent: "n")
     add.target = self
     timer.addItem(add)
@@ -742,6 +748,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     return order.prefix(6).compactMap { id in
       guard let project = projects.first(where: { ($0["id"] as? String) == id }) else { return nil }
       return Recent(id: id, name: (project["name"] as? String) ?? "Untitled project", client: project["client"] as? String)
+    }
+  }
+
+  /* Filled when it is about to be shown, so it is never a list of the
+     projects you had last week. */
+  func menuNeedsUpdate(_ menu: NSMenu) {
+    guard menu.title == "Start" else { return }
+    menu.removeAllItems()
+    let live = running?.project
+    for project in recentProjects() {
+      let item = NSMenuItem(title: project.name, action: #selector(pickProject(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = project.id
+      if project.id == live { item.state = .on }
+      if let client = project.client, !client.isEmpty { item.toolTip = client }
+      menu.addItem(item)
+    }
+    if menu.items.isEmpty {
+      menu.addItem(withTitle: "Nothing to start yet", action: nil, keyEquivalent: "")
     }
   }
 

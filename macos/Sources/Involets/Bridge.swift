@@ -41,6 +41,7 @@ enum Site {
 final class Store {
   private let url: URL
   private var values: [String: Any]
+  private var stamp: Date?
   private let queue = DispatchQueue(label: "involets.store")
 
   init() {
@@ -54,10 +55,12 @@ final class Store {
     } else {
       values = [:]
     }
+    stamp = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
   }
 
   func get(_ keys: [String]?) -> [String: Any] {
     queue.sync {
+      reloadIfChanged()
       guard let keys = keys else { return values }
       var out: [String: Any] = [:]
       for k in keys where values[k] != nil { out[k] = values[k] }
@@ -67,6 +70,7 @@ final class Store {
 
   func set(_ patch: [String: Any]) {
     queue.sync {
+      reloadIfChanged()
       for (k, v) in patch { values[k] = v }
       flush()
     }
@@ -74,6 +78,7 @@ final class Store {
 
   func remove(_ keys: [String]) {
     queue.sync {
+      reloadIfChanged()
       for k in keys { values.removeValue(forKey: k) }
       flush()
     }
@@ -81,11 +86,39 @@ final class Store {
 
   func clear() { queue.sync { values = [:]; flush() } }
 
+  /* A SECOND COPY OF THIS FILE IS A WAY TO LOSE THE SESSION.
+   *
+   * The whole file is rewritten on every write from an in-memory copy read
+   * at launch, which is right for one process and dangerous for two: the
+   * second one's copy goes stale the moment the first writes, and then
+   * overwrites it wholesale -- including keys it has never heard of, and
+   * including a session that had just been refreshed.
+   *
+   * That is not hypothetical. Supabase rotates refresh tokens, so two
+   * workers on one session make the second refresh fail, and background.js
+   * reads a failed refresh as a sign-in that has ended and clears it. Two
+   * copies of this app running at once will sign you out between them.
+   *
+   * AppDelegate now makes sure there is only ever one. This is the second
+   * line: read the file again when something else has touched it, so a
+   * write merges rather than replaces. */
+  private func reloadIfChanged() {
+    let modified = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
+    guard let modified = modified else { return }
+    if let stamp = stamp, modified <= stamp { return }
+    if let data = try? Data(contentsOf: url),
+       let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+      values = obj
+      stamp = modified
+    }
+  }
+
   /* Called on the queue. A write that fails is not worth a crash: the app
      keeps working from memory and the next write may succeed. */
   private func flush() {
     guard let data = try? JSONSerialization.data(withJSONObject: values, options: [.sortedKeys]) else { return }
     try? data.write(to: url, options: .atomic)
+    stamp = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
   }
 }
 

@@ -148,6 +148,23 @@ struct Snapshot: Decodable {
   /* The last thing you were on, which is what the head offers to pick back
      up and what ⏎ does with nothing running. */
   var latest: Entry? { liveEntry ?? entries.filter { $0.day == today }.last ?? entries.last }
+
+  /* Everything you could start, the likeliest first: what is on the clock,
+     then what today has already had, then the rest of the account in its
+     own order. Starting a project with nothing tracked yet is the ordinary
+     case at nine in the morning, and it is the one the panel had no way of
+     doing at all — every Start button hung off an entry that already
+     existed, so a day could only be continued, never begun. */
+  var startable: [Project] {
+    var order: [String] = []
+    if let live = liveEntry?.project { order.append(live) }
+    for entry in entries.filter({ $0.day == today }).reversed() {
+      guard let id = entry.project, !order.contains(id) else { continue }
+      order.append(id)
+    }
+    for project in projects where !order.contains(project.id) { order.append(project.id) }
+    return order.compactMap { id in projects.first { $0.id == id } }
+  }
 }
 
 /* The panel's state, and the only thing in the app that asks the worker
