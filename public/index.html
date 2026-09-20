@@ -866,7 +866,13 @@ section > div > header { position: relative; z-index: 20; }
    same label, because it is the same act. Without the child combinator this
    rule hides the replacement along with the original. */
 [data-time-row] > div [aria-label="Resume this entry"] { display: none !important; }
-[data-time-row] > div > div:last-child { width: auto !important; }
+/* Gone, not narrowed. `width: auto` left the cell at nothing but kept the
+   14px flex gap before it, so the duration stopped 33px short of the row's
+   own padding. Taking the cell out of the line takes the gap with it and the
+   figures finish where the text does. A running row loses the kit's timer
+   button with it, which is the point: this row draws its own at the head,
+   and two of them is one too many. */
+[data-time-row] > div > div:last-child { display: none !important; }
 
 /* A day's total and one sitting inside it were the same 22px, so the list had
    no hierarchy: five figures of equal weight, and the summary that ought to
@@ -882,8 +888,14 @@ section > div > header { position: relative; z-index: 20; }
 
    Size only. The serif face and medium weight stay, so a duration is still
    plainly a duration beside the sans figure of the money, and the fixed 92px
-   column keeps its right edge either way. */
-[data-time-row] .iv-duration-lg { font-size: var(--fs-title-sm); }
+   column keeps its right edge either way.
+
+   Both time lists, for the same reason. The Timesheet stacks three of these
+   figures -- a day's total, a project's, and the sitting's -- so it needs the
+   step down more than a project's list does, and it was the one screen that
+   never had it. */
+[data-time-row] .iv-duration-lg,
+[data-entry-row] .iv-duration-lg { font-size: var(--fs-title-sm); }
 
 /* A fixed-price project does not track time, and the billing bar ends with a
    line saying how much of it there is. The kit draws that line from a prop it
@@ -1197,8 +1209,22 @@ section > div > header { position: relative; z-index: 20; }
   top: 50%;
   transform: translateY(-50%);
 }
-/* Nothing is left in the trailing cell, so it takes no width. */
-[data-entry-row] > div > span > div > div:last-child { width: auto !important; }
+/* Nothing is left in the trailing cell, and it is taken out of the flex line
+   rather than merely emptied -- see the note on the project's rows above. */
+[data-entry-row] > div > span > div > div:last-child { display: none !important; }
+
+/* A DIVIDER BETWEEN TWO SITTINGS IS A STRAIGHT LINE.
+ *
+ * The corner the highlight needed came with one it did not: the kit draws
+ * the divider as the row's own border-bottom, so rounding the row bowed the
+ * line up at both ends. The border moves off the rounded box and onto the
+ * wrapper around it, which has no radius -- and onto the row BELOW rather
+ * than the one above, so the last row in a card never draws one. */
+[data-time-row] > div,
+[data-entry-row] > div > span > div { border-bottom: none !important; }
+[data-time-row] + [data-time-row],
+[data-entry-row] + [data-entry-row] { border-top: 1px solid var(--border-hairline); }
+
 
 /* A DIVIDER BETWEEN TWO SITTINGS IS A STRAIGHT LINE.
  *
