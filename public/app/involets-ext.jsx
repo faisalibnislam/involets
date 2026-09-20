@@ -88,7 +88,7 @@ function Who({ who, onSignOut }) {
   );
 }
 
-function Head({ right, onClose, onOpen, who, onSignOut }) {
+function Head({ right, onClose, who, onSignOut }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '11px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
       <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}>
@@ -99,19 +99,11 @@ function Head({ right, onClose, onOpen, who, onSignOut }) {
       <span style={{ flex: 1 }} />
       <Who who={who} onSignOut={onSignOut} />
       {right}
-      {/* A real link on the desk, where "/" IS the desk. Inside the extension
-          it is not: "/" there is chrome-extension://<id>/, which is nothing,
-          and following it navigates the popup itself rather than opening the
-          site. So when a handler is given, it wins. */}
-      <a
-        href="/"
-        onClick={(ev) => { if (onOpen) { ev.preventDefault(); onOpen(); } }}
-        aria-label="Open Involets"
-        title="Open Involets"
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)' }}
-      >
-        <Icon name="external-link" size={16} />
-      </a>
+      {/* No "open the site" icon here. Every screen already offers the way
+         out where it belongs: Open Timesheet and New project in the footer of
+         the week, and a full-width Open Involets on the signed-out and empty
+         screens. A fourth control in a 380px head was the one that said the
+         least. */}
       {onClose ? <IconButton icon="x" label="Close" variant="ghost" size="sm" onClick={onClose} /> : null}
     </div>
   );
@@ -270,7 +262,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
     return (
       <Shell width={width} flush={flush}>
         {/* Nobody to name here, and nowhere to sign out of. */}
-        <Head onClose={onClose} onOpen={() => app()} />
+        <Head onClose={onClose} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', transform: 'rotate(-4deg)' }}>
             <Icon name="clock" size={19} />
@@ -299,7 +291,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   if (phase === 'empty') {
     return (
       <Shell width={width} flush={flush}>
-        <Head onClose={onClose} onOpen={() => app()} who={who} onSignOut={onSignOut} />
+        <Head onClose={onClose} who={who} onSignOut={onSignOut} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)', color: 'var(--ink-butter)', transform: 'rotate(-4deg)' }}>
             <Icon name="folder-plus" size={19} />
@@ -316,7 +308,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   return (
     <Shell width={width} flush={flush}>
-      <Head onClose={onClose} onOpen={() => app()} who={who} onSignOut={onSignOut} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
+      <Head onClose={onClose} who={who} onSignOut={onSignOut} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
 
       {saved ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '9px 12px', background: 'var(--paper-sage)', borderBottom: '1px solid var(--edge-sage)' }}>
