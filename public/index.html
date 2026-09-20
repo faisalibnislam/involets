@@ -1162,13 +1162,43 @@ section > div > header { position: relative; z-index: 20; }
 
 /* The kit reveals a play button on a time entry at hover, and it is not
    optional — the row draws it whether or not an onResume is passed, so
-   removing the handler would leave a dead control. Resuming belongs in the
-   timer panel and in the row's own ⋯ menu, so the kit's is hidden. The
-   running row is untouched: its cell holds the stop button, which is the one
-   control that has to be one click away. */
-#dc-root [data-entry-row] button[aria-label="Resume this entry"] {
+   removing the handler would leave a dead control. The Timesheet draws its
+   own at the HEAD of the row, always visible, the way a project's list does;
+   the kit's stays hidden at the far end where it was. */
+/* The path matters: the button this screen draws at the head carries the
+   same label, because it is the same act. Without it this rule hides the
+   replacement along with the original -- which it did, and the head showed a
+   menu with nothing beside it. */
+#dc-root [data-entry-row] > div > span > div button[aria-label="Resume this entry"] {
   display: none !important;
 }
+
+/* THE TIMESHEET'S ROWS, LAID OUT LIKE A PROJECT'S.
+ *
+ * The same three changes, for the same reasons -- see the block above that
+ * does this for [data-time-row]. The selector is longer only because this
+ * screen wraps the kit's row in two elements of its own to hang the note
+ * and the menu off.
+ *
+ * 94 at the head for the colour, the timer and the menu; 14 at the tail so
+ * the money and the duration finish at the edge now that nothing follows
+ * them; and a corner on the highlight, which a row alone in its card needs
+ * and a row in the middle of one does not mind. */
+[data-entry-row] > div > span > div {
+  padding-left: 94px !important;
+  padding-right: 14px !important;
+  border-radius: var(--radius-md) !important;
+}
+/* The project's colour goes to the very edge, ahead of the two buttons, the
+   way a tab marks a folder. */
+[data-entry-row] > div > span > div > span:first-child {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+/* Nothing is left in the trailing cell, so it takes no width. */
+[data-entry-row] > div > span > div > div:last-child { width: auto !important; }
 
 /* A time entry's own ⋯ renders position:absolute inside the window's
    overflow:hidden, so its menu is cut at the window edge and its last item
