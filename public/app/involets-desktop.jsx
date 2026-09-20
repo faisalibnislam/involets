@@ -440,6 +440,10 @@ const HOME = {
   invoicePreview: 'invoices', createInvoice: 'invoices',
 };
 const homeOf = (app) => HOME[app] || (CORE.indexOf(app) !== -1 ? app : null);
+/* Bumped when the six are given a new order, which is the only thing that
+   lets an existing dock be rearranged ONCE without the desk overruling every
+   arrangement made since. */
+const DOCK_ORDER = 1;
 const DOCK_DEFAULT = CORE.concat(['appstore']);
 
 /* The six the product IS. They are always in the dock and the menu does not
@@ -950,11 +954,33 @@ function Desk(props) {
      are appended once, tracked by a marker, so unpinning them stays sticky. */
   const [dock, setDock] = React.useState(() => {
     const saw = (saved && saved.dockSeen) || [];
-    let kept = ((saved && saved.dock) || DOCK_DEFAULT).filter((id) => DOCK_ALL.indexOf(id) !== -1);
+    /* Against APPS, not DOCK_ALL. DOCK_ALL is the CORE list, so filtering a
+       saved dock through it threw away every add-on someone had pinned —
+       "Add to Dock" worked until the next reload and then quietly undid
+       itself. APPS is the real question being asked: is this still something
+       the desk can open? It holds the add-ons too, because the catalog sweep
+       has run by the time this does. */
+    let kept = ((saved && saved.dock) || DOCK_DEFAULT).filter((id) => !!APPS[id]);
     DOCK_DEFAULT.forEach((id) => {
       if (kept.indexOf(id) === -1 && saw.indexOf(id) === -1) kept = kept.concat([id]);
     });
-    return kept.length ? kept : DOCK_DEFAULT;
+    if (!kept.length) return DOCK_DEFAULT;
+    /* ONCE, AND THEN NEVER AGAIN.
+
+       The six are a sequence now — Overview, Clients, Projects, Timesheet,
+       Invoices, Reports — and a desk arranged before that rule existed is
+       sitting in whatever order it grew in. So they are lifted to the front,
+       in that order, the first time this desk opens after the change, and
+       everything else keeps its own order behind them.
+
+       `dockOrder` is what stops it there. Without a marker this would run on
+       every load, and a dock is the user's: rearranging it and finding it
+       rearranged back is the desk saying its idea of the order beats yours.
+       With one, the sweep happens on the load after the change and an
+       arrangement made afterwards survives everything. */
+    if ((saved && saved.dockOrder) === DOCK_ORDER) return kept;
+    const six = DOCK_FIXED.filter((id) => kept.indexOf(id) !== -1);
+    return six.concat(kept.filter((id) => DOCK_FIXED.indexOf(id) === -1));
   });
   const [drawer, setDrawer] = React.useState(false);
   /* Kept with the rest of the desk's preferences rather than inside the drawer,
@@ -1332,7 +1358,7 @@ function Desk(props) {
           })),
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
-          projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
+          projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, dockOrder: DOCK_ORDER, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
           milestones: milestones, assist: assist,
           installed: installed, seeded: seeded, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
