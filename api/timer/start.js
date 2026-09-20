@@ -17,7 +17,15 @@ export default async function handler(req, res) {
   if (!who) return send(res, 401, { error: 'Sign in first' });
 
   const body = typeof req.body === 'string' ? safeJson(req.body) : req.body || {};
-  const now = new Date();
+  /* `at` is when the person actually pressed Start, for a caller that could
+     not reach us then — the extension queues the act offline and sends it on
+     reconnection. Without it the sitting would begin when the connection
+     came back and every offline minute would be lost. Clamped to the last
+     day and never to the future: the clamp is the only thing between a
+     mistyped timestamp and an entry that started in 1970 or tomorrow. */
+  const asked = body.at ? new Date(body.at).getTime() : Date.now();
+  const floor = Date.now() - 24 * 60 * 60 * 1000;
+  const now = new Date(Math.min(Math.max(isFinite(asked) ? asked : Date.now(), floor), Date.now()));
 
   /* 't' rather than the desk's 'e', so a record made here is identifiable —
      and so it cannot collide with the id counter the store keeps. */
