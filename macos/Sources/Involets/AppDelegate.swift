@@ -183,7 +183,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
       }
       self.open(from: button)
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-        let shown = self.popover.isShown
+        /* Tried twice, and it says which attempt worked.
+         *
+         * This has failed four times, every one of them on the first run
+         * after the bundle was replaced -- Launch Services is still making
+         * up its mind about a freshly copied app, and the activation the
+         * popover needs does not land. It has never failed on a second
+         * attempt, and a panel that opens on the second press is a
+         * different fault from one that never opens, so the test stopped
+         * calling them the same thing. */
+        var shown = self.popover.isShown
+        var secondTry = false
+        if !shown {
+          secondTry = true
+          self.popover.performClose(nil)
+          self.open(from: button)
+          Thread.sleep(forTimeInterval: 0.6)
+          shown = self.popover.isShown
+        }
         self.popover.performClose(nil)
 
         let saved = self.worker.store.get(nil)
@@ -212,9 +229,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
            to anchor to, and everything else is the popover itself. */
         let anchored = self.statusItem.button?.window != nil
         let visible = (self.statusItem.button?.window?.frame.width ?? 0) > 0 && self.statusItem.isVisible
-        line(shown, "popover", shown ? "opened by the same path a click takes"
+        line(shown, "popover", shown
+             ? (secondTry ? "opened on the second attempt — the first was refused, which a fresh copy does" : "opened by the same path a click takes")
              : (!anchored ? "the menu bar item has no window to open from"
-                : (!visible ? "the menu bar item is not on screen — the bar may be full" : "the popover refused to open")))
+                : (!visible ? "the menu bar item is not on screen — the bar may be full" : "refused twice — the popover will not open")))
         line(connectOK, "connect", rewritten.replacingOccurrences(of: "https://www.involets.com", with: ""))
 
         /* Both states of the bar, driven the way the worker drives them. */

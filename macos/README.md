@@ -122,11 +122,12 @@ of the day.
   walked to another week — another day of *this* week, which is the
   commonest way to end up away from today, had no way back but finding the
   right circle in the strip.
-- **Start is in the day bar, always.** Every Start button used to hang off
-  an entry that already existed, so a day could be continued and never
-  begun — a project with nothing tracked against it today had no way in at
-  all, which at nine in the morning is every project. It sits where Stop
-  sits while something is running, so the control never moves.
+- **One plus, two things.** Starting a timer and filing time already spent
+  are the same sheet: pick a project, and either leave the length empty and
+  press Start, or type one and press Add it. Whichever cannot apply says so
+  by looking like it cannot. There were briefly two Start buttons elsewhere
+  in the panel as well, for an act that already has one on every row, one in
+  the menu bar item and one in the Timer menu.
 - **One copy at a time.** Two run at once and they sign you out between
   them: each has a worker on the same session, Supabase rotates refresh
   tokens, the second refresh fails, and `background.js` reads a failed

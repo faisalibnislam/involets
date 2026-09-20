@@ -103,27 +103,18 @@ private struct DayBar: View {
         GlassButton(title: "Stop", symbol: "stop.fill", tint: Paper.accent) { model.stop() }
           .accessibilityLabel("Stop the timer")
       } else {
-        Text(title).font(Face.sans(13, .semibold))
-        Spacer(minLength: 4)
-        Text(hhmm(model.dayMinutes))
-          .font(Face.sans(12)).monospacedDigit()
-          .foregroundStyle(.secondary)
-        /* The primary act of a timer, in the one place that is always on
-           screen. Its opposite -- Stop -- sits in exactly this spot while
-           something is running, so the control never moves. */
-        StartMenu(model: model) {
-          HStack(spacing: 5) {
-            Image(systemName: "play.fill").font(.system(size: 9))
-            Text("Start").font(Face.sans(12, .medium))
+        /* The date in the middle, with the day's total off to one side --
+           laid over rather than beside it, so the title is centred on the
+           panel and not on whatever room the total happens to leave. */
+        ZStack {
+          Text(title).font(Face.sans(13, .semibold))
+          HStack {
+            Spacer(minLength: 0)
+            Text(hhmm(model.dayMinutes))
+              .font(Face.sans(12)).monospacedDigit()
+              .foregroundStyle(.secondary)
           }
-          .foregroundStyle(Paper.onAccent)
-          .padding(.horizontal, 11)
-          .padding(.vertical, 5)
-          .glassy(.capsule, tint: Paper.accent, showing: true)
-          .contentShape(Capsule())
         }
-        .help("Start tracking a project")
-        .accessibilityLabel("Start tracking a project")
       }
     }
     .padding(.horizontal, 12)
@@ -329,29 +320,14 @@ private struct Rows: View {
     let rows = model.rows
     Group {
       if rows.isEmpty {
-        VStack(spacing: 10) {
-          VStack(spacing: 3) {
-            Text(model.day == model.today ? "Nothing tracked today" : "Nothing tracked that day")
-              .font(Face.sans(13)).foregroundStyle(.secondary)
-            Text("Start a project, or add the time by hand.")
-              .font(Face.sans(11)).foregroundStyle(.tertiary)
-          }
-          if model.day == model.today {
-            StartMenu(model: model) {
-              HStack(spacing: 6) {
-                Image(systemName: "play.fill").font(.system(size: 10))
-                Text("Start a project").font(Face.sans(12, .medium))
-              }
-              .foregroundStyle(Paper.onAccent)
-              .padding(.horizontal, 13)
-              .padding(.vertical, 6)
-              .glassy(.capsule, tint: Paper.accent, showing: true)
-              .contentShape(Capsule())
-            }
-          }
+        VStack(spacing: 3) {
+          Text(model.day == model.today ? "Nothing tracked today" : "Nothing tracked that day")
+            .font(Face.sans(13)).foregroundStyle(.secondary)
+          Text("The plus below starts a timer, or files time already spent.")
+            .font(Face.sans(11)).foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 22)
+        .padding(.vertical, 26)
       } else {
         VStack(spacing: 0) {
           ForEach(Array(rows.prefix(cap))) { entry in
@@ -467,7 +443,7 @@ private struct Toolbar: View {
 
   var body: some View {
     HStack(spacing: 7) {
-      Tool(symbol: "plus", help: "Add time by hand", tint: Paper.accent) {
+      Tool(symbol: "plus", help: "Start a timer, or add time by hand", tint: Paper.accent) {
         model.sheet = PanelModel.Draft(entryID: nil, project: model.snapshot.latest?.project ?? model.snapshot.projects.first?.id)
       }
       Tool(symbol: pinned ? "pin.slash" : "pin",
@@ -577,15 +553,39 @@ private struct AddTime: View {
       }
       .toggleStyle(.checkbox)
 
+      /* WHAT THIS SHEET CAN DO, AND WHEN.
+       *
+       * Save used to be a guard that returned: an entry with no minutes on
+       * it -- the one a running timer is writing to, for instance -- could
+       * have its description changed and the button would do nothing at
+       * all, silently, for ever. A control that cannot act says so by
+       * looking like it cannot.
+       *
+       * And this is the only door now. The panel had a Start in the day bar
+       * and another in the empty day, which is two buttons for an act that
+       * also has one on every row, in the menu bar item and in the Timer
+       * menu. One way in: the plus, and then either start the clock or file
+       * the time that has already gone. Typed a length, and Start has
+       * nothing to do with it; left it empty, and there is nothing to add. */
       HStack(spacing: 8) {
-        GlassButton(title: draft.entryID == nil ? "Add it" : "Save", tint: Paper.accent) {
-          var out = draft
-          out.minutes = parseDuration(duration) ?? draft.minutes
-          guard out.project != nil, out.minutes > 0 else { return }
-          model.sheet = nil
-          model.save(out)
+        if draft.entryID == nil {
+          GlassButton(title: "Start", symbol: "play.fill", tint: canStart ? Paper.accent : nil) {
+            guard canStart, let project = draft.project else { return }
+            model.sheet = nil
+            model.start(project, description: draft.description)
+          }
+          .disabled(!canStart)
+          .opacity(canStart ? 1 : 0.45)
+          GlassButton(title: "Add it", tint: canAdd ? Paper.accent : nil) { commit() }
+            .disabled(!canAdd)
+            .opacity(canAdd ? 1 : 0.45)
+            .keyboardShortcut(.defaultAction)
+        } else {
+          GlassButton(title: "Save", tint: canSave ? Paper.accent : nil) { commit() }
+            .disabled(!canSave)
+            .opacity(canSave ? 1 : 0.45)
+            .keyboardShortcut(.defaultAction)
         }
-        .keyboardShortcut(.defaultAction)
         GlassButton(title: "Cancel") { model.sheet = nil }
           .keyboardShortcut(.cancelAction)
       }
@@ -598,6 +598,23 @@ private struct AddTime: View {
     .fixedSize(horizontal: false, vertical: true)
     .tint(Paper.accent)
     .onAppear { focus = true }
+  }
+
+  private var typed: Int? { parseDuration(duration) }
+  /* Nothing typed means start the clock; something typed means file it. */
+  private var canStart: Bool { draft.project != nil && (typed ?? 0) == 0 }
+  private var canAdd: Bool { draft.project != nil && (typed ?? 0) > 0 }
+  /* An edit only needs a project. Leaving the length alone is a perfectly
+     ordinary thing to want, and zero is a perfectly ordinary length for the
+     entry a running timer is filling. */
+  private var canSave: Bool { draft.project != nil }
+
+  private func commit() {
+    var out = draft
+    out.minutes = typed ?? draft.minutes
+    guard out.project != nil else { return }
+    model.sheet = nil
+    model.save(out)
   }
 }
 
@@ -646,32 +663,6 @@ extension View {
       }
     } else {
       self
-    }
-  }
-}
-
-/* WHAT YOU CAN START.
- *
- * Every Start button in the panel used to hang off an entry that already
- * existed, which meant a day could be continued and never begun: a project
- * with nothing tracked against it today had no way in at all, and nine in
- * the morning is exactly when that is the case for everything.
- *
- * The list is the likeliest first — what is on the clock, then what today
- * has already had, then the rest of the account — and picking one starts it
- * there and then. The description can be typed afterwards, which is the
- * order the work actually happens in. */
-private struct StartMenu<Label: View>: View {
-  @ObservedObject var model: PanelModel
-  @ViewBuilder var label: () -> Label
-
-  var body: some View {
-    PopMenu(items: model.snapshot.startable.map { project in
-      .init(title: project.client.isEmpty ? project.name : "\(project.name) — \(project.client)") {
-        model.start(project.id)
-      }
-    }) {
-      label()
     }
   }
 }
