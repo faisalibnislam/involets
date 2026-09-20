@@ -275,6 +275,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                + (painted < 400 ? " — painted from the cache, not the network" : " — WAITING ON THE NETWORK"))
         }
 
+        /* THE PANEL MUST NOT MOVE WHEN THE BAR ITEM GROWS. Starting a timer
+           widens the item -- it gains a play triangle and a clock -- and a
+           popover anchored to the middle of something getting wider slides
+           sideways as it does. Items pack from the right, so the anchor is
+           measured from the trailing edge and the distance must not change
+           between a bare mark and a running clock. */
+        let idle = Self.anchorRect(for: NSRect(x: 0, y: 0, width: 24, height: 22))
+        let ticking = Self.anchorRect(for: NSRect(x: 0, y: 0, width: 74, height: 22))
+        let idleOffset = 24 - idle.midX
+        let tickingOffset = 74 - ticking.midX
+        line(abs(idleOffset - tickingOffset) < 0.5, "panel stays put",
+             abs(idleOffset - tickingOffset) < 0.5
+               ? "anchored \(Int(idleOffset))pt from the item's trailing edge, whatever its width"
+               : "the anchor moves \(Int(abs(idleOffset - tickingOffset)))pt when the clock appears")
+        let stays = abs(idleOffset - tickingOffset) < 0.5
+
         /* How long a whole draw of the panel takes. It was formatting dates
            while it drew -- twenty-one DateFormatters per frame in the week
            strip alone, and one font lookup per piece of text -- which is
@@ -319,7 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             line(moved, "week before", moved
                  ? "\(here) → \(there), and \(self.panel.model.rows.count == 1 ? "1 entry" : "\(self.panel.model.rows.count) entries") on the day it landed on"
                  : "the strip did not move")
-            self.panel.model.thisWeek()
+            self.panel.model.goToday()
             finish(moved)
           }
         } else {
@@ -351,7 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
              settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
 
         let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && drew
-          && controls.count >= wanted && weekOK && perDraw < 120
+          && controls.count >= wanted && weekOK && perDraw < 120 && stays
           && !(connected && painted >= 400)
           && becameWindow && cameBack && settingsHeight > 200
           && !(connected && recents.isEmpty) && !(connected && self.panel.isOffline)
@@ -632,6 +648,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     open(from: sender)
   }
 
+  /* WHERE THE PANEL HANGS FROM, AND WHY IT IS NOT THE MIDDLE.
+   *
+   * Anchored to the whole button, the panel moved sideways the moment a
+   * timer started -- and again every time the elapsed figure gained a digit.
+   * Nothing about the panel changed: the menu bar ITEM changes width when it
+   * grows a play triangle and a clock, and a popover anchored to the middle
+   * of something that is getting wider is a popover that slides.
+   *
+   * Items in the bar are packed from the right, so their trailing edge is
+   * the part that stays still. The anchor is a mark's width of it, which
+   * means the panel hangs from the same point on screen whether the item
+   * says nothing or says 2:17. */
+  static func anchorRect(for bounds: NSRect) -> NSRect {
+    let width: CGFloat = 22
+    guard bounds.width > width else { return bounds }
+    return NSRect(x: bounds.maxX - width, y: bounds.minY, width: width, height: bounds.height)
+  }
+
+  private static func anchorRect(in button: NSStatusBarButton) -> NSRect {
+    anchorRect(for: button.bounds)
+  }
+
   private func open(from anchor: NSStatusBarButton) {
     panel.willOpen()
     /* Activated FIRST, then shown. A transient popover closes on the next
@@ -640,7 +678,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
        /Applications, where the Dock has an icon to bring forward. Which way
        round it happens to land is not something to leave to the machine. */
     NSApp.activate(ignoringOtherApps: true)
-    popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+    popover.show(relativeTo: Self.anchorRect(in: anchor), of: anchor, preferredEdge: .minY)
     /* A popover in an accessory app does not take key focus on its own, so a
        field inside it could not be typed into. */
     popover.contentViewController?.view.window?.makeKey()

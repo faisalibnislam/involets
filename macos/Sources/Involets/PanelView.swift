@@ -474,8 +474,22 @@ private struct Toolbar: View {
            help: pinned ? "Put the panel back in the menu bar" : "Keep the panel open",
            action: onPin)
       Tool(symbol: "calendar", help: "Open the timesheet") { onOpen("time") }
-      if !model.isThisWeek {
-        Tool(symbol: "arrow.uturn.left", help: "Back to this week") { model.thisWeek() }
+      /* Shown whenever you are looking at any day but today -- another day
+         of this week counts, which is the commonest way to end up away from
+         it and had no way back but finding the right circle in the strip. */
+      if !model.isOnToday {
+        Button(action: { model.goToday() }) {
+          Text("Today")
+            .font(Face.sans(12, .medium))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 11)
+            .frame(height: 26)
+            .glassy(.capsule, tint: nil, showing: true)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(Press())
+        .help("Back to today")
+        .accessibilityLabel("Back to today")
       }
       Spacer(minLength: 0)
       Tool(symbol: "gearshape", help: "Settings", action: onSettings)
