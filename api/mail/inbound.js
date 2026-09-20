@@ -70,7 +70,22 @@ const INBOUND_SECRET = process.env.INBOUND_SHARED_SECRET
     ? crypto.createHash('sha256').update(`involets-inbound:${process.env.RESEND_WEBHOOK_SECRET}`).digest('hex')
     : '');
 const URL = process.env.SUPABASE_URL;
-const ANON = process.env.SUPABASE_ANON_KEY;
+/* The service key, with the anon key only as a bridge.
+ *
+ * ingest_inbound_mail is SECURITY DEFINER and was granted to `anon`, which
+ * made it reachable at /rest/v1/rpc/ingest_inbound_mail by anybody at all.
+ * The shared secret was the only thing in the way, and a secret is a thing
+ * that can be guessed at — from outside, for as long as anyone likes. Calling
+ * it as the service role is what lets that grant be taken away, so the
+ * endpoint stops being public and the secret goes back to being the second
+ * lock rather than the only one.
+ *
+ * The fallback is deliberate and temporary: it is what lets the key be
+ * deployed BEFORE the grant is revoked, so neither step breaks delivery on
+ * its own. After the revoke, a deployment without the service key fails at
+ * the RPC and returns 500 — which asks Resend to retry, and is fixed by
+ * setting the variable. */
+const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
 
 /* Five minutes, which is Svix's own tolerance. A signature is only as good as
    the window it is valid in: without this, one captured request is a forever
@@ -143,7 +158,7 @@ export default async function handler(req, res) {
 
   const ticket = ticketFrom(to, subject);
 
-  const db = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+  const db = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db.rpc('ingest_inbound_mail', {
     p_secret: INBOUND_SECRET,
     p_message_id: messageId,
