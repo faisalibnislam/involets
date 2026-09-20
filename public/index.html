@@ -891,6 +891,13 @@ section > div > header { position: relative; z-index: 20; }
    carry their own padding — a button needs somewhere to draw its hover — so
    the label was the one line in the card sitting flush against the edge. */
 [data-activity] > section > div:first-child { padding-left: 15px; }
+/* Each group carries 22px below it to separate it from the next one. The
+   last group has no next one, so that 22 was simply the bottom of the card:
+   37px of empty paper under the final row, once the card's own 14 was added
+   to it. Removing it leaves the 14, which is what sits above the first
+   label — the card is even top and bottom again.
+   `!important` because the kit writes the margin inline. */
+[data-activity] > section:last-child { margin-bottom: 0 !important; }
 
 /* ---- the invoice sheet's brand touches ----
    The document is a design-system component, so these two are reached from
