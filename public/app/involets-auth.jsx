@@ -77,7 +77,13 @@ const DEMO_APPS = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'repo
 /* Signed out, the two legal documents are public pages at their own addresses
    rather than windows on somebody's desk — so they open in a tab of their own,
    from the dock and from the logo menu alike. */
+/* The pages that exist whether or not anybody is signed in. One list, because
+   the href is the kind of thing that gets written twice and then drifts.
+   `dock: false` keeps Support out of the landing dock — it belongs in the
+   menu, where somebody goes looking for help, rather than as a third tile
+   beside the two legal ones. */
 const PUBLIC_PAGES = [
+  { id: 'support', label: 'Support', icon: 'life-buoy', tint: 'lavender', href: '/support', dock: false },
   { id: 'privacy', label: 'Privacy', icon: 'shield', tint: 'sky', href: '/privacy' },
   { id: 'terms', label: 'Terms', icon: 'scale', tint: 'cream', href: '/terms' },
 ];
@@ -1128,6 +1134,7 @@ function Bar({ onNav, onDemo, onLogin, onSignup }) {
               { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: onSignup },
               { id: 'login', label: 'Log in', icon: 'log-in', onSelect: onLogin },
               { divider: true },
+              { id: 'support', label: 'Support', icon: 'life-buoy', hint: 'New tab', onSelect: () => openPage('support') },
               { id: 'privacy', label: 'Privacy policy', icon: 'shield', hint: 'New tab', onSelect: () => openPage('privacy') },
               { id: 'terms', label: 'Terms of service', icon: 'scale', hint: 'New tab', onSelect: () => openPage('terms') },
             ]}
@@ -1211,7 +1218,7 @@ function DeskDock({ open, onItemMenu, activeId, order, onReorder, hidden }) {
     icon: (APPS[id] && APPS[id].icon) || 'square',
     tint: (APPS[id] && APPS[id].tint) || 'sky',
     running: activeId === id,
-  })).concat([{ divider: true }], PUBLIC_PAGES.map((p) => ({
+  })).concat([{ divider: true }], PUBLIC_PAGES.filter((p) => p.dock !== false).map((p) => ({
     id: p.id, label: p.label, icon: p.icon, tint: p.tint, fixed: true,
   })));
   return (
