@@ -258,6 +258,13 @@ window.IVDB = window.IVDB || {};
     var pt = {};
     (ptotals.data || []).forEach(function (t) { pt[t.id] = t; });
 
+    /* What the account holds right now, which is what a later prune is
+       allowed to delete from. */
+    remember('clients', clients.data);
+    remember('projects', projects.data);
+    remember('entries', entries.data);
+    remember('invoices', invoices.data);
+
     IV.projectsAll = (projects.data || []).map(function (p) { return fromProjectRow(p, pt[p.id]); });
     IV.projects = IV.projectsAll.slice();
     IV.entries = (entries.data || []).map(fromEntryRow);
@@ -620,13 +627,40 @@ window.IVDB = window.IVDB || {};
     }
   }
 
-  async function prune(table, uid, keep) {
-    var ids = keep.map(function (r) { return r.id; });
-    var q = sb.from(table).delete().eq('user_id', uid);
-    if (ids.length) q = q.not('id', 'in', '(' + ids.map(quote).join(',') + ')');
-    await q;
+  /* WHAT THE DESK DELETES IS WHAT THE DESK DELETED.
+   *
+   * This used to be "delete everything that is not in my list", which is a
+   * reasonable thing for the only writer to say and a catastrophic thing for
+   * one writer among several. The desk reads once, at sign-in. Anything that
+   * arrives afterwards from somewhere else -- the menu bar app, the
+   * extension, a second tab -- is not in its list, has never been in its
+   * list, and was therefore deleted by the next thing that saved here.
+   *
+   * A minute tracked on the Mac would appear in the database, and then
+   * vanish the moment the desk wrote anything at all. That is what the
+   * comment above refetch() half-predicted: giving the extension a way to
+   * write entries made the gap something you can watch happen. It was worse
+   * than a gap.
+   *
+   * So the rule is the honest one: a row is deleted only if the desk HAD it
+   * and no longer does. `seen` is what came back from the last pull, brought
+   * up to date after every successful push, so a row created here and then
+   * removed here is still pruned — and a row the desk has never heard of is
+   * left exactly alone. */
+  var seen = {};
+
+  function remember(table, rows) {
+    seen[table] = (rows || []).map(function (r) { return r.id; });
   }
-  function quote(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
+
+  async function prune(table, uid, keep) {
+    var local = {};
+    keep.forEach(function (r) { local[r.id] = true; });
+    var gone = (seen[table] || []).filter(function (id) { return !local[id]; });
+    remember(table, keep);
+    if (!gone.length) return;
+    await sb.from(table).delete().eq('user_id', uid).in('id', gone);
+  }
 
   /* ------------------------------------------------- the desk's own state ---
 
