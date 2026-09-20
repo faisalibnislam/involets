@@ -112,6 +112,17 @@ of the day.
 - **The keyboard.** The Timer menu carries ⌘⏎, ⌘N, ⌘T and ⌘K. There are no
   bare-letter shortcuts in the panel: they would fire while the description
   field had focus, so adding "notes" would open a second sheet on the n.
+- **Start is in the day bar, always.** Every Start button used to hang off
+  an entry that already existed, so a day could be continued and never
+  begun — a project with nothing tracked against it today had no way in at
+  all, which at nine in the morning is every project. It sits where Stop
+  sits while something is running, so the control never moves.
+- **One copy at a time.** Two run at once and they sign you out between
+  them: each has a worker on the same session, Supabase rotates refresh
+  tokens, the second refresh fails, and `background.js` reads a failed
+  refresh as a sign-in that has ended. A second copy hands over and leaves;
+  `--self-test` and `--shot` say so and exit 2 rather than quietly taking
+  the session down with them, which is how this was found.
 - **The press answers before the network does.** Every button was `.plain`,
   which draws a label and nothing else: no pressed state between the click
   and whatever happens next. On a press followed by a round trip — which

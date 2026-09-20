@@ -103,13 +103,27 @@ private struct DayBar: View {
         GlassButton(title: "Stop", symbol: "stop.fill", tint: Paper.accent) { model.stop() }
           .accessibilityLabel("Stop the timer")
       } else {
-        Spacer(minLength: 0)
         Text(title).font(Face.sans(13, .semibold))
-        Spacer(minLength: 0)
+        Spacer(minLength: 4)
         Text(hhmm(model.dayMinutes))
           .font(Face.sans(12)).monospacedDigit()
           .foregroundStyle(.secondary)
-          .frame(width: 42, alignment: .trailing)
+        /* The primary act of a timer, in the one place that is always on
+           screen. Its opposite -- Stop -- sits in exactly this spot while
+           something is running, so the control never moves. */
+        StartMenu(model: model) {
+          HStack(spacing: 5) {
+            Image(systemName: "play.fill").font(.system(size: 9))
+            Text("Start").font(Face.sans(12, .medium))
+          }
+          .foregroundStyle(Paper.onAccent)
+          .padding(.horizontal, 11)
+          .padding(.vertical, 5)
+          .glassy(.capsule, tint: Paper.accent, showing: true)
+          .contentShape(Capsule())
+        }
+        .help("Start tracking a project")
+        .accessibilityLabel("Start tracking a project")
       }
     }
     .padding(.horizontal, 12)
@@ -315,14 +329,29 @@ private struct Rows: View {
     let rows = model.rows
     Group {
       if rows.isEmpty {
-        VStack(spacing: 4) {
-          Text(model.day == model.today ? "Nothing tracked today" : "Nothing tracked that day")
-            .font(Face.sans(13)).foregroundStyle(.secondary)
-          Text("Press Start on a project, or add the time by hand.")
-            .font(Face.sans(11)).foregroundStyle(.tertiary)
+        VStack(spacing: 10) {
+          VStack(spacing: 3) {
+            Text(model.day == model.today ? "Nothing tracked today" : "Nothing tracked that day")
+              .font(Face.sans(13)).foregroundStyle(.secondary)
+            Text("Start a project, or add the time by hand.")
+              .font(Face.sans(11)).foregroundStyle(.tertiary)
+          }
+          if model.day == model.today {
+            StartMenu(model: model) {
+              HStack(spacing: 6) {
+                Image(systemName: "play.fill").font(.system(size: 10))
+                Text("Start a project").font(Face.sans(12, .medium))
+              }
+              .foregroundStyle(Paper.onAccent)
+              .padding(.horizontal, 13)
+              .padding(.vertical, 6)
+              .glassy(.capsule, tint: Paper.accent, showing: true)
+              .contentShape(Capsule())
+            }
+          }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
+        .padding(.vertical, 22)
       } else {
         VStack(spacing: 0) {
           ForEach(Array(rows.prefix(cap))) { entry in
@@ -603,6 +632,32 @@ extension View {
       }
     } else {
       self
+    }
+  }
+}
+
+/* WHAT YOU CAN START.
+ *
+ * Every Start button in the panel used to hang off an entry that already
+ * existed, which meant a day could be continued and never begun: a project
+ * with nothing tracked against it today had no way in at all, and nine in
+ * the morning is exactly when that is the case for everything.
+ *
+ * The list is the likeliest first — what is on the clock, then what today
+ * has already had, then the rest of the account — and picking one starts it
+ * there and then. The description can be typed afterwards, which is the
+ * order the work actually happens in. */
+private struct StartMenu<Label: View>: View {
+  @ObservedObject var model: PanelModel
+  @ViewBuilder var label: () -> Label
+
+  var body: some View {
+    PopMenu(items: model.snapshot.startable.map { project in
+      .init(title: project.client.isEmpty ? project.name : "\(project.name) — \(project.client)") {
+        model.start(project.id)
+      }
+    }) {
+      label()
     }
   }
 }
