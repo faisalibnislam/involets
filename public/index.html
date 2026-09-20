@@ -1200,6 +1200,19 @@ section > div > header { position: relative; z-index: 20; }
 /* Nothing is left in the trailing cell, so it takes no width. */
 [data-entry-row] > div > span > div > div:last-child { width: auto !important; }
 
+/* A DIVIDER BETWEEN TWO SITTINGS IS A STRAIGHT LINE.
+ *
+ * The corner the highlight needed came with one it did not: the kit draws
+ * the divider as the row's own border-bottom, so rounding the row bowed the
+ * line up at both ends. The border moves off the rounded box and onto the
+ * wrapper around it, which has no radius -- and onto the row BELOW rather
+ * than the one above, so the last row in a card never draws one. */
+[data-time-row] > div,
+[data-entry-row] > div > span > div { border-bottom: none !important; }
+[data-time-row] + [data-time-row],
+[data-entry-row] + [data-entry-row] { border-top: 1px solid var(--border-hairline); }
+
+
 /* A time entry's own ⋯ renders position:absolute inside the window's
    overflow:hidden, so its menu is cut at the window edge and its last item
    cannot be clicked. The row keeps its keyboard-reachable button for
