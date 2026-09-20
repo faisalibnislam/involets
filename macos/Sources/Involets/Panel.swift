@@ -36,18 +36,23 @@ enum Shim {
  */
 final class PanelController: NSViewController, WKNavigationDelegate {
   private let worker: Worker
+  private let store: Store
   private var web: WKWebView!
   private var bridge: Bridge!
 
-  init(worker: Worker) {
+  /* The panel shares the worker's Store rather than opening its own. Two
+     instances over one file are two in-memory copies of it, and the second
+     write wins whatever the first one said. */
+  init(worker: Worker, store: Store) {
     self.worker = worker
+    self.store = store
     super.init(nibName: nil, bundle: nil)
   }
 
   required init?(coder: NSCoder) { fatalError("not from a nib") }
 
   override func loadView() {
-    bridge = Bridge(store: Store())
+    bridge = Bridge(store: store)
     bridge.worker = worker
     let config = WKWebViewConfiguration()
     config.userContentController = Shim.controller(bridge)
@@ -60,7 +65,27 @@ final class PanelController: NSViewController, WKNavigationDelegate {
     preferredContentSize = NSSize(width: 380, height: 420)
   }
 
+  /* Built and loaded at launch rather than on the first click.
+   *
+   * Two reasons, and the first one is a crash: a view controller's view is
+   * built the first time somebody asks for it, and willOpen() asked for the
+   * web view before anybody had asked for the view -- straight through an
+   * implicitly unwrapped nil, every first click. The popover would have
+   * built it a moment later, which is exactly the kind of "a moment later"
+   * not to depend on.
+   *
+   * The second is that a panel which starts loading when you click it is a
+   * panel that opens empty. This one is drawn before you ask.
+   */
+  func preload() {
+    _ = view
+    if web.url == nil {
+      web.loadFileURL(Assets.popup, allowingReadAccessTo: Assets.root)
+    }
+  }
+
   func willOpen() {
+    preload()
     if web.url == nil {
       web.loadFileURL(Assets.popup, allowingReadAccessTo: Assets.root)
     } else {
@@ -71,7 +96,13 @@ final class PanelController: NSViewController, WKNavigationDelegate {
     measure()
   }
 
-  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { measure() }
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    /* A breadcrumb, so a build can be checked from a terminal by somebody who
+       cannot see a menu bar: if this key is in storage.json then the view was
+       built, the document loaded and popup.html ran. */
+    store.set(["panelReadyAt": Date().timeIntervalSince1970 * 1000])
+    measure()
+  }
 
   /* Measured a few times as the panel settles: the first paint is the header
      alone, and the week and the day's rows arrive when the worker answers. */
