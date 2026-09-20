@@ -1360,6 +1360,11 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
       <span data-desk-menu="" style={{ position: 'relative', display: 'block' }}>
       <ProjectCard
         {...p}
+        /* After the spread, so it wins: the card derives its own unbilled
+           figure and does not clamp the hourly one, so a project billed a
+           minute over what it has tracked read "UNBILLED -$0.42" on the
+           folder while the project page behind it said $0.00. */
+        billedMinutes={window.IV.billedMinutesShown ? window.IV.billedMinutesShown(p) : p.billedMinutes}
         currency={window.IV.business.currency}
         running={!!running && p.id === timerProject}
         onOpen={() => { if (lp.fired()) return; onOpenProject(p); }}
