@@ -2049,8 +2049,17 @@ const CATEGORY_META = {
 
 /* Three waves join here: the first batch, the second, and the games — which
    live in their own file because they are the one place the interface may be
-   playful with its own materials. */
-const CATALOG_ALL = CATALOG
+   playful with its own materials.
+
+   A FUNCTION, and that is the whole point of it. The seventeen files load in
+   parallel, so this one can finish evaluating before the other two have
+   assigned theirs. Held in a `const` at module scope — which is what this
+   was — the join would keep whatever had arrived by then for the life of the
+   page: an App Store showing nineteen apps instead of thirty-one, with
+   Currency Converter simply absent and `byId` returning undefined for it.
+   It is the rule this project states about IVADD2 — every read at call time —
+   broken in the one place that reads it. */
+const waves = () => CATALOG
   .concat(window.IVADD2 || [])
   .concat((window.IVGAMES && window.IVGAMES.CATALOG) || []);
 
@@ -2086,9 +2095,9 @@ function withMeta(a) {
 
 /* A stored listing is data; turning it back into an app needs the components,
    which is why this runs at read time rather than at load. */
-function materialize(e) {
+function materialize(e, all) {
   if (e.kind === 'copy') {
-    const src = CATALOG_ALL.filter((a) => a.id === e.from)[0];
+    const src = all.filter((a) => a.id === e.from)[0];
     if (!src) return null;
     return Object.assign({}, src, {
       id: e.id, name: e.name,
@@ -2103,12 +2112,19 @@ function materialize(e) {
   return window.IVDRAFT ? window.IVDRAFT.entry(e) : null;
 }
 
+/* Keyed on IVMETA.rev AND on how many listings the waves have between them.
+   rev alone was not enough: a join taken a moment too early would be cached
+   against a rev that, on an ordinary desk, never changes again — so the
+   missing apps could not come back without a reload. The count is what
+   notices them arriving. */
 let joined = null;
-let joinedRev = -1;
+let joinedKey = '';
 function catalog() {
-  if (joined && joinedRev === META().rev) return joined;
-  joinedRev = META().rev;
-  joined = CATALOG_ALL.concat(META().extras().map(materialize).filter(Boolean)).map(withMeta);
+  const all = waves();
+  const key = META().rev + ':' + all.length;
+  if (joined && joinedKey === key) return joined;
+  joinedKey = key;
+  joined = all.concat(META().extras().map((e) => materialize(e, all)).filter(Boolean)).map(withMeta);
   return joined;
 }
 

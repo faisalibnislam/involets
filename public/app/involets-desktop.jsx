@@ -457,13 +457,17 @@ const registerAddon = (a) => {
      unless its listing says it is happy to go smaller. */
   APPS['addon:' + a.id] = { solo: true, label: a.name, icon: a.icon, tint: a.tint, w: a.w, h: a.h, minW: a.minW, minH: a.minH, addon: a.id, art: a.art || a.id };
 };
-((window.IVADD && window.IVADD.CATALOG) || []).forEach(registerAddon);
+const syncAddons = () => ((window.IVADD && window.IVADD.CATALOG) || []).forEach(registerAddon);
+/* Best effort, and only that: this file can evaluate before the catalog's own
+   files have, in which case there is nothing here yet to register. The sweep
+   that counts runs once the desk has armed — see Desktop below. */
+syncAddons();
 /* A listing published or duplicated while the desk is running is a window the
    manager has never heard of, so the registry follows the catalog rather than
    being read once at load. */
 const watchCatalog = () => {
   if (!window.IVMETA) { setTimeout(watchCatalog, 60); return; }
-  window.IVMETA.subscribe(() => ((window.IVADD && window.IVADD.CATALOG) || []).forEach(registerAddon));
+  window.IVMETA.subscribe(syncAddons);
 };
 watchCatalog();
 const UPDATE_MESSAGES = [
@@ -624,9 +628,14 @@ const NEEDS = [
   ['IVC', 'WindowFrame2'], ['IVS', 'DashboardScreen'], ['IVICONS', 'AppIcon'],
   ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'], ['IVASSIST', 'Assistant'],
   ['IVDELIGHT', 'Printer'], ['IVWIDGETS', 'WidgetManager'], ['IVPAY', 'titleOf'],
-  ['IVADD', 'byId'], ['IVSTORE', 'AppStoreScreen'],
+  ['IVADD', 'byId'], ['IVSTORE', 'AppStoreScreen'], ['IVGAMES', 'CATALOG'],
 ];
-const ready = () => NEEDS.every(([ns, member]) => window[ns] && window[ns][member]);
+/* IVADD2 is an ARRAY assigned wholesale, so it cannot be checked by naming a
+   member the way the rest are: an empty one would read as "not here yet" and
+   the desk would wait for ever. Array.isArray answers the question actually
+   being asked — has that file run? */
+const ready = () => NEEDS.every(([ns, member]) => window[ns] && window[ns][member])
+  && Array.isArray(window.IVADD2);
 
 function Waiting() {
   return (
@@ -648,6 +657,11 @@ function Desktop(props) {
     const t = setInterval(() => { if (ready()) { clearInterval(t); setArmed(true); } }, 40);
     return () => clearInterval(t);
   }, [armed]);
+  /* All three waves are in by the time this runs, so this is the registration
+     that counts — during render rather than in an effect, because Desk reads
+     APPS while it renders. Idempotent: registerAddon writes the same entries
+     over the same keys. */
+  React.useMemo(() => { if (armed) syncAddons(); }, [armed]);
   if (!armed) return <Waiting />;
   return <Desk {...props} />;
 }
