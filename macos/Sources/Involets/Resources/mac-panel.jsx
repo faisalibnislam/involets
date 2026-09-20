@@ -243,7 +243,8 @@
       }
       props.onState && props.onState('idle');
     };
-    const start = (id, description) => {
+    /* `entry` is the sitting being picked up -- see /api/timer/start. */
+    const start = (id, description, entry) => {
       /* Starting something else while a timer runs writes the old one down
          first -- popup.js sends the stop -- so the strip says what was just
          saved, exactly as it does for a plain Stop. */
@@ -253,7 +254,7 @@
       } else {
         setSaved(null);
       }
-      props.onStart && props.onStart(id, description || '');
+      props.onStart && props.onStart(id, description || '', entry || null);
     };
 
     const undo = () => {
@@ -279,7 +280,7 @@
         if (e.key === 'Enter') {
           e.preventDefault();
           if (running) stop();
-          else if (recent) start(recent.project, recent.description);
+          else if (recent) start(recent.project, recent.description, recent.id);
         } else if (e.key === 'n' || e.key === 'N') {
           e.preventDefault();
           setSheet({ id: null, project: (recent && recent.project) || null, description: '', minutes: 0, billable: true });
@@ -299,7 +300,7 @@
        made, and a Stop from a menu must stop what is running NOW. */
     React.useEffect(() => {
       window.__ivCommands = {
-        toggle: () => (running ? stop() : (recent ? start(recent.project, recent.description) : null)),
+        toggle: () => (running ? stop() : (recent ? start(recent.project, recent.description, recent.id) : null)),
         add: () => setSheet({ id: null, project: (recent && recent.project) || null, description: '', minutes: 0, billable: true }),
         timesheet: () => props.onOpenApp && props.onOpenApp('time'),
         undo: () => (saved ? undo() : null),
@@ -318,7 +319,7 @@
           project={project}
           todayMinutes={todayMinutes}
           onStop={stop}
-          onStart={() => recent && start(recent.project, recent.description)}
+          onStart={() => recent && start(recent.project, recent.description, recent.id)}
           pinned={pinned}
           onPin={() => {
             if (!window.__ivPanel) return;
@@ -369,9 +370,9 @@
               minutes={onClock ? onClock.minutes : 0}
               project={recent ? recent.project : null}
               what={recent ? recent.description : ''}
-              onToggle={() => (running ? stop() : (recent ? start(recent.project, recent.description) : null))}
+              onToggle={() => (running ? stop() : (recent ? start(recent.project, recent.description, recent.id) : null))}
               onPick={(id) => setSheet({ mode: 'start', id: null, project: id || (recent && recent.project), description: '', minutes: 0, billable: true })}
-              onResume={(entry) => start(entry.project, entry.description)}
+              onResume={(entry) => start(entry.project, entry.description, entry.id)}
               onEdit={(row) => setSheet({
                 id: row && row.target ? row.target.id : null,
                 project: (row && row.target ? row.target.project : null) || (recent && recent.project),

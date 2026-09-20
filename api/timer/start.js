@@ -6,6 +6,17 @@
  * rejection is caught and turned into the honest answer — what is already
  * running — instead of an error, because two surfaces pressing start at once
  * is ordinary, not exceptional.
+ *
+ * `entry` PICKS UP A SITTING that was stopped rather than beginning a new
+ * one. This endpoint could only ever insert, so pressing play on a row that
+ * already had time on it wrote a SECOND row for the same work: the desk
+ * resumes (IV.resumeEntry marks the entry running again), the extension and
+ * the Mac app could not, and the day filled up with duplicates.
+ *
+ * Resuming is only ever: running = true, started_at = now. The minutes
+ * already banked stay where they are, and /timer/stop adds the new elapsed
+ * on top of them — which is what it has always done, and the reason this
+ * needed nothing else.
  */
 
 import { caller, send } from '../_lib/supabase.js';
@@ -27,6 +38,46 @@ export default async function handler(req, res) {
   const floor = Date.now() - 24 * 60 * 60 * 1000;
   const now = new Date(Math.min(Math.max(isFinite(asked) ? asked : Date.now(), floor), Date.now()));
 
+  const entryDate = now.toISOString().slice(0, 10);
+
+  /* Picking up a sitting rather than starting one. */
+  if (body.entry) {
+    const { data: found, error: findErr } = await who.db
+      .from('entries')
+      .select('id, project_id, description, minutes, entry_date, running')
+      .eq('id', String(body.entry))
+      .maybeSingle();
+    if (findErr) return send(res, 500, { error: findErr.message });
+
+    /* Two reasons to start a new row instead, and both of them mean the
+       press was still a request to track THIS work:
+
+       — the entry is gone (deleted on the desk while the panel held it), and
+       — the entry belongs to another day. Resuming yesterday's row would
+         file today's work under yesterday's date, which is worse than a
+         duplicate: a duplicate can be seen and merged, a misdated entry
+         invoices the wrong week. */
+    if (found && found.entry_date === entryDate) {
+      if (found.running) {
+        return send(res, 200, {
+          running: { id: found.id, project: found.project_id, description: found.description, startedAt: now.toISOString(), minutes: found.minutes || 0 },
+        });
+      }
+      const { error: resumeErr } = await who.db
+        .from('entries')
+        .update({ running: true, started_at: now.toISOString() })
+        .eq('id', found.id);
+      if (resumeErr) {
+        if (resumeErr.code === '23505') return alreadyRunning(who, res);
+        return send(res, 500, { error: resumeErr.message });
+      }
+      return send(res, 200, {
+        resumed: true,
+        running: { id: found.id, project: found.project_id, description: found.description, startedAt: now.toISOString(), minutes: found.minutes || 0 },
+      });
+    }
+  }
+
   /* 't' rather than the desk's 'e', so a record made here is identifiable —
      and so it cannot collide with the id counter the store keeps. */
   const id = 't' + now.getTime().toString(36);
@@ -37,7 +88,7 @@ export default async function handler(req, res) {
     project_id: body.project ? String(body.project) : null,
     description: String(body.description || '').slice(0, 200),
     day: 'today',
-    entry_date: now.toISOString().slice(0, 10),
+    entry_date: entryDate,
     start_time: now.toTimeString().slice(0, 5),
     minutes: 0,
     billable: body.billable !== false,
@@ -49,25 +100,7 @@ export default async function handler(req, res) {
 
   if (error) {
     /* 23505 is the unique violation from entries_one_running. */
-    if (error.code === '23505') {
-      const { data: live } = await who.db
-        .from('entries')
-        .select('id, project_id, description, started_at, minutes')
-        .eq('running', true)
-        .maybeSingle();
-      /* Same shape as the 200, or the caller has to know which columns two
-         branches of one endpoint happened to select. */
-      return send(res, 409, {
-        error: 'A timer is already running',
-        running: live ? {
-          id: live.id,
-          project: live.project_id,
-          description: live.description,
-          startedAt: live.started_at,
-          minutes: live.minutes || 0,
-        } : null,
-      });
-    }
+    if (error.code === '23505') return alreadyRunning(who, res);
     /* A project id that is not theirs fails the foreign key, which is the
        row policies doing their job one layer down. */
     if (error.code === '23503') return send(res, 400, { error: 'No such project' });
@@ -75,6 +108,26 @@ export default async function handler(req, res) {
   }
 
   return send(res, 200, { running: { id, project: row.project_id, description: row.description, startedAt: row.started_at, minutes: 0 } });
+}
+
+/* Same shape as the 200, or the caller has to know which columns two
+   branches of one endpoint happened to select. */
+async function alreadyRunning(who, res) {
+  const { data: live } = await who.db
+    .from('entries')
+    .select('id, project_id, description, started_at, minutes')
+    .eq('running', true)
+    .maybeSingle();
+  return send(res, 409, {
+    error: 'A timer is already running',
+    running: live ? {
+      id: live.id,
+      project: live.project_id,
+      description: live.description,
+      startedAt: live.started_at,
+      minutes: live.minutes || 0,
+    } : null,
+  });
 }
 
 function safeJson(s) { try { return JSON.parse(s); } catch { return {}; } }
