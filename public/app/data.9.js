@@ -252,6 +252,22 @@ S.billingState = function (p) {
   if (left <= 0) return { status: 'billed', label: 'Billed' };
   return { status: 'unbilled', label: 'Partially billed' };
 };
+/* WHAT TO SHOW AS BILLED, when more has been billed than tracked.
+ *
+ * The kit's ProjectCard takes trackedMinutes and billedMinutes and derives
+ * the unbilled figure itself, with the same asymmetry this file had: the
+ * fixed-price branch clamps and the hourly one does not. It is the design
+ * system's own file and not ours to edit, so the fix is to stop handing it
+ * a pair it cannot make sense of.
+ *
+ * Capped, rather than the card being told the answer, because the card also
+ * draws a bar from these two: billed the same as tracked is a full bar and
+ * nothing owed, which is what "everything is billed" looks like. */
+S.billedMinutesShown = function (p) {
+  if (!p) return 0;
+  return Math.min(Number(p.billedMinutes) || 0, Number(p.trackedMinutes) || 0);
+};
+
 /* AND THE BUNDLE DOES NOT GET TO REPLACE THEM.
  *
  * The guard below stops window.IV being ASSIGNED over. It does not stop
@@ -275,7 +291,7 @@ S.billingState = function (p) {
  * so they behave identically today, and protecting them would swap an
  * implementation for no reason. If one of them ever starts disagreeing,
  * this is the list to add it to. */
-['unbilledValue', 'unbilledMinutes'].forEach(function (name) {
+['unbilledValue', 'unbilledMinutes', 'billedMinutesShown'].forEach(function (name) {
   var fn = S[name];
   try {
     Object.defineProperty(S, name, {
