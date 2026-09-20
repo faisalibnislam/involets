@@ -9,7 +9,7 @@
 const DS = window.DaylineDesignSystem_8d2489;
 const {
   Wallpaper, AppTile, Dock, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
-  TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard, Input, Field, Select, Checkbox, Textarea,
+  TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard, Input, Field, Select, Checkbox, Textarea, Toggle,
   BillingProgress, ProjectStatus, InvoiceStatus, KpiCard, RevenueSummary, Alert, Toast,
   ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
 } = DS;
@@ -381,6 +381,49 @@ function MobileApp(props) {
      replaced: every other field in that object belongs to the desktop, and
      the file is re-read at write time so a desk open elsewhere keeps the rest
      of what it saved. */
+  /* Everything the desk keeps that the store does not: the business as it is
+     actually edited, the two tracking preferences, the payment methods. The
+     file is re-read at write time so a desk open in another tab keeps the
+     rest of what it saved, and a first-run session never writes at all --
+     both the same rules saveAddon follows. */
+  const saveDesk = (patch) => {
+    if (blank) return;
+    try {
+      const raw = deskState();
+      Object.assign(raw, patch);
+      window.localStorage.setItem(STORE, JSON.stringify(raw));
+    } catch (e) { /* a full disk or a private window; the app still works */ }
+  };
+
+  const [payDraft, setPayDraft] = React.useState(null); /* a payment method */
+  const [payPick, setPayPick] = React.useState(false);
+
+  /* The settings the desk edits and persists, read once and written through.
+     IV.business is deliberately NOT in the store's own snapshot -- a name and
+     a currency are not data the way a project is -- so the desk keeps the
+     edited copy under `biz` and publishes it back. The phone does the same,
+     or a name typed here would last exactly as long as the tab. */
+  const [biz, setBiz] = React.useState(() => Object.assign({}, IV.business, desk.biz || {}));
+  React.useMemo(() => { if (desk.biz) Object.assign(IV.business, desk.biz); }, [desk]);
+  const patchBiz = (patch) => {
+    Object.assign(IV.business, patch);
+    if (IV.bump) IV.bump();
+    setBiz((cur) => Object.assign({}, cur, patch));
+    saveDesk({ biz: Object.assign({}, deskState().biz || {}, patch) });
+  };
+
+  const [track, setTrack] = React.useState(() => desk.track || {});
+  const patchTrack = (patch) => {
+    setTrack((cur) => {
+      const next = Object.assign({}, cur, patch);
+      saveDesk({ track: next });
+      return next;
+    });
+  };
+
+  const [pay, setPay] = React.useState(() => desk.payMethods || []);
+  const savePay = (list) => { setPay(list); saveDesk({ payMethods: list }); };
+
   const saveAddon = (id) => (next) => setAddonData((prev) => {
     const merged = Object.assign({}, prev, { [id]: next });
     /* The desk's rule, which the phone is now subject to as well: a first-run
@@ -873,7 +916,158 @@ function MobileApp(props) {
     );
   };
 
+  /* ---------- the four settings screens ----------
+     Each one is the desk's own pane, in one column: the same fields, writing
+     to the same two places. They are pushed as `sub` rather than opened as
+     sheets because they are screens you read down, not forms you fill in and
+     dismiss -- and because the header's back chevron then does the right
+     thing for nothing. */
+  const SETTINGS = {
+    business: 'Business details',
+    invoicing: 'Invoicing',
+    tracking: 'Time tracking',
+    payments: 'Payment details',
+  };
+
+  const businessPane = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+        This appears at the top of every invoice you send.
+      </p>
+      <Field id="sb-name" label="Business name" hint="What invoices are issued by — your own name is separate">
+        <Input id="sb-name" value={biz.name || ''} onChange={(e) => patchBiz({ name: e.target.value })} />
+      </Field>
+      {/* A company is not a person: when the business name is not already
+          somebody's name, an invoice that names nobody gives a client
+          chasing it nothing to chase. Both are optional; neither prints
+          when empty. */}
+      <Field id="sb-contact" label="Contact person">
+        <Input id="sb-contact" placeholder="Optional" value={biz.contactName || ''} onChange={(e) => patchBiz({ contactName: e.target.value })} />
+      </Field>
+      <Field id="sb-title" label="Designation" hint="Both print under the business name on every invoice">
+        <Input id="sb-title" placeholder="Optional" value={biz.contactTitle || ''} onChange={(e) => patchBiz({ contactTitle: e.target.value })} />
+      </Field>
+      <Field id="sb-addr" label="Address">
+        <Textarea id="sb-addr" rows={3} value={biz.address || ''} onChange={(e) => patchBiz({ address: e.target.value })} />
+      </Field>
+      <Field id="sb-email" label="Email">
+        <Input id="sb-email" type="email" inputMode="email" value={biz.email || ''} onChange={(e) => patchBiz({ email: e.target.value })} />
+      </Field>
+      <Field id="sb-phone" label="Phone">
+        <Input id="sb-phone" inputMode="tel" value={biz.phone || ''} onChange={(e) => patchBiz({ phone: e.target.value })} />
+      </Field>
+    </div>
+  );
+
+  const invoicingPane = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ ...label }}>Defaults</div>
+      <Field id="si-prefix" label="Number prefix">
+        <Input id="si-prefix" value={IV.business.invoicePrefix || 'INV-'} onChange={(e) => patchBiz({ invoicePrefix: e.target.value })} />
+      </Field>
+      <Field id="si-next" label="Next number" hint={window.IVINV ? 'Next invoice: ' + window.IVINV.nextNumber() : undefined}>
+        <Input id="si-next" inputMode="numeric" value={String(IV.business.invoiceNext == null ? 1 : IV.business.invoiceNext)}
+          onChange={(e) => patchBiz({ invoiceNext: Math.max(1, parseInt(String(e.target.value).replace(/\D/g, ''), 10) || 1) })} />
+      </Field>
+      {/* The account's own currency, as a code: a shared symbol is never
+          unambiguous, and $ is four different currencies. */}
+      {window.IVCUR && window.IVCUR.CurrencyPicker ? (
+        <window.IVCUR.CurrencyPicker
+          id="si-cur"
+          label="Currency"
+          hint="Held as an ISO code, so a shared symbol is never ambiguous"
+          value={IV.business.currencyCode || 'USD'}
+          onChange={(code) => patchBiz({
+            currencyCode: code,
+            currency: (window.IVCUR.symbol && window.IVCUR.symbol(code)) || IV.business.currency,
+          })}
+        />
+      ) : null}
+      <Field id="si-terms" label="Payment terms">
+        <Select id="si-terms" value={IV.business.paymentTerms || '14 days'}
+          onChange={(e) => patchBiz({ paymentTerms: e.target.value })}
+          options={['14 days', '30 days', 'On receipt'].map((v) => ({ value: v, label: v }))} />
+      </Field>
+      <Field id="si-taxname" label="Tax name">
+        <Input id="si-taxname" value={IV.business.taxLabel || ''} onChange={(e) => patchBiz({ taxLabel: e.target.value })} />
+      </Field>
+      <Field id="si-taxrate" label="Tax rate">
+        <Input id="si-taxrate" inputMode="decimal" value={String(IV.business.taxRate == null ? '' : IV.business.taxRate) + '%'}
+          onChange={(e) => patchBiz({ taxRate: Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0 })} />
+      </Field>
+      <div style={{ ...label, marginTop: 6 }}>Payment &amp; footer</div>
+      <Field id="si-pay" label="Payment instructions" hint="Shown in a tinted block near the bottom of every invoice">
+        <Textarea id="si-pay" rows={4} value={biz.payment || ''} onChange={(e) => patchBiz({ payment: e.target.value })} />
+      </Field>
+      <Field id="si-footer" label="Footer message">
+        <Textarea id="si-footer" rows={2} value={biz.footer || ''} onChange={(e) => patchBiz({ footer: e.target.value })} />
+      </Field>
+    </div>
+  );
+
+  const trackingPane = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <Toggle
+        id="st-billable"
+        checked={track.billable !== false}
+        onChange={(v) => patchTrack({ billable: v })}
+        label="New entries are billable by default"
+        description="You can still mark a single entry as non-billable."
+      />
+      <Toggle
+        id="st-round"
+        checked={!!track.round}
+        onChange={(v) => patchTrack({ round: v })}
+        label="Round entries to 15 minutes"
+        description="Applied when the timer stops, never to time you typed yourself."
+      />
+      {/* The zone every clock and every "today" reads. The list comes from
+          the browser rather than a table shipped here: Intl knows all of them
+          and stays current. Stored as an IANA name, never an offset -- an
+          offset is wrong twice a year. */}
+      <Field id="st-tz" label="Time zone" hint="Every clock and every “today” is read in it">
+        <Select
+          id="st-tz"
+          value={biz.timeZone || ''}
+          onChange={(e) => patchBiz({ timeZone: e.target.value })}
+          options={[{ value: '', label: 'This device’s zone' }].concat(
+            ((typeof Intl !== 'undefined' && Intl.supportedValuesOf) ? Intl.supportedValuesOf('timeZone') : [])
+              .map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))
+          )}
+        />
+      </Field>
+    </div>
+  );
+
+  const paymentsPane = () => (
+    window.IVPAY && window.IVPAY.PaymentMethodsScreen ? (
+      /* The desk's own screen: it is built to reflow -- its header wraps and
+         its list is one column below 260px of it -- and payment details are
+         one set of facts wherever you edit them. */
+      <window.IVPAY.PaymentMethodsScreen
+        methods={pay}
+        onAdd={() => setPayPick(true)}
+        onEdit={(m) => setPayDraft(Object.assign({}, m))}
+        onDelete={(m) => setConfirm({
+          title: 'Delete this payment method?',
+          description: (window.IVPAY.titleOf ? window.IVPAY.titleOf(m) : 'It') + ' will stop being offered on new invoices. Invoices already made keep their own copy.',
+          onConfirm: () => { savePay(pay.filter((x) => x.id !== m.id)); say('Payment method deleted'); },
+        })}
+        onDefault={(m) => savePay(pay.map((x) => Object.assign({}, x, { default: x.id === m.id })))}
+      />
+    ) : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Opening…</span>
+  );
+
+  const settingsPane = (id) => {
+    if (id === 'business') return businessPane();
+    if (id === 'invoicing') return invoicingPane();
+    if (id === 'tracking') return trackingPane();
+    if (id === 'payments') return paymentsPane();
+    return null;
+  };
+
   const settingsBody = () => (
+    sub && sub.kind === 'settings' ? settingsPane(sub.id) :
     <React.Fragment>
       <Card padding="md" style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -896,10 +1090,10 @@ function MobileApp(props) {
              ending 2051. Each one now says what this account actually has,
              or nothing at all, which is the honest answer on a desk that has
              not set it yet. */
-          { label: 'Business details', icon: 'building-2', hint: (IV.business && IV.business.name) || '' },
-          { label: 'Invoicing', icon: 'file-text', hint: taxHint },
-          { label: 'Time tracking', icon: 'clock', hint: '' },
-          { label: 'Payment details', icon: 'landmark', hint: payHint },
+          { label: 'Business details', icon: 'building-2', hint: (IV.business && IV.business.name) || '', to: 'business' },
+          { label: 'Invoicing', icon: 'file-text', hint: taxHint, to: 'invoicing' },
+          { label: 'Time tracking', icon: 'clock', hint: track.round ? 'Rounded to 15m' : '', to: 'tracking' },
+          { label: 'Payment details', icon: 'landmark', hint: payHint, to: 'payments' },
           { label: 'Log out', icon: 'log-out', danger: true },
         ].map((row, i) => (
           <button
@@ -914,7 +1108,9 @@ function MobileApp(props) {
                 } else { say('Sign out is not available here', 'warning'); }
                 return;
               }
-              say(row.label + ' opens on the desktop');
+              /* Each of these was a toast saying it happened somewhere else.
+                 They are screens now, pushed like a project or an invoice. */
+              if (row.to) { setSub({ kind: 'settings', id: row.to }); return; }
             }}
             style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 'var(--touch-min)', padding: '0 14px', border: 'none', borderTop: i ? '1px solid var(--border-hairline)' : 'none', background: 'transparent', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: row.danger ? 'var(--ink-coral)' : 'var(--text-body)', textAlign: 'left', cursor: 'pointer' }}
           >
@@ -952,6 +1148,7 @@ function MobileApp(props) {
 
   const subTitle = () => {
     if (!sub) return null;
+    if (sub.kind === 'settings') return SETTINGS[sub.id] || 'Settings';
     if (sub.kind === 'project') { const pr = IV.projectById(sub.id); return pr ? pr.name : null; }
     return sub.id;
   };
@@ -1079,6 +1276,34 @@ function MobileApp(props) {
             ]}
           />
         </div>
+
+        {/* The desk's own two overlays for a payment method: the kind picker
+            and the form for that kind. Banking varies by country, so the form
+            requires nothing -- a German freelancer has an IBAN and no sort
+            code, an American the reverse. */}
+        {window.IVPAY && window.IVPAY.MethodPicker ? (
+          <window.IVPAY.MethodPicker
+            open={payPick}
+            saved={[]}
+            onClose={() => setPayPick(false)}
+            onPick={(type) => { setPayPick(false); setPayDraft({ type: type, id: null }); }}
+          />
+        ) : null}
+        {window.IVPAY && window.IVPAY.MethodForm ? (
+          <window.IVPAY.MethodForm
+            open={!!payDraft}
+            draft={payDraft}
+            onChange={setPayDraft}
+            onClose={() => setPayDraft(null)}
+            onSave={() => {
+              const m = Object.assign({}, payDraft);
+              if (m.id) savePay(pay.map((x) => (x.id === m.id ? m : x)));
+              else savePay(pay.concat(window.IVPAY.snapshot([Object.assign({}, m, { default: !pay.length })])));
+              setPayDraft(null);
+              say(m.id ? 'Payment method saved' : 'Payment method added', 'success');
+            }}
+          />
+        ) : null}
 
         <ActionSheet sheet={sheet} onClose={() => setSheet(null)} />
 
