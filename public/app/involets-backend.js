@@ -432,6 +432,12 @@ window.IVDB = window.IVDB || {};
     };
   }
 
+  /* One spelling for both stamps on a document. They were written out
+     separately and would have drifted the first time either was touched. */
+  function stamp(at) {
+    return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
   function fromInvoiceRow(i) {
     return {
       id: i.id, clientId: i.client_id, project: i.project, status: i.status,
@@ -439,8 +445,10 @@ window.IVDB = window.IVDB || {};
       amount: Number(i.amount), subtotal: Number(i.subtotal),
       tax: Number(i.tax), total: Number(i.total),
       lines: i.lines || [], pay: i.pay || [],
+      sentAt: i.sent_at || undefined,
+      sentOn: i.sent_at ? stamp(i.sent_at) : undefined,
       paidAt: i.paid_at || undefined,
-      paidOn: i.paid_at ? new Date(i.paid_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : undefined,
+      paidOn: i.paid_at ? stamp(i.paid_at) : undefined,
       client: (window.IV.clients.filter(function (c) { return c.id === i.client_id; })[0] || {}).name || '',
     };
   }
@@ -451,6 +459,11 @@ window.IVDB = window.IVDB || {};
       issued: iso(i.issued), due: iso(i.due),
       amount: num(i.amount), subtotal: num(i.subtotal), tax: num(i.tax), total: num(i.total),
       lines: i.lines || [], pay: i.pay || [],
+      /* Both moments, because both are facts about the document rather than
+         opinions about it: when it went, and when it was settled. sent_at
+         was missing, so the day an invoice was sent survived only as long as
+         the tab was open. */
+      sent_at: i.sentAt || null,
       paid_at: i.paidAt || null,
     };
   }

@@ -689,6 +689,11 @@ function MobileApp(props) {
     say(inv.id + ' marked as paid', 'success');
   };
   const markSent = (inv) => { IV.sendInvoice(inv.id); say(inv.id + ' marked as sent', 'success'); };
+  const unmarkSent = (inv) => { IV.unmarkSent(inv.id); say(inv.id + ' is a draft again', 'neutral'); };
+  const unmarkPaid = (inv) => {
+    const back = IV.unmarkPaid(inv.id);
+    say(inv.id + (back && back.status === 'draft' ? ' is a draft again' : ' is outstanding again'), 'neutral');
+  };
   const exportPdf = (inv) => {
     if (!window.IVPDF || !window.IVPDF.download) { say('The PDF exporter did not load', 'warning'); return; }
     say('Building ' + inv.id + '.pdf');
@@ -715,7 +720,15 @@ function MobileApp(props) {
     subtitle: inv.client + ' · ' + inv.project,
     items: [
       { label: 'Open invoice', icon: 'receipt-text', onSelect: () => { setApp('invoices'); setSub({ kind: 'invoice', id: inv.id }); } },
-      { label: inv.status === 'paid' ? 'Already paid' : 'Mark as paid', icon: 'circle-check', onSelect: () => markPaid(inv) },
+      /* The three states, and the way back out of each. "Already paid" was a
+         row that did nothing when pressed, which is a label pretending to be
+         a control. */
+      inv.status === 'draft'
+        ? { label: 'Mark as sent', icon: 'send', onSelect: () => markSent(inv) }
+        : { label: 'Unmark sent', icon: 'undo-2', disabled: inv.status === 'paid', onSelect: () => unmarkSent(inv) },
+      inv.status === 'paid'
+        ? { label: 'Mark as unpaid', icon: 'rotate-ccw', onSelect: () => unmarkPaid(inv) }
+        : { label: 'Mark as paid', icon: 'circle-check', onSelect: () => markPaid(inv) },
       { label: 'Export PDF', icon: 'download', onSelect: () => exportPdf(inv) },
     ],
   });
@@ -851,7 +864,12 @@ function MobileApp(props) {
                 date in the product. The seed's invoices carry "12 Aug" and
                 printed fine; one made here carries an ISO date and came out
                 as "issued 2026-09-20". */}
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>issued {IV.shortDate(inv.issued) || inv.issued}</span>
+            {/* What has happened to it, not just when it was written. */}
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              {inv.status === 'paid' && inv.paidOn ? 'paid ' + inv.paidOn
+                : inv.sentOn ? 'sent ' + inv.sentOn
+                : 'issued ' + (IV.shortDate(inv.issued) || inv.issued)}
+            </span>
           </div>
           <Card padding="lg" style={{ marginBottom: 16 }}>
             <div style={{ ...label, marginBottom: 6 }}>Total</div>
@@ -865,10 +883,28 @@ function MobileApp(props) {
               </div>
             ))}
           </Card>
+          {/* Whatever comes next, first. A draft's next act is sending it;
+              a sent invoice's is being paid; a paid one is finished and the
+              only thing left to do with it is send the file again. */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <Button fullWidth iconLeft="download" onClick={() => exportPdf(inv)}>Export PDF</Button>
-            <Button fullWidth variant="secondary" iconLeft="circle-check" disabled={inv.status === 'paid'} onClick={() => markPaid(inv)}>Mark as paid</Button>
-            {inv.status === 'draft' ? <Button fullWidth variant="ghost" iconLeft="check" onClick={() => markSent(inv)}>Mark as sent</Button> : null}
+            {inv.status === 'draft' ? (
+              <React.Fragment>
+                <Button fullWidth iconLeft="send" onClick={() => markSent(inv)}>Mark as sent</Button>
+                <Button fullWidth variant="secondary" iconLeft="download" onClick={() => exportPdf(inv)}>Export PDF</Button>
+                <Button fullWidth variant="ghost" iconLeft="circle-check" onClick={() => markPaid(inv)}>Mark as paid</Button>
+              </React.Fragment>
+            ) : inv.status === 'paid' ? (
+              <React.Fragment>
+                <Button fullWidth iconLeft="download" onClick={() => exportPdf(inv)}>Export PDF</Button>
+                <Button fullWidth variant="ghost" iconLeft="rotate-ccw" onClick={() => unmarkPaid(inv)}>Mark as unpaid</Button>
+              </React.Fragment>
+            ) : (
+              <React.Fragment>
+                <Button fullWidth iconLeft="circle-check" onClick={() => markPaid(inv)}>Mark as paid</Button>
+                <Button fullWidth variant="secondary" iconLeft="download" onClick={() => exportPdf(inv)}>Export PDF</Button>
+                <Button fullWidth variant="ghost" iconLeft="undo-2" onClick={() => unmarkSent(inv)}>Unmark sent</Button>
+              </React.Fragment>
+            )}
           </div>
         </React.Fragment>
       );
