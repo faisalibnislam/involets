@@ -279,6 +279,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         line(painted < 400, "opens in", String(format: "%.0f ms", painted)
              + (painted < 400 ? " — painted from the cache, not the network" : " — WAITING ON THE NETWORK"))
 
+        /* How long a whole draw of the panel takes. It was formatting dates
+           while it drew -- twenty-one DateFormatters per frame in the week
+           strip alone, and one font lookup per piece of text -- which is
+           what "laggy" was made of. */
+        let drawStart = Date()
+        for _ in 0..<5 { _ = self.panel.snapshot() }
+        let perDraw = Date().timeIntervalSince(drawStart) * 1000 / 5
+        line(perDraw < 120, "draws in", String(format: "%.0f ms a frame", perDraw))
+
         /* And what a screen reader would find on it. The picture cannot
            show a text field -- the renderer draws a placeholder for one --
            and this is also the check on a claim the native panel makes that
@@ -345,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
              settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
 
         let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && drew
-          && controls.count >= 3 && painted < 400 && weekOK
+          && controls.count >= 3 && painted < 400 && weekOK && perDraw < 120
           && becameWindow && cameBack && settingsHeight > 200
           && !(connected && recents.isEmpty) && !(connected && self.panel.isOffline)
         print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")

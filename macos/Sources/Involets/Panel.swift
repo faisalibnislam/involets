@@ -83,17 +83,27 @@ final class PanelController: NSHostingController<PanelRoot> {
 
   /* Asked at launch rather than at the first click, so the panel is drawn
      before you press anything. */
+  private var built = false
+
   func preload() {
+    guard !built else { return }
+    built = true
     _ = view
     model.load()
     /* A breadcrumb, so a build can be checked from a terminal by somebody
-       who cannot see a menu bar. */
+       who cannot see a menu bar. Written once, at launch: it was on the
+       open path, and rewriting the whole storage file is not a thing to do
+       between a click and a panel appearing. */
     store.set(["panelReadyAt": Date().timeIntervalSince1970 * 1000])
   }
 
   /* Opened fresh, every time: in Chrome a popup is a new document on every
      click, and a panel that answers with what was true an hour ago is worse
-     than one that takes a moment. */
+     than one that takes a moment.
+     
+     Once, though. preload() used to ask as well, so every open made two
+     requests for the same week and the second one landed on top of the
+     first — two full redraws for one click. */
   func willOpen() {
     preload()
     model.load()

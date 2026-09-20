@@ -85,6 +85,8 @@ struct Snapshot: Decodable {
     var minutes = 0
     var id: String { day }
 
+    init(day: String, minutes: Int) { self.day = day; self.minutes = minutes }
+
     init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
       day = ((try? c.decodeIfPresent(String.self, forKey: .day)) ?? nil) ?? ""
@@ -160,6 +162,12 @@ final class PanelModel: ObservableObject {
   @Published private(set) var selectedDay: String?
   @Published var saved: Saved?
   @Published var sheet: Draft?
+  /* What the account said when it would not do something. The panel changes
+     on the press now and sends the act behind it, which is what makes it
+     quick -- and which means a refusal would otherwise be invisible: the
+     guess stays on screen, the refresh quietly replaces it, and the person
+     is left believing a minute was tracked that was not. */
+  @Published var trouble: String?
   /* Whether the panel is a window at the moment. The app owns the fact; the
      head draws the pin from it. */
   @Published var pinned = false
@@ -189,11 +197,7 @@ final class PanelModel: ObservableObject {
      answer. When the panel is showing another week the server is asked about
      that week and reports its anchor as `today`, which is true of the
      question and false of the calendar. */
-  static var localDay: String {
-    let f = DateFormatter()
-    f.dateFormat = "yyyy-MM-dd"
-    return f.string(from: Date())
-  }
+  static var localDay: String { Clock.localDay }
 
   var today: String { snapshot.today ?? Self.localDay }
   var day: String { selectedDay ?? today }
@@ -256,6 +260,40 @@ final class PanelModel: ObservableObject {
     apply(snap)
   }
 
+  /* THE STRIP, WORKED OUT ONCE.
+   *
+   * Everything the seven day cells draw, computed when the week changes
+   * rather than while SwiftUI is drawing it. The strip re-renders on every
+   * hover, and formatting dates in there was the panel's whole lag. */
+  struct Cell: Identifiable {
+    var id: String { day }
+    var day: String
+    var heading: String
+    var number: String
+    var long: String
+    var minutes: Int
+    var isToday: Bool
+    /* True while the totals for this week are still on their way. */
+    var pending: Bool
+  }
+
+  @Published private(set) var cells: [Cell] = []
+
+  private func buildCells(pending: Bool = false) {
+    let today = self.today
+    cells = snapshot.week.map { day in
+      Cell(
+        day: day.day,
+        heading: Clock.text(day.day, "EEE").uppercased(),
+        number: Clock.text(day.day, "d"),
+        long: Clock.text(day.day, "full"),
+        minutes: day.minutes,
+        isToday: day.day == today,
+        pending: pending
+      )
+    }
+  }
+
   /* How long the panel took to have something on it, measured from the
      first ask. It was two to three seconds when every open waited for the
      network; the check exists so that it cannot quietly become that again. */
@@ -269,6 +307,7 @@ final class PanelModel: ObservableObject {
       selectedDay = snap.today
     }
     phase = .ready
+    buildCells()
     retime()
   }
 
@@ -421,13 +460,35 @@ final class PanelModel: ObservableObject {
      days from the first day of the one on screen, so it walks rather than
      counting from today -- which is the only way that stays right when the
      panel has been open across midnight on a Sunday. */
+  /* A STEP IS INSTANT, AND THEN IT IS TRUE.
+   *
+   * The week that is being moved to is known here: it is seven days from the
+   * one on screen, and this app can count. So the strip changes on the press
+   * -- the right dates, in the right order, with the totals it already knows
+   * -- and the account is asked in the background for the ones it does not.
+   *
+   * Before this, pressing the arrow did nothing for the second or so the
+   * request took, which on a control you press repeatedly is the difference
+   * between browsing a calendar and operating a machine. */
   func step(_ weeks: Int) {
     guard let first = snapshot.week.first?.day, let date = Self.date(first) else { return }
     let moved = date.addingTimeInterval(Double(weeks) * 7 * 86400)
     let anchor = Self.iso(moved)
-    /* Walking back to the week you are in is not "another week". */
     let home = Self.date(today).map { Self.iso(Self.monday(of: $0)) }
     otherWeek = (home == Self.iso(Self.monday(of: moved))) ? nil : anchor
+
+    if let known = cachedWeek(for: anchor) {
+      show(known, anchor: anchor)
+    } else {
+      /* The dates are certain even when the totals are not. */
+      let monday = Self.monday(of: moved)
+      snapshot.week = (0..<7).map { n in
+        Snapshot.WeekDay(day: Self.iso(monday.addingTimeInterval(Double(n) * 86400)), minutes: 0)
+      }
+      snapshot.entries = []
+      selectedDay = snapshot.week.first?.day
+      buildCells(pending: true)
+    }
     loadWeek(anchor)
   }
 
@@ -437,35 +498,44 @@ final class PanelModel: ObservableObject {
     refresh()
   }
 
+  /* Weeks that have already been fetched, so walking back and forth over
+     the same fortnight asks the account once. */
+  private var fetched: [String: Snapshot] = [:]
+
+  private func cachedWeek(for anchor: String) -> Snapshot? {
+    guard let date = Self.date(anchor) else { return nil }
+    return fetched[Self.iso(Self.monday(of: date))]
+  }
+
+  private func show(_ snap: Snapshot, anchor: String) {
+    var snap = snap
+    snap.today = today
+    snapshot = snap
+    selectedDay = snap.week.first(where: { $0.minutes > 0 })?.day ?? snap.week.first?.day
+    phase = .ready
+    buildCells()
+  }
+
   private func loadWeek(_ anchor: String) {
     ask("week", ["day": anchor]) { [weak self] reply in
-      guard let self = self, var snap: Snapshot = decode(reply), snap.connected, !snap.offline else { return }
-      /* The answer's `today` is the day that was ASKED about. The panel's
-         today is the one the person is having, and the two are only the same
-         in the week they are in. */
-      snap.today = self.snapshot.today ?? Self.localDay
-      self.snapshot = snap
-      /* Land on the first day of the week that has anything on it, or its
-         Monday -- opening a past week on a blank Sunday is a panel that
-         looks like it failed. */
-      self.selectedDay = snap.week.first(where: { $0.minutes > 0 })?.day ?? snap.week.first?.day
-      self.phase = .ready
+      guard let self = self, let snap: Snapshot = decode(reply), snap.connected, !snap.offline else { return }
+      if let first = snap.week.first?.day, let date = Self.date(first) {
+        self.fetched[Self.iso(Self.monday(of: date))] = snap
+      }
+      /* Only if the panel is still looking at the week that was asked for:
+         two quick presses of the arrow must not be answered out of order. */
+      guard self.otherWeek == anchor || (self.otherWeek == nil && self.isSameWeek(anchor)) else { return }
+      self.show(snap, anchor: anchor)
     }
   }
 
-  static func date(_ iso: String) -> Date? {
-    let f = DateFormatter()
-    f.dateFormat = "yyyy-MM-dd"
-    f.timeZone = TimeZone(identifier: "UTC")
-    return f.date(from: iso)
+  private func isSameWeek(_ anchor: String) -> Bool {
+    guard let a = Self.date(anchor), let b = Self.date(today) else { return false }
+    return Self.iso(Self.monday(of: a)) == Self.iso(Self.monday(of: b))
   }
 
-  static func iso(_ date: Date) -> String {
-    let f = DateFormatter()
-    f.dateFormat = "yyyy-MM-dd"
-    f.timeZone = TimeZone(identifier: "UTC")
-    return f.string(from: date)
-  }
+  static func date(_ iso: String) -> Date? { Clock.date(iso) }
+  static func iso(_ date: Date) -> String { Clock.iso(date) }
 
   static func monday(of date: Date) -> Date {
     var cal = Calendar(identifier: .iso8601)
@@ -486,7 +556,20 @@ final class PanelModel: ObservableObject {
     var message: [String: Any] = ["type": type]
     if let body = body { message["body"] = body }
     worker.deliver(message) { reply in
-      Task { @MainActor in done(reply) }
+      Task { @MainActor in
+        self.noted(reply)
+        done(reply)
+      }
+    }
+  }
+
+  /* A reply that says it did not work, read rather than discarded. */
+  private func noted(_ reply: [String: Any]?) {
+    guard let reply = reply else { return }
+    if let ok = reply["ok"] as? Bool, !ok {
+      trouble = (reply["error"] as? String) ?? "That did not reach your account."
+    } else if reply["ok"] != nil || reply["connected"] != nil {
+      trouble = nil
     }
   }
 }

@@ -119,17 +119,29 @@ enum Face {
     }
   }
 
+  /* Kept, because NSFont(name:size:) is a lookup by PostScript name and the
+     panel asks for the same dozen fonts on every single frame. */
+  private static var cache: [String: Font] = [:]
+
   /* By PostScript name: the variable file reports its family as "Public Sans
      Thin", which is true of one instance of it and useless for asking. */
   static func sans(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
+    let key = "\(weight.postScript)-\(size)"
+    if let font = cache[key] { return font }
     register()
-    if let font = NSFont(name: weight.postScript, size: size) { return Font(font) }
-    return .system(size: size, weight: weight.system)
+    let font = NSFont(name: weight.postScript, size: size).map(Font.init)
+      ?? .system(size: size, weight: weight.system)
+    cache[key] = font
+    return font
   }
 
   static func figure(_ size: CGFloat) -> Font {
-    if let font = NSFont(name: "IowanOldStyle-Roman", size: size) { return Font(font) }
-    return .system(size: size, design: .serif)
+    let key = "figure-\(size)"
+    if let font = cache[key] { return font }
+    let font = NSFont(name: "IowanOldStyle-Roman", size: size).map(Font.init)
+      ?? .system(size: size, design: .serif)
+    cache[key] = font
+    return font
   }
 
   enum Weight {
@@ -148,6 +160,57 @@ enum Face {
       case .semibold: return .semibold
       }
     }
+  }
+}
+
+/* DATES ARE FORMATTED ONCE, NOT PER FRAME.
+ *
+ * A DateFormatter costs about a millisecond to build, and the week strip was
+ * building twenty-one of them every time SwiftUI drew it — three for each of
+ * seven days, plus one more for the title, plus one inside every call that
+ * turned a stored ISO date back into a Date. Hovering a day re-renders the
+ * strip, so that was happening continuously while the pointer moved, which
+ * is precisely what "laggy" feels like.
+ *
+ * They are all on the main actor and used one at a time, which is the only
+ * way a shared DateFormatter is safe.
+ */
+@MainActor
+enum Clock {
+  private static let utc = TimeZone(identifier: "UTC")
+
+  private static let isoFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    f.timeZone = utc
+    return f
+  }()
+
+  private static var patterns: [String: DateFormatter] = [:]
+
+  static func date(_ iso: String) -> Date? { isoFormatter.date(from: iso) }
+  static func iso(_ date: Date) -> String { isoFormatter.string(from: date) }
+
+  /* The caller's own date, in the caller's own zone — which is what the
+     worker means by today and what the account is asked about. */
+  static let localFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+  }()
+
+  static var localDay: String { localFormatter.string(from: Date()) }
+
+  static func text(_ iso: String, _ pattern: String) -> String {
+    guard let date = date(iso) else { return "" }
+    if let f = patterns[pattern] { return f.string(from: date) }
+    let f = DateFormatter()
+    f.timeZone = utc
+    if pattern == "full" { f.dateStyle = .full } else { f.dateFormat = pattern }
+    patterns[pattern] = f
+    return f.string(from: date)
   }
 }
 
