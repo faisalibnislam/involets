@@ -60,35 +60,116 @@ function Shell({ children, footer, width, flush }) {
  * The popup is a window onto one account and used to say so nowhere. Somebody
  * signed into two of them — their own and a client's — had no way to tell
  * which one the toolbar was counting for, and no way to leave the wrong one
- * without going to the desk. A face and a first name answer the first
- * question; the button beside them answers the second.
+ * without going to the desk.
  *
- * First name only. There is 380px here and most of it belongs to the week. */
-function Who({ who, onSignOut }) {
+ * Name over address, then the picture, reading order left to right: the words
+ * answer "which account" and the face is the thing the eye finds first on the
+ * way back. The address is the half of it that actually disambiguates two
+ * Miras, so it is on screen rather than hidden in a tooltip — quieter and
+ * smaller, because it is the answer to a question you only sometimes ask.
+ *
+ * The picture is the button. Two things belong behind it — going to the desk
+ * and leaving — and neither deserves its own icon in a 380px head. */
+function Who({ who, onSignOut, onOpen }) {
+  const [open, setOpen] = React.useState(false);
+  const [hot, setHot] = React.useState(false);
+  const ref = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('keydown', key);
+    };
+  }, [open]);
+
   if (!who || !(who.name || who.email)) return null;
   const first = String(who.name || '').trim().split(' ')[0] || String(who.email || '').split('@')[0];
   const AV = window.IVAV && window.IVAV.UserAvatar;
+
+  const item = (icon, label, onSelect, danger) => (
+    <button
+      type="button"
+      onClick={() => { setOpen(false); if (onSelect) onSelect(); }}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 9, width: '100%',
+        minHeight: 32, padding: '0 10px', border: 'none', borderRadius: 'var(--radius-xs)',
+        background: 'transparent', textAlign: 'left', cursor: 'pointer',
+        fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
+        color: danger ? 'var(--ink-coral)' : 'var(--text-body)',
+      }}
+    >
+      <Icon name={icon} size={14} />
+      <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+    </button>
+  );
+
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-      {AV ? <AV round id={who.avatar || undefined} size={20} /> : null}
-      <span
+    <span ref={ref} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
+      {/* THE WHOLE BLOCK IS THE BUTTON, not the picture inside it. A 26px
+         target beside two lines of text that plainly belong to it is a target
+         somebody misses; the name, the address and the face are one thing and
+         answer one question, so they press as one.
+
+         Hover in state rather than in CSS, because this component is drawn in
+         two places that do not share a stylesheet: the desk's own document,
+         whose overrides live in index.html, and the extension popup, which
+         carries popup.css and none of that. The same is true of the focus
+         ring — keyboard focus lights the same way the pointer does. */}
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open ? 'true' : 'false'}
+        aria-label={'Account: ' + (who.email || first)}
         title={who.email || first}
+        onClick={() => setOpen((v) => !v)}
+        onPointerEnter={() => setHot(true)}
+        onPointerLeave={() => setHot(false)}
+        onFocus={() => setHot(true)}
+        onBlur={() => setHot(false)}
         style={{
-          maxWidth: 96, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
-          fontWeight: 'var(--fw-medium)', color: 'var(--text-title)',
+          display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0,
+          padding: '3px 3px 3px 9px', border: 'none', borderRadius: 999,
+          background: (hot || open) ? 'var(--surface-sunken)' : 'transparent',
+          cursor: 'pointer', textAlign: 'right',
+          transition: 'background var(--dur-fast) var(--ease-standard)',
         }}
       >
-        {first}
-      </span>
-      {onSignOut ? (
-        <IconButton icon="log-out" label={'Sign out' + (who.email ? ' of ' + who.email : '')} variant="ghost" size="sm" onClick={onSignOut} />
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', minWidth: 0, lineHeight: 1.25 }}>
+          <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+            {first}
+          </span>
+          {who.email ? (
+            <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>
+              {who.email}
+            </span>
+          ) : null}
+        </span>
+        {AV ? <AV round id={who.avatar || undefined} size={26} /> : <Icon name="user" size={16} />}
+      </button>
+      {open ? (
+        <span
+          role="menu"
+          style={{
+            position: 'absolute', top: 34, right: 0, zIndex: 40, width: 172, padding: 5,
+            background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-md)', boxShadow: 'var(--highlight-soft), var(--shadow-float)',
+            display: 'flex', flexDirection: 'column', gap: 1,
+          }}
+        >
+          {item('external-link', 'Open Involets', onOpen)}
+          {item('log-out', 'Log out', onSignOut, true)}
+        </span>
       ) : null}
     </span>
   );
 }
 
-function Head({ right, onClose, onOpen, who, onSignOut }) {
+function Head({ right, onClose, who, onSignOut, onOpenApp }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '11px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
       <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}>
@@ -97,21 +178,13 @@ function Head({ right, onClose, onOpen, who, onSignOut }) {
           : <Logo variant="full" height={16} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />}
       </span>
       <span style={{ flex: 1 }} />
-      <Who who={who} onSignOut={onSignOut} />
+      <Who who={who} onSignOut={onSignOut} onOpen={onOpenApp} />
       {right}
-      {/* A real link on the desk, where "/" IS the desk. Inside the extension
-          it is not: "/" there is chrome-extension://<id>/, which is nothing,
-          and following it navigates the popup itself rather than opening the
-          site. So when a handler is given, it wins. */}
-      <a
-        href="/"
-        onClick={(ev) => { if (onOpen) { ev.preventDefault(); onOpen(); } }}
-        aria-label="Open Involets"
-        title="Open Involets"
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)' }}
-      >
-        <Icon name="external-link" size={16} />
-      </a>
+      {/* No "open the site" icon here. Every screen already offers the way
+         out where it belongs: Open Timesheet and New project in the footer of
+         the week, and a full-width Open Involets on the signed-out and empty
+         screens. A fourth control in a 380px head was the one that said the
+         least. */}
       {onClose ? <IconButton icon="x" label="Close" variant="ghost" size="sm" onClick={onClose} /> : null}
     </div>
   );
@@ -270,7 +343,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
     return (
       <Shell width={width} flush={flush}>
         {/* Nobody to name here, and nowhere to sign out of. */}
-        <Head onClose={onClose} onOpen={() => app()} />
+        <Head onClose={onClose} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', transform: 'rotate(-4deg)' }}>
             <Icon name="clock" size={19} />
@@ -299,7 +372,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   if (phase === 'empty') {
     return (
       <Shell width={width} flush={flush}>
-        <Head onClose={onClose} onOpen={() => app()} who={who} onSignOut={onSignOut} />
+        <Head onClose={onClose} who={who} onSignOut={onSignOut} onOpenApp={() => app()} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)', color: 'var(--ink-butter)', transform: 'rotate(-4deg)' }}>
             <Icon name="folder-plus" size={19} />
@@ -316,7 +389,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   return (
     <Shell width={width} flush={flush}>
-      <Head onClose={onClose} onOpen={() => app()} who={who} onSignOut={onSignOut} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
+      <Head onClose={onClose} who={who} onSignOut={onSignOut} onOpenApp={() => app()} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
 
       {saved ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '9px 12px', background: 'var(--paper-sage)', borderBottom: '1px solid var(--edge-sage)' }}>
