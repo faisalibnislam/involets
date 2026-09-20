@@ -9,7 +9,7 @@
 const DS = window.DaylineDesignSystem_8d2489;
 const {
   Wallpaper, AppTile, Dock, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
-  TimerButton, TimeEntryRow, TimeEntryEditor, DailyTimeSummary, ProjectCard, ClientCard,
+  TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard,
   BillingProgress, ProjectStatus, InvoiceStatus, KpiCard, RevenueSummary, Alert, Toast,
   ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
 } = DS;
@@ -42,6 +42,31 @@ const APPS = {
   support: { label: 'Support', icon: 'life-buoy', tint: 'sage' },
   settings: { label: 'Settings', icon: 'settings', tint: 'cream' },
 };
+
+/* The day a list of entries belongs to.
+
+   This was the design system's DailyTimeSummary, which puts the day, the
+   date, the entry count, the non-billable chip and the total across ONE
+   line. At 375px that line has nowhere to go, and it came apart in the
+   middle: "Today Mon 7 Sep 4 [45m non-billable] entries 5h 47m", with the
+   word "entries" orphaned two lines below the number it belongs to. A phone
+   gets the two facts it scans on the first line and the rest underneath,
+   as one readable sentence. */
+function DaySummary({ label: dayLabel, date, minutes, billableMinutes, entryCount }) {
+  const off = Math.max(0, minutes - (billableMinutes || 0));
+  const bits = [date, entryCount + (entryCount === 1 ? ' entry' : ' entries')]
+    .concat(off ? [Duration.format ? Duration.format(off) + ' non-billable' : off + 'm non-billable'] : [])
+    .filter(Boolean);
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', padding: '0 4px 6px' }}>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{dayLabel}</span>
+        <span style={{ display: 'block', marginTop: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{bits.join(' · ')}</span>
+      </span>
+      <Duration minutes={minutes} size="md" />
+    </div>
+  );
+}
 
 /* touch and hold — the phone's context menu */
 function useHold(fire, delay) {
@@ -539,7 +564,7 @@ function MobileApp(props) {
         const billableMins = rows.filter((e) => e.billable).reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
         return (
           <section key={d.key} style={{ marginBottom: 20 }}>
-            <DailyTimeSummary label={d.label} date={d.date} minutes={mins} billableMinutes={billableMins} entryCount={rows.length} style={{ marginBottom: 4 }} />
+            <DaySummary label={d.label} date={d.date} minutes={mins} billableMinutes={billableMins} entryCount={rows.length} />
             <Card padding="none" style={{ overflow: 'hidden' }}>
               {rows.map((e) => {
                 const pr = IV.projectById(e.project);
@@ -562,7 +587,12 @@ function MobileApp(props) {
           </section>
         );
       })}
-      <Button fullWidth variant="secondary" iconLeft="plus" onClick={() => { setEntryForm({ project: 'wr', description: '', date: '2026-09-07', duration: '', billable: true }); setForm('new'); }}>Add time</Button>
+      {/* This opened the form on project 'wr' dated 2026-09-07 -- the
+          sample's Website Rewrite, on the sample's frozen Monday. On any
+          other account that is a project id nothing matches and a date last
+          month. blankEntry() is the same three lines done properly, and the
+          ⋯ menu on this very screen was already using it. */}
+      <Button fullWidth variant="secondary" iconLeft="plus" onClick={() => { setEntryForm(blankEntry()); setForm('new'); }}>Add time</Button>
       <div style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textAlign: 'center' }}>Touch and hold an entry for more</div>
     </React.Fragment>
   );

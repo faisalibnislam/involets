@@ -1375,6 +1375,21 @@ function CurrencyApp({ data, save, ctx }) {
   const [open, setOpen] = React.useState(false);
   const [find, setFind] = React.useState('');
   const ref = React.useRef(null);
+  /* How wide the LIST actually is, not how wide the window is: this view runs
+     in a desk window, in the workbench at six sizes and on a phone, and only
+     the box it is in knows which. 420 is where the four-across row stops
+     having room for the sentence in the middle of it. */
+  const listRef = React.useRef(null);
+  const [narrow, setNarrow] = React.useState(false);
+  React.useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const read = () => setNarrow(el.offsetWidth > 0 && el.offsetWidth < 420);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   React.useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -1465,27 +1480,58 @@ function CurrencyApp({ data, save, ctx }) {
         ) : null}
       </Card>
 
+      {/* Four things across one line is right on a desk and wrong on a
+          phone: the middle column got about 120px there and "Euro · 1 USD =
+          0.8726 EUR" came out over four lines, once per row. Narrow, the row
+          keeps the two things you SCAN on the first line -- the code and the
+          amount -- and gives the whole width to the sentence underneath.
+          Measured rather than guessed at a viewport, because this same view
+          runs in a desk window, in the workbench at six sizes and on a
+          phone, and only the box it is in knows which. */}
+      <div ref={listRef}>
       <Card padding="none" style={{ overflow: 'hidden' }}>
         {rows.map((k, i) => {
           const c = curOne(k);
           const pair = priced(k) && priced(from);
+          const line = (
+            <React.Fragment>
+              {c.name}
+              {pair ? ' · 1 ' + from + ' = ' + (per(k) / per(from)).toFixed(4) + ' ' + k : null}
+              {pair && !(quoted(k) && quoted(from)) ? <span style={{ color: 'var(--text-faint)' }}> · indicative</span> : null}
+            </React.Fragment>
+          );
+          const code = <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)' }}>{k}</span>;
+          const amount = (
+            <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: pair ? 'var(--text-title)' : 'var(--text-faint)' }}>
+              {pair ? curFormat(conv(k), k) : 'No rate'}
+            </span>
+          );
+          const remove = <IconButton icon="x" label={'Remove ' + k} variant="ghost" size="sm" onClick={() => setList(rows.filter((x) => x !== k))} />;
+          if (narrow) {
+            return (
+              <div key={k} style={{ padding: '12px 14px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                  <span style={{ flex: '0 0 auto' }}>{code}</span>
+                  <span style={{ flex: 1 }} />
+                  {amount}
+                  <span style={{ flex: '0 0 auto', alignSelf: 'center' }}>{remove}</span>
+                </div>
+                <div style={{ marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.45, color: 'var(--text-muted)', textWrap: 'pretty' }}>{line}</div>
+              </div>
+            );
+          }
           return (
             <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
-              <span style={{ width: 44, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)' }}>{k}</span>
-              <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-                {c.name}
-                {pair ? ' · 1 ' + from + ' = ' + (per(k) / per(from)).toFixed(4) + ' ' + k : null}
-                {pair && !(quoted(k) && quoted(from)) ? <span style={{ color: 'var(--text-faint)' }}> · indicative</span> : null}
-              </span>
-              <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', fontVariantNumeric: 'tabular-nums', color: pair ? 'var(--text-title)' : 'var(--text-faint)' }}>
-                {pair ? curFormat(conv(k), k) : 'No rate'}
-              </span>
-              <IconButton icon="x" label={'Remove ' + k} variant="ghost" size="sm" onClick={() => setList(rows.filter((x) => x !== k))} />
+              <span style={{ width: 44 }}>{code}</span>
+              <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{line}</span>
+              {amount}
+              {remove}
             </div>
           );
         })}
         {!rows.length ? <div style={{ padding: '24px 16px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-muted)' }}>Add a currency to compare.</div> : null}
       </Card>
+      </div>
     </Body>
   );
 }
