@@ -120,10 +120,20 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     };
   }
 
+  /* The marketing pages run the REAL screens against this store, which is what
+     makes their figures add up while you press things -- a mock that cannot be
+     pressed is a screenshot. None of it is work, though, and on a browser that
+     is signed in this store holds the person's own data, so a page that says so
+     here keeps everything it does in memory and never lets it reach the disk.
+     One way only: a page cannot un-say it and start writing. */
+  var demo = false;
+  IV.demoOnly = function () { demo = true; };
+
   IV.persist = function () {
     /* A first-run session is a view, not a state: nothing it touches may
-       overwrite the work saved from a real one. */
-    if (IV.__empty) return;
+       overwrite the work saved from a real one. The same is true of a page
+       that only shows the product working. */
+    if (IV.__empty || demo) return;
     if (writing) clearTimeout(writing);
     writing = setTimeout(function () {
       writing = null;

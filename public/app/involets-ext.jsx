@@ -329,7 +329,25 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
     what: what,
     name: ((IV && IV.projectById(project)) || {}).name || 'that project',
   });
-  const stop = () => { setSaved(entryNow()); setMins(0); go('idle'); };
+  /* The one action in this popup that handed its result nowhere. In the
+     installed extension go('idle') reaches the worker, which writes the entry
+     down and hands back a fresh snapshot; with no host there is nobody doing
+     that, so the panel announced twelve minutes saved and then showed a week
+     that had never heard of them -- on the very page that promises "the same
+     figures, and nowhere for a second set of numbers to appear". The id comes
+     back so Undo can take the entry out again. */
+  const stop = () => {
+    const e = entryNow();
+    let id = null;
+    if (!onSaveEntry && IV && IV.addEntry) {
+      const row = IV.addEntry({ project: e.project, description: e.what, minutes: e.minutes, billable: true, day: today || 'today' });
+      id = (row && row.id) || null;
+      if (IV.bump) IV.bump();
+    }
+    setSaved(Object.assign({}, e, { id: id }));
+    setMins(0);
+    go('idle');
+  };
   const start = (id, description) => {
     /* Switching projects is a stop and a start, in that order: the whole
        entry on the clock is written down — project, description and all —
@@ -346,6 +364,9 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
     go('running');
   };
   const undo = () => {
+    /* Whatever stop() wrote, undo unwrites. Nothing to do when a host took
+       the entry instead: resuming tells it, and it owns the record. */
+    if (saved && saved.id && IV && IV.deleteEntry) { IV.deleteEntry(saved.id); if (IV.bump) IV.bump(); }
     setProject(saved.project);
     setWhat(saved.what);
     setMins(saved.minutes);
@@ -675,6 +696,11 @@ function Key({ children }) {
 function Extension() {
   const [state, setState] = React.useState('running');
   const [open, setOpen] = React.useState(true);
+
+  /* Everything on this page is a demonstration -- pressing Stop in the hero
+     is not work. Said before the first render can reach the store, because
+     the popup here is the real component writing to the real one. */
+  React.useMemo(() => { if (window.IV && window.IV.demoOnly) window.IV.demoOnly(); }, []);
 
   /* The signed-out pages' blue, and the wash behind them, read from the
      module that owns both. Without it this page kept its own warm ground and
