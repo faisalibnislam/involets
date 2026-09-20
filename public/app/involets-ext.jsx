@@ -338,13 +338,24 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
      back so Undo can take the entry out again. */
   const stop = () => {
     const e = entryNow();
-    let id = null;
-    if (!onSaveEntry && IV && IV.addEntry) {
-      const row = IV.addEntry({ project: e.project, description: e.what, minutes: e.minutes, billable: true, day: today || 'today' });
-      id = (row && row.id) || null;
-      if (IV.bump) IV.bump();
+    let back = null;
+    if (!onSaveEntry && IV && IV.commitTimer) {
+      /* commitTimer, not addEntry: the store already knows that stopping
+         finishes the entry on the clock when there is one and only writes a
+         new one when there is not. Adding unconditionally put a second copy
+         of the same sitting in the week on any desk whose seed arrives with
+         a timer already running -- which the shipped seed does, so it showed
+         up live and not on a localhost that had been saved over. What undo
+         has to do differs between those two cases, so it is decided here,
+         where the difference is still visible. */
+      const live = ((IV.entries) || []).filter((x) => x.running)[0];
+      const n = ((IV.entries) || []).length;
+      IV.commitTimer(e.project, e.minutes, e.what);
+      const rows = (IV.entries) || [];
+      if (live) back = { resume: live.id };
+      else if (rows.length > n) back = { remove: rows[rows.length - 1].id };
     }
-    setSaved(Object.assign({}, e, { id: id }));
+    setSaved(Object.assign({}, e, { back: back }));
     setMins(0);
     go('idle');
   };
@@ -364,9 +375,15 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
     go('running');
   };
   const undo = () => {
-    /* Whatever stop() wrote, undo unwrites. Nothing to do when a host took
+    /* Whatever stop() did, undo undoes -- put the clock back on the entry it
+       came off, or take away the one it wrote. Nothing to do when a host took
        the entry instead: resuming tells it, and it owns the record. */
-    if (saved && saved.id && IV && IV.deleteEntry) { IV.deleteEntry(saved.id); if (IV.bump) IV.bump(); }
+    const back = saved && saved.back;
+    if (back && IV) {
+      if (back.resume && IV.resumeEntry) IV.resumeEntry(back.resume);
+      else if (back.remove && IV.deleteEntry) IV.deleteEntry(back.remove);
+      if (IV.bump) IV.bump();
+    }
     setProject(saved.project);
     setWhat(saved.what);
     setMins(saved.minutes);
