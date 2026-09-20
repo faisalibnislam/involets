@@ -373,7 +373,7 @@ function Overview({ audit, tickets, onTab }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
         <Card padding="lg">
           <div style={Object.assign({}, label, { marginBottom: 12 })}>Platform</div>
-          {[['Apps in the store', apps + ' published'], ['Wallpapers', ((S && S.WALLPAPERS) || []).length + ' available'], ['Currencies', 'every ISO 4217 code'], ['Assistant', 'on by default']].map(([k, v], i) => (
+          {[['Apps in the store', apps + ' published'], ['Wallpapers', ((S && S.WALLPAPERS) || []).length + ' available'], ['Currencies', 'every ISO 4217 code'], ['Assistant', 'off by default']].map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
               <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{k}</span>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{v}</span>
@@ -1639,7 +1639,10 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
   const [consent, setConsent] = React.useState({});
   const [wallHidden, setWallHidden] = React.useState([]);
   const [wallDefault, setWallDefault] = React.useState(null);
-  const [assistant, setAssistant] = React.useState({ on: true, defaultOn: true, who: 'duck' });
+  /* defaultOn false to match ASSIST_DEFAULT on the desk — a new workspace
+     meets a quiet one. `on` stays true: the assistant is still available to
+     everyone, it just is not switched on for them. */
+  const [assistant, setAssistant] = React.useState({ on: true, defaultOn: false, who: 'duck' });
   const [curOff, setCurOff] = React.useState([]);
   const [flags, setFlags] = React.useState(ONLINE() ? [] : FLAGS_SEED);
   const [posts, setPosts] = React.useState([]);
