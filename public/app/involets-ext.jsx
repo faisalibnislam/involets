@@ -60,35 +60,95 @@ function Shell({ children, footer, width, flush }) {
  * The popup is a window onto one account and used to say so nowhere. Somebody
  * signed into two of them — their own and a client's — had no way to tell
  * which one the toolbar was counting for, and no way to leave the wrong one
- * without going to the desk. A face and a first name answer the first
- * question; the button beside them answers the second.
+ * without going to the desk.
  *
- * First name only. There is 380px here and most of it belongs to the week. */
-function Who({ who, onSignOut }) {
+ * Name over address, then the picture, reading order left to right: the words
+ * answer "which account" and the face is the thing the eye finds first on the
+ * way back. The address is the half of it that actually disambiguates two
+ * Miras, so it is on screen rather than hidden in a tooltip — quieter and
+ * smaller, because it is the answer to a question you only sometimes ask.
+ *
+ * The picture is the button. Two things belong behind it — going to the desk
+ * and leaving — and neither deserves its own icon in a 380px head. */
+function Who({ who, onSignOut, onOpen }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('keydown', key);
+    };
+  }, [open]);
+
   if (!who || !(who.name || who.email)) return null;
   const first = String(who.name || '').trim().split(' ')[0] || String(who.email || '').split('@')[0];
   const AV = window.IVAV && window.IVAV.UserAvatar;
+
+  const item = (icon, label, onSelect, danger) => (
+    <button
+      type="button"
+      onClick={() => { setOpen(false); if (onSelect) onSelect(); }}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 9, width: '100%',
+        minHeight: 32, padding: '0 10px', border: 'none', borderRadius: 'var(--radius-xs)',
+        background: 'transparent', textAlign: 'left', cursor: 'pointer',
+        fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
+        color: danger ? 'var(--ink-coral)' : 'var(--text-body)',
+      }}
+    >
+      <Icon name={icon} size={14} />
+      <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+    </button>
+  );
+
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-      {AV ? <AV round id={who.avatar || undefined} size={20} /> : null}
-      <span
-        title={who.email || first}
-        style={{
-          maxWidth: 96, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
-          fontWeight: 'var(--fw-medium)', color: 'var(--text-title)',
-        }}
-      >
-        {first}
+    <span ref={ref} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', minWidth: 0, lineHeight: 1.25 }}>
+        <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+          {first}
+        </span>
+        {who.email ? (
+          <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>
+            {who.email}
+          </span>
+        ) : null}
       </span>
-      {onSignOut ? (
-        <IconButton icon="log-out" label={'Sign out' + (who.email ? ' of ' + who.email : '')} variant="ghost" size="sm" onClick={onSignOut} />
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open ? 'true' : 'false'}
+        aria-label={'Account: ' + (who.email || first)}
+        title={who.email || first}
+        onClick={() => setOpen((v) => !v)}
+        style={{ display: 'inline-flex', flex: '0 0 auto', padding: 0, border: 'none', background: 'transparent', borderRadius: '50%', cursor: 'pointer' }}
+      >
+        {AV ? <AV round id={who.avatar || undefined} size={26} /> : <Icon name="user" size={16} />}
+      </button>
+      {open ? (
+        <span
+          role="menu"
+          style={{
+            position: 'absolute', top: 34, right: 0, zIndex: 40, width: 172, padding: 5,
+            background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-md)', boxShadow: 'var(--highlight-soft), var(--shadow-float)',
+            display: 'flex', flexDirection: 'column', gap: 1,
+          }}
+        >
+          {item('external-link', 'Open Involets', onOpen)}
+          {item('log-out', 'Log out', onSignOut, true)}
+        </span>
       ) : null}
     </span>
   );
 }
 
-function Head({ right, onClose, who, onSignOut }) {
+function Head({ right, onClose, who, onSignOut, onOpenApp }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '11px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
       <span style={{ display: 'inline-flex', color: 'var(--text-title)' }}>
@@ -97,7 +157,7 @@ function Head({ right, onClose, who, onSignOut }) {
           : <Logo variant="full" height={16} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />}
       </span>
       <span style={{ flex: 1 }} />
-      <Who who={who} onSignOut={onSignOut} />
+      <Who who={who} onSignOut={onSignOut} onOpen={onOpenApp} />
       {right}
       {/* No "open the site" icon here. Every screen already offers the way
          out where it belongs: Open Timesheet and New project in the footer of
@@ -291,7 +351,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
   if (phase === 'empty') {
     return (
       <Shell width={width} flush={flush}>
-        <Head onClose={onClose} who={who} onSignOut={onSignOut} />
+        <Head onClose={onClose} who={who} onSignOut={onSignOut} onOpenApp={() => app()} />
         <div style={{ padding: '22px 16px 20px', textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, marginBottom: 12, borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)', color: 'var(--ink-butter)', transform: 'rotate(-4deg)' }}>
             <Icon name="folder-plus" size={19} />
@@ -308,7 +368,7 @@ function Popup({ state, onState, width, live, onClose, today, saved: savedProp, 
 
   return (
     <Shell width={width} flush={flush}>
-      <Head onClose={onClose} who={who} onSignOut={onSignOut} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
+      <Head onClose={onClose} who={who} onSignOut={onSignOut} onOpenApp={() => app()} right={phase === 'offline' ? <Badge tone="warning" icon="cloud-off" style={{ height: 20 }}>Offline</Badge> : null} />
 
       {saved ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '9px 12px', background: 'var(--paper-sage)', borderBottom: '1px solid var(--edge-sage)' }}>
