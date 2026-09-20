@@ -1277,7 +1277,10 @@ function MobileApp(props) {
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }}>
           <StatusBar />
 
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '2px 20px 14px', flex: '0 0 auto' }}>
+          {/* 30 above the wordmark, not 2: the status bar sits tight to the
+              top of the screen and the mark was sitting tight to the status
+              bar, which reads as an app that starts at the notch. */}
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '30px 20px 14px', flex: '0 0 auto' }}>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span
                 role="img"
