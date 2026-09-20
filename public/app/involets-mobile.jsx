@@ -14,6 +14,25 @@ const {
   ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
 } = DS;
 
+/* The desk's saved state, which is where the things an invoice needs that the
+   store does not hold live: the brand, the payment details, and which add-on
+   apps this person actually has. The phone never read it, so on a phone those
+   things did not exist. Read once -- it is one person's desk whichever screen
+   they are looking at it on. */
+const STORE = 'involet.desktop.v7';
+function deskState() {
+  try { return JSON.parse(window.localStorage.getItem(STORE) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+
+/* "Now", the same two things it is on the desk (involets-desktop.jsx): the
+   reader's own clock when there is a backend behind this, and 7 September
+   2026 when there is not, so the sample looks identical in every screenshot.
+   The phone had the frozen date TYPED INTO THE MARKUP instead, which meant it
+   stayed 7 September for people with a real account too. */
+const FROZEN_DATE = new Date(2026, 8, 7, 14, 20, 0);
+const baseDate = () => ((window.IVDB && window.IVDB.online) ? new Date() : FROZEN_DATE);
+
 const APPS = {
   time: { label: 'Time', icon: 'clock', tint: 'sky' },
   projects: { label: 'Projects', icon: 'folder', tint: 'butter' },
@@ -206,6 +225,79 @@ function MobileApp() {
   const [confirm, setConfirm] = React.useState(null);
   const [toast, setToast] = React.useState(null);
   const [invFilter, setInvFilter] = React.useState('All');
+
+  /* Read once, at mount: a desk open in another tab is free to change it,
+     and a phone that re-read it mid-session would redraw its home screen
+     under the person's thumb. */
+  const desk = React.useMemo(deskState, []);
+
+  /* Two apps now ship with every account -- Currency Converter, which cannot
+     be uninstalled, and World Clock, which can -- and the phone had no way to
+     reach either. The rule is the desk's, asked of the same two sources: the
+     catalog says what ships, and the desk's saved list says what this person
+     has kept. A phone that has never seen a desk has no list, so it falls
+     back to what a new desk would have shown. */
+  /* The catalog arrives in its own files, in parallel with this one, so a
+     memo that reads it at mount reads an empty one -- which is how the two
+     tiles appeared on one machine and not on another with the same saved
+     state. Array.isArray(IVADD2) is the question actually being asked: has
+     that file run? The home screen paints immediately either way; the apps
+     join a frame or two later rather than holding it up. (The desk waits on
+     the same test, for the same reason -- see Desktop in involets-desktop.) */
+  const [catalogIn, setCatalogIn] = React.useState(() => !!window.IVADD && Array.isArray(window.IVADD2));
+  React.useEffect(() => {
+    if (catalogIn) return undefined;
+    const t = setInterval(() => {
+      if (window.IVADD && Array.isArray(window.IVADD2)) { clearInterval(t); setCatalogIn(true); }
+    }, 40);
+    return () => clearInterval(t);
+  }, [catalogIn]);
+
+  const addons = React.useMemo(() => {
+    const cat = (window.IVADD && window.IVADD.CATALOG) || [];
+    const was = desk.installed || null;
+    const seen = desk.seeded || [];
+    /* The desk's own rule, asked of the same two lists: an app that ships is
+       on this desk if it is already installed, or cannot be uninstalled, or
+       has never been offered -- that last clause is what gives an older desk
+       an app added to the catalog after it was last saved. Read only: which
+       apps are installed is the desktop's to write. */
+    return cat.filter((a) => {
+      if (!a || !a.view) return false;
+      if (a.bundled) return true;
+      if (was) return was.indexOf(a.id) !== -1 || (a.preinstalled && seen.indexOf(a.id) === -1);
+      return !!a.preinstalled;
+    });
+  }, [desk, catalogIn]);
+  const addonById = (id) => addons.filter((a) => a.id === id)[0] || null;
+  /* An app's WIDGET icon, where it has one: it is the mark the app already
+     ships for a small space, and a phone tile is a small space. It also
+     settles a collision the desk does not have -- World Clock's listing icon
+     is a clock, and on the desk it sits beside the Time app's own drawn one
+     so the two never look alike. Here every tile is the same lucide glyph in
+     the same tinted square, and two identical clocks is one too many. */
+  const markOf = (a) => a.widgetIcon || a.icon;
+
+  const [addonData, setAddonData] = React.useState(() => desk.addonData || {});
+  /* Written straight back into the desk's own state, and MERGED rather than
+     replaced: every other field in that object belongs to the desktop, and
+     the file is re-read at write time so a desk open elsewhere keeps the rest
+     of what it saved. */
+  const saveAddon = (id) => (next) => setAddonData((prev) => {
+    const merged = Object.assign({}, prev, { [id]: next });
+    try {
+      const raw = deskState();
+      raw.addonData = merged;
+      window.localStorage.setItem(STORE, JSON.stringify(raw));
+    } catch (e) { /* a full disk or a private window; the app still works */ }
+    return merged;
+  });
+
+  /* The brand is handed to the exporter by the desk, and IVPDF falls back to
+     IV.brand when it is not -- which is the one place the desk publishes it
+     to. Saying it here gives the phone's invoices the same typeface and the
+     same colour as the desk's. */
+  React.useEffect(() => { if (desk.brand) IV.brand = desk.brand; }, [desk]);
   /* "2:30", "2h 30m", "150" — whatever somebody types into a phone. */
   const durationMinutes = (v) => {
     const t = String(v || '').trim();
@@ -232,7 +324,41 @@ function MobileApp() {
   const today = IV.entries.filter((e) => e.day === 'today');
   const todayMinutes = today.reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
 
+  /* Both of these were typed into the markup -- the wrong day for anybody on
+     a real account, and somebody else's name. The desk has read them off the
+     store since it existed; the phone just never caught up. */
+  const firstName = String((IV.business && (IV.business.ownerName || IV.business.name)) || '').trim().split(' ')[0] || 'there';
+  const dayLine = baseDate().toLocaleDateString(undefined, {
+    weekday: 'long', day: 'numeric', month: 'long',
+    timeZone: (window.IVC && window.IVC.deskZone && window.IVC.deskZone()) || undefined,
+  });
+
   const openApp = (id) => { setApp(id); setSub(null); };
+
+  /* The host contract an add-on's view is handed. The desk's version of this
+     opens windows; the phone's pushes the same records into the same app
+     sheets, which is the phone's whole idea of opening something. */
+  const addonCtx = {
+    get projects() { return IV.projects; },
+    get clients() { return IV.clients; },
+    get invoices() { return IV.invoices; },
+    currency: IV.business.currency,
+    get today() { return IV.isoForDay('today'); },
+    get now() { return baseDate().getTime(); },
+    openClient: (c) => { if (c) { setApp('clients'); setSub({ kind: 'client', id: c.id || c }); } },
+    openProject: (pr) => { if (pr) { setApp('projects'); setSub({ kind: 'project', id: pr.id || pr }); } },
+    openInvoice: (i) => { if (i) { setApp('invoices'); setSub({ kind: 'invoice', id: i.id || i }); } },
+    newInvoice: () => say('Invoices are drafted on the desktop'),
+    toast: (t) => say(t && t.message ? t.message : String(t || ''), t && t.tone),
+    get IV() { return IV; },
+    open: (id) => openApp(id),
+    get running() { return running; },
+    get minutes() { return minutes; },
+    toggleTimer: () => setRunning((v) => !v),
+    /* A phone has one window and it is always on top. */
+    alwaysOnTop: () => false,
+    setAlwaysOnTop: () => undefined,
+  };
   const say = (message, tone) => setToast({ tone: tone || 'neutral', message: message });
 
   const timerSheet = () => setSheet({
@@ -281,9 +407,16 @@ function MobileApp() {
   const exportPdf = (inv) => {
     if (!window.IVPDF || !window.IVPDF.download) { say('The PDF exporter did not load', 'warning'); return; }
     say('Building ' + inv.id + '.pdf');
+    /* The desk hands over five more things than this used to. Without them a
+       phone produced an unbranded invoice with no bank details on it -- the
+       same invoice, a different document. pageSize is not saved anywhere, so
+       A4 is what the desk uses on every reload too. */
     window.IVPDF.download(inv, {
       business: IV.business,
+      brand: desk.brand,
       client: IV.clients.filter(function (c) { return c.id === inv.clientId; })[0] || {},
+      payMethods: desk.payMethods || [],
+      pageSize: 'A4',
       currencySymbol: (IV.business && IV.business.currency) || '$',
       issued: inv.issued,
       due: inv.due,
@@ -306,6 +439,8 @@ function MobileApp() {
     if (id === 'time') return [{ label: 'Add time', icon: 'plus', onSelect: () => { setEntryForm(blankEntry()); setForm('new'); } }];
     if (id === 'projects') return [{ label: 'New project', icon: 'plus', onSelect: () => say('New projects are created on the desktop') }];
     if (id === 'invoices') return [{ label: 'New invoice', icon: 'plus', onSelect: () => say('Invoices are drafted on the desktop') }];
+    const a = addonById(id);
+    if (a) return [{ label: 'Manage this app', icon: 'package', onSelect: () => say(a.name + ' is installed and removed from the App Store on the desktop') }];
     return [{ label: 'Refresh', icon: 'refresh-cw', onSelect: () => say('Up to date') }];
   };
 
@@ -527,6 +662,11 @@ function MobileApp() {
         ? <window.IVSUPUI.SupportScreen embedded user={window.IV_SESSION} />
         : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Opening…</span>;
     }
+    const a = addonById(id);
+    if (a) {
+      const View = a.view;
+      return <View data={addonData[a.id]} save={saveAddon(a.id)} ctx={addonCtx} />;
+    }
     return settingsBody();
   };
 
@@ -536,7 +676,18 @@ function MobileApp() {
     return sub.id;
   };
 
-  const meta = app ? APPS[app] : null;
+  /* An add-on's listing already carries a label, an icon and a tint -- the
+     same three things a core app's entry here does -- so the header and the
+     tile ask the catalog rather than growing a second copy of them. */
+  const metaFor = (id) => {
+    if (!id) return null;
+    if (APPS[id]) return APPS[id];
+    const a = addonById(id);
+    return a ? { label: a.name, icon: markOf(a), tint: a.tint } : null;
+  };
+  const meta = metaFor(app);
+  const tiles = Object.keys(APPS).map((id) => Object.assign({ id: id }, APPS[id]))
+    .concat(addons.map((a) => ({ id: a.id, label: a.name, icon: markOf(a), tint: a.tint })));
 
   return (
     <Phone>
@@ -559,7 +710,7 @@ function MobileApp() {
                   WebkitMaskSize: 'contain', maskSize: 'contain',
                 }}
               />
-              <span style={{ display: 'block', marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>Monday 7 September · good afternoon, Mira</span>
+              <span style={{ display: 'block', marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>{dayLine} · good afternoon, {firstName}</span>
             </span>
           </div>
 
@@ -599,10 +750,13 @@ function MobileApp() {
               </button>
             </div>
 
+            {/* The seven that are Involets, then whatever this account has
+                added to it -- the same order the desk's drawer uses, and the
+                same break between the two. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '20px 8px', justifyItems: 'center' }}>
-              {Object.keys(APPS).map((id) => (
-                <HoldRow key={id} onHold={() => setSheet({ title: APPS[id].label, items: appSheetActions(id).concat([{ label: 'Open ' + APPS[id].label, icon: APPS[id].icon, onSelect: () => openApp(id) }]) })}>
-                  <AppTile label={APPS[id].label} icon={APPS[id].icon} tint={APPS[id].tint} badge={id === 'invoices' && overdue.length ? overdue.length : undefined} onOpen={() => openApp(id)} />
+              {tiles.map((t) => (
+                <HoldRow key={t.id} onHold={() => setSheet({ title: t.label, items: appSheetActions(t.id).concat([{ label: 'Open ' + t.label, icon: t.icon, onSelect: () => openApp(t.id) }]) })}>
+                  <AppTile label={t.label} icon={t.icon} tint={t.tint} badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined} onOpen={() => openApp(t.id)} />
                 </HoldRow>
               ))}
             </div>
