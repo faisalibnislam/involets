@@ -68,6 +68,7 @@ struct PanelView: View {
       }
     }
     .frame(width: 380)
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -509,6 +510,7 @@ private struct AddTime: View {
         TextField("1h 30", text: $duration)
           .textFieldStyle(.plain)
           .font(Face.sans(13))
+          .foregroundColor(Paper.title)
           .padding(.horizontal, 10).padding(.vertical, 7)
           .background(RoundedRectangle(cornerRadius: 7).fill(Paper.raised))
           .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Paper.border))
@@ -517,6 +519,7 @@ private struct AddTime: View {
         TextField("What were you doing?", text: $draft.description)
           .textFieldStyle(.plain)
           .font(Face.sans(13))
+          .foregroundColor(Paper.title)
           .padding(.horizontal, 10).padding(.vertical, 7)
           .background(RoundedRectangle(cornerRadius: 7).fill(Paper.raised))
           .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Paper.border))
@@ -541,8 +544,15 @@ private struct AddTime: View {
       }
     }
     .padding(14)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    /* Asked for its own height rather than given one: the panel is a stack
+       of fixed things, and a stack squeezed into a popover that has not
+       resized yet compresses whatever will compress -- which is how the
+       sheet's own title ended up underneath the strip above it. */
+    .fixedSize(horizontal: false, vertical: true)
     .background(Paper.sunken)
     .overlay(alignment: .bottom) { Rectangle().fill(Paper.hairline).frame(height: 1) }
+    .tint(Paper.accent)
     .onAppear { focus = true }
   }
 }

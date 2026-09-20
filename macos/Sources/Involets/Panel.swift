@@ -58,7 +58,7 @@ final class PanelController: NSHostingController<PanelRoot> {
 
   init(worker: Worker, store: Store) {
     self.store = store
-    self.model = PanelModel(worker: worker)
+    self.model = PanelModel(worker: worker, store: store)
     let model = self.model
     /* The closures are filled in after init -- the root view reads them
        through the box so that assigning one later still reaches the view. */
@@ -69,6 +69,15 @@ final class PanelController: NSHostingController<PanelRoot> {
     box.open = { [weak self] which in self?.onOpenApp?(which) }
     box.connect = { [weak self] in self?.onConnect?() }
     sizingOptions = [.preferredContentSize]
+    /* THE PANEL IS ALWAYS LIGHT.
+     *
+     * Its paper is a fixed colour from the design system, and every control
+     * on it was left to pick its own: so on a Mac in dark mode SwiftUI drew
+     * the text field's text, its caret and the checkbox in dark-mode
+     * white -- white on cream, which is a field you can type into and cannot
+     * read. Telling the view it is a light surface is one line and puts
+     * every unstyled control right at once. */
+    view.appearance = NSAppearance(named: .aqua)
   }
 
   @MainActor required dynamic init?(coder: NSCoder) { fatalError("not from a nib") }

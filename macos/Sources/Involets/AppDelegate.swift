@@ -218,6 +218,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
              ? "\(Int(picture?.size.width ?? 0))×\(Int(picture?.size.height ?? 0)) points of panel"
              : "the panel measured as empty")
 
+        /* How long it took to have anything on it. The panel used to wait
+           for a whole snapshot -- one to three seconds of nothing, on every
+           open -- because it stopped painting from the worker's cache when
+           it stopped being popup.js. */
+        let painted = self.panel.model.paintedIn ?? 99999
+        line(painted < 400, "opens in", String(format: "%.0f ms", painted)
+             + (painted < 400 ? " — painted from the cache, not the network" : " — WAITING ON THE NETWORK"))
+
         /* And what a screen reader would find on it. The picture cannot
            show a text field -- the renderer draws a placeholder for one --
            and this is also the check on a claim the native panel makes that
@@ -260,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
              settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
 
         let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && drew
-          && controls.count >= 3
+          && controls.count >= 3 && painted < 400
           && becameWindow && cameBack && settingsHeight > 200
           && !(connected && recents.isEmpty) && !(connected && self.panel.isOffline)
         print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")

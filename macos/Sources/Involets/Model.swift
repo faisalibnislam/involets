@@ -64,6 +64,11 @@ struct Snapshot: Decodable {
     var minutes = 0
     var startedAt: String?
 
+    init(id: String, project: String?, description: String, minutes: Int, startedAt: String?) {
+      self.id = id; self.project = project; self.description = description
+      self.minutes = minutes; self.startedAt = startedAt
+    }
+
     init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
       id = ((try? c.decodeIfPresent(String.self, forKey: .id)) ?? nil) ?? ""
@@ -172,9 +177,13 @@ final class PanelModel: ObservableObject {
   }
 
   private let worker: Worker
+  private let store: Store
   private var ticker: Foundation.Timer?
 
-  init(worker: Worker) { self.worker = worker }
+  init(worker: Worker, store: Store) {
+    self.worker = worker
+    self.store = store
+  }
 
   var day: String { selectedDay ?? snapshot.today ?? "" }
   var isRunning: Bool { snapshot.liveEntry != nil || snapshot.running != nil }
@@ -185,20 +194,68 @@ final class PanelModel: ObservableObject {
 
   // MARK: - asking
 
+  /* THE CACHE PAINTS FIRST, AND IT IS NOT AN OPTIMISATION.
+   *
+   * A snapshot is a round trip to the account through the worker, and it
+   * measures between one and three seconds -- most of it /api/extension
+   * asking the database four questions. Waiting for it means a panel that
+   * opens empty and stays empty for as long as it takes, every single time.
+   *
+   * The worker already writes every good answer to storage for exactly this
+   * reason, and popup.js painted from it before asking for a fresh one. That
+   * is the behaviour this panel lost when it stopped being popup.js, and the
+   * reason the app felt slow: Swift can read that file with no round trip at
+   * all, so the panel is drawn before the request has left.
+   *
+   * Old enough and it is not worth showing: a week from a fortnight ago is
+   * not a faster answer, it is a wrong one. */
   func load() {
+    if askedAt == nil { askedAt = Date() }
+    paintFromCache()
+    refresh()
+  }
+
+  func refresh() {
     ask("snapshot") { [weak self] reply in
       guard let self = self else { return }
       guard let snap: Snapshot = decode(reply), snap.connected else {
-        self.phase = .signedOut
+        /* Only when nothing has ever been painted. A failed refresh over a
+           panel that is already showing your week should leave it showing
+           your week. */
+        if self.phase != .ready { self.phase = .signedOut }
         return
       }
-      self.snapshot = snap
-      if self.selectedDay == nil || !snap.week.contains(where: { $0.day == self.selectedDay }) {
-        self.selectedDay = snap.today
-      }
-      self.phase = .ready
-      self.retime()
+      self.apply(snap)
     }
+  }
+
+  private func paintFromCache() {
+    guard phase != .ready else { return }
+    guard
+      let cache = store.get(["snapshotCache"])["snapshotCache"] as? [String: Any],
+      let at = cache["at"] as? Double,
+      Date().timeIntervalSince1970 * 1000 - at < 12 * 60 * 60 * 1000,
+      let payload = cache["payload"] as? [String: Any],
+      let snap: Snapshot = decode(payload),
+      snap.connected, !snap.offline
+    else { return }
+    apply(snap)
+  }
+
+  /* How long the panel took to have something on it, measured from the
+     first ask. It was two to three seconds when every open waited for the
+     network; the check exists so that it cannot quietly become that again. */
+  private(set) var paintedIn: Double?
+  private var askedAt: Date?
+
+  private func apply(_ snap: Snapshot) {
+    if paintedIn == nil, let askedAt = askedAt { paintedIn = Date().timeIntervalSince(askedAt) * 1000 }
+    snapshot = snap
+    if selectedDay == nil || !snap.week.contains(where: { $0.day == selectedDay }) {
+      selectedDay = snap.today
+    }
+    phase = .ready
+    retime()
   }
 
   /* A minute is the panel's unit, so a refresh is worth more than a sum done
@@ -219,31 +276,77 @@ final class PanelModel: ObservableObject {
 
   // MARK: - acting
 
+  /* EVERY ACT SHOWS AT ONCE, AND IS SENT BEHIND IT.
+   *
+   * A press used to wait for the round trip and then for a whole fresh
+   * snapshot before anything on screen moved -- two to four seconds of a
+   * panel that looked broken, during which the obvious thing to do is press
+   * again, which is how "it does not work at all" comes about.
+   *
+   * So the model is changed here, the act goes out, and the next snapshot
+   * trues it up. If the server disagrees, the truth arrives a second later
+   * and replaces the guess; the guesses are small and the disagreements are
+   * rare, because the rules being guessed at are the ones this app has
+   * always known: one clock, and a stop banks what was on it.
+   */
   func start(_ project: String?, description: String = "", entry: String? = nil) {
     guard let project = project else { return }
+    let live = snapshot.liveEntry ?? runningEntry()
+    if let live = live {
+      saved = Saved(minutes: live.minutes, name: snapshot.project(live.project)?.name ?? "that project")
+    } else {
+      saved = nil
+    }
+    assumeRunning(project: project, description: description, entry: entry)
+
     /* Starting something else writes the old one down first: one person has
        one clock, and /api/timer/start refuses a second rather than
-       switching. The receipt names what was just banked. */
-    if let live = snapshot.liveEntry ?? runningEntry() {
-      saved = Saved(minutes: live.minutes, name: snapshot.project(live.project)?.name ?? "that project")
+       switching. */
+    if live != nil {
       ask("stop") { [weak self] _ in self?.reallyStart(project, description, entry) }
       return
     }
-    saved = nil
     reallyStart(project, description, entry)
   }
 
   private func reallyStart(_ project: String, _ description: String, _ entry: String?) {
     var body: [String: Any] = ["project": project, "description": description]
     if let entry = entry { body["entry"] = entry }
-    ask("start", body) { [weak self] _ in self?.load() }
+    ask("start", body) { [weak self] _ in self?.refresh() }
   }
 
   func stop() {
     if let live = snapshot.liveEntry ?? runningEntry() {
       saved = Saved(minutes: live.minutes, name: snapshot.project(live.project)?.name ?? "that project")
     }
-    ask("stop") { [weak self] _ in self?.load() }
+    assumeStopped()
+    ask("stop") { [weak self] _ in self?.refresh() }
+  }
+
+  /* The guesses. Each one is what the endpoint is about to do. */
+  private func assumeRunning(project: String, description: String, entry: String?) {
+    let today = snapshot.today ?? ""
+    for i in snapshot.entries.indices { snapshot.entries[i].running = false }
+    if let entry = entry, let i = snapshot.entries.firstIndex(where: { $0.id == entry && $0.day == today }) {
+      snapshot.entries[i].running = true
+      snapshot.running = Snapshot.Running(id: entry, project: project, description: snapshot.entries[i].description, minutes: snapshot.entries[i].minutes, startedAt: nil)
+    } else {
+      /* Its own id, because two quick presses would otherwise put two rows
+         with the same one into a ForEach, and SwiftUI is entitled to take a
+         dim view of that. */
+      let id = "pending-" + UUID().uuidString
+      snapshot.entries.removeAll { $0.id.hasPrefix("pending") }
+      snapshot.entries.append(Snapshot.Entry(id: id, project: project, description: description, minutes: 0, day: today, running: true))
+      snapshot.running = Snapshot.Running(id: id, project: project, description: description, minutes: 0, startedAt: nil)
+    }
+    selectedDay = snapshot.today
+    retime()
+  }
+
+  private func assumeStopped() {
+    for i in snapshot.entries.indices { snapshot.entries[i].running = false }
+    snapshot.running = nil
+    retime()
   }
 
   func toggle() {
@@ -262,8 +365,16 @@ final class PanelModel: ObservableObject {
     }
   }
 
-  func keepAway() { ask("clearAway") { [weak self] _ in self?.load() } }
-  func trimAway() { ask("trim", [:]) { [weak self] _ in self?.load() } }
+  func keepAway() {
+    snapshot.awaySince = nil
+    ask("clearAway") { [weak self] _ in self?.refresh() }
+  }
+
+  func trimAway() {
+    snapshot.awaySince = nil
+    assumeStopped()
+    ask("trim", [:]) { [weak self] _ in self?.refresh() }
+  }
 
   func save(_ draft: Draft) {
     var body: [String: Any] = [
@@ -274,11 +385,20 @@ final class PanelModel: ObservableObject {
       "day": day,
     ]
     if let id = draft.entryID { body["id"] = id }
-    ask("saveEntry", body) { [weak self] _ in self?.load() }
+    if let id = draft.entryID, let i = snapshot.entries.firstIndex(where: { $0.id == id }) {
+      snapshot.entries[i].project = draft.project
+      snapshot.entries[i].description = draft.description
+      snapshot.entries[i].minutes = draft.minutes
+      snapshot.entries[i].billable = draft.billable
+    } else {
+      snapshot.entries.append(Snapshot.Entry(id: "pending-" + UUID().uuidString, project: draft.project, description: draft.description, minutes: draft.minutes, day: day, running: false))
+    }
+    ask("saveEntry", body) { [weak self] _ in self?.refresh() }
   }
 
   func delete(_ entry: Snapshot.Entry) {
-    ask("deleteEntry", ["id": entry.id]) { [weak self] _ in self?.load() }
+    snapshot.entries.removeAll { $0.id == entry.id }
+    ask("deleteEntry", ["id": entry.id]) { [weak self] _ in self?.refresh() }
   }
 
   func select(_ day: String) { selectedDay = day }
