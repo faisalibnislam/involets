@@ -9,7 +9,7 @@
 const DS = window.DaylineDesignSystem_8d2489;
 const {
   Wallpaper, AppTile, Dock, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
-  TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard,
+  TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard, Input, Field, Select, Checkbox,
   BillingProgress, ProjectStatus, InvoiceStatus, KpiCard, RevenueSummary, Alert, Toast,
   ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
 } = DS;
@@ -204,6 +204,12 @@ function FormSheet({ open, title, onClose, onSave, saveLabel, children }) {
   );
 }
 
+/* A figure inside a sentence -- a button's label, a hint under a field --
+   where the <Money> component cannot go. Through the business's own symbol,
+   never a hard-coded one. */
+const money = (n) => ((window.IV && window.IV.business && window.IV.business.currency) || '$')
+  + Math.abs(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const label = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' };
 const sectionTitle = { fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)', margin: '4px 0 10px' };
 
@@ -310,6 +316,9 @@ function MobileApp(props) {
   const [minutes, setMinutes] = React.useState(sample ? 137 : (liveEntry ? liveEntry.minutes || 0 : 0));
   const [sheet, setSheet] = React.useState(null);      /* action sheet */
   const [form, setForm] = React.useState(null);        /* add / edit time */
+  /* The two things the phone used to answer with "on the desktop". */
+  const [proj, setProj] = React.useState(null);        /* new project */
+  const [bill, setBill] = React.useState(null);        /* new invoice */
   const [confirm, setConfirm] = React.useState(null);
   const [toast, setToast] = React.useState(null);
   const [invFilter, setInvFilter] = React.useState('All');
@@ -443,6 +452,104 @@ function MobileApp(props) {
     return m.bank || m.link || m.type || '';
   })();
 
+  /* ---------- a new project, and an invoice for one ----------
+     Both used to be a toast saying they happened on the desktop. The store
+     has done all of this all along -- IV.addProject and IV.addInvoice are
+     what the desk's own two screens call -- so what was missing was a way to
+     ask for it with a thumb, not the ability to do it. */
+  const startProject = () => setProj({
+    name: '', client: '', model: 'hourly', rate: '75.00', price: '',
+    tint: (window.IVC && window.IVC.randomFolder) ? window.IVC.randomFolder() : 'sky',
+  });
+  const saveProject = () => {
+    if (!proj) return;
+    if (!String(proj.name).trim()) { say('Give the project a name', 'warning'); return; }
+    const num = (v) => parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0;
+    const made = IV.addProject({
+      name: String(proj.name).trim(),
+      clientId: proj.client || '',
+      model: proj.model,
+      tint: proj.tint,
+      rate: proj.model === 'hourly' ? num(proj.rate) : undefined,
+      price: proj.model === 'fixed' ? num(proj.price) : undefined,
+    });
+    setProj(null);
+    say(made.name + ' created', 'success');
+    setApp('projects');
+    setSub({ kind: 'project', id: made.id });
+  };
+
+  /* Which project an invoice would be for: the first with unbilled time on
+     it, because that is the one you opened this to bill. */
+  const billableFirst = () => {
+    const withTime = IV.projects.filter((pr) => IV.unbilledValue(pr) > 0)[0];
+    return (withTime || IV.projects[0] || {}).id || '';
+  };
+  const unbilledFor = (id) => IV.entries.filter((e) => e.project === id && e.billable && !e.billed);
+  const startInvoice = (pid) => {
+    if (!IV.projects.length) { say('An invoice bills a project — start one first'); return; }
+    const id = pid || billableFirst();
+    const pr = IV.projectById(id) || {};
+    setBill({
+      project: id,
+      /* Numbered and dated from the account, the same call the desk makes --
+         not INV-0143 issued on the sample's Monday. */
+      meta: window.IVINV ? window.IVINV.newMeta() : { number: 'INV-0001', issued: IV.isoForDay('today'), due: IV.isoForDay('today'), tax: true },
+      picked: unbilledFor(id).map((e) => e.id),
+      amount: pr.model === 'fixed' ? String(Math.max(0, (pr.price || 0) - (pr.billed || 0)).toFixed(2)) : '',
+    });
+  };
+  /* Everything the sheet needs to show and to write, derived in one place so
+     the figure on the button is the figure on the invoice. */
+  const billNow = (() => {
+    if (!bill) return null;
+    const pr = IV.projectById(bill.project) || { id: '', name: '', model: 'hourly', rate: 0, price: 0, billed: 0 };
+    const rows = unbilledFor(bill.project);
+    const chosen = rows.filter((e) => bill.picked.indexOf(e.id) !== -1);
+    const minutes = chosen.reduce((n, e) => n + e.minutes, 0);
+    const remaining = pr.model === 'fixed' ? Math.max(0, (pr.price || 0) - (pr.billed || 0)) : 0;
+    const fixed = parseFloat(String(bill.amount).replace(/[^0-9.]/g, '')) || 0;
+    const subtotal = pr.model === 'hourly' ? (minutes / 60) * (pr.rate || 0) : fixed;
+    const rate = Number(IV.business.taxRate) || 0;
+    const tax = bill.meta.tax && rate ? subtotal * (rate / 100) : 0;
+    /* One line per sitting, in the order the work happened -- the same lines
+       the desk writes, so the same PDF comes out either side. */
+    const day = (key) => IV.shortDate(IV.isoForDay(key)) || key;
+    const lines = pr.model === 'hourly'
+      ? chosen.slice().sort((x, y) => String(IV.entryIso(x)).localeCompare(String(IV.entryIso(y)))).map((e) => ({
+          description: e.description || pr.name,
+          detail: day(e.day),
+          quantity: (e.minutes / 60).toFixed(2),
+          rate: pr.rate,
+          amount: (e.minutes / 60) * pr.rate,
+        }))
+      : [{ description: pr.name + ' — part payment', detail: 'Fixed-price project · ' + IV.business.currency + Number(pr.price || 0).toLocaleString('en-US') + ' total', amount: fixed }];
+    return { pr, rows, minutes, remaining, subtotal, tax, total: subtotal + tax, lines, over: pr.model === 'fixed' && fixed > remaining };
+  })();
+  const saveInvoice = () => {
+    const b = billNow;
+    if (!b || !b.subtotal || b.over) return;
+    const inv = IV.addInvoice({
+      projectId: b.pr.id,
+      number: bill.meta.number,
+      currency: IV.business.currencyCode || 'USD',
+      issued: bill.meta.issued,
+      due: bill.meta.due,
+      status: 'draft',
+      lines: b.lines,
+      subtotal: b.subtotal,
+      tax: b.tax,
+      total: b.total,
+      entryIds: b.pr.model === 'hourly' ? bill.picked.slice() : [],
+      pay: desk.payMethods || [],
+    });
+    if (window.IVINV) window.IVINV.consume(bill.meta.number);
+    setBill(null);
+    say(inv.id + ' created as a draft', 'success');
+    setApp('invoices');
+    setSub({ kind: 'invoice', id: inv.id });
+  };
+
   const openApp = (id) => { setApp(id); setSub(null); };
 
   /* The host contract an add-on's view is handed. The desk's version of this
@@ -458,7 +565,7 @@ function MobileApp(props) {
     openClient: (c) => { if (c) { setApp('clients'); setSub({ kind: 'client', id: c.id || c }); } },
     openProject: (pr) => { if (pr) { setApp('projects'); setSub({ kind: 'project', id: pr.id || pr }); } },
     openInvoice: (i) => { if (i) { setApp('invoices'); setSub({ kind: 'invoice', id: i.id || i }); } },
-    newInvoice: () => say('Invoices are drafted on the desktop'),
+    newInvoice: () => startInvoice(),
     toast: (t) => say(t && t.message ? t.message : String(t || ''), t && t.tone),
     get IV() { return IV; },
     open: (id) => openApp(id),
@@ -502,7 +609,7 @@ function MobileApp(props) {
     items: [
       { label: 'Open project', icon: 'folder', onSelect: () => { setApp('projects'); setSub({ kind: 'project', id: pr.id }); } },
       { label: 'Start timer here', icon: 'play', onSelect: () => { setRunning(true); say('Timer started on ' + pr.name, 'success'); } },
-      { label: 'Create invoice', icon: 'file-text', onSelect: () => { setApp('invoices'); say('Pick the time to bill on a larger screen'); } },
+      { label: 'Create invoice', icon: 'file-text', onSelect: () => startInvoice(pr.id) },
     ],
   });
 
@@ -547,8 +654,8 @@ function MobileApp(props) {
 
   const appSheetActions = (id) => {
     if (id === 'time') return [{ label: 'Add time', icon: 'plus', onSelect: () => { setEntryForm(blankEntry()); setForm('new'); } }];
-    if (id === 'projects') return [{ label: 'New project', icon: 'plus', onSelect: () => say('New projects are created on the desktop') }];
-    if (id === 'invoices') return [{ label: 'New invoice', icon: 'plus', onSelect: () => say('Invoices are drafted on the desktop') }];
+    if (id === 'projects') return [{ label: 'New project', icon: 'plus', onSelect: startProject }];
+    if (id === 'invoices') return [{ label: 'New invoice', icon: 'plus', onSelect: () => startInvoice() }];
     const a = addonById(id);
     if (a) return [{ label: 'Manage this app', icon: 'package', onSelect: () => say(a.name + ' is installed and removed from the App Store on the desktop') }];
     return [{ label: 'Refresh', icon: 'refresh-cw', onSelect: () => say('Up to date') }];
@@ -632,7 +739,7 @@ function MobileApp(props) {
               </HoldRow>
             ))}
           </Card>
-          <Button fullWidth iconLeft="file-text" disabled={!IV.unbilledValue(pr)} onClick={() => say('Invoices are drafted on the desktop')}>Create invoice</Button>
+          <Button fullWidth iconLeft="file-text" disabled={!IV.unbilledValue(pr)} onClick={() => startInvoice(pr.id)}>Create invoice</Button>
         </React.Fragment>
       );
     }
@@ -643,6 +750,10 @@ function MobileApp(props) {
             <ProjectCard {...pr} currency={IV.business.currency} running={running && pr.id === p.id} onOpen={() => setSub({ kind: 'project', id: pr.id })} onStart={() => { setRunning(true); say('Timer started on ' + pr.name, 'success'); }} />
           </HoldRow>
         ))}
+        {!IV.projects.length ? (
+          <EmptyState icon="folder-plus" tint="sky" title="No projects yet" description="A project is what time is tracked against and what an invoice bills. Start one." />
+        ) : null}
+        <Button fullWidth variant="secondary" iconLeft="plus" onClick={startProject}>New project</Button>
       </div>
     );
   };
@@ -663,7 +774,11 @@ function MobileApp(props) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
             <InvoiceStatus status={inv.status} daysOverdue={inv.daysOverdue} dueInDays={inv.dueInDays} />
             <span style={{ flex: 1 }} />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>issued {inv.issued}</span>
+            {/* Through the store's one abbreviation list, like every other
+                date in the product. The seed's invoices carry "12 Aug" and
+                printed fine; one made here carries an ISO date and came out
+                as "issued 2026-09-20". */}
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>issued {IV.shortDate(inv.issued) || inv.issued}</span>
           </div>
           <Card padding="lg" style={{ marginBottom: 16 }}>
             <div style={{ ...label, marginBottom: 6 }}>Total</div>
@@ -701,22 +816,32 @@ function MobileApp(props) {
             {shown.map((inv) => <InvoiceLine key={inv.id} inv={inv} onOpen={() => setSub({ kind: 'invoice', id: inv.id })} onHold={() => invoiceSheet(inv)} />)}
           </Card>
         )}
+        <Button fullWidth variant="secondary" iconLeft="plus" style={{ marginTop: 14 }} onClick={() => startInvoice()}>New invoice</Button>
       </React.Fragment>
     );
   };
 
-  const reportBody = () => (
+  /* Three of these four were the sample's own figures typed in: 24,792.50
+     billed, 5,895 minutes tracked and 68.40 an hour. Unbilled was the only
+     one derived, which is why it was the only one that ever moved. The
+     revenue chart under them has read the store all along. */
+  const reportBody = () => {
+    const tracked = IV.entries.reduce((n, e) => n + (e.running ? minutes : e.minutes), 0);
+    const billed = IV.invoices.filter((i) => i.status !== 'draft').reduce((n, i) => n + (Number(i.total) || 0), 0);
+    const months = (IV.revenue || []).length;
+    return (
     <React.Fragment>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
-        <KpiCard label="Billed" value={<Money amount={24792.5} size="lg" showCents={false} />} caption="6 months" />
+        <KpiCard label="Billed" value={<Money amount={billed} size="lg" showCents={false} />} caption={months ? months + ' months' : 'so far'} />
         <KpiCard label="Unbilled" tint="butter" value={<Money amount={unbilled} size="lg" showCents={false} />} caption="ready to invoice" />
-        <KpiCard label="Tracked" icon="clock" value={<Duration minutes={5895} size="lg" />} caption="all projects" />
-        <KpiCard label="Rate" value={<Money amount={68.4} size="lg" />} caption="per tracked hour" />
+        <KpiCard label="Tracked" icon="clock" value={<Duration minutes={tracked} size="lg" />} caption="all projects" />
+        <KpiCard label="Rate" value={<Money amount={tracked ? billed / (tracked / 60) : 0} size="lg" />} caption="per tracked hour" />
       </div>
       <div style={sectionTitle}>Billed by month</div>
       <Card padding="md"><RevenueSummary data={IV.revenue} currency={IV.business.currency} height={132} legend /></Card>
     </React.Fragment>
-  );
+    );
+  };
 
   const settingsBody = () => (
     <React.Fragment>
@@ -954,6 +1079,153 @@ function MobileApp(props) {
             billable={entryForm.billable}
             onChange={(k, v) => setEntryForm(Object.assign({}, entryForm, { [k]: v }))}
           />
+        </FormSheet>
+
+        {/* ---------- new project ---------- */}
+        <FormSheet
+          open={!!proj}
+          title="New project"
+          saveLabel="Create project"
+          onClose={() => setProj(null)}
+          onSave={saveProject}
+        >
+          {proj ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Field id="np-name" label="Project name">
+                <Input id="np-name" placeholder="Website rewrite" value={proj.name} onChange={(e) => setProj(Object.assign({}, proj, { name: e.target.value }))} />
+              </Field>
+              <Field id="np-client" label="Client" hint="A project without one is filed under nobody, not under the first in the list">
+                <Select id="np-client" value={proj.client} onChange={(e) => setProj(Object.assign({}, proj, { client: e.target.value }))}
+                  options={[{ value: '', label: 'No client' }].concat(IV.clients.map((c) => ({ value: c.id, label: c.name })))} />
+              </Field>
+              <Field id="np-model" label="How it bills">
+                <SegmentedControl
+                  value={proj.model}
+                  onChange={(v) => setProj(Object.assign({}, proj, { model: v }))}
+                  options={[{ value: 'hourly', label: 'By the hour' }, { value: 'fixed', label: 'Fixed price' }]}
+                />
+              </Field>
+              {proj.model === 'hourly' ? (
+                <Field id="np-rate" label={'Hourly rate (' + (IV.business.currency || '$') + ')'}>
+                  <Input id="np-rate" inputMode="decimal" value={proj.rate} onChange={(e) => setProj(Object.assign({}, proj, { rate: e.target.value }))} />
+                </Field>
+              ) : (
+                <Field id="np-price" label={'Agreed price (' + (IV.business.currency || '$') + ')'}>
+                  <Input id="np-price" inputMode="decimal" placeholder="3,000.00" value={proj.price} onChange={(e) => setProj(Object.assign({}, proj, { price: e.target.value }))} />
+                </Field>
+              )}
+              {/* A folder is recognised by its colour before its name, so the
+                  phone offers the same twenty the desk does rather than
+                  making every project on a phone the same blue. */}
+              <div>
+                <span style={{ ...label, display: 'block', marginBottom: 8 }}>Colour</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 8 }}>
+                  {((window.IVC && window.IVC.FOLDER_COLOURS) || []).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-label={c.id}
+                      aria-pressed={proj.tint === c.id}
+                      onClick={() => setProj(Object.assign({}, proj, { tint: c.id }))}
+                      style={{
+                        height: 26, padding: 0, borderRadius: 'var(--radius-xs)', background: c.hex, cursor: 'pointer',
+                        border: proj.tint === c.id ? '2px solid var(--text-title)' : '1px solid rgb(var(--shadow-ink) / .16)',
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </FormSheet>
+
+        {/* ---------- new invoice ---------- */}
+        <FormSheet
+          open={!!bill}
+          title="New invoice"
+          saveLabel={billNow && billNow.subtotal && !billNow.over ? 'Create · ' + money(billNow.total) : 'Create'}
+          onClose={() => setBill(null)}
+          onSave={saveInvoice}
+        >
+          {bill && billNow ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Field id="ni-project" label="Project">
+                <Select id="ni-project" value={bill.project}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const pr = IV.projectById(id) || {};
+                    setBill(Object.assign({}, bill, {
+                      project: id,
+                      picked: unbilledFor(id).map((x) => x.id),
+                      amount: pr.model === 'fixed' ? String(Math.max(0, (pr.price || 0) - (pr.billed || 0)).toFixed(2)) : '',
+                    }));
+                  }}
+                  options={IV.projects.map((pr) => ({ value: pr.id, label: pr.name }))} />
+              </Field>
+
+              {billNow.pr.model === 'hourly' ? (
+                <div>
+                  <span style={{ ...label, display: 'block', marginBottom: 8 }}>Time to bill</span>
+                  {billNow.rows.length ? (
+                    <Card padding="none" style={{ overflow: 'hidden' }}>
+                      {billNow.rows.map((e, i) => {
+                        const on = bill.picked.indexOf(e.id) !== -1;
+                        return (
+                          <label key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 13px', borderTop: i ? '1px solid var(--border-hairline)' : 'none', cursor: 'pointer' }}>
+                            <Checkbox
+                              id={'ni-' + e.id}
+                              checked={on}
+                              onChange={() => setBill(Object.assign({}, bill, {
+                                picked: on ? bill.picked.filter((x) => x !== e.id) : bill.picked.concat([e.id]),
+                              }))}
+                            />
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-body)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.description || billNow.pr.name}</span>
+                              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{IV.shortDate(IV.isoForDay(e.day)) || e.day}</span>
+                            </span>
+                            <Duration minutes={e.minutes} size="sm" />
+                          </label>
+                        );
+                      })}
+                    </Card>
+                  ) : (
+                    <span style={{ display: 'block', padding: '14px 2px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                      No unbilled time on this project yet.
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <Field id="ni-amount" label={'Amount to bill (' + (IV.business.currency || '$') + ')'} hint={money(billNow.remaining) + ' of this project is still to bill'}>
+                  <Input id="ni-amount" inputMode="decimal" value={bill.amount} onChange={(e) => setBill(Object.assign({}, bill, { amount: e.target.value }))} />
+                </Field>
+              )}
+
+              {billNow.over ? (
+                <Alert tone="warning" title="More than is left on this project" description={'This project has ' + money(billNow.remaining) + ' still to bill.'} />
+              ) : null}
+
+              <Card padding="md">
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                  <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Subtotal</span>
+                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-body)' }}>{money(billNow.subtotal)}</span>
+                </div>
+                {Number(IV.business.taxRate) ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                    <Checkbox id="ni-tax" checked={!!bill.meta.tax} onChange={(v) => setBill(Object.assign({}, bill, { meta: Object.assign({}, bill.meta, { tax: !!v }) }))} label={(IV.business.taxLabel || 'Tax') + ' ' + IV.business.taxRate + '%'} />
+                    <span style={{ flex: 1 }} />
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-body)' }}>{money(billNow.tax)}</span>
+                  </div>
+                ) : null}
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border-hairline)' }}>
+                  <span style={{ flex: 1, ...label }}>Total</span>
+                  <Money amount={billNow.total} size="md" />
+                </div>
+                <span style={{ display: 'block', marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>
+                  {bill.meta.number} · issued {IV.shortDate(bill.meta.issued)} · due {IV.shortDate(bill.meta.due)}
+                </span>
+              </Card>
+            </div>
+          ) : null}
         </FormSheet>
 
         <ConfirmDialog

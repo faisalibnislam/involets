@@ -339,12 +339,23 @@ window.IVPDF = window.IVPDF || {};
     y -= 22;
 
     /* ---- the four facts ---- */
+    /* A date the way the rest of the product writes one. The seed's invoices
+       carry "12 Aug" and printed fine; every invoice actually MADE in the
+       product carries an ISO date, because that is what IVINV.newMeta()
+       mints -- so the document a client received said "ISSUED 2026-09-20".
+       Both shapes arrive here, so both are handled, and an unrecognised one
+       is printed as it came rather than mangled. */
+    var day = function (v) {
+      var t = String(v || '');
+      if (!/^\d{4}-\d{2}-\d{2}/.test(t)) return t;
+      return (IV && IV.shortDate ? IV.shortDate(t) : '') || t;
+    };
     var cols = [M, M + 150, M + 280, M + 395];
     var labels = ['BILLED TO', 'ISSUED', 'DUE', 'CURRENCY'];
     var values = [
       client.name || inv.client || '',
-      o.issued || inv.issued || '',
-      o.due || inv.due || '',
+      day(o.issued || inv.issued || ''),
+      day(o.due || inv.due || ''),
       inv.currency || 'USD',
     ];
     labels.forEach(function (l, i) { text(l, cols[i], y, sans, 7.5, QUIET); });

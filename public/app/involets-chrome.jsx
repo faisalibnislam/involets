@@ -322,6 +322,26 @@ function BarMenu({ label, children, align, panelWidth, active, onOpenChange, ren
    undefined — so "auto" needs no special case anywhere downstream. Read at
    call time, because the setting arrives with the account after this file has
    evaluated. */
+/* Twenty folder colours: the seven stationery tints plus thirteen more in the
+   same warm register, so a full grid is legible without any two reading as
+   the same folder.
+
+   These lived in involets-desktop.jsx, which the phone does not load -- and a
+   phone that can make a project needs the same twenty to offer. One list, in
+   a file both read, rather than a second one that would start identical and
+   not stay that way. */
+const FOLDER_COLOURS = [
+  { id: 'sky', hex: '#4C9EE8' }, { id: 'lavender', hex: '#7C86E0' }, { id: 'sage', hex: '#4CAE74' },
+  { id: 'butter', hex: '#E2B03C' }, { id: 'peach', hex: '#E8925A' }, { id: 'coral', hex: '#E86D5C' },
+  { id: 'cream', hex: '#C0B49C' }, { id: 'teal', hex: '#33A9A0' }, { id: 'indigo', hex: '#5A65D6' },
+  { id: 'plum', hex: '#A063C4' }, { id: 'rose', hex: '#DE6E92' }, { id: 'clay', hex: '#B4785A' },
+  { id: 'moss', hex: '#7A9E4B' }, { id: 'ocean', hex: '#2F7EB5' }, { id: 'amber', hex: '#D98A2B' },
+  { id: 'slate', hex: '#6C7A8C' }, { id: 'mint', hex: '#5EC29A' }, { id: 'wine', hex: '#A9506B' },
+  { id: 'olive', hex: '#95893F' }, { id: 'ink', hex: '#5A5346' },
+];
+const folderHex = (id) => (FOLDER_COLOURS.filter((c) => c.id === id)[0] || FOLDER_COLOURS[0]).hex;
+const randomFolder = () => FOLDER_COLOURS[Math.floor(Math.random() * FOLDER_COLOURS.length)].id;
+
 function deskZone() {
   var tz = window.IV && window.IV.business && window.IV.business.timeZone;
   return tz || undefined;
@@ -2769,6 +2789,7 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
+  FOLDER_COLOURS, folderHex, randomFolder,
   DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();
