@@ -1095,6 +1095,9 @@ function WindowFrame2({
           title="Close window"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); if (onClose) onClose(); }}
+          /* The hover lives in the App DC's override block, beside the
+             !important that paints this light coral in the first place —
+             an inline style loses to it, so the two belong together. */
           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 15, padding: 0, flex: '0 0 auto', borderRadius: 'var(--radius-xs)', border: '1px solid rgb(var(--shadow-ink) / .16)', background: 'var(--mount-coral)', color: 'rgb(var(--shadow-ink) / .55)', cursor: 'pointer' }}
         >
           <Icon name="x" size={8} />

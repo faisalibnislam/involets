@@ -689,6 +689,19 @@ section > div > header { position: relative; z-index: 20; }
 }
 [data-part="titlebar"] button[aria-label="Close"] {
   background-color: var(--mount-coral) !important;
+  transition: background-color var(--dur-fast) var(--ease-standard),
+              border-color var(--dur-fast) var(--ease-standard),
+              color var(--dur-fast) var(--ease-standard);
+}
+/* Under the pointer the light DEEPENS rather than brightening: closing is the
+   one thing in this bar that cannot be undone, and a control that recedes
+   when you reach for it reads as a mistake. The coral ramp has nothing
+   between 350 and 600, so the hover is mixed from the two ends of it. */
+[data-part="titlebar"] button[aria-label="Close"]:hover,
+[data-part="titlebar"] button[aria-label="Close"]:focus-visible {
+  background-color: color-mix(in oklab, var(--mount-coral) 76%, var(--ink-coral)) !important;
+  border-color: rgb(var(--shadow-ink) / .26) !important;
+  color: rgb(var(--shadow-ink) / .78) !important;
 }
 /* ---- interaction states, said once ----
    Disabled, hover and focus were each expressed a few different ways across
