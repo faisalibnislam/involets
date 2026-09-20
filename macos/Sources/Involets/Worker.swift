@@ -13,7 +13,7 @@ import WebKit
 final class Worker: NSObject, WKNavigationDelegate {
   private(set) var web: WKWebView!
   private let bridge: Bridge
-  private let store: Store
+  let store: Store
   private var alarm: Timer?
   private var idleTimer: Timer?
   private var wasIdle = false

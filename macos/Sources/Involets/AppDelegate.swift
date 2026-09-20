@@ -17,7 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     worker = Worker(onBadge: { [weak self] text in self?.setBadge(text) })
     worker.start()
 
-    panel = PanelController(worker: worker)
+    panel = PanelController(worker: worker, store: worker.store)
+    panel.preload()
     popover.contentViewController = panel
     popover.behavior = .transient
     popover.animates = false
@@ -34,6 +35,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     Hotkey.shared.onPress = { [weak self] in self?.worker.toggleTimer() }
     Hotkey.shared.enable()
+
+    /* --self-test opens and closes the panel on its own a moment after
+       launch, and writes down that it survived. It exists because the first
+       build of this crashed on the first click and the person who wrote it
+       cannot see a menu bar to click: a build can now be checked from a
+       terminal, end to end, without anybody's hands. */
+    if CommandLine.arguments.contains("--self-test") { runSelfTest() }
+  }
+
+  private func runSelfTest() {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+      guard let self = self, let button = self.statusItem.button else { return }
+      self.open(from: button)
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        let shown = self.popover.isShown
+        self.popover.performClose(nil)
+        self.worker.store.set(["selfTest": ["openedAt": Date().timeIntervalSince1970 * 1000, "popoverShown": shown]])
+      }
+    }
   }
 
   /* The mark, drawn rather than shipped as a PNG: a template image has to be
@@ -83,8 +103,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       popover.performClose(sender)
       return
     }
+    open(from: sender)
+  }
+
+  private func open(from anchor: NSStatusBarButton) {
     panel.willOpen()
-    popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+    popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
     /* A popover in an accessory app does not take key focus on its own, so a
        field inside it could not be typed into. */
     NSApp.activate(ignoringOtherApps: true)

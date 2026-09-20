@@ -38,6 +38,25 @@ open build/Involets.app
 Needs Xcode's Swift toolchain. The signature is ad-hoc, which is enough to
 run it on the machine that built it.
 
+### Checking a build without clicking it
+
+```
+./build/Involets.app/Contents/MacOS/Involets --self-test
+```
+
+It opens and closes its own panel two seconds after launch and writes what
+happened into `~/Library/Application Support/Involets/storage.json`. Three
+keys say the whole chain worked:
+
+| key | what it proves |
+| --- | --- |
+| `running` / `at` | `background.js` ran in the worker web view and reached storage through the shim |
+| `panelReadyAt` | the panel's view was built and `popup.html` finished loading |
+| `selfTest.popoverShown` | the popover opened by the same path a click takes, and the app survived it |
+
+This exists because the first build crashed on the first click and the person
+who wrote it cannot see a menu bar.
+
 ## Two things to know before shipping it to anybody else
 
 **It is not notarised.** An ad-hoc signature runs here and nowhere else.
