@@ -33,5 +33,6 @@ html, body {
    none of index.html's, so the desk's rule has to be said again here. */
 a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
 input[type="checkbox"], input[type="radio"],
-[style*="cursor: pointer"] { cursor: default !important; }
+[style*="cursor: pointer"],
+[style*="cursor: grab"] { cursor: default !important; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }

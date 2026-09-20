@@ -48,7 +48,8 @@
        index.html, and repeated here because each document carries its own CSS. */
     a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
     input[type="checkbox"], input[type="radio"],
-    [style*="cursor: pointer"] { cursor: default !important; }
+    [style*="cursor: pointer"],
+    [style*="cursor: grab"] { cursor: default !important; }
     button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     a:hover { color: var(--ink-lavender); text-decoration: underline; }
     /* The design system ships no monospaced face, so a filename is set in the

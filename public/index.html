@@ -129,14 +129,21 @@ a:hover { color: var(--warm-950); }
    tiles, menu rows and folders it fires constantly — every small hit area is
    another boundary for the cursor to change shape at. One arrow, everywhere.
 
+   The grab hand goes with it. A title bar, a widget and the duck all asked
+   for `grab`, and `grabbing` while they moved: a different hand is still a
+   hand, and picking a window up is the most ordinary thing on this desk —
+   not a gesture that needs announcing. They drag exactly as before.
+
    This is the only place that decides it, so it carries the weight to beat
-   both the kit's stylesheets and the `cursor: pointer` the app sets inline on
-   its own controls. A cursor that genuinely differs — the text bar in a
-   field, the grab on a title bar, the resize edges — says so inline and is
-   not matched here. */
+   both the kit's stylesheets and the `cursor:` values the app sets inline on
+   its own controls — the design system reaches for `grab` too, and a rule
+   here is the only thing either of them answers to. A cursor that genuinely
+   differs — the text bar in a field, the resize edges, not-allowed on a
+   disabled control — says so inline and is not matched here. */
 a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
 input[type="checkbox"], input[type="radio"],
-[style*="cursor: pointer"] { cursor: default !important; }
+[style*="cursor: pointer"],
+[style*="cursor: grab"] { cursor: default !important; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
 /* An open dropdown must clear the cards below it. Its panel is a positioned
