@@ -46,10 +46,17 @@ const S = window.IVS;
 const D = window.IVDELIGHT;
 const AS = window.IVASSIST;
 
-/* Defaults for the three optional companions. Every one is on by default and
-   every one can be turned off, because a thing that appears on your desk
-   uninvited had better be easy to dismiss. */
-const ASSIST_DEFAULT = { on: true, who: 'duck', onTop: false, hideUntil: 0 };
+/* The assistant is OFF on a desk nobody has set up yet.
+ *
+ * It used to arrive on, on the reasoning that a thing you can dismiss costs
+ * nothing to offer. But the first thing a new freelancer sees should be their
+ * own work, and a character that has to be dismissed before that is a cost
+ * however small the button is. Settings turns it on, and the console's
+ * "On for new workspaces" says the same thing in the same words.
+ *
+ * Only new desks. A saved desk carries its own `assist` and that wins over
+ * this, so anybody who has the duck keeps the duck. */
+const ASSIST_DEFAULT = { on: false, who: 'duck', onTop: false, hideUntil: 0 };
 const APPS = {
   dashboard: { solo: true, label: 'Overview', icon: 'layout-dashboard', tint: 'lavender', w: 980, h: 620 },
   time: { solo: true, label: 'Timesheet', icon: 'clock', tint: 'sky', w: 940, h: 600 },
