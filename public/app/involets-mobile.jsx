@@ -1260,6 +1260,38 @@ function MobileApp(props) {
   const [drawer, setDrawer] = React.useState(false);
   const [drawerQ, setDrawerQ] = React.useState('');
 
+  /* WHAT IS ON THE HOME SCREEN, AND WHAT IS ONLY IN THE DRAWER.
+   *
+   * A phone's home screen is somebody's own arrangement, not a list of what
+   * is installed -- three apps used daily and nine that are not is a normal
+   * shape for one, and it was not a shape this one could take.
+   *
+   * Taken off rather than uninstalled: the app is still there, still in All
+   * apps, still one search away, and nothing it holds is touched. That is
+   * the whole difference between this and the App Store's uninstall, and it
+   * is why the words are "Remove from Home Screen" and not "Remove".
+   *
+   * Kept on the desk's own saved record, beside the brand and the payment
+   * details, so it is one person's arrangement rather than one browser's. */
+  const [hiddenApps, setHiddenApps] = React.useState(() => {
+    const saved = deskState().homeHidden;
+    return Array.isArray(saved) ? saved : [];
+  });
+  const setHome = (id, on) => {
+    const next = on ? hiddenApps.filter((x) => x !== id) : hiddenApps.concat([id]);
+    setHiddenApps(next);
+    saveDesk({ homeHidden: next });
+  };
+  const onHome = (id) => hiddenApps.indexOf(id) === -1;
+
+  /* The one tile that is never taken off, because taking it off is how you
+     would lose the way back to everything else. */
+  const homeItems = (t) => appSheetActions(t.id)
+    .concat([{ label: 'Open ' + t.label, icon: t.icon, onSelect: () => openApp(t.id) }])
+    .concat([onHome(t.id)
+      ? { label: 'Remove from Home Screen', icon: 'eye-off', hint: 'stays in All apps', onSelect: () => setHome(t.id, false) }
+      : { label: 'Add to Home Screen', icon: 'plus', onSelect: () => setHome(t.id, true) }]);
+
   const tiles = Object.keys(APPS).map((id) => Object.assign({ id: id, art: id }, APPS[id]))
     .concat(addons.map((a) => ({ id: a.id, art: 'addon:' + a.id, label: a.name, icon: markOf(a), tint: a.tint })));
 
@@ -1324,16 +1356,24 @@ function MobileApp(props) {
 
           {/* the apps, and nothing between them and the timer */}
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px 34px' }}>
+            {tiles.every((t) => !onHome(t.id)) ? (
+              <div style={{ marginBottom: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textAlign: 'center', textWrap: 'pretty' }}>
+                Nothing is on the Home Screen. Everything you have is in All apps — hold one there to put it back.
+              </div>
+            ) : null}
+
             {/* The seven that are Involets, then whatever this account has
                 added to it -- the same order the desk's drawer uses, and the
                 same break between the two. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '20px 8px', justifyItems: 'center' }}>
-              {tiles.map((t) => (
-                <HoldRow key={t.id} onHold={() => setSheet({ title: t.label, items: appSheetActions(t.id).concat([{ label: 'Open ' + t.label, icon: t.icon, onSelect: () => openApp(t.id) }]) })}>
+              {tiles.filter((t) => onHome(t.id)).map((t) => (
+                <HoldRow key={t.id} onHold={() => setSheet({ title: t.label, items: homeItems(t) })}>
                   <HomeTile app={t.art} label={t.label} icon={t.icon} tint={t.tint} badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined} onOpen={() => openApp(t.id)} />
                 </HoldRow>
               ))}
-              {/* last, the way the desk's dock keeps it last */}
+              {/* last, the way the desk's dock keeps it last, and never
+                  removable -- taking this one off is how you would lose the
+                  way back to the ones already taken off. */}
               <HomeTile app="drawer" label="All apps" icon="grid" tint="lavender" onOpen={() => { setDrawerQ(''); setDrawer(true); }} />
             </div>
           </div>
@@ -1391,15 +1431,25 @@ function MobileApp(props) {
                 return (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '20px 8px', justifyItems: 'center' }}>
                     {found.map((t) => (
-                      <HomeTile
-                        key={t.id}
-                        app={t.art}
-                        label={t.label}
-                        icon={t.icon}
-                        tint={t.tint}
-                        badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined}
-                        onOpen={() => { setDrawer(false); openApp(t.id); }}
-                      />
+                      /* Held here it offers the opposite of what it offers on
+                         the home screen, which is the only place an app that
+                         has been taken off can be put back from.
+
+                         Every app is drawn the same, whether or not it is on
+                         the home screen. Being in the drawer is not a lesser
+                         state and a faded icon says it is -- All apps is a
+                         list of what you have, and what you have does not
+                         change when you tidy the screen in front of it. */
+                      <HoldRow key={t.id} onHold={() => setSheet({ title: t.label, items: homeItems(t) })}>
+                        <HomeTile
+                          app={t.art}
+                          label={t.label}
+                          icon={t.icon}
+                          tint={t.tint}
+                          badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined}
+                          onOpen={() => { setDrawer(false); openApp(t.id); }}
+                        />
+                      </HoldRow>
                     ))}
                   </div>
                 );
