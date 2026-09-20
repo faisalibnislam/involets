@@ -67,6 +67,20 @@ force a reload is the old way, and it is what produced the pile.
 In Claude Code, edit in place and leave the filename alone; if a rename is needed, update every
 `from=`/`src=` reference in the DC files in the same change.
 
+## The Mac app
+
+`macos/` is the menu bar app: the extension's own `popup.html`, `background.js`
+and `vendor/` carried into a bundle and run in two `WKWebView`s, with Swift
+standing where `chrome.*` was (`Resources/chrome-shim.js`). Its README is the
+place to read before changing it — particularly the two things that are not
+obvious: both web views are served from `involets-ext://panel/` rather than
+`file://`, because a `file://` document is an opaque origin and the design
+system's icons are CSS masks; and the panel's frame is the Mac's own
+(`Resources/mac-panel.jsx`), handed to the extension's wiring through the one
+seam `window.IVPANEL_VIEW || EXT.Popup` in `extension/popup.js`. Everything
+below that frame — what running means, the week, the day's rows — is still the
+extension's and the desk's, and must stay that way.
+
 ## Conventions that matter
 
 - **Inline styles only.** No stylesheets or CSS classes in DC templates. The only CSS lives in

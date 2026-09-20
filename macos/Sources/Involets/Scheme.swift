@@ -23,7 +23,9 @@ enum AppScheme {
   static let host = "panel"
 
   static var base: URL { URL(string: scheme + "://" + host + "/")! }
-  static var popup: URL { base.appendingPathComponent("popup.html") }
+  /* The panel's document. It is popup.html with two lines added -- see
+     AssetHandler.panelDocument. */
+  static var popup: URL { base.appendingPathComponent("panel.html") }
   /* The worker has no document of its own: Chrome hands a service worker a
      script and no page. It needs one here, so it is made up at this address
      rather than written into the extension folder -- that folder is carried
@@ -57,10 +59,12 @@ final class AssetHandler: NSObject, WKURLSchemeHandler {
     }
 
     if url.path == "/worker.html" {
-      let data = Data(Self.workerDocument.utf8)
-      task.didReceive(URLResponse(url: url, mimeType: "text/html", expectedContentLength: data.count, textEncodingName: "utf-8"))
-      task.didReceive(data)
-      task.didFinish()
+      reply(task, url, Data(Self.workerDocument.utf8), "text/html")
+      return
+    }
+
+    if url.path == "/panel.html", let document = Self.panelDocument() {
+      reply(task, url, Data(document.utf8), "text/html")
       return
     }
 
@@ -68,12 +72,38 @@ final class AssetHandler: NSObject, WKURLSchemeHandler {
       task.didFailWithError(URLError(.fileDoesNotExist))
       return
     }
-    let ext = file.pathExtension.lowercased()
-    let mime = Self.types[ext] ?? "application/octet-stream"
+    reply(task, url, data, Self.types[file.pathExtension.lowercased()] ?? "application/octet-stream")
+  }
+
+  private func reply(_ task: WKURLSchemeTask, _ url: URL, _ data: Data, _ mime: String) {
     let text = mime.hasPrefix("text/") || mime.hasSuffix("+xml") || mime.hasSuffix("/json")
     task.didReceive(URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: text ? "utf-8" : nil))
     task.didReceive(data)
     task.didFinish()
+  }
+
+  /* THE PANEL IS POPUP.HTML, PLUS TWO LINES.
+   *
+   * The Mac draws its own frame around the panel (mac-panel.jsx), and that
+   * frame needs to be loaded before popup.js renders and after the design
+   * system exists. The obvious way to arrange that is a second document --
+   * and a second document is a second list of script tags to keep in step
+   * with the first, which would be wrong within a month of the next file
+   * being added to popup.html.
+   *
+   * So the document IS popup.html, read at request time, with a stylesheet
+   * and a script inserted at the two points that matter. Add a script to
+   * popup.html and the Mac gets it, in order, without anybody remembering
+   * to. extension/ stays exactly as it ships. */
+  private static func panelDocument() -> String? {
+    guard var html = try? String(contentsOf: Assets.root.appendingPathComponent("popup.html"), encoding: .utf8) else { return nil }
+    guard
+      let styles = html.range(of: "<link rel=\"stylesheet\" href=\"popup.css\">"),
+      let script = html.range(of: "<script src=\"popup.js\"></script>")
+    else { return html }
+    html.replaceSubrange(script, with: "<script src=\"mac-panel.js\"></script>\n<script src=\"popup.js\"></script>")
+    html.replaceSubrange(styles, with: "<link rel=\"stylesheet\" href=\"popup.css\">\n<link rel=\"stylesheet\" href=\"mac-panel.css\">")
+    return html
   }
 
   func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}

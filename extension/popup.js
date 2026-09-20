@@ -204,6 +204,13 @@
 
     const act = async (type, body) => {
       const before = (snap && snap.running) || (snap && snap.entries || []).filter((e) => e.running)[0] || null;
+      /* Switching projects is a stop and a start, IN THAT ORDER.
+         /api/timer/start refuses while a timer is already running -- one
+         person, one clock, enforced by a unique index -- and answers
+         "A timer is already running" rather than switching. Nothing read
+         that answer, so pressing play on a second project while the first
+         was going did nothing at all, quietly, on both surfaces. */
+      if (type === 'start' && before) await ask('stop');
       await ask(type, body);
       if (type === 'stop' && before) {
         const p = (snap.projects || []).filter((x) => x.id === before.project)[0];
@@ -232,7 +239,7 @@
       if (!EXT || !EXT.Popup) {
         return React.createElement('div', { style: { padding: 16 } }, 'Open Involets and sign in.');
       }
-      return React.createElement(EXT.Popup, {
+      return React.createElement(window.IVPANEL_VIEW || EXT.Popup, {
         state: 'signedout',
         width: 380,
         flush: true,
@@ -255,7 +262,12 @@
       setPhase('signedout');
     };
 
-    return React.createElement(EXT.Popup, {
+    /* One seam, for one reason: the Mac app draws its own frame around the
+       same panel (macos/Sources/Involets/Resources/mac-panel.jsx) and is
+       wired by this file rather than by a second copy of it that would drift.
+       Nothing sets this in Chrome, where EXT.Popup is the view. */
+    const View = window.IVPANEL_VIEW || EXT.Popup;
+    return React.createElement(View, {
       width: 380,
       /* Whose week this is, and the way out of it. */
       who: snap && snap.who,

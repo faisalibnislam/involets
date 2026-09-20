@@ -1,0 +1,27 @@
+/* The panel, as a piece of the Mac rather than a page in a browser.
+ *
+ * popup.css sets the width and the paper; this is only what is different
+ * about being in a popover: nothing here is a document, so none of it
+ * behaves like one. */
+
+/* A panel is furniture, not prose. Dragging a selection across the week
+   strip is something a person does by accident and never on purpose -- the
+   one place worth selecting is the description in the add sheet. */
+body { -webkit-user-select: none; user-select: none; cursor: default; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+
+/* Overlay scrollbars, because a visible gutter inside a 380pt panel costs
+   more than it explains. */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--shadow-ink) / .18); border: 2px solid transparent; background-clip: content-box; border-radius: 9px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--shadow-ink) / .3); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* The focus ring is for the keyboard, which this panel now answers to. A
+   ring drawn around whatever was last clicked is noise; a ring around what
+   the arrow keys are pointing at is the whole point of having one. */
+:focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
+:focus-visible { outline: 2px solid var(--focus-ring, rgb(var(--shadow-ink) / .45)) !important; outline-offset: 2px; }
+
+/* The clock must not reflow as it ticks -- the same rule the desk keeps. */
+.iv-timer { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }

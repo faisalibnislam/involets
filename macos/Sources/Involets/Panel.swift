@@ -48,6 +48,11 @@ final class PanelController: NSViewController, WKNavigationDelegate {
   private var web: WKWebView!
   private var bridge: Bridge!
   var onOpenedTab: (() -> Void)?
+  var onPin: ((Bool) -> Void)?
+  var isPinned: (() -> Bool)?
+  /* A popover is sized by preferredContentSize; a window is not, so it has
+     to be told. */
+  var windowed = false
 
   /* The panel shares the worker's Store rather than opening its own. Two
      instances over one file are two in-memory copies of it, and the second
@@ -64,6 +69,8 @@ final class PanelController: NSViewController, WKNavigationDelegate {
     bridge = Bridge(store: store)
     bridge.worker = worker
     bridge.onOpenedTab = { [weak self] in self?.onOpenedTab?() }
+    bridge.onPin = { [weak self] on in self?.onPin?(on) }
+    bridge.isPinned = { [weak self] in self?.isPinned?() ?? false }
     let config = Shim.configuration(bridge)
     /* Nothing in the panel is a document you scroll to read; it manages its
        own scrolling inside. */
@@ -113,9 +120,44 @@ final class PanelController: NSViewController, WKNavigationDelegate {
     measure()
   }
 
+  /* One of the four acts in the Timer menu, performed by the panel itself so
+     that the menu and the buttons cannot mean different things. */
+  func command(_ name: String) {
+    guard isViewLoaded, web != nil else { return }
+    web.evaluateJavaScript("window.__ivCommands && window.__ivCommands.\(name) && window.__ivCommands.\(name)();", completionHandler: nil)
+  }
+
+  /* Told, rather than asked again: the window can be closed from its own
+     red button, which the panel has no way of noticing. */
+  func pinnedChanged(_ on: Bool) {
+    guard isViewLoaded, web != nil else { return }
+    web.evaluateJavaScript("window.__ivPinnedChanged && window.__ivPinnedChanged(\(on ? "true" : "false"));", completionHandler: nil)
+  }
+
   func refresh() {
     guard isViewLoaded, web != nil else { return }
     web.load(URLRequest(url: AppScheme.popup))
+  }
+
+  /* The paper the panel is drawn on, asked of the document rather than
+     written down twice. The window that holds the panel when it is kept open
+     is painted with it, so the title bar is the same colour as the head
+     underneath it instead of a grey strip above it. */
+  func paper(_ done: @escaping (NSColor?) -> Void) {
+    guard isViewLoaded, web != nil else { done(nil); return }
+    let js = """
+    (function () {
+      var c = getComputedStyle(document.body).backgroundColor;
+      var m = c && c.match(/rgba?\\(([^)]+)\\)/);
+      if (!m) return null;
+      var p = m[1].split(',').map(function (n) { return parseFloat(n); });
+      return [p[0] / 255, p[1] / 255, p[2] / 255];
+    }())
+    """
+    web.evaluateJavaScript(js) { value, _ in
+      guard let rgb = value as? [Double], rgb.count >= 3 else { done(nil); return }
+      done(NSColor(srgbRed: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1))
+    }
   }
 
   /* What the panel is actually showing, for the self test. The bug this was
@@ -232,6 +274,7 @@ final class PanelController: NSViewController, WKNavigationDelegate {
           let height = min(max(h, 180), 720)
           if abs(self.preferredContentSize.height - height) < 2 { return }
           self.preferredContentSize = NSSize(width: 380, height: height)
+          if self.windowed { self.view.window?.setContentSize(NSSize(width: 380, height: height)) }
         }
       }
     }
