@@ -89,34 +89,71 @@ window.IVPDF = window.IVPDF || {};
   /* ---------- the brand's typefaces, in the document ----------
    *
    * The brand screen lets somebody choose the faces their invoices are set in,
-   * and the exported PDF ignored them: Recoleta and Helvetica, whatever the
-   * desk was showing. A client receiving the document saw a different company
-   * from the one on screen.
+   * and the exported PDF must be set in them too — a client receiving the
+   * document should not see a different company from the one on screen.
    *
-   * Google serves each family as woff2, which @pdf-lib/fontkit reads and
-   * embeds like any other face — so the files the browser already renders with
-   * are the files that go in. No new dependency, and the subset pdf-lib writes
-   * keeps a branded invoice within a few tens of kilobytes.
+   * WOFF, NOT WOFF2, AND THE DIFFERENCE IS THE WHOLE BUG.
    *
-   * One catch worth naming: css2 returns a separate @font-face per unicode
-   * subset, and pdf-lib embeds ONE file — so picking the wrong block silently
-   * costs the glyphs it does not carry. The block to take is `latin`, whose
-   * range is U+0000-00FF plus the punctuation and currency an invoice actually
-   * uses; every accent in a European address lives inside it.
+   * These faces used to come from fonts.googleapis.com, which serves woff2.
+   * @pdf-lib/fontkit has no brotli decompressor, so it read a woff2 the way a
+   * person reads a sealed envelope: it got the metrics — widths, the cmap,
+   * enough to lay text out and report sensible numbers — and nothing at all
+   * of the outlines. Every exported invoice went out with its headings intact
+   * (Recoleta, embedded from the design system's own TTF below) and every
+   * other line drawn as .notdef. Rows of dots where the client's name should
+   * be, on the one document this product exists to produce.
+   *
+   * Fontsource publishes the same Google families as WOFF version 1, which is
+   * deflate — and deflate is what fontkit can actually undo. Same glyphs, same
+   * latin subset, about 18 KB a face, and the text comes out as text.
+   *
+   * Static instances per weight, which woff2 from Google was not: a real 600
+   * rather than a synthesised one, so the bold on an invoice is the family's
+   * own bold.
    */
-  var GOOGLE = 'https://fonts.googleapis.com/css2?family=';
+  var FONTS = 'https://cdn.jsdelivr.net/npm/@fontsource/';
+  /* "Source Sans 3" -> "source-sans-3", which is the package AND the file
+     stem. Every family the brand screen offers resolves this way. */
+  function slug(family) { return String(family || '').toLowerCase().replace(/\s+/g, '-'); }
   var faces = {};
 
-  function googleFont(family, weight) {
+  /* A font pdf-lib can actually write. The signature is the cheapest true
+     answer: 00010000 / 'true' / 'ttcf' / 'OTTO' are sfnt, 'wOFF' is deflate
+     and fontkit undoes it, 'wOF2' is brotli and fontkit does not — and a
+     wOF2 that gets through is not an error anywhere, it is a silent page of
+     blank lines. It is named here so it can never come back by accident. */
+  function embeddable(data) {
+    if (!data || data.length < 4) return false;
+    var sig = String.fromCharCode(data[0], data[1], data[2], data[3]);
+    return sig !== 'wOF2';
+  }
+
+  /* WHICH WEIGHTS THE FAMILY ACTUALLY HAS, asked once and remembered.
+     Without this the bold is found by trying 600, then 700, then 500, then
+     400 and keeping whatever answers — which for a display face that only
+     ships a regular is three 404s in the network log before the right one,
+     on every export. The package says so itself in one small file. */
+  var metas = {};
+  function brandWeights(family) {
+    var name = slug(family);
+    if (metas[name]) return metas[name];
+    metas[name] = (async function () {
+      var r = await fetch(FONTS + name + '@5/metadata.json');
+      if (!r.ok) throw new Error('no metadata for ' + family);
+      var m = await r.json();
+      return (m && m.weights) || null;
+    })().catch(function () { return null; });
+    return metas[name];
+  }
+
+  function brandFace(family, weight) {
     var key = family + ':' + weight;
     if (faces[key]) return faces[key];
+    var name = slug(family);
     faces[key] = (async function () {
-      var css = await (await fetch(GOOGLE + encodeURIComponent(family).replace(/%20/g, '+') + ':wght@' + weight + '&display=swap')).text();
-      var blocks = css.split('@font-face').slice(1);
-      var latin = blocks.filter(function (b) { return /U\+0000-00FF/.test(b); })[0] || blocks[blocks.length - 1];
-      var url = latin && (latin.match(/url\((https:[^)\s]+)\)/) || [])[1];
-      if (!url) throw new Error('no face for ' + key);
-      return await bytes(url);
+      var data = await bytes(FONTS + name + '@5/files/' + name + '-latin-' + weight + '-normal.woff');
+      if (!embeddable(data)) throw new Error('not a font this can embed');
+      return data;
     })().catch(function (e) {
       /* A face that will not arrive is not a reason to fail an export, and
          retrying it on the next one is not worth the wait either — but it is
@@ -130,18 +167,25 @@ window.IVPDF = window.IVPDF || {};
 
   /* Weights are asked for in order and the first that arrives wins: not every
      family on the list has a 600. */
-  async function embedGoogle(doc, family, weights) {
+  async function embedBrand(doc, family, weights) {
     if (!family) return null;
-    for (var i = 0; i < weights.length; i += 1) {
-      var data = await googleFont(family, weights[i]);
+    /* Preference order, narrowed to what exists. A family with no 600 and no
+       700 asks for its 400 once instead of missing three times first. */
+    var have = await brandWeights(family);
+    var want = weights;
+    if (have && have.length) {
+      want = weights.filter(function (w) { return have.indexOf(w) !== -1; });
+      if (!want.length) want = [have.indexOf(400) !== -1 ? 400 : have[0]];
+    }
+    for (var i = 0; i < want.length; i += 1) {
+      var data = await brandFace(family, want[i]);
       if (!data) continue;
-      /* NOT subset. pdf-lib's subsetter hangs — not throws, hangs — inside
-         doc.save() on some variable fonts, and several families on the brand
-         list are variable; Bricolage Grotesque wedged the export solid.
-         Nothing is lost by skipping it: what Google served is already cut down
-         to the latin range, so these faces arrive at about 20 KB and go in
-         whole. The document is a few tens of kilobytes either way. */
-      try { return await doc.embedFont(data); } catch (e) { /* try the next weight */ }
+      /* Subset, like the design system's own faces below. It is what turns
+         the WOFF into the sfnt a PDF carries, and it keeps a branded invoice
+         to a few tens of kilobytes. A face that still will not embed falls
+         through to the standard PDF fonts: a document in the wrong face is a
+         document somebody can read. */
+      try { return await doc.embedFont(data, { subset: true }); } catch (e) { /* try the next weight */ }
     }
     return null;
   }
@@ -216,8 +260,8 @@ window.IVPDF = window.IVPDF || {};
         serifBold = await doc.embedFont(await bytes(DS + 'Recoleta-SemiBold.ttf'), { subset: true });
       } catch (e) { serif = serifBold = null; }
     } else {
-      serif = await embedGoogle(doc, headFamily, [400]);
-      serifBold = await embedGoogle(doc, headFamily, [600, 700, 500, 400]);
+      serif = await embedBrand(doc, headFamily, [400]);
+      serifBold = await embedBrand(doc, headFamily, [600, 700, 500, 400]);
     }
     /* An export that works in a plainer face beats one that fails. */
     if (!serif) serif = await doc.embedFont(PDFLib.StandardFonts.TimesRoman);
@@ -226,8 +270,8 @@ window.IVPDF = window.IVPDF || {};
     /* Public Sans is the product's own sans and is on Google Fonts, so the
        body text is finally set in it too — it used to be Helvetica only
        because nothing here could fetch a webfont. */
-    var sans = await embedGoogle(doc, bodyFamily, [400]);
-    var sansBold = await embedGoogle(doc, bodyFamily, [600, 700, 500, 400]);
+    var sans = await embedBrand(doc, bodyFamily, [400]);
+    var sansBold = await embedBrand(doc, bodyFamily, [600, 700, 500, 400]);
     if (!sans) sans = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
     if (!sansBold) sansBold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
 

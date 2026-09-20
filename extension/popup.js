@@ -229,8 +229,23 @@
       });
     }
 
+    /* Leaving. The worker holds the token, so it is the only thing that can
+       let go of it — `disconnect` drops the session, the cached snapshot and
+       the badge together. Nothing is asked for confirmation because nothing
+       is lost: the desk is still signed in, and Connect takes the session
+       back in one click without a password. */
+    const signOut = async () => {
+      await ask('disconnect');
+      setSnap(null);
+      setSaved(null);
+      setPhase('signedout');
+    };
+
     return React.createElement(EXT.Popup, {
       width: 380,
+      /* Whose week this is, and the way out of it. */
+      who: snap && snap.who,
+      onSignOut: signOut,
       /* Chrome owns this window's corners; see Shell in involets-ext.jsx. */
       flush: true,
       live: true,
