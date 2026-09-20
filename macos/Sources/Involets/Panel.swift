@@ -10,7 +10,6 @@ enum Assets {
   static var root: URL {
     Bundle.main.resourceURL!.appendingPathComponent("web", isDirectory: true)
   }
-  static var popup: URL { root.appendingPathComponent("popup.html") }
 }
 
 enum Shim {
@@ -24,6 +23,15 @@ enum Shim {
     }
     controller.add(bridge, name: "involets")
     return controller
+  }
+
+  /* Both web views are built the same way and on the same origin, which is
+     what lets the panel load its own icons -- see Scheme.swift. */
+  static func configuration(_ bridge: Bridge) -> WKWebViewConfiguration {
+    let config = WKWebViewConfiguration()
+    config.userContentController = controller(bridge)
+    config.setURLSchemeHandler(AssetHandler(), forURLScheme: AppScheme.scheme)
+    return config
   }
 }
 
@@ -56,8 +64,7 @@ final class PanelController: NSViewController, WKNavigationDelegate {
     bridge = Bridge(store: store)
     bridge.worker = worker
     bridge.onOpenedTab = { [weak self] in self?.onOpenedTab?() }
-    let config = WKWebViewConfiguration()
-    config.userContentController = Shim.controller(bridge)
+    let config = Shim.configuration(bridge)
     /* Nothing in the panel is a document you scroll to read; it manages its
        own scrolling inside. */
     web = WKWebView(frame: NSRect(x: 0, y: 0, width: 380, height: 420), configuration: config)
@@ -81,9 +88,7 @@ final class PanelController: NSViewController, WKNavigationDelegate {
    */
   func preload() {
     _ = view
-    if web.url == nil {
-      web.loadFileURL(Assets.popup, allowingReadAccessTo: Assets.root)
-    }
+    if web.url == nil { web.load(URLRequest(url: AppScheme.popup)) }
   }
 
   /* Opened fresh, every time.
@@ -110,7 +115,7 @@ final class PanelController: NSViewController, WKNavigationDelegate {
 
   func refresh() {
     guard isViewLoaded, web != nil else { return }
-    web.loadFileURL(Assets.popup, allowingReadAccessTo: Assets.root)
+    web.load(URLRequest(url: AppScheme.popup))
   }
 
   /* What the panel is actually showing, for the self test. The bug this was
@@ -123,6 +128,90 @@ final class PanelController: NSViewController, WKNavigationDelegate {
     web.evaluateJavaScript("document.body.innerText") { value, _ in
       done((value as? String) ?? "")
     }
+  }
+
+  /* What the panel LOOKS like, which is one further than what it says.
+   *
+   * The bug this was written for could not be read out of the document at
+   * all: every icon was present, correctly sized, correctly named -- and
+   * drawing nothing, because the mask behind it had been refused. The words
+   * were right and the panel was unusable. So the self test takes the picture
+   * a person would take, and --shot writes it out to be looked at.
+   *
+   * takeSnapshot, not a screen capture: it asks the web view what it drew,
+   * needs no permission from anybody, and works whether or not the popover
+   * happens to be in front. */
+  func snapshot(_ done: @escaping (NSImage?) -> Void) {
+    guard isViewLoaded, web != nil else { done(nil); return }
+    let config = WKSnapshotConfiguration()
+    config.afterScreenUpdates = true
+    web.takeSnapshot(with: config) { image, _ in done(image) }
+  }
+
+  /* Whether the icons are actually drawn: the first one's rectangle, out of
+     the picture, asked whether anything in it differs from its own corner.
+     An icon is currentColor on paper -- if that patch is all one colour then
+     nothing was painted into it. */
+  func iconIsDrawn(_ done: @escaping (Bool, String) -> Void) {
+    guard isViewLoaded, web != nil else { done(false, "no panel"); return }
+    let js = """
+    (function () {
+      var el = document.querySelector('[data-icon]');
+      if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return { name: el.getAttribute('data-icon'), x: r.left, y: r.top, w: r.width, h: r.height };
+    }())
+    """
+    web.evaluateJavaScript(js) { value, _ in
+      guard let box = value as? [String: Any],
+            let x = box["x"] as? CGFloat, let y = box["y"] as? CGFloat,
+            let w = box["w"] as? CGFloat, let h = box["h"] as? CGFloat, w > 2, h > 2
+      else { done(false, "no icon on the panel to look at"); return }
+      let name = (box["name"] as? String) ?? "icon"
+      self.snapshot { image in
+        guard let image = image else { done(false, "could not take the picture"); return }
+        let painted = Self.hasInk(image, in: CGRect(x: x, y: y, width: w, height: h))
+        done(painted, painted ? "the \(name) icon is drawn, not a blank shape" : "the \(name) icon is a blank shape — nothing painted into it")
+      }
+    }
+  }
+
+  func writeSnapshot(to path: String, _ done: @escaping (Bool) -> Void) {
+    snapshot { image in
+      guard
+        let image = image,
+        let tiff = image.tiffRepresentation,
+        let bitmap = NSBitmapImageRep(data: tiff),
+        let png = bitmap.representation(using: .png, properties: [:])
+      else { done(false); return }
+      done((try? png.write(to: URL(fileURLWithPath: path))) != nil)
+    }
+  }
+
+  /* CSS pixels from the top-left, which is how the bitmap is laid out too --
+     so the only conversion is the backing scale. */
+  private static func hasInk(_ image: NSImage, in rect: CGRect) -> Bool {
+    guard
+      let tiff = image.tiffRepresentation,
+      let bitmap = NSBitmapImageRep(data: tiff),
+      image.size.width > 0
+    else { return false }
+    let scale = CGFloat(bitmap.pixelsWide) / image.size.width
+    let x0 = max(0, Int(rect.minX * scale)), x1 = min(bitmap.pixelsWide - 1, Int(rect.maxX * scale))
+    let y0 = max(0, Int(rect.minY * scale)), y1 = min(bitmap.pixelsHigh - 1, Int(rect.maxY * scale))
+    guard x1 > x0, y1 > y0 else { return false }
+    var lowest = 2.0, highest = -1.0
+    for y in stride(from: y0, through: y1, by: 1) {
+      for x in stride(from: x0, through: x1, by: 1) {
+        guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+        let luminance = 0.2126 * Double(c.redComponent) + 0.7152 * Double(c.greenComponent) + 0.0722 * Double(c.blueComponent)
+        lowest = min(lowest, luminance)
+        highest = max(highest, luminance)
+      }
+    }
+    /* Paper against ink is not a close thing. A tenth is far more than
+       antialiasing or a tint, and far less than a drawn glyph. */
+    return highest - lowest > 0.1
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -179,6 +268,19 @@ enum DockPresence {
   }
 }
 
+/* What the bar says while a timer is going.
+ *
+ * On, the item carries the play triangle and the elapsed time, which is what
+ * a timer in a menu bar looks like and can be read from across the desk. Off,
+ * it carries the mark and nothing else -- the same item all day, for somebody
+ * whose menu bar is full or who would rather not have the hour on show in a
+ * meeting. What it never does is disagree with the panel. */
+enum MenuBarTime {
+  private static let key = "showTimeInMenuBar"
+  static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+  static func set(_ on: Bool) { UserDefaults.standard.set(on, forKey: key) }
+}
+
 /* Open at login.
  *
  * SMAppService is the supported way since Ventura and needs no helper bundle
@@ -187,6 +289,16 @@ enum DockPresence {
  * saying out loud rather than failing quietly. */
 enum LoginItem {
   static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+
+  /* Whether it is even worth offering. An app the system cannot find again
+     -- one still in a build folder, or run out of a disk image -- can be
+     registered and will simply not come back, so the settings window says so
+     in advance instead of letting the switch fail. */
+  static var canRegister: Bool {
+    let path = Bundle.main.bundlePath
+    let home = FileManager.default.homeDirectoryForCurrentUser.path
+    return path.hasPrefix("/Applications/") || path.hasPrefix(home + "/Applications/")
+  }
 
   static func set(_ on: Bool) {
     do {

@@ -31,19 +31,13 @@ final class Worker: NSObject, WKNavigationDelegate {
   }
 
   func start() {
-    let config = WKWebViewConfiguration()
-    config.userContentController = Shim.controller(bridge)
-    web = WKWebView(frame: .zero, configuration: config)
+    web = WKWebView(frame: .zero, configuration: Shim.configuration(bridge))
     web.navigationDelegate = self
     /* The worker has no document of its own: the shim goes in as a user
-       script and background.js is loaded beside it, from the same folder the
-       panel loads. about:blank with a base URL keeps both on one origin. */
-    let root = Assets.root
-    let html = """
-    <!doctype html><meta charset="utf-8"><title>worker</title>
-    <body><script src="background.js"></script></body>
-    """
-    web.loadHTMLString(html, baseURL: root)
+       script and background.js is loaded beside it, out of the same folder
+       the panel loads from and on the same origin -- see Scheme.swift, which
+       makes up the one-line document this address answers with. */
+    web.load(URLRequest(url: AppScheme.worker))
     startClock()
   }
 

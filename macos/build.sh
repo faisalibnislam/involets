@@ -6,6 +6,10 @@
 # the bundle whole. The app and the Chrome extension are therefore the same
 # files, and cannot be a version apart.
 set -euo pipefail
+# Read before anything else touches the positional parameters -- the icon step
+# sets them to the sizes it needs, which is how --install came to be compared
+# against "512".
+WANTED="${1:-}"
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
 
@@ -59,8 +63,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <!-- Not LSUIElement: it keeps a Dock icon like anything else you
-       installed, and the person can turn that off in the menu bar item's
-       own menu, which switches the activation policy live. -->
+       installed, and the person can turn that off in Settings, which
+       switches the activation policy live. -->
   <!-- The site hands this Mac its session down involets://, which is this
        app's half of what externally_connectable does for the extension. -->
   <key>CFBundleURLTypes</key>
@@ -80,3 +84,14 @@ codesign --force --deep --sign - "$APP" 2>/dev/null || echo "  (unsigned — fin
 
 echo "→ $APP"
 du -sh "$APP" | sed 's/^/  /'
+
+# ./build.sh --install puts it where macOS expects an app to live. That is not
+# tidiness: SMAppService keeps a login item only for an app the system can find
+# again, so "Open at login" is dimmed until the app is in /Applications.
+if [ "$WANTED" = "--install" ]; then
+  osascript -e 'tell application "Involets" to quit' >/dev/null 2>&1 || true
+  sleep 1
+  rm -rf "/Applications/Involets.app"
+  cp -R "$APP" "/Applications/Involets.app"
+  echo "→ /Applications/Involets.app"
+fi
