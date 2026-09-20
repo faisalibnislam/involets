@@ -20,6 +20,13 @@ enum Site {
     return c.url!
   }
 
+  /* The desk, or one of its apps -- involets-desktop.jsx reads ?app= and
+     opens it, which is what Open Timesheet means. */
+  static func app(_ which: String?) -> URL {
+    guard let which = which, !which.isEmpty else { return url }
+    return URL(string: "https://www.involets.com/?app=" + which)!
+  }
+
   static func matches(nonce candidate: String) -> Bool {
     !nonce.isEmpty && candidate == nonce
   }
@@ -97,10 +104,6 @@ final class Bridge: NSObject, WKScriptMessageHandler {
      Chrome popup dismisses itself. A WKWebView has no window to close, so
      the panel has to be told. */
   var onOpenedTab: (() -> Void)?
-  /* Keeping the panel open is an act only the app can take -- a popover is
-     the app's furniture, not the document's. */
-  var onPin: ((Bool) -> Void)?
-  var isPinned: (() -> Bool)?
 
   init(store: Store) { self.store = store }
 
@@ -181,14 +184,6 @@ final class Bridge: NSObject, WKScriptMessageHandler {
           "text": String(data: data ?? Data(), encoding: .utf8) ?? "",
         ])
       }.resume()
-
-    case "panel.pin":
-      let on = (payload?["on"] as? Bool) ?? false
-      DispatchQueue.main.async { self.onPin?(on) }
-      reply(web, id, nil)
-
-    case "panel.pinned":
-      reply(web, id, isPinned?() ?? false)
 
     case "tabs.query":
       reply(web, id, [])

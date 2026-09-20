@@ -36,9 +36,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     DockPresence.apply()
 
     panel = PanelController(worker: worker, store: worker.store)
-    panel.onOpenedTab = { [weak self] in self?.popover.performClose(nil) }
     panel.onPin = { [weak self] on in self?.keepOpen(on) }
     panel.isPinned = { [weak self] in self?.kept != nil }
+    panel.onConnect = { [weak self] in self?.connect() }
+    panel.onOpenApp = { [weak self] which in
+      self?.popover.performClose(nil)
+      NSWorkspace.shared.open(Site.app(which))
+    }
     panel.preload()
     popover.contentViewController = panel
     popover.behavior = .transient
@@ -67,8 +71,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
        findings in a file and then sat there holding the terminal, which is
        fine for something reading the file afterwards and useless to a person
        who just ran a command and got a blinking cursor. */
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.readPaper() }
-
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
 
     /* --shot-settings <file> does the same for the settings window, which is
@@ -114,15 +116,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       let path = CommandLine.arguments[i + 1]
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
         guard let self = self, let button = self.statusItem.button else { exit(1) }
-        /* Opened first: a web view that is in no window has nothing to be
-           photographed, and the picture would come back empty or not at all. */
+        /* Opened first: a view that is in no window has not been laid out,
+           and a view that has not been laid out has no size to draw. */
         self.open(from: button)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-          self.panel.writeSnapshot(to: path) { ok in
-            self.popover.performClose(nil)
-            print(ok ? "wrote " + path : "could not write " + path)
-            exit(ok ? 0 : 1)
-          }
+          let ok = self.panel.writeSnapshot(to: path)
+          self.popover.performClose(nil)
+          print(ok ? "wrote " + path : "could not write " + path)
+          exit(ok ? 0 : 1)
         }
       }
     }
@@ -138,13 +139,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       self.open(from: button)
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         let shown = self.popover.isShown
-        /* The picture is taken before the popover closes -- see --shot. */
-        self.panel.iconIsDrawn { iconDrawn, iconDetail in
         self.popover.performClose(nil)
 
         let saved = self.worker.store.get(nil)
         let panelLoaded = saved["panelReadyAt"] != nil
         let workerAlive = saved.index(forKey: "running") != nil
+        let connected = saved["session"] != nil
         let connect = Site.connectURL.absoluteString
         let rewritten = Bridge.connectTarget(for: URL(string: "https://www.involets.com/connect?ext=involets.macos")!).absoluteString
         let connectOK = rewritten.contains("target=mac") && rewritten.contains("nonce=")
@@ -158,8 +158,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
           if !ok { failed.append(label) }
           print("  \(ok ? "✓" : "✗") \(label)\(detail.isEmpty ? "" : " — " + detail)")
         }
+
         line(workerAlive, "worker", "background.js ran and reached storage")
-        line(panelLoaded, "panel", "the view was built and popup.html loaded")
+        line(panelLoaded, "panel", "the view was built and drew itself")
         /* A popover that does not open says nothing about why. The two
            reasons it can fail are worth telling apart: an item that never got
            into the bar (a full menu bar drops the newest one) has no window
@@ -178,10 +179,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let whileStopped = self.badgeDescription
         line(whileRunning == "play + 2:17" && whileStopped == "mark, no time",
              "menu bar", "running shows " + whileRunning + ", stopped shows " + whileStopped)
+
         /* Not a tick: whether you have connected this Mac yet is a fact about
            you, not a verdict on the build, and a ✓ beside "not yet" reads as
            a pass for something that has not happened. */
-        print("  · session — " + (saved["session"] != nil ? "connected" : "not yet; use “Connect this Mac…” in the menu bar item"))
+        print("  · session — " + (connected ? "connected" : "not yet; use “Connect this Mac…” in the menu bar item"))
 
         /* Written down as well as printed: the file is still what a script
            reads, and the connect URL minted above is the one it reports. */
@@ -192,75 +194,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
           "rewrites": rewritten,
         ]])
 
-        /* And what the panel is SHOWING, which is the only check that would
-           have caught a panel drawn before the Mac was connected. */
-        let connected = saved["session"] != nil
-        self.panel.visibleText { text in
-          let asksToSignIn = text.contains("Sign in to track time")
-          let showsWork = text.contains("THIS WEEK") || text.contains("Add time")
-          let panelAgrees = connected ? (!asksToSignIn && showsWork) : asksToSignIn
-          line(panelAgrees, "panel says",
-               connected
-                 ? (panelAgrees ? "your week, not a sign-in screen" : "STILL asking you to sign in, with a session in storage")
-                 : "sign in — which is right, nothing is connected")
+        /* WHAT THE PANEL IS SHOWING, which is the check that has caught more
+           than all the others put together: a panel asking you to sign in
+           with a session in storage, a panel showing Offline on a working
+           connection, a panel of blank shapes where the icons belonged. The
+           panel can simply be asked now -- it is the app's own view, and it
+           knows what is on it. */
+        let says = self.panel.describe()
+        let panelAgrees = connected ? self.panel.isReady : !self.panel.isReady
+        line(panelAgrees, "panel says", says)
 
-          /* And whether it reached the account at all. The panel draws an
-             Offline strip when the worker's request failed, which is what a
-             file:// document's fetch does to a cross-origin API -- green
-             everywhere else and useless on screen. Only meaningful once
-             there is a session to fetch with. */
-          let offline = text.contains("Offline") || text.contains("sent the moment you are back")
-          if connected {
-            line(!offline, "reaches the account",
-                 offline ? "NO — the panel is showing Offline" : "yes, the week came back from the API")
-          }
-
-          /* And what it LOOKS like. Everything above this line passed while
-             every icon in the panel was a blank shape: the document said
-             "play", the mask behind it had been refused, and no amount of
-             reading the words would ever have said so. */
-          line(iconDrawn, "icons", iconDetail)
-
-          /* What the menu bar item offers without the panel being opened at
-             all. It is read out of the cached snapshot, so an empty list is
-             not a design decision -- it is a shape that changed. */
-          let recents = self.recentProjects()
-          if connected {
-            line(!recents.isEmpty, "menu bar list",
-                 recents.isEmpty ? "no projects — the snapshot's shape may have changed"
-                   : String(recents.count) + " to start from, newest first: " + recents.prefix(2).map { $0.name }.joined(separator: ", "))
-          }
-
-          /* Kept open and put back, by the same calls the pin makes. The
-             panel is ONE view controller moved between a popover and a
-             window, and a move that half happens leaves the app with a
-             panel in neither -- which is a blank menu bar item and no way
-             to get the panel back. */
-          self.keepOpen(true)
-          let becameWindow = self.kept != nil && self.kept?.contentViewController === self.panel
-          self.keepOpen(false)
-          let cameBack = self.kept == nil && self.popover.contentViewController === self.panel
-          line(becameWindow && cameBack, "keep open",
-               becameWindow
-                 ? (cameBack ? "the panel becomes a window and goes back" : "it became a window and did not come back")
-                 : "the panel did not become a window")
-
-          /* The settings window, built and shown by the same call the menu
-             makes. It is all programmatic AppKit, so the way it fails is the
-             way the panel first failed: not visibly wrong, but not there. */
-          self.showSettings()
-          let settingsHeight = self.settings?.window?.contentView?.fittingSize.height ?? 0
-          self.settings?.close()
-          line(settingsHeight > 200, "settings",
-               settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
-
-          let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && iconDrawn
-            && becameWindow && cameBack && settingsHeight > 200
-            && !(connected && recents.isEmpty) && !(connected && offline)
-          print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")
-          exit(ok ? 0 : 1)
+        if connected {
+          line(!self.panel.isOffline, "reaches the account",
+               self.panel.isOffline ? "NO — the panel is showing Offline" : "yes, the week came back from the API")
         }
+
+        /* And what it LOOKS like: drawn, measured and not empty. Everything
+           above this line once passed while every icon in the panel was a
+           blank shape. */
+        let picture = self.panel.snapshot()
+        let drew = (picture?.size.height ?? 0) > 120 && (picture?.size.width ?? 0) > 300
+        line(drew, "draws", drew
+             ? "\(Int(picture?.size.width ?? 0))×\(Int(picture?.size.height ?? 0)) points of panel"
+             : "the panel measured as empty")
+
+        /* And what a screen reader would find on it. The picture cannot
+           show a text field -- the renderer draws a placeholder for one --
+           and this is also the check on a claim the native panel makes that
+           the web one could not: that its controls are real controls. */
+        let controls = self.panel.controls()
+        line(controls.count >= 3, "controls",
+             controls.isEmpty ? "nothing a screen reader could find"
+               : "\(controls.count) — " + controls.prefix(3).joined(separator: ", "))
+
+        /* What the menu bar item offers without the panel being opened at
+           all. It is read out of the cached snapshot, so an empty list is
+           not a design decision -- it is a shape that changed. */
+        let recents = self.recentProjects()
+        if connected {
+          line(!recents.isEmpty, "menu bar list",
+               recents.isEmpty ? "no projects — the snapshot's shape may have changed"
+                 : String(recents.count) + " to start from, newest first: " + recents.prefix(2).map { $0.name }.joined(separator: ", "))
         }
+
+        /* Kept open and put back, by the same calls the pin makes. The panel
+           is ONE view controller moved between a popover and a window, and a
+           move that half happens leaves the app with a panel in neither --
+           which is a blank menu bar item and no way to get it back. */
+        self.keepOpen(true)
+        let becameWindow = self.kept != nil && self.kept?.contentViewController === self.panel
+        self.keepOpen(false)
+        let cameBack = self.kept == nil && self.popover.contentViewController === self.panel
+        line(becameWindow && cameBack, "keep open",
+             becameWindow
+               ? (cameBack ? "the panel becomes a window and goes back" : "it became a window and did not come back")
+               : "the panel did not become a window")
+
+        /* The settings window, built and shown by the same call the menu
+           makes. It is all programmatic AppKit, so the way it fails is the
+           way the panel first failed: not visibly wrong, but not there. */
+        self.showSettings()
+        let settingsHeight = self.settings?.window?.contentView?.fittingSize.height ?? 0
+        self.settings?.close()
+        line(settingsHeight > 200, "settings",
+             settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
+
+        let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && drew
+          && controls.count >= 3
+          && becameWindow && cameBack && settingsHeight > 200
+          && !(connected && recents.isEmpty) && !(connected && self.panel.isOffline)
+        print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")
+        exit(ok ? 0 : 1)
       }
     }
   }
@@ -269,18 +273,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
    *
    * A popover closes the moment you touch anything else, which is right for
    * something you open to press one button and wrong for the thing you are
-   * watching. Until now that was the whole reason the menu bar item had to
+   * watching. Until this, that was the whole reason the menu bar item had to
    * carry the time: the panel could not be looked at, so the bar did the
    * looking.
    *
    * Pinned, the same view controller moves into a small floating window and
-   * stays there while you work -- the SAME view controller, so the panel
-   * does not reload, the session does not blink and the week on screen is
-   * the one that was already there. Unpinned, it goes back to the popover.
-   *
-   * The title bar is paper-coloured and transparent so the window reads as
-   * one piece with the panel rather than as a browser window with a document
-   * in it. */
+   * stays there while you work -- the SAME controller, so the panel does not
+   * reload and the week on screen is the one that was already there.
+   * Unpinned, it goes back into the popover.
+   */
   private func keepOpen(_ on: Bool) {
     if on {
       if kept != nil { kept?.makeKeyAndOrderFront(nil); return }
@@ -297,7 +298,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       window.title = "Involets"
       window.titlebarAppearsTransparent = true
       window.isMovableByWindowBackground = true
-      window.backgroundColor = paperColor ?? NSColor.windowBackgroundColor
+      /* The panel's own paper, so the title bar reads as part of it rather
+         than as a grey strip above it. */
+      window.backgroundColor = Paper.nsPaper
       /* Above ordinary windows, because the point of it is to stay in sight
          while you work in something else. */
       window.level = .floating
@@ -330,7 +333,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     panel.windowed = false
     popover.contentViewController = panel
     panel.pinnedChanged(false)
-    if let button = statusItem.button { open(from: button) }
   }
 
   /* The red button is the same act as pressing the pin again. */
@@ -345,13 +347,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       self.popover.contentViewController = self.panel
       self.panel.pinnedChanged(false)
     }
-  }
-
-  /* The panel's own paper, read from the document rather than guessed, so
-     the window around it is the same colour as the thing inside it. */
-  private var paperColor: NSColor?
-  private func readPaper() {
-    panel.paper { [weak self] color in self?.paperColor = color }
   }
 
   /* Small, and every item of it earns its place: Involets for the app menu

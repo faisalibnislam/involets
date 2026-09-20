@@ -69,17 +69,18 @@ In Claude Code, edit in place and leave the filename alone; if a rename is neede
 
 ## The Mac app
 
-`macos/` is the menu bar app: the extension's own `popup.html`, `background.js`
-and `vendor/` carried into a bundle and run in two `WKWebView`s, with Swift
-standing where `chrome.*` was (`Resources/chrome-shim.js`). Its README is the
-place to read before changing it — particularly the two things that are not
-obvious: both web views are served from `involets-ext://panel/` rather than
-`file://`, because a `file://` document is an opaque origin and the design
-system's icons are CSS masks; and the panel's frame is the Mac's own
-(`Resources/mac-panel.jsx`), handed to the extension's wiring through the one
-seam `window.IVPANEL_VIEW || EXT.Popup` in `extension/popup.js`. Everything
-below that frame — what running means, the week, the day's rows — is still the
-extension's and the desk's, and must stay that way.
+`macos/` is the menu bar app, and the split inside it is what to understand
+before changing anything: **the panel is native Swift; everything behind the
+panel is the extension's own `background.js`**, carried into the bundle
+unmodified and run in a web view nobody sees, with Swift standing where
+`chrome.*` was (`Resources/chrome-shim.js`). One description of what
+"running" means, in the same file the browser uses.
+
+`Model.swift` is the whole of that boundary — it sends the very messages
+`popup.js` sends. `PanelView.swift` draws the panel. `Theme.swift` holds a
+short, deliberate copy of the design system's tokens, and its own comment
+says why that copy exists and what keeps it honest. The app's README covers
+the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
 
 ## Conventions that matter
 
