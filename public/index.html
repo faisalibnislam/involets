@@ -888,8 +888,14 @@ section > div > header { position: relative; z-index: 20; }
 
    Size only. The serif face and medium weight stay, so a duration is still
    plainly a duration beside the sans figure of the money, and the fixed 92px
-   column keeps its right edge either way. */
-[data-time-row] .iv-duration-lg { font-size: var(--fs-title-sm); }
+   column keeps its right edge either way.
+
+   Both time lists, for the same reason. The Timesheet stacks three of these
+   figures -- a day's total, a project's, and the sitting's -- so it needs the
+   step down more than a project's list does, and it was the one screen that
+   never had it. */
+[data-time-row] .iv-duration-lg,
+[data-entry-row] .iv-duration-lg { font-size: var(--fs-title-sm); }
 
 /* A fixed-price project does not track time, and the billing bar ends with a
    line saying how much of it there is. The kit draws that line from a prop it
