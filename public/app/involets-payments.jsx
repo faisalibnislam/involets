@@ -280,13 +280,19 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault }) {
             {methods.map((m, i) => {
               const t = TYPES[m.type] || TYPES.other;
               return (
-                <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 16px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+                /* Wraps, because this list is on a phone now as well as on a
+                   desk: at 375px the name took two lines, the Default badge
+                   stayed beside it and landed on top of Edit. The row gives
+                   the name a basis and lets the two controls drop under it
+                   when there is no room. Nothing changes at desk width --
+                   wrapping only engages once the space has run out. */
+                <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: '13px 16px', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
                   <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', background: 'var(--paper-' + t.tint + ')', color: 'var(--ink-' + t.tint + ')', border: '1px solid rgb(var(--shadow-ink) / .10)' }}>
                     <Icon name={t.icon} size={16} />
                   </span>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{titleOf(m)}</span>
+                  <span style={{ flex: '1 1 150px', minWidth: 0 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', whiteSpace: 'nowrap' }}>{titleOf(m)}</span>
                       {m.default ? <Badge tone="outline">Default</Badge> : null}
                     </span>
                     <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summarise(m)}</span>
