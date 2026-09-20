@@ -9,7 +9,7 @@
 const DS = window.DaylineDesignSystem_8d2489;
 const {
   Wallpaper, AppTile, Dock, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
-  TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard, Input, Field, Select, Checkbox,
+  TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard, Input, Field, Select, Checkbox, Textarea,
   BillingProgress, ProjectStatus, InvoiceStatus, KpiCard, RevenueSummary, Alert, Toast,
   ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
 } = DS;
@@ -319,6 +319,7 @@ function MobileApp(props) {
   /* The two things the phone used to answer with "on the desktop". */
   const [proj, setProj] = React.useState(null);        /* new project */
   const [bill, setBill] = React.useState(null);        /* new invoice */
+  const [cli, setCli] = React.useState(null);          /* new client */
   const [confirm, setConfirm] = React.useState(null);
   const [toast, setToast] = React.useState(null);
   const [invFilter, setInvFilter] = React.useState('All');
@@ -477,6 +478,30 @@ function MobileApp(props) {
     say(made.name + ' created', 'success');
     setApp('projects');
     setSub({ kind: 'project', id: made.id });
+  };
+
+  /* A client is a name and four things that can wait -- the desk's own form
+     says so in its description, and this is the same five fields. The billing
+     currency is the one that matters later: every invoice for this client is
+     issued in it, whatever the account's own default is. */
+  const startClient = () => setCli({
+    name: '', contact: '', email: '', address: '',
+    currency: (IV.business && IV.business.currencyCode) || 'USD',
+  });
+  const saveClient = () => {
+    if (!cli) return;
+    if (!String(cli.name).trim()) { say('Give the client a name', 'warning'); return; }
+    const made = IV.addClient({
+      name: String(cli.name).trim(),
+      contact: String(cli.contact).trim(),
+      email: String(cli.email).trim(),
+      address: cli.address,
+      currency: cli.currency,
+    });
+    setCli(null);
+    say(made.name + ' added', 'success');
+    setApp('clients');
+    setSub(null);
   };
 
   /* Which project an invoice would be for: the first with unbilled time on
@@ -654,6 +679,7 @@ function MobileApp(props) {
 
   const appSheetActions = (id) => {
     if (id === 'time') return [{ label: 'Add time', icon: 'plus', onSelect: () => { setEntryForm(blankEntry()); setForm('new'); } }];
+    if (id === 'clients') return [{ label: 'New client', icon: 'plus', onSelect: startClient }];
     if (id === 'projects') return [{ label: 'New project', icon: 'plus', onSelect: startProject }];
     if (id === 'invoices') return [{ label: 'New invoice', icon: 'plus', onSelect: () => startInvoice() }];
     const a = addonById(id);
@@ -760,9 +786,13 @@ function MobileApp(props) {
 
   const clientBody = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {!IV.clients.length ? (
+        <EmptyState icon="building-2" tint="peach" title="No clients yet" description="A client is who a project belongs to and who an invoice is addressed to." />
+      ) : null}
       {IV.clients.map((c) => (
         <ClientCard key={c.id} name={c.name} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => say(c.name + ' · ' + c.projects + ' projects')} />
       ))}
+      <Button fullWidth variant="secondary" iconLeft="plus" onClick={startClient}>New client</Button>
     </div>
   );
 
@@ -1135,6 +1165,47 @@ function MobileApp(props) {
                   ))}
                 </div>
               </div>
+            </div>
+          ) : null}
+        </FormSheet>
+
+        {/* ---------- new client ---------- */}
+        <FormSheet
+          open={!!cli}
+          title="New client"
+          saveLabel="Add client"
+          onClose={() => setCli(null)}
+          onSave={saveClient}
+        >
+          {cli ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Field id="nc-name" label="Client name">
+                <Input id="nc-name" placeholder="Northgate Clinic" value={cli.name} onChange={(e) => setCli(Object.assign({}, cli, { name: e.target.value }))} />
+              </Field>
+              {/* The desk's form says it out loud and this one should too:
+                  only the name is needed to start. */}
+              <Field id="nc-contact" label="Contact person" hint="Only the name above is required — the rest can wait">
+                <Input id="nc-contact" placeholder="Ivy Chen" value={cli.contact} onChange={(e) => setCli(Object.assign({}, cli, { contact: e.target.value }))} />
+              </Field>
+              <Field id="nc-email" label="Email">
+                <Input id="nc-email" type="email" inputMode="email" autoComplete="off" placeholder="ivy@northgate.co" value={cli.email} onChange={(e) => setCli(Object.assign({}, cli, { email: e.target.value }))} />
+              </Field>
+              <Field id="nc-addr" label="Billing address">
+                <Textarea id="nc-addr" rows={3} placeholder={'44 Wharf Road\nLondon N1 7UX'} value={cli.address} onChange={(e) => setCli(Object.assign({}, cli, { address: e.target.value }))} />
+              </Field>
+              {/* The desk's own picker, with the search: this is the whole of
+                  ISO 4217 and a phone cannot scroll it blind. */}
+              {window.IVC && window.IVC.PickerField ? (
+                <window.IVC.PickerField
+                  id="nc-currency"
+                  label="Billing currency"
+                  hint="Every invoice for this client is issued in it"
+                  value={cli.currency}
+                  onChange={(v) => setCli(Object.assign({}, cli, { currency: v }))}
+                  options={window.IVC.currencyOptions}
+                  searchable
+                />
+              ) : null}
             </div>
           ) : null}
         </FormSheet>
