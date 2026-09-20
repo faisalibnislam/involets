@@ -897,6 +897,52 @@ section > div > header { position: relative; z-index: 20; }
 [data-time-row] .iv-duration-lg,
 [data-entry-row] .iv-duration-lg { font-size: var(--fs-title-sm); }
 
+/* A WORD BREAKS BETWEEN WORDS.
+ *
+ * "Terminology audit" came out as "Terminolog / y audit" on the phone, and
+ * every other entry with a word longer than the column did the same.
+ *
+ * The kit sets overflow-wrap: anywhere on an entry's description, which
+ * sounds like a safety net and is not the same thing as break-word: ANYWHERE
+ * also collapses the element's min-content width to a single character. In a
+ * flex row that is a licence for the layout to give the description less
+ * space than its longest word needs -- and then it breaks the word, because
+ * it was told it could. break-word keeps the min-content at the longest word,
+ * so the row reserves room for it and the break lands at the space where it
+ * belongs. A word genuinely wider than the column is still clipped, which is
+ * what the two-line clamp beside it was already going to do.
+ *
+ * Both phones: the desk shown on a narrow screen, and the phone build. It is
+ * wrong on a wide one too; it is only visible where the column is narrow. */
+[data-phone] [style*="line-clamp"],
+[data-phone-app] [style*="line-clamp"] { overflow-wrap: break-word !important; }
+
+/* And the room to put a word in.
+ *
+ * break-word only helps if the longest word fits: the column was 104 points
+ * wide on a 375-point screen, against 92 for a duration set at 22px, and
+ * "Terminology" needs 88. The desk's own time rows already step this figure
+ * down a size for the same reason -- see the iv-duration-lg rule above,
+ * which covers the rows the desk draws and not the kit's. The phone takes
+ * the same step, and the description gets the twenty points back. */
+[data-phone-app] .iv-duration-lg { font-size: var(--fs-title-sm) !important; }
+
+/* And the columns that were holding it.
+ *
+ * The kit's entry row reserves two fixed widths -- 92 points for the figure
+ * and 76 for the buttons after it -- so that a list of them lines up down a
+ * page. That is right on a desk and costs 168 of a phone's 341: the
+ * description was left with 104 whatever the figure said, and "45m" was
+ * given exactly as much room as "3h 45m". Every duration measured 92 points
+ * wide no matter how small the type got, which is why stepping the size down
+ * on its own changed nothing.
+ *
+ * Released to their contents here. The figures no longer line up with each
+ * other, and on a single column of cards a thumb's width apart there was
+ * nothing to line up with. */
+[data-phone-app] .iv-duration-lg { width: auto !important; }
+[data-phone-app] .iv-duration-lg + div { width: auto !important; }
+
 /* A fixed-price project does not track time, and the billing bar ends with a
    line saying how much of it there is. The kit draws that line from a prop it
    defaults to 0 and never tests, so no value removes it — only this can. It

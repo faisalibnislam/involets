@@ -1257,7 +1257,15 @@ function MobileApp(props) {
 
   return (
     <Phone>
-      <Wallpaper tints={['lavender', 'sky']}>
+      {/* data-phone-APP, not data-phone: the desk sets that one on itself when
+          it is being shown on a narrow screen, and it carries a block of rules
+          that retune the kit's dialogs and menus for that. This is the phone
+          build, which has its own sheets already.
+
+          On the Wallpaper rather than on the home screen inside it, because
+          an open app is a sibling of that div and not a child -- the rule
+          matched nothing on the one screen it was written for. */}
+      <Wallpaper data-phone-app="" tints={['lavender', 'sky']}>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }}>
           <StatusBar />
 
