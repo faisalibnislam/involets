@@ -8,7 +8,7 @@
 (function () {
 const DS = window.DaylineDesignSystem_8d2489;
 const {
-  Wallpaper, AppTile, Dock, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
+  Wallpaper, Duration, Money, Card, Button, IconButton, Icon, Logo, Avatar,
   TimerButton, TimeEntryRow, TimeEntryEditor, ProjectCard, ClientCard, Input, Field, Select, Checkbox, Textarea, Toggle,
   BillingProgress, ProjectStatus, InvoiceStatus, KpiCard, RevenueSummary, Alert, Toast,
   ConfirmDialog, EmptyState, Tag, SegmentedControl, StatusIndicator, Divider,
@@ -42,6 +42,57 @@ const APPS = {
   support: { label: 'Support', icon: 'life-buoy', tint: 'sage' },
   settings: { label: 'Settings', icon: 'settings', tint: 'cream' },
 };
+
+/* THE SAME ICONS THE DESK HAS.
+ *
+ * The phone drew its own: a Lucide glyph on a tinted square, which is what
+ * the design system's AppTile offers and is a perfectly good tile — and is
+ * not the icon Involets has. Time on the desk is a drawn clock with a
+ * ground and a lip and a shadow under it; on the phone it was a line
+ * drawing of a clock in a blue box. Two icon sets for seven apps, and the
+ * one people would see first was the one nobody had drawn.
+ *
+ * IVICONS.AppIcon is the desk's, and it already knows what to do with an app
+ * that has no artwork -- a store app published from the console falls back to
+ * its category glyph on its own stationery -- so the phone passes both and
+ * lets it choose. */
+function AppArt({ app, icon, tint, size, lift }) {
+  const ICONS = window.IVICONS;
+  if (ICONS && ICONS.AppIcon) return <ICONS.AppIcon app={app} icon={icon} tint={tint} size={size} lift={lift} />;
+  /* icons.jsx is one of seventeen files loading in parallel; until it has
+     run, the tile keeps its shape rather than collapsing the grid. */
+  return <span style={{ display: 'block', width: size, height: size, borderRadius: Math.round(size * 0.225), background: 'var(--paper-' + (tint || 'cream') + ')' }} />;
+}
+
+/* A tile on the home screen: the icon, and its name under it. The shape is
+   the one AppTile drew -- 72 wide, the label a sans 11 in the secondary ink
+   -- so only the artwork inside it has changed. */
+function HomeTile({ app, label, icon, tint, badge, onOpen }) {
+  const [press, setPress] = React.useState(false);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      onPointerDown={() => setPress(true)}
+      onPointerUp={() => setPress(false)}
+      onPointerLeave={() => setPress(false)}
+      style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7,
+        width: 72, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer',
+        transform: press ? 'scale(.92)' : 'none',
+        transition: 'transform var(--dur-base) var(--ease-out-soft)',
+      }}
+    >
+      <span style={{ position: 'relative', display: 'flex' }}>
+        <AppArt lift app={app} icon={icon} tint={tint} size={56} />
+        {badge ? (
+          <span style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, padding: '0 5px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--status-overdue)', color: 'var(--surface-paper)', fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 'var(--fw-semibold)' }}>{badge}</span>
+        ) : null}
+      </span>
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, lineHeight: 1.2, color: 'var(--text-secondary)', textAlign: 'center', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+    </button>
+  );
+}
 
 /* The day a list of entries belongs to.
 
@@ -1194,13 +1245,15 @@ function MobileApp(props) {
      tile ask the catalog rather than growing a second copy of them. */
   const metaFor = (id) => {
     if (!id) return null;
-    if (APPS[id]) return APPS[id];
+    if (APPS[id]) return Object.assign({ art: id }, APPS[id]);
     const a = addonById(id);
-    return a ? { label: a.name, icon: markOf(a), tint: a.tint } : null;
+    return a ? { label: a.name, art: 'addon:' + a.id, icon: markOf(a), tint: a.tint } : null;
   };
   const meta = metaFor(app);
-  const tiles = Object.keys(APPS).map((id) => Object.assign({ id: id }, APPS[id]))
-    .concat(addons.map((a) => ({ id: a.id, label: a.name, icon: markOf(a), tint: a.tint })));
+  /* `art` is the key IVICONS draws by: an app is itself, and a store app is
+     prefixed, exactly as the desk asks for it. */
+  const tiles = Object.keys(APPS).map((id) => Object.assign({ id: id, art: id }, APPS[id]))
+    .concat(addons.map((a) => ({ id: a.id, art: 'addon:' + a.id, label: a.name, icon: markOf(a), tint: a.tint })));
 
   return (
     <Phone>
@@ -1250,26 +1303,15 @@ function MobileApp(props) {
             </HoldRow>
           </div>
 
-          {/* two glances, then the apps */}
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px 130px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
-              <button type="button" onClick={() => openApp('invoices')} style={{ padding: 14, textAlign: 'left', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-glass-strong)', backdropFilter: 'blur(var(--blur-glass-strong))', WebkitBackdropFilter: 'blur(var(--blur-glass-strong))', boxShadow: 'var(--highlight-top), var(--shadow-xs)', cursor: 'pointer' }}>
-                <span style={{ ...label, display: 'block', marginBottom: 5 }}>Unbilled</span>
-                <Money amount={unbilled} size="md" showCents={false} />
-              </button>
-              <button type="button" onClick={() => openApp('time')} style={{ padding: 14, textAlign: 'left', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-glass-strong)', backdropFilter: 'blur(var(--blur-glass-strong))', WebkitBackdropFilter: 'blur(var(--blur-glass-strong))', boxShadow: 'var(--highlight-top), var(--shadow-xs)', cursor: 'pointer' }}>
-                <span style={{ ...label, display: 'block', marginBottom: 5 }}>Today</span>
-                <Duration minutes={todayMinutes} size="lg" />
-              </button>
-            </div>
-
+          {/* the apps, and nothing between them and the timer */}
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px 34px' }}>
             {/* The seven that are Involets, then whatever this account has
                 added to it -- the same order the desk's drawer uses, and the
                 same break between the two. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '20px 8px', justifyItems: 'center' }}>
               {tiles.map((t) => (
                 <HoldRow key={t.id} onHold={() => setSheet({ title: t.label, items: appSheetActions(t.id).concat([{ label: 'Open ' + t.label, icon: t.icon, onSelect: () => openApp(t.id) }]) })}>
-                  <AppTile label={t.label} icon={t.icon} tint={t.tint} badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined} onOpen={() => openApp(t.id)} />
+                  <HomeTile app={t.art} label={t.label} icon={t.icon} tint={t.tint} badge={t.id === 'invoices' && overdue.length ? overdue.length : undefined} onOpen={() => openApp(t.id)} />
                 </HoldRow>
               ))}
             </div>
@@ -1284,9 +1326,7 @@ function MobileApp(props) {
               {sub ? (
                 <IconButton icon="chevron-left" label="Back" variant="ghost" size="lg" onClick={() => setSub(null)} />
               ) : (
-                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 'var(--radius-sm)', background: 'var(--paper-' + meta.tint + ')', color: 'var(--ink-' + meta.tint + ')', border: '1px solid rgb(var(--shadow-ink) / .10)' }}>
-                  <Icon name={meta.icon} size={18} />
-                </span>
+                <AppArt app={meta.art} icon={meta.icon} tint={meta.tint} size={30} />
               )}
               <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {sub ? subTitle() : meta.label}
@@ -1294,24 +1334,9 @@ function MobileApp(props) {
               {!sub ? <IconButton icon="ellipsis" label={meta.label + ' actions'} variant="ghost" size="lg" onClick={() => setSheet({ title: meta.label, items: appSheetActions(app) })} /> : null}
               <IconButton icon="x" label="Close" variant="ghost" size="lg" onClick={() => { setApp(null); setSub(null); }} />
             </header>
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 122px' }}>{bodyFor(app)}</div>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 28px' }}>{bodyFor(app)}</div>
           </div>
         ) : null}
-
-        {/* the dock stays, exactly as on the desktop */}
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, display: 'flex', justifyContent: 'center', zIndex: 80 }}>
-          <Dock
-            activeId={app}
-            onOpen={openApp}
-            style={{ padding: '8px 10px', gap: 8 }}
-            items={[
-              { id: 'time', label: 'Time', icon: 'clock', tint: 'sky', running: running },
-              { id: 'projects', label: 'Projects', icon: 'folder', tint: 'butter' },
-              { id: 'invoices', label: 'Invoices', icon: 'file-text', tint: 'sage' },
-              { id: 'settings', label: 'Settings', icon: 'settings', tint: 'cream' },
-            ]}
-          />
-        </div>
 
         {/* The desk's own two overlays for a payment method: the kind picker
             and the form for that kind. Banking varies by country, so the form
