@@ -185,7 +185,7 @@ function AppShell({ view, onView, timer, toast, onToastClose, children }) {
   );
 }
 
-function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows }) {
+function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows, style }) {
   return (
     <header style={Object.assign(
       { padding: tight ? '22px var(--screen-gutter, 36px) 14px' : '26px var(--screen-gutter, 36px) 18px', borderBottom: '1px solid var(--border-hairline)' },
@@ -201,7 +201,10 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
            as a separate surface instead of one unbroken white field. It
            falls back to paper wherever the desk has not published the
            wallpaper family — the static pages, and the phone build. */
-        : { background: 'var(--accent-wash, var(--surface-paper))' }
+        : { background: 'var(--accent-wash, var(--surface-paper))' },
+      /* Last, so a screen can trim one edge without restating the rest. The
+         same escape hatch Card and Alert already take. */
+      style
     )}>
       {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap', rowGap: 12 }}>
@@ -341,6 +344,12 @@ function SetupStrip({ steps, next, done }) {
     </Card>
   );
 }
+
+/* The greeting used to need its own space below it because a tinted band
+   ended there. With the band gone it sits on the same paper as the page, and
+   Scroll already brings 24px of its own — so the header's 18px was a second
+   gap doing the first one's job twice. */
+const GREETING_PAD = { paddingBottom: 4 };
 
 function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenProject, onOpenInvoice, onNewProject, onStartTimer, onAddTime, avatar, avatarPhoto, onOpenInNewWindow, onProjectMenu, onArchiveProject, onToast }) {
   const IV = window.IV;
@@ -501,6 +510,8 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
         <IVS.Scroll
           header={
             <IVS.ScreenHeader
+              flows
+              style={GREETING_PAD}
               title={
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
                   <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
@@ -551,6 +562,8 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
       <IVS.Scroll
         header={
           <IVS.ScreenHeader
+            flows
+            style={GREETING_PAD}
             title={
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
                 <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={38} />
@@ -1707,7 +1720,6 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
             <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'projects', label: 'Projects' }, { label: p.name }]} onSelect={onBack} />}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <Avatar name={p.client} size="xs" />
@@ -1762,7 +1774,16 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                         </span>
                         <Duration minutes={g.minutes} size="lg" style={{ flex: '0 0 auto', textAlign: 'right' }} />
                       </div>
-                      <Card padding="none" style={{ overflow: 'visible' }}>
+                      {/* Clipped, like every other row list here. A row's hover
+                          is a plain rectangle, so on the first and last rows it
+                          overhung the card's rounded corners by a few pixels and
+                          read as a square block sitting on a rounded card. The
+                          card does the rounding: the highlight takes the corner
+                          it is in and needs no rule of its own. Nothing in these
+                          rows reaches outside them — the timer button and the
+                          tint rule are both positioned within the row's own box
+                          — so there is nothing left for `visible` to protect. */}
+                      <Card padding="none" style={{ overflow: 'hidden' }}>
                         {g.items.map((e, ei) => {
                           const m = e.running ? timerMinutes : e.minutes;
                           return (
@@ -2009,7 +2030,6 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice && onCreateInvoice(projects[0])}>New invoice</Button>
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'clients', label: 'Clients' }, { label: c.name }]} onSelect={onBack} />}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <Avatar name={c.name} size="xs" />
@@ -2210,6 +2230,9 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
                              open it is how one goes out twice. */
                           { label: 'Send invoice', icon: 'send', disabled: i.status !== 'draft', onSelect: () => { IV.sendInvoice(i.id); if (onToast) onToast({ tone: 'success', message: i.id + ' sent' }); } },
                           { label: 'Mark as paid', icon: 'circle-check', disabled: i.status === 'paid', onSelect: () => onMarkPaid && onMarkPaid(i) },
+                          /* The same offer a project has. Middle-click already
+                             did this; only the menu never said so. */
+                          { label: 'Open in new window', icon: 'copy-plus', onSelect: () => onOpenInvoiceTab && onOpenInvoiceTab(i) },
                           { label: 'Download PDF', icon: 'download', onSelect: () => onExport && onExport(i) },
                           { divider: true },
                           /* Two ways out, and they are not the same one.
@@ -2349,7 +2372,6 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
         <IVS.ScreenHeader
           tight
           title="New invoice"
-          above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: 'New invoice' }]} onSelect={onBack} />}
           actions={<Button size="sm" variant="ghost" onClick={onBack}>Cancel</Button>}
         />
         <IVS.Scroll>
@@ -2377,7 +2399,6 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
             <Button size="sm" iconLeft="receipt-text" disabled={!subtotal || overBilling} onClick={() => review(p, total)}>Review invoice</Button>
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: 'New invoice' }]} onSelect={onBack} />}
       >
       </IVS.ScreenHeader>
 
@@ -2686,7 +2707,6 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
             )}
           </React.Fragment>
         }
-        above={<Breadcrumbs items={[{ id: 'invoices', label: 'Invoices' }, { label: inv.id }]} onSelect={onBack} />}
       >
         {/* wraps rather than overlapping: the status, the dates and the total are
             three independent runs, and a narrow window has to stack them */}

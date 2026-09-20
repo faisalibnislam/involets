@@ -422,14 +422,32 @@ const STAFF_ONLY = [];
 const DOCK_ALL = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore', 'widgets', 'settings', 'brand', 'support'];
 const PHONE_TABS = ['dashboard', 'time', 'projects', 'invoices'];
 
-const DOCK_DEFAULT = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore'];
+/* THE SIX, IN THE ORDER YOU WORK THROUGH THEM.
+ *
+ * Overview to see where you are, Clients and Projects to say who and what,
+ * Timesheet to put the hours somewhere, Invoices to ask for the money,
+ * Reports to see what came of it. One sequence, used twice: these are the
+ * tabs in the strip and the tiles in the dock, in this order, and they are
+ * the same six so they should not be two lists that can drift. */
+const CORE = ['dashboard', 'clients', 'projects', 'time', 'invoices', 'reports'];
+/* WHERE A RECORD LIVES. A project opens inside Projects, an invoice inside
+   Invoices — the strip is the six and only the six, so drilling in never adds
+   a tab and never renames one. The tab keeps its name and its icon while it
+   shows the record, and Back walks out of it, which is what the per-tab
+   history already modelled. */
+const HOME = {
+  projectDetail: 'projects', clientDetail: 'clients',
+  invoicePreview: 'invoices', createInvoice: 'invoices',
+};
+const homeOf = (app) => HOME[app] || (CORE.indexOf(app) !== -1 ? app : null);
+const DOCK_DEFAULT = CORE.concat(['appstore']);
 
 /* The six the product IS. They are always in the dock and the menu does not
    offer to take them out: "Remove from dock" was drawn for them and then
    refused — it only ever disabled itself once the dock was down to its last
    tile — so it read as something you could do and then did nothing. The App
    Store is deliberately not here; it is the one default you may put away. */
-const DOCK_FIXED = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports'];
+const DOCK_FIXED = CORE;
 
 /* An installed app becomes a first-class window: same frame, same history,
    same dock behaviour. Registering them in APPS at load is what makes that
@@ -492,11 +510,18 @@ function readSaved() {
    inside the tab that opened it, which is what the per-window history already
    modelled, so back still walks Projects -> a project -> an invoice.
 
-   Everything else keeps its own window on purpose. Settings, Reports, the App
-   Store and the add-ons are places you visit and leave, not records you hold
-   side by side, and folding them in would make the strip a second dock. */
+   Overview and Reports joined them. The note here used to argue the opposite —
+   that they are places you visit and leave rather than records you hold side
+   by side — and that reasoning was sound about Reports and wrong about how
+   the desk is actually used: Overview is the first thing open and the thing
+   you come back to between every other, which is the definition of a tab
+   rather than a window you dismiss.
+
+   Settings, the App Store and the add-ons still keep their own windows. They
+   are the ones you genuinely finish with, and folding everything in would
+   make the strip a second dock. */
 const TABBED = {
-  time: 1, projects: 1, clients: 1, invoices: 1,
+  dashboard: 1, time: 1, projects: 1, clients: 1, invoices: 1, reports: 1,
   projectDetail: 1, clientDetail: 1, invoicePreview: 1, createInvoice: 1,
 };
 /* One shared window, with a key that never moves. A window whose key changed
@@ -577,6 +602,20 @@ function spawnAt(n, deskW) {
   const limit = deskW ? deskW - CONTENT_FLOOR - 16 : wanted;
   return { x: Math.max(SPAWN_X, Math.min(wanted, limit)), y: WINDOW_INSET };
 }
+
+/* Apps that ship WITH Involets rather than being fetched from the store, and
+   the sharper question of which of those may be sent away again.
+
+   `preinstalled` is on the desk from the first sitting and can be uninstalled
+   like anything else. `bundled` is part of the product: it arrives the same
+   way and has no uninstall anywhere. Every surface — the desk, the drawer,
+   the store — asks the catalog, so there is one answer rather than a list
+   here that would drift away from it. */
+const shippedIds = () => ((window.IVADD && window.IVADD.CATALOG) || []).filter((a) => a.bundled || a.preinstalled).map((a) => a.id);
+const isBundled = (id) => {
+  const a = window.IVADD && window.IVADD.byId(id);
+  return !!(a && a.bundled);
+};
 
 /* The desk cannot draw without these, and they arrive as separate files. */
 const NEEDS = [
@@ -1015,8 +1054,27 @@ function Desk(props) {
   const [dockH, setDockH] = React.useState(DOCK.height);
   /* Apps are removable; the core app is not. Everything about an app
      lives in these three pieces of state, so uninstalling is a matter of
-     forgetting rather than unwinding. */
-  const [installed, setInstalled] = React.useState((saved && saved.installed) || []);
+     forgetting rather than unwinding.
+
+     Except for the ones that ship WITH Involets, and those come in two
+     strengths. A `bundled` app is merged in on EVERY mount, because it cannot
+     be uninstalled and so can never be legitimately absent. A `preinstalled`
+     one is merged in ONCE: it should be there the first time you open the
+     desk, and if you then remove it, removing it has to mean something — a
+     blanket merge would quietly reinstall it on the next reload.
+
+     `seeded` is what makes "once" possible: the ids this desk has already
+     been offered. An app added to the catalog later is not in that list, so
+     an existing desk gets it too. */
+  const ship = React.useMemo(() => {
+    const was = (saved && saved.installed) || [];
+    const seen = (saved && saved.seeded) || [];
+    const ships = shippedIds();
+    const add = ships.filter((id) => was.indexOf(id) === -1 && (isBundled(id) || seen.indexOf(id) === -1));
+    return { installed: was.concat(add), seeded: seen.concat(ships.filter((id) => seen.indexOf(id) === -1)) };
+  }, []);
+  const seeded = ship.seeded;
+  const [installed, setInstalled] = React.useState(ship.installed);
   const [addonData, setAddonData] = React.useState((saved && saved.addonData) || {});
   const [addonWidgets, setAddonWidgets] = React.useState((saved && saved.addonWidgets) || []);
   const [installing, setInstalling] = React.useState(null);
@@ -1194,11 +1252,15 @@ function Desk(props) {
       if (a && a.widget && installed.indexOf(aid) !== -1) {
         /* whichever column has more room left */
         const prefer = cols.length > 1 && cols[1].y <= cols[0].y ? 1 : 0;
-        place('aw:' + aid, a.widgetH || 140, prefer);
+        place('aw:' + aid, window.IVADD.widgetHeight(a, addonData[aid]), prefer);
       }
     });
     return out;
-  }, [measured, deskW, deskH, dockReserve, addonWidgets, installed, coreOff]);
+    /* addonData, because a widget whose height follows its own content —
+       Currency grows a row per currency — must be re-reserved when that
+       content changes. A widget the person has dragged keeps its place
+       regardless: widgetPos wins over this. */
+  }, [measured, deskW, deskH, dockReserve, addonWidgets, installed, coreOff, addonData]);
 
   const slotFits = (i) => !!widgetLayout[['timer', 'unbilled', 'today'][i]];
   const nextZ = (list) => list.reduce((m, x) => Math.max(m, x.z), 0) + 1;
@@ -1245,13 +1307,18 @@ function Desk(props) {
                restored session resolves them against current data rather than
                reviving a copy of a project that has since changed. */
             at: w.at,
-            tabs: w.tabs ? w.tabs.map((t) => ({ id: t.id, app: t.app, ref: refFor(t.app, t.record), hist: t.hist, hi: t.hi })) : undefined,
+            /* `home` goes with it. Without it a restore had to guess which of
+               the six a tab was from whatever it happened to be SHOWING — so
+               a Projects tab left on a project matched nothing, and the strip
+               came back reordered and renamed. It is the one field that says
+               what a tab IS rather than what is in it. */
+            tabs: w.tabs ? w.tabs.map((t) => ({ id: t.id, app: t.app, home: t.home, ref: refFor(t.app, t.record), hist: t.hist, hi: t.hi })) : undefined,
           })),
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
           milestones: milestones, assist: assist,
-          installed: installed, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
+          installed: installed, seeded: seeded, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
       } catch (e) {
         /* Private mode and a full quota are the expected failures and the desk
@@ -1378,8 +1445,34 @@ function Desk(props) {
   const tabSeq = React.useRef(0);
   const makeTab = (app, record) => ({
     id: 'tb' + (tabSeq.current += 1), app: app, record: record,
+    /* Which of the six this tab is, whatever it happens to be showing. The
+       label and the icon come from here, so walking into a project does not
+       rename the Projects tab. */
+    home: homeOf(app),
+    fixed: CORE.indexOf(homeOf(app)) !== -1,
     hist: [entryOf(app, record)], hi: 0,
   });
+  /* THE SIX ARE THE STRIP, AND THEY ARE ALWAYS IN IT, ALWAYS IN THIS ORDER.
+   *
+   * Given whatever tabs a window has, this returns the strip it should have:
+   * the six in CORE order at the front, each keeping its own history if it
+   * already had one, and everything else — a project, an invoice being
+   * written — after them in the order it was opened. Every path that builds
+   * or restores the workspace goes through here, so there is one answer to
+   * what the strip looks like rather than four that can drift. */
+  const withCore = (existing) => {
+    const had = existing || [];
+    const core = CORE.map((app) => {
+      const mine = had.filter((t) => (t.home || t.app) === app)[0];
+      return mine ? Object.assign({}, mine, { home: app, fixed: true }) : makeTab(app, null);
+    });
+    /* Anything that belongs in one of the six is not kept beside them: a
+       session saved while records opened as their own tabs comes back with
+       the strip it should have, not with the leftovers of that shape. What
+       the tab was showing is a click away in its home. Only a tab with no
+       home at all — nothing today — would survive here. */
+    return core.concat(had.filter((t) => !homeOf(t.home || t.app)));
+  };
   /* The one place the mirror is written. Every tab mutation goes through it,
      so the window and its active tab can never disagree. */
   const mirrored = (w, tabs, at) => {
@@ -1403,15 +1496,60 @@ function Desk(props) {
       if (!me) {
         const g = fitFor(APPS[app], spawnAt(prev.length, measured ? deskW : 0), app);
         const w = { key: WORKSPACE, z: top, max: false, geom: g, spawnIndex: prev.length };
-        return prev.concat([mirrored(w, [makeTab(app, record)], 0)]);
+        /* Even opened by asking for one app, the strip arrives whole. */
+        const tabs = withCore(record || CORE.indexOf(app) === -1 ? [makeTab(app, record)] : []);
+        const want = tabKeyOf(app, record);
+        return prev.concat([mirrored(w, tabs, Math.max(0, tabs.map((t) => tabKeyOf(t.app, t.record)).indexOf(want)))]);
+      }
+      const raised = Object.assign({}, me, { z: top });
+      /* A record goes into the tab it belongs to, pushing onto that tab's own
+         history so Back walks out of it. The tab is not renamed and no tab is
+         added: the strip is the six. */
+      const home = homeOf(app);
+      const at0 = home ? me.tabs.map((t) => t.home || t.app).indexOf(home) : -1;
+      if (at0 !== -1) {
+        const t = me.tabs[at0];
+        const same = t.app === app && tabKeyOf(t.app, t.record) === tabKeyOf(app, record);
+        if (same) return prev.map((w) => (w.key === WORKSPACE ? mirrored(raised, me.tabs, at0) : w));
+        const base = t.hist || [entryOf(t.app, t.record)];
+        const hist = base.slice(0, (t.hi == null ? base.length - 1 : t.hi) + 1).concat([entryOf(app, record)]);
+        const tabs = me.tabs.map((x, i) => (i === at0
+          ? Object.assign({}, x, { app: app, record: record, hist: hist, hi: hist.length - 1 })
+          : x));
+        return prev.map((w) => (w.key === WORKSPACE ? mirrored(raised, tabs, at0) : w));
       }
       const want = tabKeyOf(app, record);
       const at = me.tabs.map((t) => tabKeyOf(t.app, t.record)).indexOf(want);
-      const raised = Object.assign({}, me, { z: top });
       const next = (!forceNew && at !== -1)
         ? mirrored(raised, me.tabs, at)
         : (function () { const tabs = me.tabs.concat([makeTab(app, record)]); return mirrored(raised, tabs, tabs.length - 1); }());
       return prev.map((w) => (w.key === WORKSPACE ? next : w));
+    });
+  };
+
+  /* OPEN IN NEW WINDOW, MEANING IT.
+   *
+   * Every record routes to its home tab now, so open() could no longer be the
+   * thing behind a menu item promising a window — it put the record in the
+   * strip like an ordinary click and the item was a lie. This is the one path
+   * that makes a window: its own key, so two records can sit side by side,
+   * and `detached` so the restore that folds loose windows into the strip
+   * leaves it where the person put it. */
+  const openWindow = (app, record) => {
+    if (!APPS[app]) return;
+    const key = keyOf(app, record);
+    setWins((prev) => {
+      const top = nextZ(prev);
+      if (prev.some((w) => w.key === key)) {
+        setFocus(key);
+        return prev.map((w) => (w.key === key ? Object.assign({}, w, { z: top }) : w));
+      }
+      const g = fitFor(APPS[app], spawnAt(prev.length, measured ? deskW : 0), app);
+      setFocus(key);
+      return prev.concat([{
+        key: key, app: app, record: record, z: top, max: false, geom: g,
+        spawnIndex: prev.length, hist: [entryOf(app, record)], hi: 0, detached: true,
+      }]);
     });
   };
 
@@ -1421,6 +1559,9 @@ function Desk(props) {
     setWins((prev) => {
       const me = prev.filter((w) => w.key === WORKSPACE)[0];
       if (!me || !me.tabs) return prev;
+      /* The strip has no close button on these, but middle-click, the tab
+         menu and a keyboard shortcut all arrive here too. */
+      if (me.tabs[n] && me.tabs[n].fixed) return prev;
       /* The last tab IS the window. */
       if (me.tabs.length <= 1) {
         const next = prev.filter((w) => w.key !== WORKSPACE);
@@ -1435,13 +1576,21 @@ function Desk(props) {
     });
   };
 
-  const closeOtherTabs = (n) => setWins((prev) => prev.map((w) => (
-    w.key === WORKSPACE && w.tabs ? mirrored(w, [w.tabs[n]], 0) : w
-  )));
+  /* Keeps the six, drops the rest — "close others" cannot empty the strip of
+     the things that are always in it. */
+  const closeOtherTabs = (n) => setWins((prev) => prev.map((w) => {
+    if (w.key !== WORKSPACE || !w.tabs) return w;
+    const keep = withCore(w.tabs[n].fixed ? [] : [w.tabs[n]]);
+    const at = Math.max(0, keep.map((t) => t.id).indexOf(w.tabs[n].id));
+    return mirrored(w, keep, at);
+  }));
 
   const moveTabOut = (n) => setWins((prev) => {
     const me = prev.filter((w) => w.key === WORKSPACE)[0];
     if (!me || !me.tabs || me.tabs.length <= 1) return prev;
+    /* Pulling one of the six out would take it out of the strip, which is the
+       one thing the strip promises never happens. */
+    if (me.tabs[n] && me.tabs[n].fixed) return prev;
     const t = me.tabs[n];
     const tabs = me.tabs.filter((x, i) => i !== n);
     const at = n < me.at ? me.at - 1 : Math.min(me.at, tabs.length - 1);
@@ -1454,6 +1603,9 @@ function Desk(props) {
 
   const navigate = (key, app, record) => {
     if (!APPS[app]) return;
+    /* See the note below. */
+    const here = wins.filter((x) => x.key === key)[0];
+    if (here && here.tabs && homeOf(app)) { openTab(app, record); return; }
     const nextKey = keyOf(app, record);
     setWins((prev) => {
       const me = prev.filter((x) => x.key === key)[0];
@@ -1462,6 +1614,13 @@ function Desk(props) {
          stays WORKSPACE so the strip keeps its place, and the history that
          back and forward walk is the tab's own. */
       if (me.tabs) {
+        /* But a record goes to the tab it belongs to, wherever it was clicked
+           from. An invoice opened off a project used to appear INSIDE the
+           Projects tab, so the strip said Projects while the screen said
+           INV-0142 — two answers to where you are. openTab puts it in
+           Invoices and selects that tab, and the breadcrumb says how you got
+           there. Handled above, outside setWins, so it is one code path
+           whether the home tab is this one or another. */
         const base = me.hist || [entryOf(me.app, me.record)];
         const hist = base.slice(0, (me.hi == null ? base.length - 1 : me.hi) + 1).concat([entryOf(app, record)]);
         return prev.map((x) => (x.key === key ? intoTab(x, { app: app, record: record, hist: hist, hi: hist.length - 1 }) : x));
@@ -1526,7 +1685,13 @@ function Desk(props) {
              add-on) is dropped rather than restored as an empty frame. */
           const tabs = w.tabs
             .filter((t) => APPS[t.app])
-            .map((t) => Object.assign({}, t, { record: recordFrom(t.ref, IV.clients.concat(extraClients)) }));
+            .map((t) => Object.assign({}, t, {
+              record: recordFrom(t.ref, IV.clients.concat(extraClients)),
+              /* A session saved before `home` existed has none; fall back to
+                 where what it is showing belongs. */
+              home: t.home || homeOf(t.app),
+              fixed: CORE.indexOf(t.home || homeOf(t.app)) !== -1,
+            }));
           if (!tabs.length) return null;
           tabs.forEach((t) => { const n = Number(String(t.id).replace(/\D/g, '')); if (n > tabSeq.current) tabSeq.current = n; });
           const i = Math.max(0, Math.min(w.at || 0, tabs.length - 1));
@@ -1549,9 +1714,24 @@ function Desk(props) {
         const base = already || Object.assign({}, loose.reduce((a, b) => (a.z > b.z ? a : b)), { key: WORKSPACE });
         return keep.filter((w) => w.key !== WORKSPACE).concat([mirrored(base, tabs, tabs.length - 1)]);
       }()) : list;
+      /* However the session was shaped — folded from loose windows, or a
+         workspace saved before the six were fixed, or no workspace at all —
+         it comes back with the six in it, in order. */
+      const whole = (function () {
+        const ws = folded.filter((w) => w.key === WORKSPACE)[0];
+        if (ws && ws.tabs) {
+          const tabs = withCore(ws.tabs);
+          const id = ws.tabs[ws.at] && ws.tabs[ws.at].id;
+          const at = Math.max(0, tabs.map((t) => t.id).indexOf(id));
+          return folded.map((w) => (w.key === WORKSPACE ? mirrored(w, tabs, at) : w));
+        }
+        const g = fitFor(APPS.dashboard, spawnAt(folded.length, deskW), 'dashboard');
+        const made = { key: WORKSPACE, z: 1, max: false, geom: g, spawnIndex: folded.length };
+        return folded.concat([mirrored(made, withCore([]), 0)]);
+      }());
 
-      if (folded.length) {
-        const list2 = folded;
+      if (whole.length) {
+        const list2 = whole;
         setWins(list2);
         setFocus(saved.focus && list2.some((w) => w.key === saved.focus) ? saved.focus : list2.reduce((a, b) => (a.z > b.z ? a : b)).key);
         /* A link asked for an app, and this restore has just replaced every
@@ -1561,6 +1741,17 @@ function Desk(props) {
         if (APPS[linked]) open(linked);
         return;
       }
+    }
+    /* A first sitting opens on Overview, and Overview is a tab now — so the
+       first window is the shared one with a single tab in it, not a loose
+       window that would fold into the strip on the next reload and jump. */
+    if (TABBED[boot]) {
+      const g = fitFor(APPS[boot], spawnAt(0, deskW), boot);
+      const tabs = withCore([]);
+      const at = Math.max(0, tabs.map((t) => t.app).indexOf(boot));
+      setWins([mirrored({ key: WORKSPACE, z: 1, max: false, geom: g, spawnIndex: 0 }, tabs, at)]);
+      setFocus(WORKSPACE);
+      return;
     }
     setWins([{ key: boot, app: boot, z: 1, max: false, geom: fitFor(APPS[boot], spawnAt(0, deskW), boot), spawnIndex: 0, hist: [{ app: boot, ref: null }], hi: 0 }]);
     setFocus(boot);
@@ -1638,8 +1829,11 @@ function Desk(props) {
     ? C.Z.widgetPinned - 1
     : Math.min(C.Z.windowTop, C.Z.windowBase + Math.max(0, zOrder.indexOf(w.key))));
   /* An app with a tab open is open, even when another tab is in front — the
-     dock dot would otherwise go out as soon as you switched tabs. */
-  const openApps = wins.reduce((list, w) => list.concat(w.tabs ? w.tabs.map((t) => t.app) : [w.app]), []);
+     dock dot would otherwise go out as soon as you switched tabs.
+     A tab is counted as the app it IS, not the page it happens to be showing:
+     the Projects tab stays the Projects tab while you read a project inside
+     it, so its dock tile keeps its dot instead of going dark. */
+  const openApps = wins.reduce((list, w) => list.concat(w.tabs ? w.tabs.map((t) => t.home || t.app) : [w.app]), []);
   /* the dock only ever shows what this account may open */
   const dockShown = dock.filter((id) => STAFF_ONLY.indexOf(id) === -1 || !!staffRole);
   const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || WALLPAPERS[0];
@@ -1981,7 +2175,9 @@ function Desk(props) {
     if (installing && installing.id === id) return { phase: installing.phase, pct: installing.pct, message: installing.message, mode: installing.mode };
     const app = window.IVADD.byId(id);
     if (app && app.unavailable) return { phase: 'unavailable' };
-    if (installed.indexOf(id) === -1) return { phase: 'available' };
+    /* A bundled app is installed as a matter of fact, not as a matter of
+       record: it does not depend on the saved list having caught up. */
+    if (installed.indexOf(id) === -1 && !isBundled(id)) return { phase: 'available' };
     /* Installed, and possibly behind: the version on disk against the version
        the catalog now publishes. */
     const have = appVersions[id] || (app && app.version);
@@ -2061,7 +2257,9 @@ function Desk(props) {
   };
   const dismissFailure = () => setInstalling(null);
 
-  const uninstallAddon = (app) => setConfirm({
+  /* However the request arrives. Every surface below hides the control for a
+     bundled app, but a hidden control is not a guarded one. */
+  const uninstallAddon = (app) => ((app && isBundled(app.id)) ? undefined : setConfirm({
     title: 'Uninstall ' + app.name + '?',
     description: 'You can install it again anytime from the App Store.',
     confirmLabel: 'Uninstall',
@@ -2077,7 +2275,7 @@ function Desk(props) {
         setToast({ tone: 'neutral', message: app.name + ' uninstalled' });
       }, 700);
     },
-  });
+  }));
 
   const toggleAddonWidget = (id) => setAddonWidgets((prev) => {
     const on = prev.indexOf(id) !== -1;
@@ -2102,7 +2300,7 @@ function Desk(props) {
     if (a.hasWidget) {
       items.push({ id: 'widget', label: a.widgetOn ? 'Remove desk widget' : 'Add desk widget', icon: 'layout-dashboard', onSelect: () => toggleAddonWidget(a.addon) });
     }
-    if (a.addon) {
+    if (a.addon && !isBundled(a.addon)) {
       items.push({ divider: true });
       items.push({ id: 'uninstall', label: 'Uninstall', icon: 'trash-2', danger: true, onSelect: () => { setDrawer(false); uninstallAddon(window.IVADD.byId(a.addon)); } });
     }
@@ -2450,7 +2648,7 @@ function Desk(props) {
      everywhere rather than in one of three places. */
   const projectMenuItems = (pr, w) => [
     { id: 'open', label: 'Open project', icon: 'folder', onSelect: () => (w ? navigate(w.key, 'projectDetail', pr) : open('projectDetail', pr)) },
-    { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', hint: phone ? undefined : 'middle-click', onSelect: () => open('projectDetail', pr) },
+    { id: 'openNew', label: 'Open in new window', icon: 'copy-plus', onSelect: () => openWindow('projectDetail', pr) },
     { divider: true },
     { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
     { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
@@ -2477,7 +2675,7 @@ function Desk(props) {
   const aboutFor = (w) => {
     const a = APPS[w.app] && APPS[w.app].addon ? window.IVADD.byId(APPS[w.app].addon) : null;
     return a
-      ? { app: w.app, title: a.name, lines: [['Version', a.version], ['Last updated', a.updated], ['Size', a.size], ['Publisher', a.publisher], ['Category', a.category]], icon: a.icon, tint: a.tint, blurb: a.blurb }
+      ? { app: w.app, title: a.name, lines: [['Version', a.version], ['Last updated', a.updated], ['Size', a.size], ['Publisher', a.publisher], ['Category', a.category]], icon: a.icon, tint: a.tint, blurb: a.bundled ? a.blurb + ' Included with Involets, so it cannot be uninstalled.' : a.blurb }
       : { app: w.app, title: (APPS[w.app] || {}).label || 'Involets', lines: [['Version', 'Involets 2.4.0'], ['Part of', 'Involets core'], ['Publisher', 'Involets'], ['Compatibility', 'Desktop and mobile']], icon: (APPS[w.app] || {}).icon || 'circle', tint: (APPS[w.app] || {}).tint || 'cream', blurb: 'A core part of Involets. Core apps cannot be uninstalled.' };
   };
   /* Which apps have settings of their own, and where those settings live. */
@@ -2527,7 +2725,7 @@ function Desk(props) {
     const parent = { projectDetail: 'projects', clientDetail: 'clients', createInvoice: 'invoices', invoicePreview: 'invoices' }[w.app];
     const back = () => (parent ? navigate(w.key, parent) : close(w.key));
     if (w.app === 'time') return <S.TimeScreen onOpenSheet={openSheet} onResumeEntry={resumeEntry} onRowMenu={openMenu} onNewProject={() => setNewProject(true)} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} timerMinutes={minutes} running={running} onToggleRunning={toggleTimer} onToast={setToast} onConfirm={setConfirm} />;
-    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
+    if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
       ...projectMenuItems(pr, w),
     ] })} />;
     if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} />;
@@ -2546,7 +2744,7 @@ function Desk(props) {
         onRetry={retryInstall}
         onDismissFailure={dismissFailure}
         onOpen={(app) => open('addon:' + app.id)}
-        onUninstall={uninstallAddon}
+        onUninstall={(app) => (app && isBundled(app.id) ? undefined : uninstallAddon(app))}
       />
     );
     if (APPS[w.app] && APPS[w.app].addon) {
@@ -2560,7 +2758,7 @@ function Desk(props) {
       });
       return <View data={addonData[a.id]} save={saveAddon(a.id)} ctx={ctx} />;
     }
-    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInvoiceTab={(i) => openTab('invoicePreview', i, true)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
+    if (w.app === 'invoices') return <S.InvoicesScreen onRowMenu={openMenu} key={'inv' + deletedTick} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInvoiceTab={(i) => openWindow('invoicePreview', i)} onCreateInvoice={() => navigate(w.key, 'createInvoice')} onMarkPaid={markPaid} onExport={exportInvoice} onDelete={deleteInvoice} onToast={setToast} />;
     /* Support is a conversation now, not only a page: the threads, the emails
        Involets sent, and the help articles that were already here. */
     if (w.app === 'support' && window.IVSUPUI) {
@@ -2603,11 +2801,11 @@ function Desk(props) {
         wallpaper={<WallpaperScreen current={paper} onPick={setPaper} embedded />}
       />
     );
-    if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => open('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
-    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
+    if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
+    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
     if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
-    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => open('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
+    return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
   };
 
   const barBtn = { display: 'inline-flex', alignItems: 'center', gap: 5, height: 22, padding: '0 7px', border: 'none', borderRadius: 'var(--radius-xs)', background: 'transparent', color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', whiteSpace: 'nowrap', cursor: 'pointer' };
@@ -2792,7 +2990,17 @@ function Desk(props) {
           {focused ? (
             <C.BarMenu
               active
-              label={<span style={{ display: 'inline-flex', alignItems: 'center' }}>{titleFor(focused.app, focused.record)}</span>}
+              /* The fourth place the same name was appearing, and the last
+                 one still changing: it read "Retainer — Editing support"
+                 beside a wordmark that already says Involets. For the
+                 workspace it names the SECTION — the tab you are in — which
+                 is what a menu bar is for, and it stops moving when you open
+                 a record. A window of its own still names itself. */
+              label={<span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                {focused.tabs
+                  ? (APPS[(focused.tabs[focused.at] || {}).home || focused.app] || {}).label
+                  : titleFor(focused.app, focused.record)}
+              </span>}
               panelWidth={222}
               render={(dismiss) => <C.MenuItems items={windowMenuItems(focused)} onClose={dismiss} />}
             />
@@ -2800,6 +3008,37 @@ function Desk(props) {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {/* Something in flight looks different from something landed.
+
+              The desk saves by mirroring the whole store a beat after each
+              change, and until this there was no difference on screen between
+              "written" and "on its way" — so a change that had not reached the
+              server yet looked exactly like one that had. It shows only while
+              a push is actually running, which on a quick change is a blink
+              and on a slow connection is the honest answer.
+
+              It leads the right-hand cluster rather than sitting between the
+              bell and the clock: appearing and vanishing mid-row shunted the
+              three menus beside it sideways every time the desk saved. At the
+              head of the row it pushes from the edge, and nothing that was
+              already there moves under the pointer. */}
+          {syncing ? (
+            <span
+              title="Saving your changes"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 2, color: 'var(--text-muted)' }}
+            >
+              <span
+                className="iv-spin"
+                aria-hidden="true"
+                style={{
+                  width: 11, height: 11, borderRadius: '50%',
+                  border: '1.5px solid currentColor', borderTopColor: 'transparent',
+                }}
+              />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Saving</span>
+            </span>
+          ) : null}
+
           {/* timer */}
           <C.BarMenu
             align="right"
@@ -2854,31 +3093,6 @@ function Desk(props) {
               />
             )}
           />
-
-          {/* Something in flight looks different from something landed.
-
-              The desk saves by mirroring the whole store a beat after each
-              change, and until this there was no difference on screen between
-              "written" and "on its way" — so a change that had not reached the
-              server yet looked exactly like one that had. It shows only while
-              a push is actually running, which on a quick change is a blink
-              and on a slow connection is the honest answer. */}
-          {syncing ? (
-            <span
-              title="Saving your changes"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 4, color: 'var(--text-muted)' }}
-            >
-              <span
-                className="iv-spin"
-                aria-hidden="true"
-                style={{
-                  width: 11, height: 11, borderRadius: '50%',
-                  border: '1.5px solid currentColor', borderTopColor: 'transparent',
-                }}
-              />
-              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Saving</span>
-            </span>
-          ) : null}
 
           {/* clock */}
           <C.BarMenu
@@ -3047,8 +3261,41 @@ function Desk(props) {
         {(phone ? [] : roomy ? wins : wins.filter((w) => w.key === focus)).map((w) => (
           <C.WindowFrame2
             key={w.key}
-            title={w.app === 'admin' ? <StaffTitle /> : titleFor(w.app, w.record)}
-            icon={APPS[w.app].icon}
+            /* The workspace is the product, so its title bar says so and
+               stays saying so. It used to name whatever was on screen —
+               "Grant Application" — which put the same answer in three places
+               at once, each of them changing: the title, the tab, and the
+               breadcrumb. The tab says which of the six you are in and the
+               breadcrumb says where inside it; the title has nothing left to
+               add but the name of the thing you are using.
+
+               Windows that are not the workspace still name themselves. A
+               Settings window saying Involets would be a window with no
+               label at all. */
+            /* The workspace's title bar carries no title. The tab strip
+               directly under it already names every section the window can
+               show, and the menu bar names the one in front — a fixed
+               "Involets" between them was a third label saying less than
+               either. A window of its own still names itself, because nothing
+               else in it does. */
+            title={w.app === 'admin' ? <StaffTitle /> : w.tabs ? '' : titleFor(w.app, w.record)}
+            icon={w.tabs ? undefined : APPS[w.app].icon}
+            /* Built here rather than by each screen, so there is one of them
+               and it is the same shape everywhere: the section you are in,
+               then the record. Only when you are actually inside something —
+               a list is not below anything. */
+            crumbs={(function () {
+              const home = homeOf(w.app);
+              if (!home || home === w.app || !w.record) return null;
+              return (
+                <C.Crumbs
+                  home={(APPS[home] || {}).label}
+                  icon={(APPS[home] || {}).icon}
+                  here={titleFor(w.app, w.record)}
+                  onHome={() => (w.tabs ? openTab(home, null) : navigate(w.key, home))}
+                />
+              );
+            }())}
             geom={w.geom}
             bounds={{ w: deskW, h: deskH }}
             active={focus === w.key}
@@ -3057,7 +3304,7 @@ function Desk(props) {
             snug={!roomy && !w.max}
             bottomInset={DOCK_RESERVE}
             resizable={roomy}
-            app={w.app}
+            app={w.tabs ? undefined : w.app}
             onFocus={() => raise(w.key)}
             onClose={() => close(w.key)}
             onGeom={(g) => setGeom(w.key, g)}
@@ -3071,17 +3318,27 @@ function Desk(props) {
             onForward={() => step(w.key, 1)}
             tabStrip={w.tabs && C.WindowTabs ? (
               <C.WindowTabs
-                tabs={w.tabs.map((t) => ({ id: t.id, app: t.app, icon: (APPS[t.app] || {}).icon, label: titleFor(t.app, t.record) }))}
+                /* Name and icon from the tab's home, not from what it is
+                   showing — walking Invoices into an invoice leaves the tab
+                   saying Invoices. Only a tab with no home (nothing has one
+                   today) is named after its contents. */
+                tabs={w.tabs.map((t) => {
+                  const h = t.home || t.app;
+                  return { id: t.id, app: h, fixed: !!t.fixed, icon: (APPS[h] || {}).icon,
+                    label: t.home ? (APPS[h] || {}).label : titleFor(t.app, t.record) };
+                })}
                 at={w.at}
                 active={focus === w.key}
                 onSelect={selectTab}
                 onClose={closeTab}
-                onMenu={(n, pt) => openMenu(pt, { title: titleFor(w.tabs[n].app, w.tabs[n].record), items: [
+                onMenu={(n, pt) => openMenu(pt, { title: w.tabs[n].home ? (APPS[w.tabs[n].home] || {}).label : titleFor(w.tabs[n].app, w.tabs[n].record), items: [
                   { id: 'sel', label: 'Show this tab', icon: 'eye', disabled: n === w.at, onSelect: () => selectTab(n) },
-                  { id: 'out', label: 'Move to its own window', icon: 'external-link', disabled: w.tabs.length <= 1, onSelect: () => moveTabOut(n) },
+                  { id: 'out', label: 'Move to its own window', icon: 'external-link', disabled: w.tabs.length <= 1 || w.tabs[n].fixed, onSelect: () => moveTabOut(n) },
                   { divider: true },
-                  { id: 'others', label: 'Close other tabs', icon: 'x', disabled: w.tabs.length <= 1, onSelect: () => closeOtherTabs(n) },
-                  { id: 'close', label: 'Close tab', icon: 'x', danger: true, onSelect: () => closeTab(n) },
+                  { id: 'others', label: 'Close other tabs', icon: 'x', disabled: !w.tabs.some((t, i) => i !== n && !t.fixed), onSelect: () => closeOtherTabs(n) },
+                  /* Greyed rather than missing on the six: the item is where
+                     it always is, and says plainly that it does not apply. */
+                  { id: 'close', label: 'Close tab', icon: 'x', danger: true, disabled: w.tabs[n].fixed, onSelect: () => closeTab(n) },
                 ] })}
               />
             ) : null}
@@ -3195,10 +3452,10 @@ function Desk(props) {
             addons={installed.map((aid) => {
               const key = 'addon:' + aid;
               const a = window.IVADD.byId(aid);
-              return { id: key, label: a.name, tagline: a.tagline, icon: a.icon, tint: a.tint, pinned: dock.indexOf(key) !== -1, running: openApps.indexOf(key) !== -1, addon: aid, hasWidget: !!a.widget, widgetOn: addonWidgets.indexOf(aid) !== -1 };
+              return { id: key, label: a.name, tagline: a.tagline, icon: a.icon, tint: a.tint, pinned: dock.indexOf(key) !== -1, running: openApps.indexOf(key) !== -1, addon: aid, bundled: !!a.bundled, hasWidget: !!a.widget, widgetOn: addonWidgets.indexOf(aid) !== -1 };
             })}
             onStore={() => { setDrawer(false); open('appstore'); }}
-            onUninstall={(aid) => { setDrawer(false); uninstallAddon(window.IVADD.byId(aid)); }}
+            onUninstall={(aid) => { if (isBundled(aid)) return; setDrawer(false); uninstallAddon(window.IVADD.byId(aid)); }}
             onToggleWidget={toggleAddonWidget}
             onTileMenu={(a, pt) => openMenu(pt, { title: a.label, items: tileMenuFor(a) })}
             canUnpin={dock.length > 1}
@@ -3279,13 +3536,18 @@ function Desk(props) {
             items={(function () {
               /* A window onto one record is that record on the dock: its own
                  name under the tile, its own colour behind the icon. */
-              /* An invoice is NOT one of these. A project or a client is a
-                 place you keep going back to, so a tile of its own earns its
-                 width; an invoice is read once and closed, and a morning of
-                 them silts up the dock with INV-0139, INV-0140, INV-0141 until
-                 the apps are pushed off the end. Opening one raises the
-                 Invoices tile it came from instead. */
-              const RECORD = { projectDetail: 1, clientDetail: 1 };
+              /* A tile is earned by a WINDOW, not by a page. A project read
+                 inside the workspace is the Projects tab looking at a project
+                 — that tab is already one of the six tiles, and growing a
+                 second one beside it says the desk has two things open when it
+                 has one. So a record only reaches the dock when somebody asks
+                 for it in a window of its own, which is exactly what "Open in
+                 new window" is for.
+                 That is also what makes an invoice safe to include now. It was
+                 excluded because a morning of reading them used to silt the
+                 dock up with INV-0139, INV-0140, INV-0141 until the apps were
+                 pushed off the end; detaching one is deliberate and rare. */
+              const RECORD = { projectDetail: 1, clientDetail: 1, invoicePreview: 1 };
               /* a window opened without a record shows the first of its kind,
                  so the tile names that one rather than falling back to "Project" */
               const standIn = { projectDetail: IV.projects[0], clientDetail: IV.clients[0], invoicePreview: IV.invoices[0] };
@@ -3296,9 +3558,10 @@ function Desk(props) {
                 /* Trash keeps a permanent tile in the dock's own furniture, so
                    an open trash window must not raise a second one beside it. */
                 if (w.app === 'trash') return;
-                /* Invoices already have a tile, and it is the one an open
-                   invoice belongs to. */
-                if (w.app === 'invoicePreview' || w.app === 'createInvoice') return;
+                /* Inside the workspace: the tab it is on answers for it. */
+                if (w.tabs) return;
+                /* A new invoice has no identity to name a tile after. */
+                if (w.app === 'createInvoice') return;
                 const rec = RECORD[w.app] ? (w.record || standIn[w.app]) : null;
                 if (rec) {
                   /* The record's own identity, so a second window onto the same

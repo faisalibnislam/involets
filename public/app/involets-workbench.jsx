@@ -104,11 +104,21 @@ function Stage({ app, size, custom, onCustom }) {
     e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
   };
+  /* The floor used to be the widget column, 226×200 — the narrowest surface
+     the desk actually renders an app at. That is the right floor for a
+     PRESET and the wrong one for the free handle: half the reason to drag a
+     corner is to find where a layout gives up, and a layout that has never
+     been below its intended minimum has never been asked. So the handle goes
+     on past the smallest real surface into the sizes nobody ships but
+     everybody should have seen: half the height, and width narrower still,
+     because it is the horizontal squeeze that breaks a layout — a toolbar
+     runs out of room long before a page runs out of depth. */
+  const MIN_W = 68, MIN_H = 100;
   const move = (e) => {
     if (!drag.current) return;
     onCustom({
-      w: Math.max(226, Math.round(drag.current.w + (e.clientX - drag.current.x) / scale)),
-      h: Math.max(200, Math.round(drag.current.h + (e.clientY - drag.current.y) / scale)),
+      w: Math.max(MIN_W, Math.round(drag.current.w + (e.clientX - drag.current.x) / scale)),
+      h: Math.max(MIN_H, Math.round(drag.current.h + (e.clientY - drag.current.y) / scale)),
     });
   };
   const up = (e) => {
@@ -191,7 +201,7 @@ function WidgetStage({ app }) {
         </div>
       </div>
       <div style={{ marginTop: 9, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-        Declared height {app.widgetH || 140}px. The widget reads the same demo data as the app.
+        Declared height {window.IVADD.widgetHeight(app, app.demo)}px{typeof app.widgetH === 'function' ? ', for this data — it follows the content' : ''}. The widget reads the same demo data as the app.
       </div>
     </div>
   );

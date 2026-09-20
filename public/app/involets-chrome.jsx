@@ -877,11 +877,16 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
               title={t.label}
               onPointerDown={(e) => { e.stopPropagation(); if (e.button === 0) onSelect(n); }}
               /* Middle-click closes, the way it does everywhere else. */
-              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onClose(n); } }}
+              onAuxClick={(e) => { if (e.button === 1 && !t.fixed) { e.preventDefault(); onClose(n); } }}
               onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (onMenu) onMenu(n, { x: e.clientX, y: e.clientY }); }}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                flex: '0 1 auto', minWidth: 0, maxWidth: 190,
+                /* The strip is the six and they share the window between
+                   them, so a tab is a sixth of the width rather than as wide
+                   as its own name. Equal shares from a zero basis: the label
+                   inside already truncates, so a narrow window shortens every
+                   tab evenly instead of pushing the last one out of sight. */
+                flex: '1 1 0', minWidth: 0,
                 margin: '4px 0 0', padding: '0 4px 0 9px', height: 30,
                 borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
                 background: on ? 'var(--surface-paper)' : 'transparent',
@@ -900,10 +905,12 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
                 fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
                 fontWeight: on ? 'var(--fw-medium)' : 'var(--fw-regular)',
               }}>{t.label}</span>
-              {/* The last tab keeps no close button: closing it would close the
+              {/* A fixed tab keeps no close button, because it cannot be
+                  closed — the six the product IS are always in the strip. And
+                  the last tab keeps none either: closing it would close the
                   window, and a tab that quietly does something bigger than the
                   others is how a window disappears by surprise. */}
-              {tabs.length > 1 ? (
+              {tabs.length > 1 && !t.fixed ? (
                 <button
                   type="button"
                   aria-label={'Close ' + t.label}
@@ -927,10 +934,44 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
   );
 }
 
+/* The trail, drawn once. Bigger than the kit's Breadcrumbs and carrying the
+   section's own icon, because this is now a piece of window furniture rather
+   than a line of small print above a heading: it is the thing you look at to
+   know where you are, and the thing you click to get back out. */
+function Crumbs({ home, icon, here, onHome }) {
+  return (
+    <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      <button
+        type="button"
+        onClick={onHome}
+        style={{
+          display: 'inline-flex', alignItems: 'center', gap: 7, flex: '0 0 auto',
+          border: 'none', background: 'transparent', padding: '4px 8px', margin: '0 -8px',
+          borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
+          fontWeight: 'var(--fw-medium)', color: 'var(--text-secondary)',
+        }}
+      >
+        {icon ? <Icon name={icon} size={14} color="var(--text-muted)" /> : null}
+        {home}
+      </button>
+      <Icon name="chevron-right" size={14} color="var(--text-faint)" />
+      <span
+        aria-current="page"
+        style={{
+          flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
+          fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)',
+        }}
+      >{here}</span>
+    </nav>
+  );
+}
+
 function WindowFrame2({
   title, icon, geom, minWidth, minHeight, active, zIndex, maximized, snug, bottomInset, bounds, closable,
   onFocus, onClose, onGeom, onReset, onMenu, resizable, children, style,
-  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip,
+  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip, crumbs,
 }) {
   const drag = React.useRef(null);
   const minW = minWidth || 460, minH = minHeight || 300;
@@ -1024,6 +1065,7 @@ function WindowFrame2({
         onPointerCancel={lp.handlers.onPointerCancel}
         onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (onMenu) onMenu({ x: e.clientX, y: e.clientY }); }}
         style={{
+          position: 'relative',
           display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto',
           height: 38, padding: '0 10px 0 12px',
           background: active ? 'var(--surface-sunken)' : 'var(--bg-page)',
@@ -1055,12 +1097,34 @@ function WindowFrame2({
             {canForward ? <IconButton icon="chevron-right" label={forwardLabel || 'Forward'} variant="ghost" size="sm" onClick={onForward} /> : null}
           </span>
         ) : null}
-        <span title="Double-click to reset the size" style={{ display: 'flex', alignItems: 'center', gap: 7, flex: 1, minWidth: 0, justifyContent: 'center' }}>
-          {app && window.IVICONS && window.IVICONS.hasIcon(app)
-            ? <window.IVICONS.AppIcon app={app} size={18} />
-            : icon ? <Icon name={icon} size={14} color="var(--text-muted)" /> : null}
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-semibold)', color: active ? 'var(--text-title)' : 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        {/* CENTRED ON THE WINDOW, NOT ON WHAT IS LEFT OVER — and absent when
+            there is nothing to centre: an empty label is still a label, and
+            it would swallow double-clicks in the middle of the bar.
+            As a flex child between the lights and the window menu, the title
+            sat in the middle of the remaining space — so it stepped sideways
+            the moment a back arrow appeared beside the close light, and
+            stepped back when it went. Taken out of the flow and pinned across
+            the header instead: the centre of the window is the centre of the
+            window whatever else is in the bar. Transparent to the pointer so
+            the bar can still be dragged through it, except the label itself,
+            which keeps its double-click. */}
+        {title ? (
+        <span
+          style={{
+            position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: 7, pointerEvents: 'none', padding: '0 96px',
+          }}
+        >
+          <span title="Double-click to reset the size" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, pointerEvents: 'auto' }}>
+            {app && window.IVICONS && window.IVICONS.hasIcon(app)
+              ? <window.IVICONS.AppIcon app={app} size={18} />
+              : icon ? <Icon name={icon} size={14} color="var(--text-muted)" /> : null}
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-semibold)', color: active ? 'var(--text-title)' : 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+          </span>
         </span>
+        ) : null}
+        <span style={{ flex: 1, minWidth: 0 }} />
         <span style={{ display: 'flex', alignItems: 'center', flex: '0 0 auto' }} onPointerDown={(e) => e.stopPropagation()}>
           <IconButton icon="ellipsis" label="Window menu" variant="ghost" size="sm" onClick={(e) => onMenu && onMenu({ x: e.clientX, y: e.clientY })} />
         </span>
@@ -1068,6 +1132,26 @@ function WindowFrame2({
       {/* Between the title bar and the content, so the strip belongs to the
           window rather than floating over what it is showing. */}
       {tabStrip || null}
+      {/* WHERE YOU ARE, ON ITS OWN LINE, UNDER THE TABS.
+          The breadcrumb used to be the first thing inside the scrolling page,
+          so the one piece of chrome that answers "where am I" scrolled away
+          the moment you read anything. It is part of the window now: attached
+          under the strip, ruled off from the page below it, and still there
+          at the bottom of a long invoice. */}
+      {crumbs ? (
+        <div
+          data-part="crumbbar"
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            flex: '0 0 auto', display: 'flex', alignItems: 'center',
+            minHeight: 38, padding: '0 var(--screen-gutter, 36px)',
+            background: 'var(--surface-paper)',
+            borderBottom: '1px solid var(--border-hairline)',
+          }}
+        >
+          {crumbs}
+        </div>
+      ) : null}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{children}</div>
       {resizable && !maximized ? HANDLES.map((h) => handle(h.mode, Object.assign({ cursor: h.cursor }, h.css))) : null}
     </section>
@@ -1544,10 +1628,12 @@ function AppDrawer({ apps, addons, canUnpin, onOpen, onPin, onUnpin, onReset, on
             </Shelf12>
 
             {/* Apps are the removable half of the desk, so they are shelved
-                separately — and each one carries its own uninstall. */}
+                separately — and each one carries its own uninstall. All but the
+                ones that ship WITH Involets, which is why the shelf only
+                promises removal when there is something to remove. */}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '24px 0 10px' }}>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Installed apps</span>
-              <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>{shownAddons.length ? 'Yours to remove anytime' : ''}</span>
+              <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-faint)' }}>{shownAddons.some((a) => !a.bundled) ? 'Yours to remove anytime' : ''}</span>
             </div>
             {!shownAddons.length ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 'var(--radius-md)', border: '1px dashed rgb(var(--shadow-ink) / .22)', background: 'var(--surface-sunken)' }}>
@@ -2669,6 +2755,6 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
-  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
+  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();
