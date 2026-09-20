@@ -698,7 +698,13 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
       ) : null}
 
       {/* today's rows — press play on any of them */}
-      <div style={{ maxHeight: compact ? 168 : 236, overflowY: 'auto', margin: '6px -6px 0' }}>
+      {/* The 6px of air above the first row is PADDING, not margin, and the
+          difference is what happens when the list is scrolled. A margin sits
+          outside the scroll box and stays: the rows then clip 6px below the
+          rule above them, leaving a white band that reads as the list having
+          started there. Padding is inside, so it scrolls away and the rule
+          itself becomes the edge — while a list at rest still has its air. */}
+      <div style={{ maxHeight: compact ? 168 : 236, overflowY: 'auto', margin: '0 -6px', paddingTop: 6 }}>
         {rows.length === 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9, padding: '22px 14px 18px', textAlign: 'center' }}>
             <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 'var(--radius-md)', background: noProjects ? 'var(--paper-lavender)' : 'var(--paper-cream)', color: noProjects ? 'var(--ink-lavender)' : 'var(--ink-cream)', transform: 'rotate(-4deg)' }}>
