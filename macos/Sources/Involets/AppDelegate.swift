@@ -73,8 +73,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
        findings in a file and then sat there holding the terminal, which is
        fine for something reading the file afterwards and useless to a person
        who just ran a command and got a blinking cursor. */
-    if CommandLine.arguments.contains("--minute-test") { runMinuteTest() }
-
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
 
     /* --shot-settings <file> does the same for the settings window, which is
@@ -138,45 +136,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
           self.popover.performClose(nil)
           print(ok ? "wrote " + path : "could not write " + path)
           exit(ok ? 0 : 1)
-        }
-      }
-    }
-  }
-
-  /* TEMPORARY. Tracks a real minute the way the panel does and asks the
-     account whether it arrived. */
-  private func runMinuteTest() {
-    print("Involets — a minute, end to end")
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-      guard let self = self else { exit(1) }
-      self.worker.deliver(["type": "snapshot"]) { before in
-        let today = (before?["today"] as? String) ?? "?"
-        let entries = (before?["entries"] as? [[String: Any]]) ?? []
-        let mine = entries.filter { ($0["day"] as? String) == today }
-        let project = (before?["projects"] as? [[String: Any]])?.first?["id"] as? String ?? ""
-        print("  today is \(today); \(mine.count) entries on it; starting \(project)")
-
-        self.worker.deliver(["type": "start", "body": ["project": project, "description": "minute test"]]) { started in
-          print("  start replied: \(started ?? [:])")
-          print("  …waiting 70s so a whole minute exists…")
-          DispatchQueue.main.asyncAfter(deadline: .now() + 70) {
-            self.worker.deliver(["type": "stop"]) { stopped in
-              print("  stop  replied: \(stopped ?? [:])")
-              DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                self.worker.deliver(["type": "snapshot"]) { after in
-                  let rows = (after?["entries"] as? [[String: Any]]) ?? []
-                  let mineAfter = rows.filter { ($0["day"] as? String) == today }
-                  print("  after: \(mineAfter.count) entries on \(today)")
-                  for row in mineAfter {
-                    print("    \(row["id"] ?? "?") — \(row["minutes"] ?? "?")m — \(row["description"] ?? "")")
-                  }
-                  let found = mineAfter.contains { ($0["description"] as? String) == "minute test" }
-                  print(found ? "The minute is on the account." : "THE MINUTE IS NOT THERE.")
-                  exit(found ? 0 : 1)
-                }
-              }
-            }
-          }
         }
       }
     }
@@ -279,6 +238,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         line(painted < 400, "opens in", String(format: "%.0f ms", painted)
              + (painted < 400 ? " — painted from the cache, not the network" : " — WAITING ON THE NETWORK"))
 
+        /* How long a whole draw of the panel takes. It was formatting dates
+           while it drew -- twenty-one DateFormatters per frame in the week
+           strip alone, and one font lookup per piece of text -- which is
+           what "laggy" was made of. */
+        let drawStart = Date()
+        for _ in 0..<5 { _ = self.panel.snapshot() }
+        let perDraw = Date().timeIntervalSince(drawStart) * 1000 / 5
+        line(perDraw < 120, "draws in", String(format: "%.0f ms a frame", perDraw))
+
         /* And what a screen reader would find on it. The picture cannot
            show a text field -- the renderer draws a placeholder for one --
            and this is also the check on a claim the native panel makes that
@@ -345,7 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
              settingsHeight > 200 ? "the window builds and reads this Mac" : "the window did not build")
 
         let ok = workerAlive && panelLoaded && shown && connectOK && panelAgrees && drew
-          && controls.count >= 3 && painted < 400 && weekOK
+          && controls.count >= 3 && painted < 400 && weekOK && perDraw < 120
           && becameWindow && cameBack && settingsHeight > 200
           && !(connected && recents.isEmpty) && !(connected && self.panel.isOffline)
         print(ok ? "All good." : "Something is wrong: " + (failed.isEmpty ? "see the ✗ above" : failed.joined(separator: ", ")) + ".")

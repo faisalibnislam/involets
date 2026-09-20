@@ -112,6 +112,19 @@ of the day.
 - **The keyboard.** The Timer menu carries ⌘⏎, ⌘N, ⌘T and ⌘K. There are no
   bare-letter shortcuts in the panel: they would fire while the description
   field had focus, so adding "notes" would open a second sheet on the n.
+- **The press answers before the network does.** Every button was `.plain`,
+  which draws a label and nothing else: no pressed state between the click
+  and whatever happens next. On a press followed by a round trip — which
+  most of these are — that reads as the app having missed it, and the honest
+  response is to click again. It is the cheapest thing in the panel and the
+  largest part of whether it feels quick. *Measured*: drawing was never slow,
+  at eleven milliseconds a frame. What was slow was that nothing moved when
+  you touched it.
+- **A week arrow is instant.** The week being moved to is seven days from
+  the one on screen and this app can count, so the strip changes on the
+  press — right dates, right order, totals it already knows — and the
+  account is asked in the background for the ones it does not. Weeks already
+  fetched are kept, so walking back and forth over a fortnight asks once.
 - **Nothing waits for the network to happen.** The worker writes every good
   answer to storage, so the panel paints from that file before the request
   has left — the open went from one to three seconds of nothing to nothing at

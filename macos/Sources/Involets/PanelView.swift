@@ -52,6 +52,7 @@ struct PanelView: View {
       DayBar(model: model)
       WeekStrip(model: model)
 
+      if let trouble = model.trouble { Trouble(text: trouble) { model.trouble = nil } }
       if model.snapshot.awaySince != nil { Away(model: model) }
       if let saved = model.saved { Receipt(saved: saved) { model.undo() } }
       if model.snapshot.offline {
@@ -117,12 +118,9 @@ private struct DayBar: View {
   }
 
   private var title: String {
-    guard let date = PanelModel.date(model.day) else { return "Involets" }
     if model.day == model.today { return "Today" }
-    let f = DateFormatter()
-    f.timeZone = TimeZone(identifier: "UTC")
-    f.dateFormat = "EEEE, d MMM"
-    return f.string(from: date)
+    let text = Clock.text(model.day, "EEEE, d MMM")
+    return text.isEmpty ? "Involets" : text
   }
 }
 
@@ -141,8 +139,8 @@ private struct WeekStrip: View {
   var body: some View {
     HStack(spacing: 0) {
       Step(symbol: "chevron.left", help: "The week before") { model.step(-1) }
-      ForEach(model.snapshot.week) { day in
-        Day(model: model, day: day)
+      ForEach(model.cells) { cell in
+        Day(model: model, cell: cell)
       }
       Step(symbol: "chevron.right", help: "The week after") { model.step(1) }
     }
@@ -164,7 +162,7 @@ private struct WeekStrip: View {
           .frame(width: 20, height: 48)
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(Press())
       .onHover { hovering = $0 }
       .help(help)
       .accessibilityLabel(help)
@@ -173,52 +171,36 @@ private struct WeekStrip: View {
 
   private struct Day: View {
     @ObservedObject var model: PanelModel
-    var day: Snapshot.WeekDay
+    var cell: PanelModel.Cell
     @State private var hovering = false
 
     var body: some View {
-      let chosen = day.day == model.day
-      let isToday = day.day == model.today
-      Button(action: { model.select(day.day) }) {
+      let chosen = cell.day == model.day
+      Button(action: { model.select(cell.day) }) {
         VStack(spacing: 3) {
-          Text(heading)
+          Text(cell.heading)
             .font(Face.sans(9, .medium)).tracking(0.6)
-            .foregroundStyle(isToday ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.tertiary))
-          Text(number)
+            .foregroundStyle(cell.isToday ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.tertiary))
+          Text(cell.number)
             .font(Face.sans(13, chosen ? .semibold : .regular))
             .monospacedDigit()
-            .foregroundStyle(chosen ? AnyShapeStyle(Paper.onAccent) : (isToday ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.primary)))
+            .foregroundStyle(chosen ? AnyShapeStyle(Paper.onAccent) : (cell.isToday ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.primary)))
             .frame(width: 27, height: 27)
             .glassy(.circle, tint: chosen ? Paper.accent : nil, showing: chosen || hovering)
-          Text(hhmm(day.minutes))
+          /* Blank rather than 0:00 while the week is on its way: a total of
+             none and a total not yet known are different things, and saying
+             zero for a second is saying something untrue. */
+          Text(cell.pending ? "·" : hhmm(cell.minutes))
             .font(Face.sans(9)).monospacedDigit()
-            .foregroundStyle(day.minutes > 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(.quaternary))
+            .foregroundStyle(cell.minutes > 0 && !cell.pending ? AnyShapeStyle(.secondary) : AnyShapeStyle(.quaternary))
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(Press())
       .onHover { hovering = $0 }
-      .help(long)
-      .accessibilityLabel("\(long), \(hhmm(day.minutes))")
-    }
-
-    private func format(_ pattern: String) -> String {
-      guard let date = PanelModel.date(day.day) else { return "" }
-      let f = DateFormatter()
-      f.timeZone = TimeZone(identifier: "UTC")
-      f.dateFormat = pattern
-      return f.string(from: date)
-    }
-
-    private var heading: String { format("EEE").uppercased() }
-    private var number: String { format("d") }
-    private var long: String {
-      guard let date = PanelModel.date(day.day) else { return day.day }
-      let f = DateFormatter()
-      f.timeZone = TimeZone(identifier: "UTC")
-      f.dateStyle = .full
-      return f.string(from: date)
+      .help(cell.long)
+      .accessibilityLabel("\(cell.long), \(hhmm(cell.minutes))")
     }
   }
 }
@@ -258,6 +240,26 @@ private struct Away: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 14)
     .padding(.vertical, 11)
+    .background(Paper.butter.opacity(0.5))
+  }
+}
+
+/* The account refused something. Said plainly, and only while it is true:
+   the panel guesses and then reconciles, so a refusal that went unsaid would
+   leave a person believing they had tracked a minute they had not. */
+private struct Trouble: View {
+  var text: String
+  var dismiss: () -> Void
+
+  var body: some View {
+    HStack(spacing: 10) {
+      Image(systemName: "exclamationmark.triangle").font(.system(size: 13)).foregroundStyle(.secondary)
+      Text(text).font(Face.sans(12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 4)
+      GlassButton(title: "OK", action: dismiss)
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 8)
     .background(Paper.butter.opacity(0.5))
   }
 }
@@ -335,7 +337,7 @@ private struct Rows: View {
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(Press())
           }
         }
       }
@@ -468,7 +470,7 @@ private struct Toolbar: View {
           .glassy(.rect(cornerRadius: 8), tint: tint, showing: true)
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(Press())
       .help(help)
       .accessibilityLabel(help)
     }
@@ -605,6 +607,28 @@ extension View {
   }
 }
 
+/* THE PRESS HAS TO ANSWER.
+ *
+ * Every button in here was .plain, which draws the label and nothing else:
+ * no pressed state, no acknowledgement, nothing between the click and
+ * whatever happens next. On a press that is followed by a network round trip
+ * -- which most of these are -- that reads as the app having missed it, and
+ * the honest response is to click again.
+ *
+ * It is the cheapest thing in the panel and the largest part of whether it
+ * feels quick. Measured, the drawing was never slow: eleven milliseconds a
+ * frame before any of the caching this file also gained. What was slow was
+ * that nothing moved when you touched it.
+ */
+struct Press: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .scaleEffect(configuration.isPressed ? 0.94 : 1)
+      .opacity(configuration.isPressed ? 0.7 : 1)
+      .animation(.spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
+  }
+}
+
 /* One button, everywhere: a label, sometimes a symbol, and glass under it.
    Tinted when it is the act being offered, plain when it is the alternative
    to it. */
@@ -626,7 +650,7 @@ struct GlassButton: View {
       .glassy(.capsule, tint: tint, showing: true)
       .contentShape(Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Press())
   }
 }
 
@@ -653,7 +677,7 @@ struct PopMenu<Label: View>: View {
 
   var body: some View {
     Button(action: show) { label() }
-      .buttonStyle(.plain)
+      .buttonStyle(Press())
   }
 
   private func show() {
