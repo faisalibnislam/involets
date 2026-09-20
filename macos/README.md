@@ -90,6 +90,15 @@ of the day.
 - **The keyboard.** The Timer menu carries ⌘⏎, ⌘N, ⌘T and ⌘K. There are no
   bare-letter shortcuts in the panel: they would fire while the description
   field had focus, so adding "notes" would open a second sheet on the n.
+- **Nothing waits for the network to happen.** The worker writes every good
+  answer to storage, so the panel paints from that file before the request
+  has left — the open went from one to three seconds of nothing to nothing at
+  all. Every act shows at once and is sent behind it; the next snapshot trues
+  it up. A press that waits two seconds before anything moves is a press
+  people make twice, which is where "it does not work at all" comes from.
+- **The panel is always light.** Its paper is a fixed colour, and every
+  control left to pick its own drew in dark-mode white on a Mac in dark mode:
+  a text field you could type into and not read. `view.appearance` says aqua.
 - **The day is capped, not scrolled.** Eight entries, then "3 more — open the
   timesheet". A menu bar panel is a glance at today; a day with thirty
   sittings in it is a day to read in the timesheet.
