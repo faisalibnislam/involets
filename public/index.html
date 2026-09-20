@@ -819,7 +819,38 @@ section > div > header { position: relative; z-index: 20; }
  *
  * A running row keeps the kit's TimerButton in that cell; width:auto fits it
  * just the same. */
-[data-time-row] > div { padding-left: 65px !important; }
+/* 94, not 65: the ⋯ has joined the timer button at the head of the row (see
+   below), so the head now holds three things -- the project's colour, the
+   play, the menu -- and the text starts after all three.
+
+   The row's own corner. The card clips what overhangs it, which is enough
+   for a row in the middle of a list and not enough for one alone in its
+   group: the highlight then filled the card corner to corner and read as a
+   square block laid on a rounded card. A radius of its own is right in both
+   places, and smaller than the card's so the two read as nested rather than
+   as one shape that failed to line up. */
+[data-time-row] > div {
+  padding-left: 94px !important;
+  padding-right: 14px !important;
+  border-radius: var(--radius-md) !important;
+}
+/* THE MENU JOINS THE BUTTON IT BELONGS WITH.
+ *
+ * The ⋯ was at the far right, so the two things you do to a sitting -- start
+ * it again, or change it -- sat at opposite ends of the row with the money
+ * and the duration between them. They are one pair of controls and they
+ * belong together, at the head, where the play already is.
+ *
+ * Not by moving the kit's: that one opens its panel INSIDE the window, which
+ * is overflow:hidden, so on a row near the bottom the last item sat under the
+ * edge and could not be clicked -- the same fault the Timesheet's rows were
+ * fixed for. The kit's is hidden and involets-screens.jsx draws a DeskRowMenu
+ * at the head instead, which opens on the desk's own menu layer.
+ *
+ * With the ⋯ gone from the flex line the trailing cell collapses to nothing,
+ * which is what carries the money and the duration out to the right edge. A
+ * running row keeps the kit's TimerButton in that cell and is unaffected. */
+[data-time-row] > div [aria-label="More"] { display: none !important; }
 /* The project's colour marks the row, so it goes first — at the very edge,
    ahead of the button, the way a tab marks a folder. Lifted out of the flex
    line rather than reordered within it, because the button it now follows is
