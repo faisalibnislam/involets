@@ -73,10 +73,11 @@ function Shell({ children, footer, width, flush }) {
 function Who({ who, onSignOut, onOpen }) {
   const [open, setOpen] = React.useState(false);
   const [hot, setHot] = React.useState(false);
+  const [hotItem, setHotItem] = React.useState(null);
   const ref = React.useRef(null);
 
   React.useEffect(() => {
-    if (!open) return undefined;
+    if (!open) { setHotItem(null); return undefined; }
     const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     const key = (e) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', away, true);
@@ -91,19 +92,32 @@ function Who({ who, onSignOut, onOpen }) {
   const first = String(who.name || '').trim().split(' ')[0] || String(who.email || '').split('@')[0];
   const AV = window.IVAV && window.IVAV.UserAvatar;
 
-  const item = (icon, label, onSelect, danger) => (
+  /* Lit the way MenuItems lights a row on the desk — same accent mix, same
+     radius, same coral for the one that ends something — so the two menus in
+     this product are recognisably one menu. Tracked in state for the same
+     reason the block above is: the popup has no stylesheet to put :hover in. */
+  const item = (i, icon, label, onSelect, danger) => (
     <button
+      key={label}
       type="button"
+      role="menuitem"
       onClick={() => { setOpen(false); if (onSelect) onSelect(); }}
+      onPointerEnter={() => setHotItem(i)}
+      onPointerLeave={() => setHotItem((cur) => (cur === i ? null : cur))}
+      onFocus={() => setHotItem(i)}
+      onBlur={() => setHotItem((cur) => (cur === i ? null : cur))}
       style={{
         display: 'flex', alignItems: 'center', gap: 9, width: '100%',
         minHeight: 32, padding: '0 10px', border: 'none', borderRadius: 'var(--radius-xs)',
-        background: 'transparent', textAlign: 'left', cursor: 'pointer',
+        background: hotItem === i ? 'color-mix(in oklab, var(--accent) 16%, transparent)' : 'transparent',
+        textAlign: 'left', cursor: 'pointer',
         fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
         color: danger ? 'var(--ink-coral)' : 'var(--text-body)',
       }}
     >
-      <Icon name={icon} size={14} />
+      <span style={{ display: 'flex', width: 16, flex: '0 0 auto', color: danger ? 'var(--ink-coral)' : 'var(--text-muted)' }}>
+        <Icon name={icon} size={14} />
+      </span>
       <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
     </button>
   );
@@ -133,7 +147,7 @@ function Who({ who, onSignOut, onOpen }) {
         onBlur={() => setHot(false)}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0,
-          padding: '3px 3px 3px 9px', border: 'none', borderRadius: 999,
+          padding: '3px 3px 3px 9px', border: 'none', borderRadius: 'var(--radius-sm)',
           background: (hot || open) ? 'var(--surface-sunken)' : 'transparent',
           cursor: 'pointer', textAlign: 'right',
           transition: 'background var(--dur-fast) var(--ease-standard)',
@@ -161,8 +175,8 @@ function Who({ who, onSignOut, onOpen }) {
             display: 'flex', flexDirection: 'column', gap: 1,
           }}
         >
-          {item('external-link', 'Open Involets', onOpen)}
-          {item('log-out', 'Log out', onSignOut, true)}
+          {item(0, 'external-link', 'Open Involets', onOpen)}
+          {item(1, 'log-out', 'Log out', onSignOut, true)}
         </span>
       ) : null}
     </span>
