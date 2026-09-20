@@ -749,11 +749,25 @@ function Extension() {
                   open={open}
                   onToggle={() => setOpen((v) => !v)}
                 >
-                  {open ? <Popup live state={state} onState={setState} onClose={() => setOpen(false)} /> : null}
+                  {/* The account block is half of what this popup now looks
+                      like, and the mock was drawing the popup without one —
+                      a picture of an older product. The sample persona is
+                      the same Mira the live demo runs on. */}
+                  {open ? (
+                    <Popup
+                      live
+                      state={state}
+                      onState={setState}
+                      who={{ name: 'Mira Alvarez', email: 'mira@studio.com', avatar: 'av-07' }}
+                      onSignOut={() => setState('signedout')}
+                      onClose={() => setOpen(false)}
+                    />
+                  ) : null}
                 </Browser>
               </FitWidth>
               <p style={{ margin: '12px 2px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-                This one is live — press the toolbar button, then Start.
+                This one is live — press the toolbar button, then Start. The account block
+                opens a menu, and logging out of it here is real too: Connect brings it back.
               </p>
             </div>
           </div>
@@ -813,7 +827,7 @@ function Extension() {
             <Note icon="badge-check" title="The toolbar wears the clock" body="While something is running the button carries the elapsed time, so whatever tab you are on is enough to see it." />
             <Note icon="cloud-off" title="Offline is normal" body="The clock keeps going. An entry made offline lands on the desk when the connection comes back." />
             <Note icon="folder" title="It never invents a project" body="You start from work already on your desk. There is no way to make a project, a client or an invoice from here." />
-            <Note icon="shield" title="One desk at a time" body="Signing out of Involets signs the extension out with it, and nothing of yours is left in the browser." />
+            <Note icon="user" title="It says whose desk it is" body="Your name, your address and your picture sit in the head, so two accounts are never mistaken for one. Press them to open the desk, or to log out — which leaves nothing of yours in the browser." />
             <Note icon="bell-off" title="It does not interrupt" body="No notifications, no nudges, no prompts about idle time. The one thing it will do is keep counting." />
           </div>
 
