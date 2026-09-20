@@ -706,6 +706,19 @@ function DeskRowMenu({ label, items, onRowMenu, top, right, left }) {
    screens the way every screen here does. */
 Object.assign(window.IVS, { DeskRowMenu: DeskRowMenu });
 
+/* A day's total, a project's total and a sitting's duration are one column
+   and have to end on one line.
+ *
+ * A sitting's ends where the kit's row leaves it, now that the ⋯ has gone to
+ * the head and the trailing cell holds nothing. These two are what the day
+ * heading and the project band have to be inset by to meet it: the heading
+ * sits outside the card, the band inside it, so the two numbers differ by the
+ * card's own edge. Measured against the rendered row rather than derived --
+ * read the right edge of a row's duration and of each of these, and the
+ * difference is the number to put here. */
+const DAY_TAIL = 33;
+const BAND_TAIL = 32;
+
 function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onNewProject, onToast, onConfirm, onRowMenu, onOpenSheet, onOpenProject }) {
   /* What the user wrote wins over what the entry shipped with. */
 
@@ -1133,7 +1146,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                 {/* the first heading tucks under the filter bar; every later one
                     needs more air above it than below, or it reads as the cap of
                     the day before rather than the start of its own */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '0 12px', marginTop: di ? 56 : -20, marginBottom: 30 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '0 ' + DAY_TAIL + 'px 0 12px', marginTop: di ? 56 : -20, marginBottom: 30 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-duration-lg)', lineHeight: 1.2, fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{d.label}</span>
                     {d.date ? <span style={{ marginLeft: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{d.date}</span> : null}
@@ -1164,7 +1177,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                       ), 0);
                       return (
                         <Card key={d.key + '-' + g.pid} padding="none" style={{ overflow: 'visible' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '9px 12px', background: 'var(--paper-' + (p.tint || 'sky') + ')', borderBottom: '1px solid var(--edge-' + (p.tint || 'sky') + ')', borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '9px ' + BAND_TAIL + 'px 9px 12px', background: 'var(--paper-' + (p.tint || 'sky') + ')', borderBottom: '1px solid var(--edge-' + (p.tint || 'sky') + ')', borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)' }}>
                             <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                               <button
                                 type="button"
@@ -1181,6 +1194,13 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                                   {g.items.length} entries
                                 </span>
                               ) : null}
+                              {/* Next to the folder it adds to, rather than at the
+                                  far end of the band. It held a 76px slot out
+                                  there, which is exactly what kept this project's
+                                  total 70px short of the durations in the rows
+                                  below it -- three figures in one column, ending
+                                  on three different lines. */}
+                              <IconButton icon="plus" label={'Add another entry on ' + p.name} variant="ghost" size="sm" onClick={() => openNew(g.pid, ISO_FOR[d.key] || d.key)} />
                             </span>
                             {gv ? (
                               <span style={{ flex: '0 0 auto', width: 88, textAlign: 'right' }}>
@@ -1188,9 +1208,6 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                               </span>
                             ) : null}
                             <Duration minutes={gm} size="lg" style={{ flex: '0 0 auto', width: 92, textAlign: 'right' }} />
-                            <span style={{ display: 'flex', justifyContent: 'flex-end', flex: '0 0 auto', width: 76 }}>
-                              <IconButton icon="plus" label={'Add another entry on ' + p.name} variant="ghost" size="sm" onClick={() => openNew(g.pid, ISO_FOR[d.key] || d.key)} />
-                            </span>
                           </div>
 
                           {g.items.map((e, ei) => {
@@ -1199,9 +1216,8 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                             const entryMenu = (x, y) => onRowMenu && onRowMenu({ x: x, y: y }, {
                               label: e.description || 'Untitled entry',
                               items: [
-                                /* The play button came off the row, so the route lives
-                                   here instead — one place, not two. */
-                                ...(e.running && running ? [] : [{ label: 'Resume timer', icon: 'play', onSelect: () => onResumeEntry && onResumeEntry(e) }, { divider: true }]),
+                                /* No Resume here any more: the play button is back
+                                   on the row, at the head, beside this menu. */
                                 { label: 'Edit entry', icon: 'pencil', onSelect: () => openEdit(e) },
                                 { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dollar-sign', onSelect: () => { IV.updateEntry(e.id, { billable: !e.billable }); onToast({ tone: 'neutral', message: e.billable ? 'Marked non-billable' : 'Marked billable' }); } },
                                 { divider: true },
@@ -1226,9 +1242,22 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                                   : { position: 'relative' }}
                                 onContextMenu={(ev) => { ev.preventDefault(); entryMenu(ev.clientX, ev.clientY); }}
                               >
-                                {/* in flow beside the row, not over it: which control
-                                    the kit puts in that cell varies by state */}
                                 <div style={{ position: 'relative' }}>
+                                {/* The head of the row, the same as a project's:
+                                    the project's colour, then the timer, then the
+                                    menu. Starting a sitting again and changing it
+                                    are one pair of controls and they belong
+                                    together -- which is also why the menu below no
+                                    longer carries Resume. */}
+                                <span style={{ position: 'absolute', left: 23, top: '50%', transform: 'translateY(-50%)', zIndex: 2 }}>
+                                  <IconButton
+                                    icon={e.running && running ? 'square' : 'play'}
+                                    label={e.running && running ? 'Stop the timer' : 'Resume this entry'}
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => (e.running && running ? onToggleRunning && onToggleRunning() : onResumeEntry && onResumeEntry(e))}
+                                  />
+                                </span>
                                 <span style={{ display: 'block', minWidth: 0 }}>
                                 <TimeEntryRow
                                   running={e.running && running}
@@ -1239,21 +1268,22 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                                                                     billable={e.billable}
                                   billed={e.billed}
                                   style={last ? { borderBottom: 'none' } : undefined}
-                                  /* Only the running row gets a button, and it stops
-                                     the clock. A stopped row offers no play: resuming
-                                     lives in the timer panel and in this row's own
-                                     ⋯ menu, so a third route would only crowd it. */
-                                  onResume={e.running && running ? () => onToggleRunning && onToggleRunning() : undefined}
+                                  /* Nothing in the kit's trailing cell, in either
+                                     state: this row draws its own timer button at
+                                     the head, and a second one in the cell would
+                                     both duplicate it and hold the figures back
+                                     from the right edge. */
                                 />
                                 {/* The note hangs under its entry, indented to the
                                     description's own left edge (12 padding + 3 rule
                                     + 14 gap) so it reads as part of that row rather
                                     than a line of its own. */}
                                 </span>
-                                {/* the kit's action cell is 76 wide and right-aligned:
-                                    empty on a stopped row, holding the timer button
-                                    on the running one, so the menu steps aside */}
-                                <span style={{ position: 'absolute', top: 9, right: e.running && running ? 50 : 12, zIndex: 1 }}>
+                                {/* Beside the timer button rather than at the far
+                                    end. With it out of the trailing cell that cell
+                                    holds nothing, which is what carries the money
+                                    and the duration out to the right edge. */}
+                                <span style={{ position: 'absolute', left: 52, top: '50%', transform: 'translateY(-50%)', zIndex: 2 }}>
                                   <IconButton
                                     icon="ellipsis"
                                     label={'Actions for ' + (e.description || 'this entry')}
