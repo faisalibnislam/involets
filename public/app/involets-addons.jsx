@@ -469,10 +469,19 @@ function StickyNotes({ data, save, ctx }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: 'var(--paper-' + cur.tint + ')', color: 'var(--ink-' + cur.tint + ')' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: '1px solid rgb(var(--shadow-ink) / .08)' }}>
-        <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', opacity: .7 }}>
-          Page {page + 1} of {pages.length}
-        </span>
+      {/* No header. It held a label saying "Page 1 of 5" over five dots that
+          say the same thing in colour, and three buttons that had no reason
+          to be at the opposite end of the window from them. One bar now, at
+          the bottom: what you can DO on the left, where you ARE on the right,
+          and the page itself starts at the top of the window. */}
+      <textarea
+        value={cur.text}
+        placeholder="Write something…"
+        onChange={(e) => write(e.target.value)}
+        style={{ flex: 1, minHeight: 0, resize: 'none', border: 'none', outline: 'none', background: 'transparent', padding: '16px 18px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.65, color: 'currentColor' }}
+      />
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px 8px', borderTop: '1px solid rgb(var(--shadow-ink) / .08)' }}>
         {ctx.setAlwaysOnTop ? (
           <IconButton
             icon={onTop ? 'pin-off' : 'pin'}
@@ -484,17 +493,8 @@ function StickyNotes({ data, save, ctx }) {
         ) : null}
         <IconButton icon="download" label="Export as a text file" variant="ghost" size="sm" onClick={exportTxt} />
         <IconButton icon="eraser" label="Clear this page" variant="ghost" size="sm" onClick={() => write('')} />
-      </div>
-
-      <textarea
-        value={cur.text}
-        placeholder="Write something…"
-        onChange={(e) => write(e.target.value)}
-        style={{ flex: 1, minHeight: 0, resize: 'none', border: 'none', outline: 'none', background: 'transparent', padding: '16px 18px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.65, color: 'currentColor' }}
-      />
-
-      {/* the dots are the pages: colour says which, a ring says where you are */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '12px 0 14px', borderTop: '1px solid rgb(var(--shadow-ink) / .08)' }}>
+        <span style={{ flex: 1, minWidth: 0 }} />
+        {/* the dots are the pages: colour says which, a ring says where you are */}
         {pages.map((p, i) => (
           <button
             key={p.tint}
@@ -504,6 +504,7 @@ function StickyNotes({ data, save, ctx }) {
             onClick={() => setPage(i)}
             style={{
               width: i === page ? 13 : 10, height: i === page ? 13 : 10, padding: 0,
+              flex: '0 0 auto',
               borderRadius: '50%',
               background: 'var(--mount-' + p.tint + ')',
               border: i === page ? '2px solid currentColor' : '1px solid rgb(var(--shadow-ink) / .22)',

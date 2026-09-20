@@ -108,10 +108,12 @@ function Stage({ app, size, custom, onCustom }) {
      the desk actually renders an app at. That is the right floor for a
      PRESET and the wrong one for the free handle: half the reason to drag a
      corner is to find where a layout gives up, and a layout that has never
-     been below its intended minimum has never been asked. Half of each, so
-     the handle goes on past the smallest real surface into the sizes nobody
-     ships but everybody should have seen. */
-  const MIN_W = 113, MIN_H = 100;
+     been below its intended minimum has never been asked. So the handle goes
+     on past the smallest real surface into the sizes nobody ships but
+     everybody should have seen: half the height, and width narrower still,
+     because it is the horizontal squeeze that breaks a layout — a toolbar
+     runs out of room long before a page runs out of depth. */
+  const MIN_W = 68, MIN_H = 100;
   const move = (e) => {
     if (!drag.current) return;
     onCustom({
