@@ -225,16 +225,22 @@ function parseDur(text) {
 }
 
 function AddSheet({ draft, onCancel, onSubmit }) {
+  const C = window.IVC || {};
   const [v, setV] = React.useState(draft);
   const [durText, setDurText] = React.useState(draft.minutes ? Math.floor(draft.minutes / 60) + ':' + String(draft.minutes % 60).padStart(2, '0') : '');
   const options = (window.IV && (window.IV.timeProjectOptions || window.IV.projectOptions)) || [];
   const mins = parseDur(durText);
-  /* Starting a timer asks the same first question as adding time — which
-     project, and what is the work — and then stops. There is no duration to
-     give for something that has not happened yet, so the field is absent and
-     a project alone is enough to go on. */
-  const starting = v.mode === 'start';
+  /* ONE SHEET, and the duration field says which of its two jobs it is
+     doing — the desk's reading of itself, borrowed rather than repeated so
+     the popup and the menu bar cannot answer this differently. Empty means
+     the work has not happened: start the clock. A length means it has. */
+  const intent = C.sheetIntent
+    ? C.sheetIntent({ id: v.id, minutes: mins, date: v.date })
+    : (v.id ? 'save' : mins > 0 ? 'add' : 'start');
+  const starting = intent === 'start';
   const ready = !!v.project && (starting || mins > 0);
+  const tracks = C.canTrackTime ? C.canTrackTime() : options.length > 0;
+  const shut = !tracks && !v.id;
   React.useEffect(() => {
     const key = (e) => { if (e.key === 'Escape') onCancel(); };
     window.addEventListener('keydown', key);
@@ -249,43 +255,55 @@ function AddSheet({ draft, onCancel, onSubmit }) {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto', padding: '11px 12px', borderBottom: '1px solid var(--border-hairline)' }}>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>{starting ? 'Start a timer' : v.id ? 'Edit time entry' : 'Add time'}</span>
-          <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-            {starting ? 'Pick the project and say what the work is.' : v.id ? 'The entry keeps its place in the day.' : 'Work you have already done.'}
-          </span>
+          <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>{shut ? 'Track time' : starting ? 'Start a timer' : v.id ? 'Edit time entry' : 'Add time'}</span>
+          {shut ? null : (
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+              {starting ? 'The clock starts now — or give it a length.' : v.id ? 'The entry keeps its place in the day.' : 'Work you have already done.'}
+            </span>
+          )}
         </span>
         <IconButton icon="x" label="Cancel" variant="ghost" size="sm" onClick={onCancel} />
       </div>
 
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 12px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Combobox
-          id="ext-add-project"
-          size="sm"
-          label="Project"
-          value={v.project}
-          onChange={(id) => set({ project: id })}
-          options={options}
-          placeholder="Choose a project"
-        />
-        <Input id="ext-add-what" size="sm" label="What was the work?" value={v.description} placeholder="Homepage copy rewrite" onChange={(e) => set({ description: e.target.value })} />
-        {starting ? null : (
-          <DurationInput
-            id="ext-add-dur"
-            size="sm"
-            label="How long"
-            hint="1:30, 1h 30m or 1.5"
-            value={durText}
-            onChange={(e) => setDurText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && ready) { e.preventDefault(); onSubmit(Object.assign({}, v, { minutes: mins })); } }}
-          />
+        {shut && C.NoHourlyProject ? <C.NoHourlyProject compact /> : (
+          <React.Fragment>
+            <Combobox
+              id="ext-add-project"
+              size="sm"
+              label="Project"
+              value={v.project}
+              onChange={(id) => set({ project: id })}
+              options={options}
+              placeholder="Choose a project"
+            />
+            <Input id="ext-add-what" size="sm" label="What was the work?" value={v.description} placeholder="Homepage copy rewrite" onChange={(e) => set({ description: e.target.value })} />
+            {/* The day, which the popup could not say before: every entry it
+                wrote landed on whichever day the strip was showing, and there
+                was no way to disagree with it. Same field as the desk's. */}
+            {C.DateField ? (
+              <C.DateField id="ext-add-date" size="sm" label="Date" value={v.date} onChange={(x) => set({ date: x })} />
+            ) : null}
+            <DurationInput
+              id="ext-add-dur"
+              size="sm"
+              label="How long"
+              hint={starting ? 'Leave it empty to start the clock' : '1:30, 1h 30m or 1.5'}
+              value={durText}
+              onChange={(e) => setDurText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && ready) { e.preventDefault(); onSubmit(Object.assign({}, v, { minutes: starting ? 0 : mins, mode: intent === 'start' ? 'start' : v.mode })); } }}
+            />
+            <Toggle id="ext-add-bill" checked={v.billable !== false} onChange={(b) => set({ billable: b })} label="Billable" />
+          </React.Fragment>
         )}
-        <Toggle id="ext-add-bill" checked={v.billable !== false} onChange={(b) => set({ billable: b })} label="Billable" />
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', padding: '10px 12px', borderTop: '1px solid var(--border-hairline)', background: 'var(--surface-sunken)' }}>
         <span style={{ flex: 1 }} />
-        <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button size="sm" iconLeft={starting ? 'play' : undefined} disabled={!ready} onClick={() => onSubmit(Object.assign({}, v, { minutes: starting ? 0 : mins }))}>{starting ? 'Start' : v.id ? 'Save' : 'Add entry'}</Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>{shut ? 'Close' : 'Cancel'}</Button>
+        {shut ? null : (
+          <Button size="sm" iconLeft={starting ? 'play' : undefined} disabled={!ready} onClick={() => onSubmit(Object.assign({}, v, { minutes: starting ? 0 : mins, mode: intent === 'start' ? 'start' : v.mode }))}>{starting ? 'Start' : v.id ? 'Save' : 'Add entry'}</Button>
+        )}
       </div>
     </div>
   );
@@ -295,6 +313,9 @@ function AddSheet({ draft, onCancel, onSubmit }) {
 function Popup({ state, offline, onState, width, live, onClose, today, saved: savedProp, onOpenApp, onConnect, onStart, onSaveEntry, onDeleteEntry, flush, who, onSignOut }) {
   const IV = window.IV;
   const C = window.IVC;
+  /* The day a sheet opens on when nothing more specific is known. The panel
+     hands its own selected day to Add time; a timer can only start today. */
+  const dayISO = () => (IV && IV.isoForDay ? IV.isoForDay(today || 'today') : null);
   /* One entry can be running at a time — entries_one_running is a unique index
      — so the clock is found by that fact rather than by the day it is filed
      under. Matching on the literal key 'today' was right for the sample, whose
@@ -491,16 +512,20 @@ function Popup({ state, offline, onState, width, live, onClose, today, saved: sa
                In the extension the store is a view with no persistence, so
                the change has to be handed on as well or it lives exactly as
                long as the window does. */
+            /* The day the sheet was asked about, not the day the strip
+               happens to be showing. They are the same until somebody uses
+               the date field, which is the whole point of having one. */
+            const on = v.date || ((IV && IV.isoForDay) ? IV.isoForDay(today || 'today') : null);
             if (IV) {
-              if (v.id && IV.updateEntry) IV.updateEntry(v.id, { project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false });
-              else if (IV.addEntry) IV.addEntry({ project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false, day: 'today' });
+              if (v.id && IV.updateEntry) IV.updateEntry(v.id, { project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false, date: on });
+              else if (IV.addEntry) IV.addEntry({ project: v.project, description: v.description, minutes: v.minutes, billable: v.billable !== false, date: on, day: on || 'today' });
               if (IV.bump) IV.bump();
             }
             if (onSaveEntry) {
               onSaveEntry({
                 id: v.id || null, project: v.project, description: v.description,
                 minutes: v.minutes, billable: v.billable !== false,
-                day: (IV && IV.isoForDay) ? IV.isoForDay(today || 'today') : null,
+                day: on,
               });
             }
             setSheet(null);
@@ -522,7 +547,7 @@ function Popup({ state, offline, onState, width, live, onClose, today, saved: sa
                project the panel happened to guess, and in the extension that
                guess was a sample id that did not exist on the account. It asks
                now, which is what the button says it will do. */
-            onPick={(id) => setSheet({ mode: 'start', id: null, project: id || project, description: '', minutes: 0, billable: true })}
+            onPick={(id) => setSheet({ mode: 'start', id: null, project: id || project, description: '', minutes: 0, billable: true, date: dayISO() })}
             onResume={(entry) => start(entry.project, entry.description, entry.id)}
             onEdit={(row) => setSheet({
               id: row && row.target ? row.target.id : null,
@@ -530,8 +555,9 @@ function Popup({ state, offline, onState, width, live, onClose, today, saved: sa
               description: (row && row.target ? row.target.description : '') || '',
               minutes: row && row.target ? row.target.minutes : 0,
               billable: !(row && row.target) || row.target.billable !== false,
+              date: (row && row.target && row.target.day) || dayISO(),
             })}
-            onAdd={(pid) => setSheet({ id: null, project: pid || project, description: '', minutes: 0, billable: true })}
+            onAdd={(pid, on) => setSheet({ id: null, project: pid || project, description: '', minutes: 0, billable: true, date: on || dayISO() })}
             /* The row menu has offered Delete all along; nothing was passed
                to catch it, so the item did nothing at all. */
             onDeleteEntry={(target) => {

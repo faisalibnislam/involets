@@ -778,7 +778,9 @@ function Desk(props) {
   };
   const submitSheet = (v) => {
     const mins = C.sheetMinutes(v);
-    if (v.mode === 'start') {
+    /* The sheet's own reading of itself, so the button's words and what
+       happens when it is pressed cannot come apart. */
+    if (C.sheetIntent(v) === 'start') {
       IV.startTimer(v.project, v.description);
       setTimerProject(v.project);
       setTimerWhat(v.description);
