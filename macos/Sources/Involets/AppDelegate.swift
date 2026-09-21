@@ -946,7 +946,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
           self?.worker.deliver(["type": "disconnect"]) { _ in
             DispatchQueue.main.async {
               self?.setBadge("")
-              self?.panel.refresh()
+              /* Cleared outright, not refreshed: a refresh keeps what is on
+                 screen when the answer is not a week, which is right for a
+                 dropped connection and wrong for somebody who just left. */
+              self?.panel.model.signedOut()
               done()
             }
           }

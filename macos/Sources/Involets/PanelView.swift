@@ -853,19 +853,45 @@ final class MenuAction: NSObject {
 
 /* --------------------------------------------------------- not connected */
 
+/* The Involets wordmark, the same drawing the desk and the extension carry
+   (public/app/logo/involets-full.svg, copied in by build.sh). Loaded as a
+   template, so it is ink and not a picture: black on the light panel and
+   white on the dark one, the way the brand is set on either paper. */
+private struct Wordmark: View {
+  @Environment(\.colorScheme) private var scheme
+
+  private static let image: NSImage? = {
+    guard
+      let url = Bundle.main.url(forResource: "involets-full", withExtension: "svg", subdirectory: "Resources"),
+      let image = NSImage(contentsOf: url)
+    else { return nil }
+    image.isTemplate = true
+    return image
+  }()
+
+  var body: some View {
+    if let image = Self.image {
+      Image(nsImage: image)
+        .renderingMode(.template)
+        .resizable()
+        .aspectRatio(contentMode: .fit)
+        .frame(height: 30)
+        .foregroundStyle(scheme == .dark ? Color.white : Color.black)
+        .accessibilityLabel("Involets")
+    } else {
+      Text("Involets").font(Face.figure(24))
+    }
+  }
+}
+
 private struct Welcome: View {
   var onConnect: () -> Void
   var onOpen: () -> Void
 
   var body: some View {
     VStack(spacing: 0) {
-      Image(systemName: "clock")
-        .font(.system(size: 20))
-        .foregroundStyle(Paper.onAccent)
-        .frame(width: 44, height: 44)
-        .glassy(.rect(cornerRadius: 11), tint: Paper.accent, showing: true)
-        .rotationEffect(.degrees(-4))
-        .padding(.bottom, 13)
+      Wordmark()
+        .padding(.bottom, 16)
       Text("Connect this Mac").font(Face.figure(19))
       Text("It tracks against the projects on your desk, so it needs to know whose desk it is. There is no password to type — connecting picks up the session you already have.")
         .font(Face.sans(12))
