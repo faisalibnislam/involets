@@ -96,6 +96,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
        who just ran a command and got a blinking cursor. */
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
 
+    /* --hold-settings [--dark]: the settings window, opened and held for ten
+       seconds with its window number printed, so `screencapture -l` can take
+       it exactly as it is drawn. The window is SwiftUI now, and the PDF path
+       below draws SwiftUI without its materials, its switches' colours or
+       the wordmark -- a picture of something else. */
+    if CommandLine.arguments.contains("--hold-settings") {
+      if CommandLine.arguments.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+      if CommandLine.arguments.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        self?.showSettings()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+          print("window " + String(self?.settings?.window?.windowNumber ?? 0))
+          fflush(stdout)
+          DispatchQueue.main.asyncAfter(deadline: .now() + 10) { exit(0) }
+        }
+      }
+    }
+
     /* --shot-settings <file> does the same for the settings window, which is
        drawn by AppKit rather than by a web view and so is cached out of its
        own view rather than photographed off the screen -- no permission to
@@ -187,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
   }
 
   private static var isDiagnostic: Bool {
-    let flags: Set<String> = ["--self-test", "--shot", "--shot-settings"]
+    let flags: Set<String> = ["--self-test", "--shot", "--shot-settings", "--hold-settings"]
     return CommandLine.arguments.contains { flags.contains($0) }
   }
 

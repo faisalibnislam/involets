@@ -34,6 +34,10 @@ enum Paper {
   static let accentSurface = tone(0xE9EAFA, 0x313A78) // --lav-100 / --lav-800
   /* what sits ON the accent when the accent is the fill */
   static let onAccent = tone(0xFFFDF9, 0x12100C)
+  /* The accent as a FILL under white — a switch that is on, a prominent
+     button. lav-600 in both appearances: the dark-mode accent above is a
+     pale ink for text on dark paper, and white on it does not read. */
+  static let accentFill = tone(0x4F5CB2, 0x4F5CB2)   // --lav-600
 
   /* the two tinted papers the panel uses for a question and for a receipt */
   static let butter = tone(0xFBF3DA, 0x584512)       // --but-100 / --but-800
