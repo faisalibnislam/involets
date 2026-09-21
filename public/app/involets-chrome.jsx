@@ -2589,6 +2589,27 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
   );
 }
 
+/* ---------- what build this is ----------
+ *
+ * THE ONE PLACE THE APP'S VERSION IS WRITTEN. About Involets reads it and
+ * nothing else sets it, so bumping it here is the whole of releasing.
+ *
+ * 1.M.mm. The 1 does not move. The middle digit is a medium update; the
+ * last two are a minor one, and they count 01, 02 … 09, 10 rather than
+ * rolling over at nine. It is a string on purpose: "1.0.00" is not a number
+ * and the trailing zero is part of how it is read.
+ *
+ * NOT the same line as the Chrome extension and the Mac app, which share
+ * their own out of extension/manifest.json — macos/build.sh reads that file
+ * for CFBundleShortVersionString. Merging them looked tidy and is a trap:
+ * Chrome refuses an extension whose version went down, and it reads 1.0.00
+ * as 1.0.0, which is below the 1.0.5 already installed.
+ *
+ * Bump this in the same commit as the change it describes. A version that
+ * moves only when somebody remembers is worse than no version at all. */
+const APP_VERSION = '1.0.00';
+const APP_COPYRIGHT = '© 2026 Involets';
+
 const LOGO_FULL = 'app/logo/involets-full.svg';
 const LOGO_MARK = 'app/logo/involets-mark.svg';
 const LOGO_RATIO = 1481 / 298;
@@ -2613,7 +2634,79 @@ function Wordmark({ height, mark, title }) {
   );
 }
 
+/* ---------- About Involets ----------
+   The mark, the version and who owns it, and nothing else. An About box is
+   read twice a year and the only question it ever answers is "which build
+   am I on" — usually asked by somebody trying to say what went wrong. So
+   the version is the part set to be read out loud and copied, not the
+   smallest line on the card.
 
+   Centred and dismissed by Escape or a press outside, the way Keyboard
+   shortcuts and the widget gallery already are: this is the same kind of
+   thing, and a third way to close a panel is one too many. */
+function About({ onClose }) {
+  React.useEffect(() => {
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onClose]);
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <React.Fragment>
+      <div onPointerDown={onClose} style={{ position: 'absolute', inset: 0, zIndex: 1200, background: 'var(--scrim, rgb(var(--shadow-ink) / .26))', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', animation: 'iv-fade var(--dur-fast) var(--ease-standard) both' }} />
+      <div style={{ position: 'absolute', inset: 0, zIndex: 1201, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', padding: 40 }}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="About Involets"
+          style={{ position: 'relative', width: 'min(92%, 330px)', pointerEvents: 'auto', textAlign: 'center', padding: '34px 28px 24px', background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sheet)', boxShadow: 'var(--highlight-soft), var(--shadow-float)', animation: 'iv-sheet-in var(--dur-base) var(--ease-out-soft) both' }}
+        >
+          <span style={{ position: 'absolute', top: 10, right: 10 }}>
+            <IconButton icon="x" label="Close" variant="ghost" size="sm" onClick={onClose} />
+          </span>
+
+          <span style={{ display: 'block', color: 'var(--text-title)' }}>
+            <Wordmark height={30} title="Involets" />
+          </span>
+
+          <span style={{ display: 'block', marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+            Invoicing and time tracking for one person.
+          </span>
+
+          {/* Selectable, and one press copies it: the version exists to be
+              quoted to somebody else. */}
+          <button
+            type="button"
+            title="Copy the version"
+            onClick={() => {
+              const write = navigator.clipboard && navigator.clipboard.writeText;
+              if (write) navigator.clipboard.writeText('Involets ' + APP_VERSION).then(() => setCopied(true), () => setCopied(false));
+              setCopied(!!write);
+            }}
+            /* alignSelf, not inline-flex. A [role="dialog"] is laid out as a
+               column flex container here, and a flex container BLOCKIFIES
+               its children: the inline-flex asked for below comes back out
+               of getComputedStyle as plain flex, stretched the full width of
+               the card with its contents huddled at the left end. Nothing in
+               the override block is doing it and no !important is involved —
+               it is what a flex parent does to any child. */
+            style={{ display: 'inline-flex', alignSelf: 'center', alignItems: 'center', gap: 7, marginTop: 20, padding: '5px 11px', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-pill)', background: 'var(--surface-sunken)', font: 'inherit', cursor: 'pointer' }}
+          >
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Version</span>
+            <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)', fontVariantNumeric: 'tabular-nums' }}>{APP_VERSION}</span>
+            <Icon name={copied ? 'check' : 'copy'} size={13} color={copied ? 'var(--accent)' : 'var(--text-faint)'} />
+          </button>
+
+          <span style={{ display: 'block', marginTop: 22, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 11, lineHeight: 1.7, color: 'var(--text-faint)' }}>
+            {APP_COPYRIGHT}
+            <br />
+            Free, and free of a subscription.
+          </span>
+        </div>
+      </div>
+    </React.Fragment>
+  );
+}
 
 /* A fixed element resolves against the viewport only if nothing above it makes
    a containing block. Windows, modal sheets and drawer overlays all carry a
@@ -2883,6 +2976,6 @@ function DeskModal(node, open) {
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
   FOLDER_COLOURS, folderHex, randomFolder,
-  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, sheetIntent, canTrackTime, NoHourlyProject, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
+  DeskModal, Wordmark, About, APP_VERSION, APP_COPYRIGHT, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, sheetIntent, canTrackTime, NoHourlyProject, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();
