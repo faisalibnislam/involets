@@ -162,7 +162,7 @@ function Who({ who, onSignOut, onOpen }) {
             </span>
           ) : null}
         </span>
-        {AV ? <AV round id={who.avatar || undefined} size={26} /> : <Icon name="user" size={16} />}
+        {AV ? <AV round id={who.avatar || undefined} photo={who.photo || undefined} size={26} /> : <Icon name="user" size={16} />}
       </button>
       {open ? (
         <span
