@@ -73,6 +73,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>com.involets.menubar</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+  <!-- The same line About Involets shows on the desk (APP_COPYRIGHT in
+       involets-chrome.jsx); Settings reads it from here. -->
+  <key>NSHumanReadableCopyright</key><string>© 2026 Involets</string>
   <key>CFBundleExecutable</key><string>Involets</string>
   <key>CFBundleIconFile</key><string>Involets</string>
   <key>CFBundlePackageType</key><string>APPL</string>

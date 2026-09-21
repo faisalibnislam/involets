@@ -306,10 +306,44 @@ final class PanelModel: ObservableObject {
     refresh()
   }
 
+  /* WHAT IS ON SCREEN AFTER A PRESS IS THE PRESS.
+   *
+   * start() and stop() change the model at once and send the act. But a
+   * snapshot already on its way -- the refresh the PREVIOUS press asked for,
+   * or the half-minute tick -- was answered before this press reached the
+   * account, and applying it put the old state back: Stop, then Start
+   * again for a second or two, then Stop when the right answer came. So
+   * every act bumps `generation` and counts itself in flight, and a snapshot
+   * is only applied if nothing was pressed since it was asked for and
+   * nothing is still on its way. The act's own refresh, sent once the
+   * account has answered, is the one that trues the guess up. */
+  private var generation = 0
+  private var inFlight = 0
+  private func begin() {
+    generation += 1
+    inFlight += 1
+    /* A worker that never answers must not freeze the panel on its guess:
+       after fifteen seconds with nothing pressed since, the account is
+       asked again and believed. */
+    let mine = generation
+    DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+      guard let self = self, self.generation == mine, self.inFlight > 0 else { return }
+      self.inFlight = 0
+      self.refresh()
+    }
+  }
+  private func done() { inFlight = max(0, inFlight - 1); refresh() }
+
   func refresh() {
     if let anchor = otherWeek { loadWeek(anchor); return }
+    let asked = generation
+    /* Asked while another act was still on its way, the answer may describe
+       the account between the two -- a stop landed, the next start not yet.
+       Only a snapshot asked with nothing in flight is believed. */
+    let askedClean = inFlight == 0
     ask("snapshot") { [weak self] reply in
       guard let self = self else { return }
+      guard askedClean, asked == self.generation, self.inFlight == 0 else { return }
       guard let snap: Snapshot = decode(reply) else {
         /* No answer at all -- the worker was slow or the reply would not
            read. Only when nothing has ever been painted; a failed refresh
@@ -323,6 +357,10 @@ final class PanelModel: ObservableObject {
          server. Keeping the last week on screen then showed an account
          that had been left, until the app was quit. */
       guard snap.connected else { self.signedOut(); return }
+      /* Asked while this week was on screen, answered after the arrows
+         moved to another: kept for the way back, but not drawn over the
+         week now being looked at. */
+      if self.otherWeek != nil { if !snap.offline { self.keep(snap) }; return }
       self.apply(snap)
     }
   }
@@ -454,6 +492,7 @@ final class PanelModel: ObservableObject {
       saved = nil
     }
     assumeRunning(project: project, description: description, entry: entry)
+    begin()
 
     /* Starting something else writes the old one down first: one person has
        one clock, and /api/timer/start refuses a second rather than
@@ -468,7 +507,7 @@ final class PanelModel: ObservableObject {
   private func reallyStart(_ project: String, _ description: String, _ entry: String?) {
     var body: [String: Any] = ["project": project, "description": description]
     if let entry = entry { body["entry"] = entry }
-    ask("start", body) { [weak self] _ in self?.refresh() }
+    ask("start", body) { [weak self] _ in self?.done() }
   }
 
   func stop() {
@@ -476,7 +515,8 @@ final class PanelModel: ObservableObject {
       saved = Saved(minutes: live.minutes, name: snapshot.project(live.project)?.name ?? "that project")
     }
     assumeStopped()
-    ask("stop") { [weak self] _ in self?.refresh() }
+    begin()
+    ask("stop") { [weak self] _ in self?.done() }
   }
 
   /* The guesses. Each one is what the endpoint is about to do. */

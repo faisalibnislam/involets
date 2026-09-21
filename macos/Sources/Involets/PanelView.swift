@@ -857,7 +857,8 @@ final class MenuAction: NSObject {
    (public/app/logo/involets-full.svg, copied in by build.sh). Loaded as a
    template, so it is ink and not a picture: black on the light panel and
    white on the dark one, the way the brand is set on either paper. */
-private struct Wordmark: View {
+struct Wordmark: View {
+  var height: CGFloat = 30
   @Environment(\.colorScheme) private var scheme
 
   private static let image: NSImage? = {
@@ -875,7 +876,7 @@ private struct Wordmark: View {
         .renderingMode(.template)
         .resizable()
         .aspectRatio(contentMode: .fit)
-        .frame(height: 30)
+        .frame(height: height)
         .foregroundStyle(scheme == .dark ? Color.white : Color.black)
         .accessibilityLabel("Involets")
     } else {

@@ -1,37 +1,92 @@
 import AppKit
+import SwiftUI
 
 /* Settings, in a window, because the Mac has always kept them in one.
- *
- * They were in the status item's right-click menu, which works and is what
- * every small menu bar app does -- and is also somewhere nobody looks. More
- * to the point, a menu is a poor place to say anything: a login item that
- * macOS will refuse needs a sentence of explanation, and a menu row has no
- * room for one.
  *
  * What is in here is deliberately only what this Mac decides. Everything
  * about your time -- rates, rounding, the working week -- belongs to the
  * account and is set on the desk, where it follows you between machines. A
  * second copy of any of that here would be a second copy to drift.
  *
- * Nothing is applied on a close: each control acts the moment it is used,
+ * Drawn the way System Settings draws its panes: the product's mark at the
+ * top with the version under it, grouped cards of switches, each with the
+ * sentence that says what it does, and the account in a card of its own.
+ * The legal pages and the copyright are at the foot and are there whether
+ * or not this Mac is connected -- they are about the product, not the
+ * account.
+ *
+ * Nothing is applied on a close: each switch acts the moment it is used,
  * which is the convention and also the honest arrangement, since half of
- * these are system state that can be changed from outside this window
- * anyway. The window re-reads everything each time it opens for exactly
- * that reason.
+ * these are system state that can be changed from outside this window. The
+ * window re-reads everything each time it opens for exactly that reason.
  */
 final class SettingsWindowController: NSWindowController {
+  private let model: SettingsModel
+
+  init(store: Store,
+       onConnect: @escaping () -> Void,
+       onDisconnect: @escaping (@escaping () -> Void) -> Void,
+       onMenuBarChange: @escaping () -> Void) {
+    let model = SettingsModel(store: store, onConnect: onConnect,
+                              onDisconnect: onDisconnect, onMenuBarChange: onMenuBarChange)
+    self.model = model
+
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: SettingsView.width, height: 560),
+      styleMask: [.titled, .closable, .fullSizeContentView],
+      backing: .buffered,
+      defer: false
+    )
+    /* The mark at the top says what this is, so the title bar gives its
+       room to it: transparent, no title drawn, the traffic lights over the
+       paper. The title is still set for the Window menu and VoiceOver. */
+    window.title = "Involets Settings"
+    window.titleVisibility = .hidden
+    window.titlebarAppearsTransparent = true
+    window.isMovableByWindowBackground = true
+    window.isReleasedWhenClosed = false
+    super.init(window: window)
+
+    let host = NSHostingView(rootView: SettingsView(model: model) { [weak window] in
+      /* Coming back to .regular activates the app, which sends this window
+         behind the one that was in front. It asked to be here. */
+      window?.makeKeyAndOrderFront(nil)
+    })
+    window.contentView = host
+    /* Sized to what is in it, so a sentence that wraps does not end up
+       against the bottom edge. */
+    window.setContentSize(host.fittingSize)
+    window.center()
+  }
+
+  required init?(coder: NSCoder) { fatalError("not from a nib") }
+
+  /* Shown, and brought to the front of whatever else is open. An accessory
+     app has no windows in the ⌘-Tab sense, so it has to ask. */
+  func present() {
+    model.refresh()
+    if let window = window, let host = window.contentView { window.setContentSize(host.fittingSize) }
+    NSApp.activate(ignoringOtherApps: true)
+    window?.makeKeyAndOrderFront(nil)
+  }
+}
+
+/* ------------------------------------------------------------ what is true */
+
+@MainActor
+final class SettingsModel: ObservableObject {
+  @Published var login = false
+  @Published var loginAvailable = true
+  @Published var dock = true
+  @Published var hotkey = false
+  @Published var barTime = true
+  @Published var email: String?
+  @Published var connected = false
+
   private let store: Store
   private let onConnect: () -> Void
   private let onDisconnect: (@escaping () -> Void) -> Void
   private let onMenuBarChange: () -> Void
-
-  private var login = NSButton()
-  private var dock = NSButton()
-  private var hotkey = NSButton()
-  private var barTime = NSButton()
-  private var loginNote = NSTextField()
-  private var account = NSTextField()
-  private var accountButton = NSButton()
 
   init(store: Store,
        onConnect: @escaping () -> Void,
@@ -41,187 +96,36 @@ final class SettingsWindowController: NSWindowController {
     self.onConnect = onConnect
     self.onDisconnect = onDisconnect
     self.onMenuBarChange = onMenuBarChange
-
-    let window = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 460, height: 400),
-      styleMask: [.titled, .closable],
-      backing: .buffered,
-      defer: false
-    )
-    window.title = "Settings"
-    window.isReleasedWhenClosed = false
-    super.init(window: window)
-    let content = build()
-    window.contentView = content
-    /* Sized to what is in it, so a sentence that wraps to a second line does
-       not end up against the bottom edge. */
-    window.setContentSize(content.fittingSize)
-    window.center()
-  }
-
-  required init?(coder: NSCoder) { fatalError("not from a nib") }
-
-  /* Shown, and brought to the front of whatever else is open. An accessory
-     app has no windows in the ⌘-Tab sense, so it has to ask. */
-  func present() {
     refresh()
-    NSApp.activate(ignoringOtherApps: true)
-    window?.makeKeyAndOrderFront(nil)
   }
 
-  // MARK: - the window
-
-  private func build() -> NSView {
-    let content = NSView()
-
-    let rows = NSStackView()
-    rows.orientation = .vertical
-    rows.alignment = .leading
-    rows.spacing = 18
-    rows.translatesAutoresizingMaskIntoConstraints = false
-
-    rows.addArrangedSubview(heading("General"))
-
-    login = check("Open at login", #selector(toggleLogin))
-    loginNote = note("")
-    rows.addArrangedSubview(row(login, loginNote))
-
-    dock = check("Show in the Dock", #selector(toggleDock))
-    rows.addArrangedSubview(row(dock, note("Off leaves Involets in the menu bar only — no Dock tile and no ⌘-Tab entry.")))
-
-    hotkey = check("Start and stop with ⌥⇧T", #selector(toggleHotkey))
-    rows.addArrangedSubview(row(hotkey, note("Works whichever app you are in.")))
-
-    barTime = check("Show the running time in the menu bar", #selector(toggleBarTime))
-    rows.addArrangedSubview(row(barTime, note("Off keeps the mark and nothing else while a timer runs.")))
-
-    let line = NSBox()
-    line.boxType = .separator
-    line.translatesAutoresizingMaskIntoConstraints = false
-    rows.addArrangedSubview(line)
-    line.widthAnchor.constraint(equalToConstant: 396).isActive = true
-
-    rows.addArrangedSubview(heading("Account"))
-    account = note("", width: 396)
-    accountButton = NSButton(title: "Connect this Mac…", target: self, action: #selector(accountAction))
-    accountButton.bezelStyle = .rounded
-    rows.addArrangedSubview(row(nil, account, accountButton))
-
-    content.addSubview(rows)
-    NSLayoutConstraint.activate([
-      rows.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 32),
-      rows.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor, constant: -32),
-      rows.topAnchor.constraint(equalTo: content.topAnchor, constant: 26),
-      rows.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -26),
-    ])
-    return content
-  }
-
-  private func heading(_ text: String) -> NSTextField {
-    let label = NSTextField(labelWithString: text)
-    label.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
-    return label
-  }
-
-  /* Width pinned rather than preferred: a wrapping label left to its own
-     devices takes the width it is given and then truncates the last line
-     instead of wrapping, which is how "no ⌘-Tab entry" became "no ⌘-". */
-  private func note(_ text: String, width: CGFloat = 376) -> NSTextField {
-    let label = NSTextField(wrappingLabelWithString: text)
-    label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-    label.textColor = .secondaryLabelColor
-    label.isSelectable = false
-    label.preferredMaxLayoutWidth = width
-    label.widthAnchor.constraint(equalToConstant: width).isActive = true
-    return label
-  }
-
-  private func check(_ title: String, _ action: Selector) -> NSButton {
-    let button = NSButton(checkboxWithTitle: title, target: self, action: action)
-    return button
-  }
-
-  /* A control with its explanation under it, indented to the control's text
-     so the sentence reads as belonging to it. */
-  private func row(_ control: NSView?, _ explanation: NSView, _ trailing: NSView? = nil) -> NSView {
-    let column = NSStackView()
-    column.orientation = .vertical
-    column.alignment = .leading
-    column.spacing = 3
-    if let control = control { column.addArrangedSubview(control) }
-    let indent = NSStackView()
-    indent.orientation = .horizontal
-    indent.alignment = .top
-    indent.spacing = 0
-    if control != nil {
-      let spacer = NSView()
-      spacer.widthAnchor.constraint(equalToConstant: 20).isActive = true
-      indent.addArrangedSubview(spacer)
-    }
-    indent.addArrangedSubview(explanation)
-    column.addArrangedSubview(indent)
-    if let trailing = trailing {
-      column.addArrangedSubview(trailing)
-      column.setCustomSpacing(10, after: indent)
-    }
-    return column
-  }
-
-  // MARK: - what is true right now
-
-  private func refresh() {
-    login.state = LoginItem.isEnabled ? .on : .off
-    dock.state = DockPresence.isOn ? .on : .off
-    hotkey.state = Hotkey.shared.isEnabled ? .on : .off
-    barTime.state = MenuBarTime.isOn ? .on : .off
-
-    /* Said before it is needed rather than after it has failed: macOS keeps a
-       login item only for an app it can find again, and an app still sitting
-       in a build folder or a disk image is not one. */
-    /* Offered only where it can work. A switch that can be turned on and
-       then quietly does nothing is worse than one that explains itself. */
-    login.isEnabled = LoginItem.canRegister
-    loginNote.stringValue = LoginItem.canRegister
-      ? "Involets starts quietly in the menu bar when you log in."
-      : "Move Involets to your Applications folder first — macOS only keeps a login item for an app it can find again."
-
+  func refresh() {
+    login = LoginItem.isEnabled
+    /* Offered only where it can work: macOS keeps a login item only for an
+       app it can find again, and one still in a build folder or a disk image
+       is not one. A switch that turns on and quietly does nothing is worse
+       than one that says why it cannot. */
+    loginAvailable = LoginItem.canRegister
+    dock = DockPresence.isOn
+    hotkey = Hotkey.shared.isEnabled
+    barTime = MenuBarTime.isOn
     let session = store.get(["session"])["session"] as? [String: Any]
-    let email = session?["email"] as? String
-    account.stringValue = session == nil
-      ? "This Mac is not connected to an account yet. Connecting opens Involets in your browser and hands the session back."
-      : "Connected as " + (email ?? "your account") + "."
-    accountButton.title = session == nil ? "Connect this Mac…" : "Disconnect"
+    connected = session != nil
+    email = session?["email"] as? String
   }
 
-  // MARK: - acts
+  func setLogin(_ on: Bool) { LoginItem.set(on); refresh() }
+  func setDock(_ on: Bool, then: () -> Void) { DockPresence.set(on); dock = on; then() }
+  func setHotkey(_ on: Bool) { Hotkey.shared.set(on); hotkey = Hotkey.shared.isEnabled }
+  func setBarTime(_ on: Bool) { MenuBarTime.set(on); barTime = on; onMenuBarChange() }
 
-  @objc private func toggleLogin() {
-    LoginItem.set(login.state == .on)
-    refresh()
+  func connect() {
+    /* The handoff happens in a browser and comes back through the URL
+       scheme, so there is nothing to wait for here. */
+    onConnect()
   }
 
-  @objc private func toggleDock() {
-    DockPresence.set(dock.state == .on)
-    /* Coming back to .regular activates the app, which sends this window
-       behind the one that was in front. It asked to be here. */
-    window?.makeKeyAndOrderFront(nil)
-  }
-
-  @objc private func toggleHotkey() { Hotkey.shared.set(hotkey.state == .on) }
-
-  @objc private func toggleBarTime() {
-    MenuBarTime.set(barTime.state == .on)
-    onMenuBarChange()
-  }
-
-  @objc private func accountAction() {
-    let connected = store.get(["session"])["session"] != nil
-    guard connected else {
-      onConnect()
-      /* The handoff happens in a browser and comes back through the URL
-         scheme, so there is nothing to wait for here. */
-      return
-    }
+  func disconnect() {
     let alert = NSAlert()
     alert.messageText = "Disconnect this Mac from your account?"
     alert.informativeText = """
@@ -233,6 +137,240 @@ final class SettingsWindowController: NSWindowController {
     alert.addButton(withTitle: "Disconnect")
     alert.addButton(withTitle: "Cancel")
     guard alert.runModal() == .alertFirstButtonReturn else { return }
-    onDisconnect { [weak self] in self?.refresh() }
+    onDisconnect { [weak self] in Task { @MainActor in self?.refresh() } }
+  }
+
+  /* One version, read from the bundle: build.sh writes it from
+     extension/manifest.json, the same line the Chrome extension carries. */
+  var version: String {
+    let info = Bundle.main.infoDictionary
+    let short = info?["CFBundleShortVersionString"] as? String ?? "—"
+    return "Version " + short
+  }
+
+  var copyright: String {
+    (Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String) ?? "© 2026 Involets"
+  }
+}
+
+/* ------------------------------------------------------------ the window */
+
+struct SettingsView: View {
+  static let width: CGFloat = 480
+  @ObservedObject var model: SettingsModel
+  var bringForward: () -> Void
+
+  var body: some View {
+    VStack(spacing: 0) {
+      /* The mark, and which build this is. */
+      VStack(spacing: 8) {
+        Wordmark(height: 28)
+        Text(model.version)
+          .font(Face.sans(11))
+          .foregroundStyle(.secondary)
+          .textSelection(.enabled)
+      }
+      .padding(.top, 34)
+      .padding(.bottom, 22)
+
+      SettingsGroup(title: "General") {
+        SwitchRow(
+          title: "Open at login",
+          detail: model.loginAvailable
+            ? "Involets starts quietly in the menu bar when you log in."
+            : "Move Involets to your Applications folder first — macOS only keeps a login item for an app it can find again.",
+          isOn: Binding(get: { model.login }, set: { model.setLogin($0) }),
+          enabled: model.loginAvailable
+        )
+        RowDivider()
+        SwitchRow(
+          title: "Show in the Dock",
+          detail: "Off leaves Involets in the menu bar only — no Dock tile and no ⌘-Tab entry.",
+          isOn: Binding(get: { model.dock }, set: { model.setDock($0, then: bringForward) })
+        )
+      }
+
+      SettingsGroup(title: "Timer") {
+        SwitchRow(
+          title: "Start and stop with ⌥⇧T",
+          detail: "Works whichever app you are in.",
+          isOn: Binding(get: { model.hotkey }, set: { model.setHotkey($0) })
+        )
+        RowDivider()
+        SwitchRow(
+          title: "Show the running time in the menu bar",
+          detail: "Off keeps the mark and nothing else while a timer runs.",
+          isOn: Binding(get: { model.barTime }, set: { model.setBarTime($0) })
+        )
+      }
+
+      SettingsGroup(title: "Account") {
+        AccountRow(model: model)
+      }
+
+      Footer(copyright: model.copyright)
+        .padding(.top, 10)
+        .padding(.bottom, 22)
+    }
+    .padding(.horizontal, 22)
+    .frame(width: Self.width)
+    .fixedSize(horizontal: false, vertical: true)
+    .background(.regularMaterial)
+  }
+}
+
+/* A titled card of rows, the grouped look System Settings uses. */
+private struct SettingsGroup<Content: View>: View {
+  var title: String
+  @ViewBuilder var content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(title)
+        .font(Face.sans(11, .semibold))
+        .foregroundStyle(.secondary)
+        .padding(.leading, 4)
+      VStack(spacing: 0) { content }
+        .background(
+          RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(Color(nsColor: .controlBackgroundColor).opacity(0.7))
+        )
+        .overlay(
+          RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5)
+        )
+    }
+    .padding(.bottom, 16)
+  }
+}
+
+private struct RowDivider: View {
+  var body: some View {
+    Divider().padding(.leading, 14)
+  }
+}
+
+/* A switch with the sentence that says what it does. The whole row is the
+   label, so VoiceOver reads the title and the explanation together. */
+private struct SwitchRow: View {
+  var title: String
+  var detail: String
+  @Binding var isOn: Bool
+  var enabled: Bool = true
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 16) {
+      VStack(alignment: .leading, spacing: 3) {
+        Text(title)
+          .font(Face.sans(13, .medium))
+          .foregroundStyle(enabled ? .primary : .secondary)
+        Text(detail)
+          .font(Face.sans(11.5))
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: 8)
+      Toggle(title, isOn: $isOn)
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .tint(Paper.accentFill)
+        .disabled(!enabled)
+        .accessibilityLabel(title)
+        .accessibilityHint(detail)
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 11)
+    .contentShape(Rectangle())
+  }
+}
+
+/* Connected: whose account, and the way out. Not connected: what connecting
+   does, and the way in. */
+private struct AccountRow: View {
+  @ObservedObject var model: SettingsModel
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 12) {
+      ZStack {
+        Circle().fill(model.connected ? Paper.accentFill : Color(nsColor: .tertiaryLabelColor).opacity(0.35))
+        Image(systemName: model.connected ? "person.fill" : "link")
+          .font(.system(size: 14, weight: .semibold))
+          .foregroundStyle(model.connected ? Color.white : Color.secondary)
+      }
+      .frame(width: 32, height: 32)
+
+      VStack(alignment: .leading, spacing: 3) {
+        Text(model.connected ? "Connected" : "Not connected")
+          .font(Face.sans(13, .medium))
+        Text(model.connected
+             ? (model.email ?? "your account")
+             : "Connecting opens Involets in your browser and hands the session back.")
+          .font(Face.sans(11.5))
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .textSelection(.enabled)
+      }
+      Spacer(minLength: 8)
+      if model.connected {
+        Button("Disconnect…") { model.disconnect() }
+          .controlSize(.regular)
+      } else {
+        Button("Connect this Mac…") { model.connect() }
+          .buttonStyle(.borderedProminent)
+          .tint(Paper.accentFill)
+          .controlSize(.regular)
+      }
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 12)
+  }
+}
+
+/* The legal pages and the copyright: about the product, so there whether or
+   not this Mac is connected. They open in the browser, where they live. */
+private struct Footer: View {
+  var copyright: String
+
+  var body: some View {
+    VStack(spacing: 8) {
+      HStack(spacing: 6) {
+        FooterLink(title: "Privacy", path: "privacy")
+        Dot()
+        FooterLink(title: "Terms", path: "terms")
+        Dot()
+        FooterLink(title: "Support", path: "support")
+        Dot()
+        FooterLink(title: "involets.com", path: "")
+      }
+      Text(copyright + ". All rights reserved.")
+        .font(Face.sans(11))
+        .foregroundStyle(.tertiary)
+    }
+    .frame(maxWidth: .infinity)
+  }
+
+  private struct Dot: View {
+    var body: some View {
+      Text("·").font(Face.sans(11)).foregroundStyle(.tertiary)
+    }
+  }
+
+  private struct FooterLink: View {
+    var title: String
+    var path: String
+    @State private var hovering = false
+
+    var body: some View {
+      Link(destination: Site.url.appendingPathComponent(path)) {
+        Text(title)
+          .font(Face.sans(11.5, .medium))
+          .foregroundStyle(hovering ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.secondary))
+          .underline(hovering)
+      }
+      .buttonStyle(.plain)
+      .onHover { hovering = $0 }
+      .help(Site.url.appendingPathComponent(path).absoluteString)
+    }
   }
 }

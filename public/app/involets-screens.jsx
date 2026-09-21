@@ -1735,9 +1735,13 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
         label: d.date ? d.label + ' · ' + d.date : d.label,
         items: items,
         minutes: items.reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0),
+        iso: IV.isoForDay(d.key) || '',
       });
     });
-    return out;
+    /* By date, not by the order IV.days happens to be held in — see
+       IV.sortDays. Said again here because this is the list that showed a
+       fortnight-old Sunday above today. */
+    return out.sort((a, b) => b.iso.localeCompare(a.iso));
   })();
   /* The project's own tracked minutes, not the sum of this list: a seeded
      project carries history the entry list does not describe, and the rail,
