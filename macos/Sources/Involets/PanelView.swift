@@ -143,11 +143,15 @@ private struct WeekStrip: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      Step(symbol: "chevron.left", help: "The week before") { model.step(-1) }
+      /* A day at a time, selecting it; the strip turns over to the next
+         week only when the day walks off its edge. */
+      Step(symbol: "chevron.left", help: "The day before") { model.stepDay(-1) }
       ForEach(model.cells) { cell in
         Day(model: model, cell: cell)
       }
-      Step(symbol: "chevron.right", help: "The week after") { model.step(1) }
+      Step(symbol: "chevron.right", help: "The day after") { model.stepDay(1) }
+        .disabled(!model.canStepForward)
+        .opacity(model.canStepForward ? 1 : 0.35)
     }
     .padding(.horizontal, 6)
     .padding(.bottom, 10)
