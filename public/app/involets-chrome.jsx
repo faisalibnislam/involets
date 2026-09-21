@@ -540,7 +540,7 @@ function KEY_OF_TODAY(IV, iso) {
   return d ? d.key : iso;
 }
 
-function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, onToggle, onPick, onResume, onEdit, onOpenTime, onAdd, onNewProject, onDeleteEntry, onRowMenu, today }) {
+function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, onToggle, onPick, onResume, onEdit, onOpenTime, onAdd, onNewProject, onDeleteEntry, onRowMenu, onWeek, today }) {
   /* the widget shows the same rows in a smaller hand, so more of the day fits */
   const fs = (token, px) => (dense ? (px !== undefined ? Math.round(px * 0.864) : 'calc(' + token + ' * .864)') : (px !== undefined ? px : token));
   /* Which row is showing its actions. */
@@ -633,6 +633,16 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
       isToday: k === iso(TODAY),
     });
   }
+  /* The key today is filed under. The desk names it 'today'; the extension
+     files every day under its date. Comparing against the literal name kept
+     the Today button on screen for good in the extension, and pressing it
+     chose a day no column in the strip is filed under. */
+  const todayKey = KEY_FOR[iso(TODAY)] || iso(TODAY);
+  /* A host that holds only one week of entries is told which week is being
+     looked at, so it can fetch it. The desk holds every entry and passes
+     nothing. */
+  const mondayIso = iso(monday);
+  React.useEffect(() => { if (onWeek) onWeek(mondayIso, offset); }, [mondayIso]);
   const weekLabel = offset === 0 ? 'This week' : IV.shortDate(iso(monday));
   const chosen = week.filter((d) => d.key === day)[0];
   const isToday = !!(chosen && chosen.isToday);
@@ -667,8 +677,8 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
         <IconButton icon="chevron-left" label="Previous week" variant="ghost" size="sm" onClick={() => setOffset(offset - 1)} />
         <span style={{ flex: 1, minWidth: 0, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{weekLabel}</span>
         <IconButton icon="chevron-right" label="Next week" variant="ghost" size="sm" disabled={offset >= 0} onClick={() => setOffset(offset + 1)} />
-        {offset !== 0 || day !== 'today' ? (
-          <Button size="sm" variant="ghost" onClick={() => { setOffset(0); setDay('today'); }}>Today</Button>
+        {offset !== 0 || day !== todayKey ? (
+          <Button size="sm" variant="ghost" onClick={() => { setOffset(0); setDay(todayKey); }}>Today</Button>
         ) : null}
       </div>
       <div style={Object.assign(
@@ -2607,7 +2617,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.0.00';
+const APP_VERSION = '1.0.01';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

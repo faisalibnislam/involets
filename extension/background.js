@@ -172,7 +172,18 @@ async function timer(type, body) {
        that the person stopped. flush() swallows its own failures, so this
        cannot stop the act in hand from being sent. */
     await flush();
-    await api('/timer/' + type, { method: 'POST', body: JSON.stringify(payload) });
+    try {
+      await api('/timer/' + type, { method: 'POST', body: JSON.stringify(payload) });
+    } catch (e) {
+      /* Play on another row while one is running SWITCHES, the way it does on
+         the desk. /timer/start refuses with 409 while anything is running —
+         one person, one clock — so the running one is banked first, at the
+         same moment, and the start is sent again. Here rather than in each
+         caller, so the popup, the shortcut and the Mac panel all switch. */
+      if (type !== 'start' || !e || e.status !== 409) throw e;
+      await api('/timer/stop', { method: 'POST', body: JSON.stringify({ at: at }) });
+      await api('/timer/start', { method: 'POST', body: JSON.stringify(payload) });
+    }
     return { ok: true };
   } catch (e) {
     if (e && e.status) return { ok: false, error: e.message };
@@ -214,6 +225,68 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
 
   return true;
 });
+
+/* SIGNING IN FROM THE POPUP.
+ *
+ * Connect hands over the desk's own session, which needs a desk that is
+ * signed in. This is the other door: the account's email and password,
+ * spent here against the same Supabase project the desk signs in to, so the
+ * popup never holds the password beyond the one message that carries it and
+ * nothing writes it down.
+ *
+ * The project's URL and publishable key come from the site's /api/config —
+ * the same answer the desk reads — rather than being written into the
+ * extension, so a rotated key does not strand every installed copy. */
+async function signIn(email, password) {
+  let cfg;
+  try {
+    const res = await fetch(SITE + '/api/config', { cache: 'no-store' });
+    cfg = await res.json();
+  } catch (e) {
+    return { ok: false, error: 'Involets could not be reached. Check your connection and try again.' };
+  }
+  if (!cfg || !cfg.configured || !cfg.supabaseUrl || !cfg.supabaseKey) {
+    return { ok: false, error: 'Signing in is not available just now. Try again in a few minutes.' };
+  }
+  let res;
+  let body;
+  try {
+    res = await fetch(cfg.supabaseUrl + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey },
+      body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), password: String(password || '') }),
+    });
+    body = await res.json().catch(() => ({}));
+  } catch (e) {
+    return { ok: false, error: 'Involets could not be reached. Check your connection and try again.' };
+  }
+  if (!res.ok || !body.access_token) {
+    /* The desk's own wording (involets-backend.js signIn): the one error worth
+       naming is an account that never confirmed; everything else stays
+       deliberately vague. */
+    const said = String(body.error_description || body.msg || body.message || body.error_code || '');
+    if (/confirm/i.test(said)) return { ok: false, error: 'Confirm your email address before signing in.' };
+    return { ok: false, error: 'That email and password do not match an account.' };
+  }
+  await chrome.storage.local.set({
+    session: {
+      accessToken: body.access_token,
+      refreshToken: body.refresh_token,
+      expiresAt: body.expires_at || Math.floor(Date.now() / 1000) + (body.expires_in || 3600),
+      email: (body.user && body.user.email) || email,
+      apiBase: SITE,
+      supabaseUrl: cfg.supabaseUrl,
+      supabaseKey: cfg.supabaseKey,
+      /* This session is the extension's own, so logging out may end it on
+         the server. A session handed over by Connect is the DESK's, and
+         ending it would sign the desk out too. */
+      own: true,
+    },
+  });
+  await chrome.storage.local.remove(['snapshotCache', 'running', 'awaySince', 'awayKind']);
+  await paintBadge();
+  return { ok: true };
+}
 
 /* The entry on the clock, or null. Cached so the badge survives a worker
    restart without a request. */
@@ -332,8 +405,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       const s = await session();
       if (!s) { reply({ connected: false }); return; }
       try {
+        /* Today stays today: the endpoint reads named day keys relative to
+           it. `week` is only which seven days to answer for. */
         const day = (msg.body && msg.body.day) || localDate();
-        const data = await api('/extension?today=' + encodeURIComponent(day));
+        const data = await api('/extension?today=' + localDate() + '&week=' + encodeURIComponent(day));
         if (!data) { reply({ connected: false }); return; }
         reply(Object.assign({ connected: true, email: s.email || null }, data));
       } catch (e) {
@@ -399,8 +474,26 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       return;
     }
 
+    if (msg.type === 'signIn') {
+      reply(await signIn(msg.body && msg.body.email, msg.body && msg.body.password));
+      return;
+    }
+
     if (msg.type === 'disconnect') {
-      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache']);
+      /* A session this extension signed in for itself is ended on the server
+         too, so a copied token is worth nothing afterwards. Scope `local`:
+         only this sign-in, never the desk's. A handed-over session is only
+         forgotten — see signIn. */
+      const { session: s } = await chrome.storage.local.get('session');
+      if (s && s.own && s.supabaseUrl && s.supabaseKey && s.accessToken) {
+        try {
+          await fetch(s.supabaseUrl + '/auth/v1/logout?scope=local', {
+            method: 'POST',
+            headers: { apikey: s.supabaseKey, Authorization: 'Bearer ' + s.accessToken },
+          });
+        } catch (e) { /* offline: forgetting it here is still logging out */ }
+      }
+      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache', QUEUE]);
       await chrome.action.setBadgeText({ text: '' });
       reply({ ok: true });
       return;

@@ -19,6 +19,8 @@ const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
    from the app module when it is loaded, and otherwise from this snapshot of
    the same derivation — a static page should not have to pull a megabyte of
    application to know what colour the product is. */
+/* extension/popup.css carries a copy of this for the toolbar popup, which
+   does not load this module. Change both together. */
 const DESK_BLUE = {
   '--accent': 'rgb(58 111 216)',
   '--accent-rgb': '58 111 216',

@@ -79,7 +79,12 @@ export default async function handler(req, res) {
   const asked = String((req.query && req.query.today) || '');
   const now = ISO_DATE.test(asked) ? new Date(asked + 'T12:00:00Z') : new Date();
   const index = dayIndex(now);
-  const monday = mondayOf(now);
+  /* ANOTHER WEEK is asked for separately from today. Moving `today` back to
+     reach it also moved every named key with it — a row filed under 'today'
+     would have been drawn a fortnight ago. The names stay read from the
+     real today; only the range moves. */
+  const askedWeek = String((req.query && req.query.week) || '');
+  const monday = mondayOf(ISO_DATE.test(askedWeek) ? new Date(askedWeek + 'T12:00:00Z') : now);
   const days = Array.from({ length: 7 }, (_, n) => {
     const d = new Date(monday);
     d.setUTCDate(d.getUTCDate() + n);
