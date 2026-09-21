@@ -515,10 +515,39 @@ function readSaved() {
 /* Whether this browser's picture has been carried up to the account yet,
    per address, so two accounts in one browser are each carried once. After
    that the account's picture is the one the desk opens with. */
-const AVATAR_MOVED = 'involet.avatar.moved.v1';
+/* v2 since the uploaded photo moved too: a browser already carried under v1
+   sent its drawn picture and not its photo, and opening from the account's
+   (empty) photo would have taken the face off that desk. */
+const AVATAR_MOVED = 'involet.avatar.moved.v2';
 function avatarKey() { return String((window.IV_SESSION && window.IV_SESSION.email) || '').toLowerCase(); }
 function readAvatarMoved() {
   try { return !!(JSON.parse(window.localStorage.getItem(AVATAR_MOVED) || '{}')[avatarKey()]); } catch (e) { return false; }
+}
+/* An uploaded photo, made small enough to live on the account: a 256px
+   square, centre-cropped, as JPEG. The original can be megabytes and the
+   profile holds 200 KB at most (profiles_avatar_photo_shape). Null when the
+   image cannot be read, so a failure is never written as "no photo". */
+function shrinkPhoto(url) {
+  return new Promise((resolve) => {
+    if (!url) { resolve(''); return; }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const S = 256;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+        const g = c.getContext('2d');
+        g.fillStyle = '#FFFFFF';
+        g.fillRect(0, 0, S, S);
+        g.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      } catch (e) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
 }
 function markAvatarMoved() {
   try {
@@ -1028,20 +1057,27 @@ function Desk(props) {
     if (acct && readAvatarMoved()) return acct;
     return (saved && saved.avatar) || acct || window.IVAV.pick();
   });
-  /* The picture belongs to the account. Every change — and the first load,
-     which carries this browser's choice up once — is written to the profile,
-     so every surface that reads it shows the same face. */
-  React.useEffect(() => {
-    if (!noSample || !window.IVDB || !window.IVDB.online || !window.IVDB.auth || !window.IVDB.auth.setAvatar) return;
-    window.IVDB.auth.setAvatar(avatar)
-      .then(() => markAvatarMoved())
-      .catch(() => { /* kept locally; the next change tries again */ });
-  }, [avatar]);
   const [avatarPhoto, setAvatarPhoto] = React.useState(() => {
     const p = blank && window.IV_NEWACCOUNT;
     if (p && p.avatarPhoto) return p.avatarPhoto;
+    /* The account's photo once this browser has been carried up — the same
+       rule as the drawn picture above. */
+    if (noSample && window.IV_SESSION && readAvatarMoved()) return window.IV_SESSION.avatarPhoto || '';
     return (saved && saved.avatarPhoto) || '';
   });
+  /* The picture belongs to the account: the drawn one and the uploaded
+     photo together. Every change — and the first load, which carries this
+     browser's choice up once — is written to the profile, so the extension
+     shows the same face as the desk. */
+  React.useEffect(() => {
+    if (!noSample || !window.IVDB || !window.IVDB.online || !window.IVDB.auth || !window.IVDB.auth.setAvatar) return;
+    let gone = false;
+    shrinkPhoto(avatarPhoto).then((small) => {
+      if (gone || small === null) return;
+      return window.IVDB.auth.setAvatar(avatar, small).then(() => markAvatarMoved());
+    }).catch(() => { /* kept locally; the next change tries again */ });
+    return () => { gone = true; };
+  }, [avatar, avatarPhoto]);
   /* Saved payment methods are reusable stationery. An invoice keeps its own
      copy of whatever it was made with, so editing one of these never rewrites
      a document that has already gone to a client. */

@@ -149,7 +149,7 @@ window.IVDB = window.IVDB || {};
      It is written here so the auth window, the console and the Support app all
      agree on who is at the desk. */
   async function adopt(s) {
-    var q = await sb.from('profiles').select('id, email, name, role, avatar, twofa_on, twofa_since, onboarded_at, sections, root_owner').eq('id', s.user.id).maybeSingle();
+    var q = await sb.from('profiles').select('id, email, name, role, avatar, avatar_photo, twofa_on, twofa_since, onboarded_at, sections, root_owner').eq('id', s.user.id).maybeSingle();
 
     /* No profile row means the account is gone: the row is written by a
        trigger the moment auth.users gains one, so its absence is a deletion,
@@ -170,7 +170,7 @@ window.IVDB = window.IVDB || {};
     /* avatar: the picture is the ACCOUNT's, not the browser's. The toolbar
        extension and the Mac panel read it from the profile, so the desk has
        to as well or the three show three different faces. */
-    window.IV_SESSION = { name: me.name || '', email: me.email, avatar: me.avatar || '', staff: isStaffRole(me.role), role: me.role, sections: me.sections || null, rootOwner: !!me.root_owner };
+    window.IV_SESSION = { name: me.name || '', email: me.email, avatar: me.avatar || '', avatarPhoto: me.avatar_photo || '', staff: isStaffRole(me.role), role: me.role, sections: me.sections || null, rootOwner: !!me.root_owner };
     await pull();
     return me;
   }
@@ -1482,13 +1482,18 @@ window.IVDB = window.IVDB || {};
     /* The picture, written to the account. Choosing one in Settings used to
        change it in this browser only, so the extension — which reads the
        profile — went on showing the one picked at sign-up. */
-    setAvatar: async function (id) {
+    /* photo: an uploaded picture as a small data URL, or '' for none. The
+       desk shrinks it first (profiles_avatar_photo_shape caps it). */
+    setAvatar: async function (id, photo) {
       await ready;
-      if (!me || !id || me.avatar === id) return false;
-      var r = await sb.from('profiles').update({ avatar: String(id) }).eq('id', me.id);
+      if (!me || !id) return false;
+      var nextPhoto = photo ? String(photo) : null;
+      if (me.avatar === id && (me.avatar_photo || null) === nextPhoto) return false;
+      var r = await sb.from('profiles').update({ avatar: String(id), avatar_photo: nextPhoto }).eq('id', me.id);
       if (r.error) throw new Error(r.error.message);
       me.avatar = String(id);
-      if (window.IV_SESSION) window.IV_SESSION.avatar = me.avatar;
+      me.avatar_photo = nextPhoto;
+      if (window.IV_SESSION) { window.IV_SESSION.avatar = me.avatar; window.IV_SESSION.avatarPhoto = nextPhoto || ''; }
       return true;
     },
 

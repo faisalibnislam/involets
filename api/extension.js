@@ -91,7 +91,7 @@ export default async function handler(req, res) {
     return iso(d);
   });
 
-  const [projects, entries, clients] = await Promise.all([
+  const [projects, entries, clients, photo] = await Promise.all([
     /* The popup draws a project the way the desk does — its colour, how it
        bills and at what rate — so it needs the same columns the desk reads.
        Asking for id and name alone is what left every project in the toolbar
@@ -107,6 +107,10 @@ export default async function handler(req, res) {
       .order('created_at', { ascending: false }).limit(2000),
     /* A row says who the work is for, and client_id is not a name. */
     who.db.from('clients').select('id, name'),
+    /* The uploaded photo, when there is one. Asked for here and not in
+       caller(), which every endpoint runs: it is tens of kilobytes that only
+       this answer draws. */
+    who.db.from('profiles').select('avatar_photo').eq('id', who.user.id).maybeSingle(),
   ]);
 
   if (projects.error) return send(res, 500, { error: projects.error.message });
@@ -146,6 +150,7 @@ export default async function handler(req, res) {
       name: who.profile.name || '',
       email: who.profile.email || '',
       avatar: who.profile.avatar || '',
+      photo: (photo && photo.data && photo.data.avatar_photo) || '',
     },
     today: iso(now),
     running: onClock ? {
