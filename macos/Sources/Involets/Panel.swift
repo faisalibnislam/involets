@@ -154,6 +154,35 @@ final class PanelController: NSHostingController<PanelRoot> {
    * the check on a claim this app now makes: a native panel is legible to
    * VoiceOver, where a web view full of masked spans was not.
    */
+  /* The same walk, with the geometry. ImageRenderer draws a placeholder for
+     a TextField, a Toggle and a system DatePicker, so a picture of the
+     add-time sheet cannot say how wide any of them ended up — and "does the
+     date control fit in 380 points" is exactly the question a picture is
+     for. This asks the real hierarchy instead. */
+  func controlBoxes() -> [String] {
+    var found: [String] = []
+    func walk(_ node: Any, _ depth: Int) {
+      if depth > 14 || found.count > 60 { return }
+      let element = node as AnyObject
+      let role = (element.accessibilityRole?()?.rawValue) ?? ""
+      if !role.isEmpty, role != NSAccessibility.Role.group.rawValue, role != NSAccessibility.Role.unknown.rawValue {
+        let label = (element.accessibilityLabel?() ?? nil) ?? (element.accessibilityTitle?() ?? nil) ?? ""
+        let box = (element.accessibilityFrame?()) ?? .zero
+        if box.width > 0 {
+          found.append(String(
+            format: "%@%@ — %.0f×%.0f at x%.0f",
+            role.replacingOccurrences(of: "AX", with: ""),
+            label.isEmpty ? "" : " “\(label)”",
+            box.width, box.height, box.minX - (view.window?.frame.minX ?? 0)
+          ))
+        }
+      }
+      for child in element.accessibilityChildren?() ?? [] { walk(child, depth + 1) }
+    }
+    walk(view, 0)
+    return found
+  }
+
   func controls() -> [String] {
     var found: [String] = []
     /* Down the ACCESSIBILITY tree, not the view tree: SwiftUI draws the

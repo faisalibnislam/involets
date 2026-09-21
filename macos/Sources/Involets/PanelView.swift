@@ -575,10 +575,16 @@ private struct AddTime: View {
          field style the row above already uses -- a drawn one here would be
          a second calendar to keep in step with the desk's. */
       HStack(spacing: 8) {
+        /* fixedSize, because a field DatePicker in an HStack takes every
+           point offered it and a Spacer does not stop it: it came out 344
+           wide beside a 92-wide duration, which is a date field pretending
+           to be a paragraph. Its intrinsic width rather than a number
+           guessed here, so a locale that writes dates longer still fits. */
         DatePicker("", selection: dayBinding, displayedComponents: .date)
           .datePickerStyle(.field)
           .labelsHidden()
           .font(Face.sans(13))
+          .fixedSize()
         if !isToday {
           Button("Today") { draft.day = PanelModel.localDay }
             .buttonStyle(.link)

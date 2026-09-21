@@ -150,10 +150,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         /* Opened first: a view that is in no window has not been laid out,
            and a view that has not been laid out has no size to draw. */
         self.open(from: button)
+        /* --shot --sheet pictures the add-time sheet rather than the day.
+           It is the only way to look at it at all: the sheet is reached by
+           pressing the plus, and a picture taken from a script cannot press
+           anything. Read the result knowing what ImageRenderer does NOT
+           draw -- a TextField, a Toggle and a system DatePicker all come
+           back as empty boxes -- so this answers the words, the wrap and
+           the layout, and says nothing about those three. */
+        if CommandLine.arguments.contains("--sheet") {
+          /* On today, because that is where the plus is pressed from. A
+             cached week left over from yesterday puts the panel on
+             yesterday, and the sheet would then be pictured in its
+             already-happened state rather than its ordinary one. */
+          self.panel.model.select(PanelModel.localDay)
+          let snap = self.panel.model.snapshot
+          self.panel.model.sheet = PanelModel.Draft(
+            entryID: nil,
+            project: snap.trackable.first?.id,
+            day: PanelModel.localDay
+          )
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
           let scheme: ColorScheme? = CommandLine.arguments.contains("--dark") ? .dark
             : (CommandLine.arguments.contains("--light") ? .light : nil)
           let ok = self.panel.writeSnapshot(to: path, scheme: scheme)
+          if CommandLine.arguments.contains("--sheet") {
+            print("the sheet's real controls, which the picture cannot show:")
+            for box in self.panel.controlBoxes() { print("  " + box) }
+          }
           self.popover.performClose(nil)
           print(ok ? "wrote " + path : "could not write " + path)
           exit(ok ? 0 : 1)
