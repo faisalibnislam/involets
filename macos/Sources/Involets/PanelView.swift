@@ -92,16 +92,14 @@ private struct DayBar: View {
     let project = model.snapshot.project(live?.project)
 
     HStack(spacing: 8) {
-      if let live = live {
+      if live != nil {
+        /* What is running, and nothing more: the running row below carries
+           its time and its Stop, and a second copy of both up here was one
+           too many -- on a panel whose menu bar item already shows the time. */
         Circle().fill(Paper.accent).frame(width: 7, height: 7)
         Text(project?.name ?? "Running")
           .font(Face.sans(13, .semibold)).lineLimit(1)
         Spacer(minLength: 4)
-        Text(hm(live.minutes))
-          .font(Face.figure(15)).monospacedDigit()
-          .foregroundStyle(Paper.accent)
-        GlassButton(title: "Stop", symbol: "stop.fill", tint: Paper.accent) { model.stop() }
-          .accessibilityLabel("Stop the timer")
       } else {
         /* The date in the middle, with the day's total off to one side --
            laid over rather than beside it, so the title is centred on the
