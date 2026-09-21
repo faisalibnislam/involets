@@ -6,11 +6,12 @@
 <!--
   The timer, one click from any tab.
 
-  This is the desk's own panel, not a second one. IVC.TimerPanel from
-  app/involets-chrome.jsx draws the week strip and the day rows here exactly
-  as it draws them in the menu bar, and the four pieces around it — header,
-  offline strip, saved/Undo, the away question — are the extension's own, from
-  app/involets-ext.jsx. Somebody who uses the desk has already learnt this.
+  This is the desk's own panel, not a second one. IVC.TimerPanel and
+  IVC.TimerSheet from app/involets-chrome.jsx draw the week, the day's rows
+  and the timer editor here exactly as they do in the menu bar, answered by
+  the same handlers. What app/involets-ext.jsx adds is only what a browser
+  needs: signing in, whose account this is and logging out, and a word when
+  the connection is gone. Somebody who uses the desk has already learnt this.
 
   Everything below vendor/ is carried in by scripts/build-extension.mjs: MV3
   refuses a remote script, and it refuses eval, so the .jsx the desk transpiles

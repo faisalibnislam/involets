@@ -128,6 +128,11 @@ async function carry() {
      edits source paths is a build whose output no longer matches the file
      you debugged. */
   await copyDir(path.join(PUBLIC, 'app', 'logo'), path.join(SRC, 'app', 'logo'));
+  /* The account picture in the popup's head, on the same kind of relative
+     path ('app/avatars/av-NN.png'). It was never carried, so the head drew a
+     broken image for everybody who had chosen one. All sixteen, because
+     which one is the account's is only known once it signs in. */
+  await copyDir(path.join(PUBLIC, 'app', 'avatars'), path.join(SRC, 'app', 'avatars'));
 
   for (const rel of CARRIED) {
     const src = await readFile(path.join(PUBLIC, rel), 'utf8');

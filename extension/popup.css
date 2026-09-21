@@ -1,18 +1,46 @@
 /* The popup's own frame. Everything inside it is the design system's.
 
-   380px is the design's width and Chrome's comfortable maximum for a toolbar
-   popup; the height is left to the content up to Chrome's own 600px ceiling,
-   so a quiet week does not open a tall empty box. */
+   330px is the menu bar's timer panel, which is what this popup is; the
+   height is left to the content up to Chrome's own 600px ceiling, so a quiet
+   week does not open a tall empty box. */
 html, body {
   margin: 0;
   /* Square, because Chrome's popup window is. Anything rounded here only
      insets the paper and shows the corners of whatever is behind it. */
   border-radius: 0;
-  width: 380px;
-  background: var(--surface-paper);
+  width: 330px;
+  /* The panel's paper: BarMenu draws it on --surface-raised. */
+  background: var(--surface-raised);
   color: var(--text-body);
   font-family: var(--font-sans);
   overflow-x: hidden;
+}
+
+/* The desk's blue. The menu bar's panel takes its accent from the default
+   wallpaper, not the design system's indigo, and a popup that is meant to be
+   that panel has to wear the same colour. A copy of DESK_BLUE in
+   public/app/involets-pages.8.jsx — the derivation the static pages already
+   use rather than loading the desk — and it has to change when that does. */
+:root {
+  --accent: rgb(58 111 216);
+  --accent-rgb: 58 111 216;
+  --accent-surface: rgb(238 238 239);
+  --accent-edge: rgb(214 221 236);
+  --accent-wash: rgb(245 244 240);
+  --surface-sunken: rgb(231 233 239);
+  --field-bg: rgb(238 239 240);
+  --accent-ink: rgb(56 107 209);
+  --border-focus: rgb(58 111 216);
+  --text-link: rgb(53 101 196);
+  --text-link-hover: rgb(40 77 151);
+  --ring: 0 0 0 3px rgb(58 111 216 / .26);
+  --btn-primary-bg: rgb(58 111 216);
+  --border-selected: rgb(190 204 233);
+  --status-running: rgb(58 111 216);
+  --paper-lavender: rgb(235 236 239);
+  --edge-lavender: rgb(210 218 236);
+  --mount-lavender: rgb(146 174 228);
+  --ink-lavender: rgb(58 110 215);
 }
 
 /* The running clock must never reflow as it ticks — the same rule the desk

@@ -42,14 +42,22 @@ export default async function handler(req, res) {
   const description = String(b.description || '').slice(0, 200);
   const billable = b.billable !== false;
 
-  /* An edit must not touch the clock. Changing the description of the entry
-     that is running is an ordinary thing to do, and it may not stop it, move
-     it or reset what it has banked — so `running`, `started_at` and the day
-     are left exactly as they are, and only the three fields the sheet asks
-     about are written. */
+  /* An edit must not stop the clock. Changing the description of the entry
+     that is running is an ordinary thing to do, so `running` is never
+     written here; the sheet's figure for it is re-anchored below. */
   if (b.id) {
     const patch = { description, minutes, billable };
     if (b.project) patch.project_id = String(b.project);
+    /* Moving an entry to another day, which the desk's sheet has always
+       offered and this endpoint silently dropped. Both columns, for the
+       reason the insert below gives. */
+    if (ISO_DATE.test(String(b.day || ''))) { patch.day = String(b.day); patch.entry_date = String(b.day); }
+    /* The running entry's figure is BANKED minutes plus the time since
+       started_at. The sheet shows the whole of that as "Time so far" and
+       sends it back, so writing it into `minutes` alone counted the sitting
+       twice. The desk moves its anchor to the typed figure; so does this. */
+    const { data: was } = await who.db.from('entries').select('running').eq('id', String(b.id)).maybeSingle();
+    if (was && was.running) patch.started_at = new Date().toISOString();
     const { data, error } = await who.db
       .from('entries').update(patch).eq('id', String(b.id))
       .select('id, project_id, description, minutes, billable, day, running')

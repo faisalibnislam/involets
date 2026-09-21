@@ -4,11 +4,11 @@ A Manifest V3 extension whose whole job is the timer: start it, stop it, see
 today's total, and pick up a sitting from earlier — without leaving the tab
 you are in.
 
-The design is already built and interactive. Open `Involets Extension.dc.html`
-in the project root: it shows the popup at its real 380px width, in a browser
-frame, with every state reachable from the strip along the top (running, idle,
-offline, signed out, no projects). **That document is the specification.** What
-is in this folder is the shell the popup drops into.
+**The specification is the menu bar's timer panel on the desk.** The popup is
+that panel — 330px, the same week strip, rows, menu and sheet — plus sign-in,
+the account block and an offline strip. The live demonstration is on
+`/extension` (`public/extension.html`), where the same component runs against
+the sample store with no worker behind it.
 
 ## What is here
 
@@ -17,7 +17,7 @@ is in this folder is the shell the popup drops into.
 | `manifest.json` | Ready. MV3, `action` popup, `storage` + `alarms` + `idle`, one keyboard command. |
 | `background.js` | Ready. The badge, the idle record, the toggle command, and the message contract the popup speaks. |
 | `popup.html` | Built. The design system's own panel, not a second one. |
-| `popup.js` | Built. Fills the store from the worker's snapshot and mounts `IVEXT.Popup`. |
+| `popup.js` | Built. The host: fills the store from the worker's snapshot, carries every act to the worker, signs in and out, and mounts `IVEXT.Popup`. |
 | `vendor/`, `app/` | **Generated** by `scripts/build-extension.mjs` — run it before Load unpacked. |
 | `icons/` | Ready. `app/logo/involets-mark.svg` rasterised to 16/32/48/128 — the paper mark on `#12100C` ink, per the design system's icon rule. |
 
@@ -32,12 +32,23 @@ inside the extension too.
 Then `chrome://extensions` → Developer mode → Load unpacked → pick this
 folder. The badge, the Alt+Shift+T toggle and the idle record all work.
 
-## Connecting
+## Signing in
 
-The popup has no password field. The desk is where you are already signed in,
-so **Connect** opens `/connect?ext=<this extension's id>` and the page hands
-the session over with `chrome.runtime.sendMessage`, which the site is allowed
-to do because it is listed in `externally_connectable`.
+Two doors, and either is enough.
+
+**Email and password.** The popup sends them to the worker in one `signIn`
+message; the worker reads the Supabase URL and publishable key from the
+site's own `/api/config` and signs in against `/auth/v1/token`, exactly the
+sign-in the desk uses. The password is never stored. That session is the
+extension's own (`session.own`), so **Log out** also ends it on the server
+(`/auth/v1/logout?scope=local` — this sign-in only, never the desk's).
+Creating an account and resetting a password stay on the site.
+
+**Connect.** For somebody already signed in on the desk, **Connect to your
+desk** opens `/connect?ext=<this extension's id>` and the page hands the
+session over with `chrome.runtime.sendMessage`, which the site is allowed to do
+because it is listed in `externally_connectable`. That session is the desk's,
+so logging out of the extension only forgets it.
 
 The parameter is **`ext`**. `connect.html` reads `q.get('ext')` and refuses
 anything else with "this page has to be opened from the extension itself" —
@@ -64,41 +75,52 @@ worker, and a popup that held one would have to refresh it too.
 The popup then fills `window.IV` with that and mounts the panel. It disables
 `IV.persist` first: it is a view of the account, not an owner of it.
 
-## The popup is not a new design
+## The popup is the menu bar's panel
 
-The popup in `Involets Extension.dc.html` mounts **the desk's own timer panel**
-(`IVC.TimerPanel` from `app/involets-chrome.jsx`) — the same week strip, the
-same day rows with a play and a ⋯ on each, the same *Add time* and *Open
-Timesheet* along the foot. That is deliberate: somebody who uses the menu-bar
-panel already knows the extension, and a second implementation of a timer is a
-second set of bugs.
+`IVEXT.Popup` (`app/involets-ext.jsx`) mounts **the desk's own components**:
+`IVC.TimerPanel` for the week and the rows, `IVC.TimerSheet` for starting,
+adding and editing, and the design system's `ConfirmDialog` and `Toast` — and
+answers them with the same handlers as the menu bar in `involets-desktop.jsx`:
 
-So the popup is the panel plus four things that belong to a browser:
+| In the panel | What happens |
+| --- | --- |
+| ‹ › and a day | Any week, any day. A week other than this one is fetched from the account (`week`). |
+| Play on a row | Resumes that sitting; its clock carries on from the minutes it has. Whatever was running is banked first. |
+| Stop on the running row | Banks it. |
+| Start a timer / play on a new project | Opens the sheet in start mode. |
+| ⋯ or right-click | Edit timer, Delete entry. Delete asks first, in the desk's words. |
+| Add time | The sheet in add mode, dated to the day the strip is showing. |
+| The sheet | The duration field decides: empty starts the clock, a length files it. Editing the running entry re-anchors the clock to the typed figure. |
+| Open Timesheet / New project | A tab to the desk at `/?app=time` or `/?app=projects`. |
 
-1. A header: the wordmark, *Open Involets* (a new tab to the app), and a close ×.
-2. An offline strip — the clock keeps running, the entry syncs when the
-   connection is back.
-3. A *saved · Undo* row after a stop, which restores the whole entry (project,
-   description and minutes), not just the duration.
-4. The away question (below).
+Every act goes to `window.IV` first, as on the desk, so the row redraws at
+once, and then to the worker; the store is filled again from the server
+afterwards, so what stays on screen is what the account kept.
 
-When you build it for real, keep that split: the panel comes from the app, the
-four pieces above are the extension's.
+What the extension adds is only what a browser needs: the sign-in screen, the
+account block in the head (*Open Involets*, *Log out*), and an offline strip.
+Keep that split — the panel comes from the app.
 
 ## What the popup and the worker say to each other
 
 `background.js` owns everything that must be true while the popup is shut.
-The popup asks; it does not reach into storage.
+The popup asks; it does not reach into storage beyond the cached snapshot.
 
 ```js
-chrome.runtime.sendMessage({ type: 'state' })
-// → { entry, minutes, awaySince, awayKind }
-
-chrome.runtime.sendMessage({ type: 'start', body: { projectId, description } })
-chrome.runtime.sendMessage({ type: 'stop' })
-chrome.runtime.sendMessage({ type: 'trim',  body: { toMs: awaySince } })
-chrome.runtime.sendMessage({ type: 'clearAway' })
+{ type: 'snapshot' }                       // this week, the running entry, who
+{ type: 'week', body: { day } }            // the seven days around `day`
+{ type: 'start', body: { project, description, entry?, billable? } }
+{ type: 'stop' }
+{ type: 'saveEntry', body: { id?, project, description, minutes, billable, day } }
+{ type: 'deleteEntry', body: { id } }
+{ type: 'signIn', body: { email, password } }   // → { ok, error? }
+{ type: 'disconnect' }
+{ type: 'state' } { type: 'trim' } { type: 'clearAway' }   // the Mac panel's
 ```
+
+`start` while something else is running switches: the worker banks the
+running entry and sends the start again, so the popup, the shortcut and the
+Mac panel all behave the same way.
 
 ## Two rules worth keeping
 
@@ -110,8 +132,9 @@ account, so the API is the source of truth and the badge only reports it.
 
 **Nothing interrupts you while you are away.** The timer keeps running and no
 notification fires. The worker records *when* you went idle (and whether the
-machine was `locked`, which is the stronger signal); the popup asks the
-question when you come back:
+machine was `locked`, which is the stronger signal). The Mac panel asks the
+question when you come back; the toolbar popup does not, because the desk's
+panel it copies has no such question:
 
 > You were away 22 minutes. **Keep it** · **Trim those 22 minutes** ·
 > **Stop the timer at 14:38**
