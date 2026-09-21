@@ -1079,6 +1079,9 @@ function Desk(props) {
   const [bubble, setBubble] = React.useState(null);
   const [online, setOnline] = React.useState(typeof navigator === 'undefined' || navigator.onLine !== false);
   const [shortcuts, setShortcuts] = React.useState(false);
+  /* aboutApp, not about: `about` is already taken a few lines down by the
+     App Store's "about this app" record, which holds a listing or null. */
+  const [aboutApp, setAboutApp] = React.useState(false);
   const [note, setNote] = React.useState(null);
   const [, forceRender] = React.useState(0);
   const dockRef = React.useRef(null);
@@ -2688,6 +2691,8 @@ function Desk(props) {
     { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'command', hint: '?', onSelect: () => setShortcuts(true) },
     { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
     { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
+    { divider: true },
+    { id: 'about', label: 'About Involets', icon: 'info', onSelect: () => setAboutApp(true) },
   ]).filter(Boolean);
 
   /* One project menu, wherever a project folder is drawn.
@@ -3479,6 +3484,7 @@ function Desk(props) {
         {celebration ? <D.Celebration icon={celebration.icon} tint={celebration.tint} title={celebration.title} body={celebration.body} onDone={() => setCelebration(null)} /> : null}
 
         {shortcuts ? <C.Shortcuts onClose={() => setShortcuts(false)} /> : null}
+        {aboutApp && C.About ? <C.About onClose={() => setAboutApp(false)} /> : null}
 
         {note ? <C.DeskNote text={note} onClose={() => setNote(null)} /> : null}
 
