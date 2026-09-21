@@ -1518,15 +1518,22 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
       return true;
     });
 
-  /* Grouped view: a client, then the work sitting under it. */
+  /* Grouped view: a client, then the work sitting under it.
+
+     A project may have no client — that is allowed on purpose — and it groups
+     under the empty string, which drew a heading with nothing in it above a
+     lonely "1 project". It is named here and sorted to the bottom, so the
+     named clients keep the top of the list. */
   const byClient = (() => {
     const map = {};
     shown.forEach((p) => { (map[p.client] = map[p.client] || []).push(p); });
-    return Object.keys(map).sort().map((name) => ({
-      name: name,
-      client: IV.clients.filter((c) => c.name === name)[0] || null,
-      items: map[name],
-    }));
+    return Object.keys(map)
+      .sort((a, b) => (!a ? 1 : !b ? -1 : a < b ? -1 : a > b ? 1 : 0))
+      .map((name) => ({
+        name: name || 'No client',
+        client: IV.clients.filter((c) => c.name === name)[0] || null,
+        items: map[name],
+      }));
   })();
 
   const groupHead = (g) => (
