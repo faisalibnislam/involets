@@ -133,7 +133,8 @@ export default async function handler(req, res) {
   const live = (e) => {
     if (!e.running) return e.minutes || 0;
     const since = e.started_at ? new Date(e.started_at).getTime() : Date.now();
-    return (e.minutes || 0) + Math.max(0, Math.round((Date.now() - since) / 60000));
+    /* Rounded down, like every clock in the product: see api/timer.js. */
+    return (e.minutes || 0) + Math.max(0, Math.floor((Date.now() - since) / 60000));
   };
 
   /* One entry can be running at a time. It is reported on its own as well as
@@ -156,6 +157,8 @@ export default async function handler(req, res) {
     running: onClock ? {
       id: onClock.id, project: onClock.project_id, description: onClock.description || '',
       day: onClock.at, minutes: live(onClock), startedAt: onClock.started_at,
+      /* see api/timer.js: with startedAt, the anchor to count from */
+      banked: onClock.minutes || 0,
     } : null,
     week: days.map((d) => ({
       day: d,

@@ -390,9 +390,17 @@ async function running() {
 /* Elapsed minutes are DERIVED from when the sitting started, never counted:
    a throttled worker, a sleeping machine and a reopened browser all come back
    with the right figure. */
+/* The minutes already banked on the entry count too: a sitting resumed
+   with five minutes on it reads 5m, not 0m, which is what the panel beside
+   it says. /api/timer sends `banked`; an entry assumed offline has none. */
+function anchorOf(entry) {
+  if (!entry || !entry.startedAt) return null;
+  return new Date(entry.startedAt).getTime() - (Number(entry.banked) || 0) * 60000;
+}
 function minutesOf(entry) {
-  if (!entry || !entry.startedAt) return 0;
-  return Math.max(0, Math.floor((Date.now() - new Date(entry.startedAt).getTime()) / 60000));
+  const anchor = anchorOf(entry);
+  if (anchor == null) return 0;
+  return Math.max(0, Math.floor((Date.now() - anchor) / 60000));
 }
 
 function badgeText(entry) {
@@ -423,6 +431,15 @@ async function paintBadge() {
   const entry = await running();
   await chrome.action.setBadgeText({ text: badgeText(entry) });
   await chrome.action.setBadgeBackgroundColor({ color: '#4F5CB2' });
+  /* ON THE MINUTE, NOT A MINUTE AFTER INSTALL. A plain one-minute period
+     fires at whatever second the alarm happened to be made, so the badge
+     turned over up to 59 seconds after the panel did. The next firing is
+     put on the running entry's own minute boundary instead. */
+  const anchor = anchorOf(entry);
+  if (anchor != null) {
+    const next = anchor + (Math.floor((Date.now() - anchor) / 60000) + 1) * 60000 + 250;
+    try { await chrome.alarms.create(ALARM, { when: next, periodInMinutes: TICK_MINUTES }); } catch (e) { /* the plain period still runs */ }
+  }
 }
 
 /* ---------- idle ----------

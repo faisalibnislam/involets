@@ -26,7 +26,10 @@ export default async function handler(req, res) {
      reason the rest of the store computes rather than stores: a number
      written down every minute is a number that can be wrong. */
   const since = data.started_at ? new Date(data.started_at).getTime() : Date.now();
-  const elapsed = Math.max(0, Math.round((Date.now() - since) / 60000));
+  /* Whole minutes, rounded DOWN — the rule every clock in the product
+     keeps (the desk, the popup, the Mac's panel and its menu bar), so two of
+     them can never show different minutes for the same run. */
+  const elapsed = Math.max(0, Math.floor((Date.now() - since) / 60000));
 
   return send(res, 200, {
     running: {
@@ -36,6 +39,11 @@ export default async function handler(req, res) {
       startedAt: data.started_at,
       /* minutes already banked on the entry, plus this run */
       minutes: (data.minutes || 0) + elapsed,
+      /* The banked part on its own. With startedAt it is the one anchor a
+         client needs to count the running figure itself — banked plus whole
+         minutes since startedAt — instead of starting from zero on a
+         resumed entry, which is what the Mac's menu bar did. */
+      banked: data.minutes || 0,
       billable: data.billable,
     },
   });

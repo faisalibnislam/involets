@@ -404,7 +404,9 @@ function Popup(props) {
   const minutes = live ? Math.max(0, Math.min(CEILING, Math.floor((now - anchors.current[live.id]) / 60000))) : 0;
   React.useEffect(() => {
     if (!running) return undefined;
-    const t = setInterval(() => setNow(Date.now()), 5000);
+    /* Every second, so a minute turns over when the badge's does rather
+       than up to five seconds after it. */
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [running]);
 

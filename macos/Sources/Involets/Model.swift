@@ -63,6 +63,8 @@ struct Snapshot: Decodable {
     var description = ""
     var minutes = 0
     var startedAt: String?
+    /* Minutes already on the entry before this run -- see api/timer.js. */
+    var banked: Int?
 
     init(id: String, project: String?, description: String, minutes: Int, startedAt: String?) {
       self.id = id; self.project = project; self.description = description
@@ -76,8 +78,9 @@ struct Snapshot: Decodable {
       description = ((try? c.decodeIfPresent(String.self, forKey: .description)) ?? nil) ?? ""
       minutes = ((try? c.decodeIfPresent(Int.self, forKey: .minutes)) ?? nil) ?? 0
       startedAt = try? c.decodeIfPresent(String.self, forKey: .startedAt) ?? nil
+      banked = try? c.decodeIfPresent(Int.self, forKey: .banked) ?? nil
     }
-    enum CodingKeys: String, CodingKey { case id, project, description, minutes, startedAt }
+    enum CodingKeys: String, CodingKey { case id, project, description, minutes, startedAt, banked }
   }
 
   struct WeekDay: Decodable, Identifiable {
@@ -378,6 +381,8 @@ final class PanelModel: ObservableObject {
     sheet = nil
     trouble = nil
     phase = .signedOut
+    anchor = nil
+    tick()
   }
 
   private func paintFromCache() {
@@ -411,6 +416,95 @@ final class PanelModel: ObservableObject {
   }
 
   @Published private(set) var cells: [Cell] = []
+
+  /* ONE CLOCK, AND THE MENU BAR READS IT.
+   *
+   * The panel showed the server's figure, refreshed every thirty seconds and
+   * rounded to the nearest minute; the menu bar counted on its own from
+   * started_at alone, on a one-minute alarm set whenever it happened to be
+   * set. So a resumed sitting read 5m in the panel and 0m in the bar, and
+   * even a fresh one turned over in the two places seconds apart.
+   *
+   * Now there is one anchor -- the moment the running sitting's clock read
+   * zero: started_at less the minutes already banked on it -- and one rule,
+   * whole minutes since the anchor, rounded down, as the server now does
+   * too. The panel's figures are rewritten from it exactly on each minute
+   * boundary, and the same tick hands the menu bar its text, so the two
+   * change in the same instant. */
+  private var anchor: Date?
+  private var minuteTimer: Foundation.Timer?
+  /* The menu bar's text, told on every tick and every change of state. */
+  var onBadge: ((String) -> Void)?
+  /* Whether the model knows what is running yet -- until the first snapshot
+     it does not, and the worker's own badge is the better answer. */
+  var knowsClock: Bool { phase == .ready }
+
+  private static func instant(_ iso: String?) -> Date? {
+    guard let raw = iso, !raw.isEmpty else { return nil }
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    if let d = f.date(from: raw) { return d }
+    f.formatOptions = [.withInternetDateTime]
+    if let d = f.date(from: raw) { return d }
+    /* Postgres writes six places of fraction, which the formatter will not
+       always take; the seconds are all this needs. */
+    let trimmed = raw.replacingOccurrences(of: "\\.\\d+", with: "", options: .regularExpression)
+    return f.date(from: trimmed)
+  }
+
+  /* Where the anchor comes from a snapshot: started_at and banked when the
+     account sent them, else the figure it sent, counted back from now. */
+  private func anchorFromSnapshot() {
+    guard let run = snapshot.running ?? snapshot.liveEntry.map({ Snapshot.Running(id: $0.id, project: $0.project, description: $0.description, minutes: $0.minutes, startedAt: nil) }) else {
+      anchor = nil
+      return
+    }
+    if let started = Self.instant(run.startedAt), let banked = run.banked {
+      anchor = started.addingTimeInterval(-Double(banked) * 60)
+    } else {
+      anchor = Date().addingTimeInterval(-Double(run.minutes) * 60)
+    }
+  }
+
+  /* Say the current figure again, now -- after something else wrote to the
+     bar (the self-test does, to check both of its states). */
+  func redrawBadge() { tick() }
+
+  static func badgeText(_ minutes: Int) -> String {
+    minutes < 60 ? "\(minutes)m" : "\(minutes / 60):" + String(format: "%02d", minutes % 60)
+  }
+
+  /* Rewrite the running figures from the anchor, tell the menu bar, and
+     wake again on the next minute boundary. */
+  private func tick() {
+    minuteTimer?.invalidate()
+    minuteTimer = nil
+    guard let anchor = anchor, isRunning else {
+      onBadge?("")
+      return
+    }
+    let minutes = max(0, Int(floor(Date().timeIntervalSince(anchor) / 60)))
+    let runningId = snapshot.running?.id ?? snapshot.liveEntry?.id
+    var previous: Int?
+    if let i = snapshot.entries.firstIndex(where: { $0.running || $0.id == runningId }) {
+      previous = snapshot.entries[i].minutes
+      if previous != minutes { snapshot.entries[i].minutes = minutes }
+      /* The day's total moves with it, so the strip agrees with the row. */
+      if let was = previous, was != minutes,
+         let d = snapshot.week.firstIndex(where: { $0.day == snapshot.entries[i].day }) {
+        snapshot.week[d].minutes = max(0, snapshot.week[d].minutes + (minutes - was))
+        buildCells()
+      }
+    }
+    if snapshot.running != nil, snapshot.running?.minutes != minutes { snapshot.running?.minutes = minutes }
+    onBadge?(Self.badgeText(minutes))
+    let next = anchor.addingTimeInterval(Double(minutes + 1) * 60 + 0.05)
+    let timer = Foundation.Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in
+      Task { @MainActor in self?.tick() }
+    }
+    RunLoop.main.add(timer, forMode: .common)
+    minuteTimer = timer
+  }
 
   private func buildCells(pending: Bool = false) {
     let today = self.today
@@ -448,7 +542,9 @@ final class PanelModel: ObservableObject {
       selectedDay = snap.today
     }
     phase = .ready
+    anchorFromSnapshot()
     buildCells()
+    tick()
     retime()
   }
 
@@ -536,12 +632,18 @@ final class PanelModel: ObservableObject {
       snapshot.running = Snapshot.Running(id: id, project: project, description: description, minutes: 0, startedAt: nil)
     }
     selectedDay = snapshot.today
+    /* The press moves the clock: a resumed sitting carries on from its
+       minutes, a new one from zero -- in the panel and the bar at once. */
+    anchor = Date().addingTimeInterval(-Double(snapshot.running?.minutes ?? 0) * 60)
+    tick()
     retime()
   }
 
   private func assumeStopped() {
     for i in snapshot.entries.indices { snapshot.entries[i].running = false }
     snapshot.running = nil
+    anchor = nil
+    tick()
     retime()
   }
 
