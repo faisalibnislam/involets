@@ -47,7 +47,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /* The worker first: the panel asks it what is true as soon as it opens,
        and a panel that opens onto an unanswered question shows a white
        rectangle for as long as the answer takes. */
-    worker = Worker(onBadge: { [weak self] text in self?.setBadge(text) })
+    /* The worker's badge is the menu bar's text only until the panel knows
+       what is running. After that the panel's own clock draws it (see
+       PanelModel.tick), so the two cannot disagree; the worker's text is
+       then a signal -- running where the panel thinks stopped, or the other
+       way round, means something changed elsewhere, and the panel asks. */
+    worker = Worker(onBadge: { [weak self] text in
+      guard let self = self else { return }
+      guard let model = self.panel?.model, model.knowsClock else { self.setBadge(text); return }
+      if text.isEmpty == model.isRunning { model.refresh() }
+    })
     worker.start()
 
     /* Menu bar and Dock unless the person has said otherwise -- see
@@ -58,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     DockPresence.apply()
 
     panel = PanelController(worker: worker, store: worker.store)
+    panel.model.onBadge = { [weak self] text in self?.setBadge(text) }
     panel.onPin = { [weak self] on in self?.keepOpen(on) }
     panel.isPinned = { [weak self] in self?.kept != nil }
     panel.onConnect = { [weak self] in self?.connect() }
@@ -80,6 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
       button.target = self
       button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
+    /* Whatever the panel's clock said while there was no item to say it on. */
+    applyBadge()
 
     Hotkey.shared.onPress = { [weak self] in self?.worker.toggleTimer() }
     Hotkey.shared.enable()
@@ -282,6 +294,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let whileRunning = self.badgeDescription
         self.setBadge("")
         let whileStopped = self.badgeDescription
+        /* and give the bar back to the panel's clock */
+        self.panel.model.redrawBadge()
         line(whileRunning == "play + 2:17" && whileStopped == "mark, no time",
              "menu bar", "running shows " + whileRunning + ", stopped shows " + whileStopped)
 
@@ -312,6 +326,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if connected {
           line(!self.panel.isOffline, "reaches the account",
                self.panel.isOffline ? "NO — the panel is showing Offline" : "yes, the week came back from the API")
+
+          /* ONE CLOCK: with something running, the bar must say exactly
+             what the panel says -- same minutes, same moment. */
+          let model = self.panel.model
+          if model.isRunning, let run = model.snapshot.running ?? model.snapshot.liveEntry.map({ Snapshot.Running(id: $0.id, project: $0.project, description: $0.description, minutes: $0.minutes, startedAt: nil) }) {
+            let panelSays = PanelModel.badgeText(run.minutes)
+            line(self.badgeText == panelSays, "one clock",
+                 self.badgeText == panelSays
+                   ? "menu bar and panel both say " + panelSays
+                   : "menu bar says \(self.badgeText.isEmpty ? "nothing" : self.badgeText), panel says " + panelSays)
+          } else {
+            print("  · one clock — nothing running to compare")
+          }
         }
 
         /* And what it LOOKS like: drawn, measured and not empty. Everything
@@ -668,7 +695,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
   /* Applied separately from being told, so that turning the setting off puts
      the bar right immediately rather than at the next minute's tick. */
   private func applyBadge() {
-    guard let button = statusItem.button else { return }
+    /* The panel's clock can speak before the status item exists -- it
+       paints from the cached week during launch. The text is kept in
+       badgeText and drawn once the item is made. */
+    guard let item = statusItem, let button = item.button else { return }
     let text = MenuBarTime.isOn ? badgeText : ""
     if text.isEmpty {
       button.image = mark

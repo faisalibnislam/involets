@@ -113,11 +113,23 @@
     /* The running sitting is reported on its own too: one started before
        Monday is still on the clock, and the panel must not decide it has
        stopped because its week has rolled over. */
+    /* The running sitting counts from the same anchor the badge does —
+       banked minutes plus whole minutes since it started — so the popup
+       and the toolbar button never show different figures. */
+    if (snap.running && snap.running.startedAt && snap.running.banked != null) {
+      var anchor = Date.parse(snap.running.startedAt) - Number(snap.running.banked) * 60000;
+      rows.forEach(function (r) { if (r.id === snap.running.id && isFinite(anchor)) r.anchor = anchor; });
+    }
     if (snap.running && !rows.some(function (r) { return r.id === snap.running.id; })) {
       rows.push(entryOf({
         id: snap.running.id, day: snap.running.day, project: snap.running.project,
         description: snap.running.description, minutes: snap.running.minutes, running: true,
       }, at));
+      var last = rows[rows.length - 1];
+      if (snap.running.startedAt && snap.running.banked != null) {
+        var a2 = Date.parse(snap.running.startedAt) - Number(snap.running.banked) * 60000;
+        if (isFinite(a2)) last.anchor = a2;
+      }
     }
     var thisMonday = mondayOf(today);
     Object.keys(otherWeeks).forEach(function (m) {

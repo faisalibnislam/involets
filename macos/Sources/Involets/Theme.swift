@@ -39,7 +39,7 @@ enum Paper {
      pale ink for text on dark paper, and white on it does not read. */
   static let accentFill = tone(0x4F5CB2, 0x4F5CB2)   // --lav-600
 
-  /* the two tinted papers the panel uses for a question and for a receipt */
+  /* the tinted papers: butter for a question, sage kept for a confirmation */
   static let butter = tone(0xFBF3DA, 0x584512)       // --but-100 / --but-800
   static let butterEdge = tone(0xF6E5B2, 0x6E561A)   // --but-200 / a step above but-800
   static let sage = tone(0xE5EEE3, 0x2F4E2D)         // --sag-100 / --sag-800
