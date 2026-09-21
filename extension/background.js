@@ -401,6 +401,24 @@ function badgeText(entry) {
   return m < 60 ? String(m) + 'm' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
 }
 
+/* THE BAR ANSWERS THE PRESS, NOT THE SERVER.
+ *
+ * paintBadge waits for two round trips — the act, then "what is running
+ * now?" — which is the second or two between pressing Start and seeing the
+ * time in the menu bar (the Mac's) or on the toolbar button (Chrome's). The
+ * outcome of a Start or a Stop is known the moment it is pressed, so it is
+ * drawn then; the paintBadge that follows the answer corrects it if the
+ * account disagrees. A sitting that has just started reads 0m, which is
+ * what badgeText would say of it anyway. */
+async function showNow(type) {
+  if (type === 'start') {
+    await chrome.action.setBadgeText({ text: '0m' });
+    await chrome.action.setBadgeBackgroundColor({ color: '#4F5CB2' });
+  } else if (type === 'stop') {
+    await chrome.action.setBadgeText({ text: '' });
+  }
+}
+
 async function paintBadge() {
   const entry = await running();
   await chrome.action.setBadgeText({ text: badgeText(entry) });
@@ -452,6 +470,7 @@ chrome.commands.onCommand.addListener(async (command) => {
   const entry = await running();
   /* Through timer(), so Alt+Shift+T offline is queued like a press in the
      popup rather than thrown away. */
+  await showNow(entry ? 'stop' : 'start');
   await timer(entry ? 'stop' : 'start');
   await paintBadge();
 });
@@ -608,6 +627,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         const { awaySince } = await chrome.storage.local.get('awaySince');
         if (awaySince) body = Object.assign({}, body, { until: new Date(awaySince).toISOString() });
       }
+      await showNow(msg.type);
       const out = await timer(msg.type, body);
       await chrome.storage.local.remove(['awaySince', 'awayKind']);
       await paintBadge();
