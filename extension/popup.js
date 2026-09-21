@@ -63,6 +63,16 @@
   /* Whether the store holds this account's work yet, rather than the sample
      it is loaded with. */
   var filled = false;
+  /* WHAT IS ON SCREEN AFTER A PRESS IS THE PRESS. The popup changes the
+     store at once and sends the act; a snapshot already on its way was
+     answered before the act reached the account, and filling from it put
+     the old state back for a second — Start, then Stop again. Every act
+     bumps `generation` and counts itself pending, and a snapshot is only
+     used if nothing was pressed since it was asked for and nothing is still
+     on its way. The act's own load, after the account answers, trues it up.
+     The Mac panel keeps the same rule (PanelModel.refresh). */
+  var generation = 0;
+  var pending = 0;
 
   function entryOf(e, at) {
     var row = {
@@ -179,7 +189,9 @@
     var s4 = React.useState(null); var twofa = s4[0]; var setTwofa = s4[1];
 
     var load = React.useCallback(function () {
+      var asked = generation;
       return ask('snapshot').then(function (s) {
+        if (asked !== generation || pending > 0) return;
         arrivedRef.current = true;
         if (!s || !s.connected) { setPhase('signedout'); return; }
         if (s.needs2fa) {
@@ -241,6 +253,7 @@
        already changed the store, and the refill that follows replaces its
        guess with what the account kept. */
     var then = function (r) {
+      pending = Math.max(0, pending - 1);
       /* This week comes back with the snapshot; any other week that has
          been looked at is asked for again, or an entry added to it — or
          moved into it — would vanish under the copy taken before the act. */
@@ -253,10 +266,10 @@
       });
     };
     var host = {
-      start: function (b) { return ask('start', b).then(then); },
-      stop: function () { return ask('stop').then(then); },
-      saveEntry: function (e) { return ask('saveEntry', e).then(then); },
-      deleteEntry: function (id) { return ask('deleteEntry', { id: id }).then(then); },
+      start: function (b) { generation += 1; pending += 1; return ask('start', b).then(then); },
+      stop: function () { generation += 1; pending += 1; return ask('stop').then(then); },
+      saveEntry: function (e) { generation += 1; pending += 1; return ask('saveEntry', e).then(then); },
+      deleteEntry: function (id) { generation += 1; pending += 1; return ask('deleteEntry', { id: id }).then(then); },
       /* Another week. Its rows join the store beside this week's, and stay
          for as long as the popup is open. */
       week: function (monday) {
