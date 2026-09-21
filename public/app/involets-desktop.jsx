@@ -1325,44 +1325,148 @@ function Desk(props) {
 
   const roomy = measured && deskW >= MIN_DESKTOP;
   const phone = measured && deskW > 0 && deskW <= PHONE_MAX;
-  /* One packer for every widget on the desk, core and installed alike. */
+  /* THE WIDGETS SIT ON A GRID THAT FOLLOWS THE SCREEN.
+   *
+   * The packer below always answered to the desk's size, but only for a
+   * widget nobody had moved: a dragged one kept the exact pixel it was
+   * dropped on, for good. A narrower window left it off the edge or on top
+   * of another, and a wider one never brought the right-hand column back to
+   * the right-hand edge.
+   *
+   * Now the desk is a set of widget-wide columns, worked out for the width it
+   * has right now — as many as fit, the first half counted from the left edge
+   * and the rest from the right, so the two edges keep their widgets however
+   * wide the screen is. Each widget is given a slot on that grid:
+   *
+   *   - one that was dragged keeps its PLACE, not its pixel: which side it
+   *     was dropped nearest, how far in from that side, and how far down.
+   *     It lands in the nearest column to that and the nearest free height,
+   *     snapped to the grid, and moves to the next nearest slot when the
+   *     screen is too small for where it was — going back when there is room.
+   *   - the rest are packed as before: the timer on the left, the day's
+   *     figures on the right, apps' widgets wherever there is most room.
+   *
+   * Heights are the widgets' own, measured once they have drawn, so a
+   * widget whose content grows pushes the one below it rather than sliding
+   * underneath. A widget with nowhere to go is left off rather than stacked. */
+  const [widgetH, setWidgetH] = React.useState({});
+  React.useLayoutEffect(() => {
+    const next = {};
+    let changed = false;
+    document.querySelectorAll('[data-widget]').forEach((el) => {
+      const key = el.getAttribute('data-widget');
+      const box = el.firstElementChild;
+      const h = box ? Math.round(box.offsetHeight) : 0;
+      if (!h) return;
+      next[key] = h;
+      if (Math.abs((widgetH[key] || 0) - h) > 1) changed = true;
+    });
+    if (changed) setWidgetH((prev) => Object.assign({}, prev, next));
+  });
+  const heightOf = (key) => {
+    if (widgetH[key]) return widgetH[key];
+    if (key === 'timer') return WIDGET_H[0];
+    if (key === 'unbilled') return WIDGET_H[1];
+    if (key === 'today') return WIDGET_H[2];
+    const aid = key.slice(3);
+    const a = window.IVADD.byId(aid);
+    return a ? window.IVADD.widgetHeight(a, addonData[aid]) : WIDGET_H[1];
+  };
+  /* A remembered place, back into pixels for the desk as it is now. A place
+     saved before this (a bare {x, y}) is read as measured from the left. */
+  const placeOf = (pref) => {
+    if (!pref) return null;
+    if (pref.side === 'r') return { x: deskW - pref.dx - WIDGETS.width, y: pref.y };
+    if (pref.side === 'l') return { x: pref.dx, y: pref.y };
+    return { x: pref.x, y: pref.y };
+  };
   const widgetLayout = React.useMemo(() => {
     const out = {};
     if (!measured) return out;
+    const top = WIDGETS.top;
     const maxY = deskH - dockReserve - 8;
-    const rightX = deskW - WIDGETS.width - WIDGETS.x;
-    const twoCol = rightX > WIDGETS.x + WIDGETS.width + WIDGET_GAP;
-    const cols = twoCol
-      ? [{ x: WIDGETS.x, y: WIDGETS.top }, { x: rightX, y: WIDGETS.top }]
-      : [{ x: WIDGETS.x, y: WIDGETS.top }];
-    const place = (key, h, prefer) => {
-      const c = cols[Math.min(prefer || 0, cols.length - 1)];
-      let use = c;
-      if (c.y + h > maxY) {
-        use = cols.filter((x) => x.y + h <= maxY)[0];
-        if (!use) { out[key] = null; return; }
+    const step = WIDGETS.width + WIDGET_GAP;
+    const n = Math.max(1, Math.floor((deskW - WIDGETS.x * 2 + WIDGET_GAP) / step));
+    const leftN = Math.ceil(n / 2);
+    const cols = [];
+    for (let i = 0; i < leftN; i += 1) cols.push(WIDGETS.x + i * step);
+    for (let j = 0; j < n - leftN; j += 1) cols.push(deskW - WIDGETS.x - WIDGETS.width - j * step);
+    cols.sort((a, b) => a - b);
+    const snapY = (y) => top + Math.max(0, Math.round((y - top) / GRID) * GRID);
+
+    const placed = [];
+    const free = (x, y, h) => y >= top && y + h <= maxY
+      && !placed.some((r) => r.x === x && y < r.y + r.h + WIDGET_GAP && r.y < y + h + WIDGET_GAP);
+    /* The free height in a column nearest the one asked for: down first,
+       then up. */
+    const nearestY = (x, h, want) => {
+      const start = Math.min(Math.max(snapY(want), top), Math.max(top, snapY(maxY - h)));
+      for (let d = 0; start + d + h <= maxY || start - d >= top; d += GRID) {
+        if (free(x, start + d, h)) return start + d;
+        if (d && free(x, start - d, h)) return start - d;
       }
-      out[key] = { x: use.x, y: use.y };
-      use.y += h + WIDGET_GAP;
+      return null;
     };
-    /* the timer on the left, the two figures on the right */
-    if (coreOff.indexOf('timer') === -1) place('timer', WIDGET_H[0], 0);
-    if (coreOff.indexOf('today') === -1) place('today', WIDGET_H[2], 1);
-    if (coreOff.indexOf('unbilled') === -1) place('unbilled', WIDGET_H[1], 1);
+    const take = (key, x, y, h) => { placed.push({ x: x, y: y, h: h }); out[key] = { x: x, y: y }; };
+
+    const visible = [];
+    if (coreOff.indexOf('timer') === -1) visible.push('timer');
+    if (coreOff.indexOf('today') === -1) visible.push('today');
+    if (coreOff.indexOf('unbilled') === -1) visible.push('unbilled');
     addonWidgets.forEach((aid) => {
       const a = window.IVADD.byId(aid);
-      if (a && a.widget && installed.indexOf(aid) !== -1) {
-        /* whichever column has more room left */
-        const prefer = cols.length > 1 && cols[1].y <= cols[0].y ? 1 : 0;
-        place('aw:' + aid, window.IVADD.widgetHeight(a, addonData[aid]), prefer);
+      if (a && a.widget && installed.indexOf(aid) !== -1) visible.push('aw:' + aid);
+    });
+
+    /* Moved by hand first: they said where they want to be. */
+    visible.forEach((key) => {
+      const want = placeOf(widgetPos[key]);
+      if (!want) return;
+      const h = heightOf(key);
+      const byNearness = cols.slice().sort((a, b) => Math.abs(a - want.x) - Math.abs(b - want.x));
+      for (const x of byNearness) {
+        const y = nearestY(x, h, want.y);
+        if (y != null) { take(key, x, y, h); return; }
       }
+      out[key] = null;
+    });
+    /* Then the rest, packed the way the desk always packed them. */
+    const firstFree = (key, order) => {
+      const h = heightOf(key);
+      for (const x of order) {
+        const y = nearestY(x, h, top);
+        if (y != null) { take(key, x, y, h); return; }
+      }
+      out[key] = null;
+    };
+    const leftFirst = cols.slice();
+    const rightFirst = cols.slice().reverse();
+    visible.forEach((key) => {
+      if (key in out) return;
+      if (key === 'timer') { firstFree(key, leftFirst); return; }
+      if (key === 'today' || key === 'unbilled') { firstFree(key, rightFirst); return; }
+      /* an app's widget: whichever edge column has more room left */
+      const fill = (x) => placed.filter((r) => r.x === x).reduce((m, r) => Math.max(m, r.y + r.h), top);
+      const l = cols[0];
+      const r = cols[cols.length - 1];
+      firstFree(key, fill(r) <= fill(l) ? rightFirst : leftFirst);
     });
     return out;
-    /* addonData, because a widget whose height follows its own content —
-       Currency grows a row per currency — must be re-reserved when that
-       content changes. A widget the person has dragged keeps its place
-       regardless: widgetPos wins over this. */
-  }, [measured, deskW, deskH, dockReserve, addonWidgets, installed, coreOff, addonData]);
+  }, [measured, deskW, deskH, dockReserve, addonWidgets, installed, coreOff, addonData, widgetPos, widgetH]);
+
+  /* Dragging draws the widget under the pointer; letting go records the
+     PLACE — which side, how far in, how far down — and the grid snaps it. */
+  const [dragging, setDragging] = React.useState(null);
+  const widgetAt = (key) => (dragging && dragging.key === key ? dragging.pos : widgetLayout[key]);
+  const moveWidget = (key) => (pos, done) => {
+    if (!done) { setDragging({ key: key, pos: pos }); return; }
+    setDragging(null);
+    const right = pos.x + WIDGETS.width / 2 > deskW / 2;
+    const place = right
+      ? { side: 'r', dx: Math.max(0, deskW - pos.x - WIDGETS.width), y: pos.y }
+      : { side: 'l', dx: Math.max(0, pos.x), y: pos.y };
+    setWidgetPos(Object.assign({}, widgetPos, { [key]: place }));
+  };
 
   const slotFits = (i) => !!widgetLayout[['timer', 'unbilled', 'today'][i]];
   const nextZ = (list) => list.reduce((m, x) => Math.max(m, x.z), 0) + 1;
@@ -3289,7 +3393,7 @@ function Desk(props) {
             <C.DesktopWidget2
               title={running ? 'Tracking' : 'Timer'}
               icon="clock"
-              pos={widgetPos.timer || widgetLayout.timer}
+              pos={widgetAt('timer')}
               width={WIDGETS.width}
               tint="lavender"
               grid={GRID}
@@ -3297,7 +3401,7 @@ function Desk(props) {
               zIndex={sheet ? C.Z.widgetActive : (onTop.timer ? C.Z.widgetPinned : C.Z.widget)}
               pinned={!!onTop.timer}
               onPin={() => setOnTop(Object.assign({}, onTop, { timer: !onTop.timer }))}
-              onMove={(pos) => setWidgetPos(Object.assign({}, widgetPos, { timer: pos }))}
+              onMove={moveWidget('timer')}
               onMenu={(pt) => openMenu(pt, { title: 'Timer', items: [
                 { id: 'edit', label: 'Change project or time', icon: 'pencil', onSelect: () => editTimer() },
                 { id: 'toggle', label: running ? 'Stop the timer' : 'Start the timer', icon: running ? 'square' : 'play', onSelect: toggleTimer },
@@ -3343,10 +3447,10 @@ function Desk(props) {
         {roomy && widgetLayout.unbilled ? (
           <div data-widget="unbilled">
             <C.DesktopWidget2
-              title="Unbilled" icon="circle-dashed" pos={widgetPos.unbilled || widgetLayout.unbilled} width={WIDGETS.width} grid={GRID}
+              title="Unbilled" icon="circle-dashed" pos={widgetAt('unbilled')} width={WIDGETS.width} grid={GRID}
               bounds={{ w: deskW, h: deskH }} zIndex={onTop.unbilled ? C.Z.widgetPinned : C.Z.widget} pinned={!!onTop.unbilled}
               onPin={() => setOnTop(Object.assign({}, onTop, { unbilled: !onTop.unbilled }))}
-              onMove={(pos) => setWidgetPos(Object.assign({}, widgetPos, { unbilled: pos }))}
+              onMove={moveWidget('unbilled')}
               onMenu={(pt) => openMenu(pt, { title: 'Unbilled', items: unbilledProjects.map((pr) => ({ id: pr.id, icon: 'folder', label: pr.name, hint: IV.business.currency + Math.round(IV.unbilledValue(pr)).toLocaleString('en-US'), onSelect: () => open('projectDetail', pr) })).concat([{ divider: true }, { id: 'off', label: 'Remove from desktop', icon: 'minus', onSelect: () => removeWidget({ id: 'unbilled', core: true, name: 'Unbilled' }) }, { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) }]).concat([{ divider: true }, { id: 'inv', icon: 'file-text', label: 'Create invoice', onSelect: () => open('createInvoice') }]) })}
             >
               <Money amount={unbilled} size="lg" />
@@ -3367,10 +3471,10 @@ function Desk(props) {
         {roomy && widgetLayout.today ? (
           <div data-widget="today">
             <C.DesktopWidget2
-              title="Today" icon="calendar-days" pos={widgetPos.today || widgetLayout.today} width={WIDGETS.width} grid={GRID}
+              title="Today" icon="calendar-days" pos={widgetAt('today')} width={WIDGETS.width} grid={GRID}
               bounds={{ w: deskW, h: deskH }} zIndex={onTop.today ? C.Z.widgetPinned : C.Z.widget} pinned={!!onTop.today}
               onPin={() => setOnTop(Object.assign({}, onTop, { today: !onTop.today }))}
-              onMove={(pos) => setWidgetPos(Object.assign({}, widgetPos, { today: pos }))}
+              onMove={moveWidget('today')}
               onMenu={(pt) => openMenu(pt, { title: 'Today', items: [{ id: 'time', icon: 'clock', label: 'Open Timesheet', onSelect: () => open('time') }, { id: 'reports', icon: 'chart-no-axes-column', label: 'Open Reports', onSelect: () => open('reports') }, { divider: true }, { id: 'off', label: 'Remove from desktop', icon: 'minus', onSelect: () => removeWidget({ id: 'today', core: true, name: 'Today' }) }, { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) }] })}
             >
               <Duration minutes={todayTracked} size="lg" />
@@ -3607,8 +3711,7 @@ function Desk(props) {
           const a = window.IVADD.byId(aid);
           if (!a || !a.widget || installed.indexOf(aid) === -1) return null;
           const key = 'aw:' + aid;
-          const home = widgetLayout[key];
-          const pos = widgetPos[key] || home;
+          const pos = widgetAt(key);
           if (!pos) return null;
           const W = a.widget;
           return (
@@ -3624,7 +3727,7 @@ function Desk(props) {
                 zIndex={onTop[key] ? C.Z.widgetPinned : C.Z.widget}
                 pinned={!!onTop[key]}
                 onPin={() => setOnTop(Object.assign({}, onTop, { [key]: !onTop[key] }))}
-                onMove={(p) => setWidgetPos(Object.assign({}, widgetPos, { [key]: p }))}
+                onMove={moveWidget(key)}
                 onMenu={(pt) => openMenu(pt, { title: a.widgetTitle || a.name, items: [
                   { id: 'open', label: 'Open ' + a.name, icon: a.icon, onSelect: () => open('addon:' + aid) },
                   { id: 'gallery', label: 'All widgets…', icon: 'layout-grid', onSelect: () => setGallery(true) },
