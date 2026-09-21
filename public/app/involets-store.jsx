@@ -75,9 +75,25 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     subs.slice().forEach(function (f) { try { f(IV.rev); } catch (e) { /* a bad listener must not stop the rest */ } });
   };
 
-  /* ---------- ids ---------- */
-  var n = 100;
-  function uid(prefix) { n += 1; return prefix + n; }
+  /* ---------- ids ----------
+     A COUNTER CANNOT MINT AN ID HERE, and it took losing a project to see it.
+
+     This was `var n = 100` and `prefix + (n += 1)`, which is only unique
+     within one page load. The counter went back to 100 on every reload, so
+     the first project made in any sitting was always p101 — and an account
+     that already had a p101 got a second one. The id is half the primary key
+     in Postgres (user_id, id), so the new row and the old row were the same
+     row: it appeared on the desk wearing the other project's hours, and the
+     next pull replaced it with the project that was already there. Entries
+     cascade from projects, so the same collision on a delete would have taken
+     the hours with it.
+
+     Time plus a little randomness instead, which is what IVSUP has always
+     minted (involets-support-store.js) and what the trash uses for its own
+     ids. It is unique across reloads and across devices — the desk, the Mac
+     app and the phone all write to one account, and a counter each is three
+     ways to make the same p101. */
+  function uid(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   IV.uid = uid;
 
   /* ---------- persistence ----------
