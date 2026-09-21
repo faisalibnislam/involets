@@ -232,3 +232,65 @@ Open the DC in a browser. The console should be silent — the Babel 500 KB note
 split, so a new warning means something you just did. The App DC loads all seventeen modules
 through 0×0 `IVS.Loader` mounts; adding a module means adding one of those (and to the console
 and extension documents too, if they need it).
+
+**Test an edit in a NEW tab.** The DC runtime compiles each `app/*.jsx` once per browsing
+context and keeps that copy: reloading, a new query string, or `fetch(…, {cache: 'reload'})`
+all go on running the old compile. A revert is only tested once the page is seen loading the
+reverted bytes, and "it still reproduces after I reverted" is evidence about the runtime, not
+the code, until the runtime is proven fresh. The browser pane's console log also survives
+navigation, so an error in it may belong to a build that is no longer there.
+
+**Test against a first-visit store.** `http://localhost:4321` carries weeks of saved
+`involet.data.v4`; `http://127.0.0.1:4321` is a separate origin with separate storage, so it
+seeds fresh — and the shipped seed differs (it arrives with a timer already running). A fix
+measured only on localhost can be exactly wrong for everyone else.
+
+**Verify a PDF with Quartz, not a browser.** `qlmanage -t -s 1200 -o /tmp/out <file>.pdf`, then
+read the PNG. Chrome's PDFium rendered a broken woff2 font embed perfectly while Preview drew
+every glyph as `.notdef`. `IVPDF.__loaded` keeps an old exporter alive in a tab that has already
+exported. Check all fourteen brand families, not only the default.
+
+**The Mac panel cannot be photographed honestly.** `--shot` renders through `ImageRenderer`,
+which draws placeholders for TextField, Toggle and system DatePicker — and a placeholder expands
+to fill, so a broken layout and a correct one look the same. `--shot --sheet` opens the
+add-time sheet and prints every control's real geometry from the accessibility tree; read that.
+The app refuses `--shot`/`--self-test` while another copy is running, correctly: two copies share
+one Supabase session and rotate each other's refresh token away.
+
+## Shipping
+
+**The app's version is `1.M.mm`,** written once as `APP_VERSION` in `involets-chrome.jsx` and
+shown in About Involets. The `1` never moves; the middle digit is a medium update; the last two
+are a minor one (`1.0.01` … `1.0.09`, `1.0.10`). **Bump it in the same commit as the change, on
+every push that changes what the app does.** It is not the same line as the Chrome extension and
+the Mac app, which share theirs out of `extension/manifest.json` (`macos/build.sh` reads it for
+`CFBundleShortVersionString`) — Chrome refuses an extension whose version goes down, and reads
+`1.0.00` as `1.0.0`. Bump the manifest separately when the extension or Mac app changes.
+
+**Batch changes; push only when asked.** Every push builds a Vercel preview and every merge to
+`main` builds production, and the account is on the free plan's 100-deployments-a-day limit.
+Commit locally and say what is waiting. When a push is asked for, rebase onto `origin/main`
+first: `main` squash-merges, so a branch often still carries commits whose content is already
+live, and git drops them in the rebase instead of spending builds on them.
+
+**When a merge does not deploy,** check the commit status before anything else:
+`gh api repos/faisalibnislam/involets/commits/<sha>/status`. "Deployment rate limited — retry in
+24 hours" means the limit, and the window is rolling. `vercel --prod --yes` from a linked
+checkout ships the working tree without a push. **Never promote a preview deployment to
+production:** every environment variable here is production-only, so a preview was built without
+the Supabase and Resend credentials. The MCP `create_deployment` tool rejects its own request
+body; use the CLI.
+
+**`involets.com` redirects to `www` with a 308.** `curl` without `-L` reports 308 for
+everything, which reads as a missing deploy. Webhooks must target `www.involets.com` — the
+Resend inbound one is `https://www.involets.com/api/mail/inbound`.
+
+**Migrations are applied directly.** `supabase/migrations/` is the record of the production
+database, not what builds it: nothing in the Vercel pipeline runs SQL. Write the file and apply
+it (Supabase `apply_migration`, project `mdksrpqiefikjaniolky`) in the same change. Never edit an
+applied migration; add one that supersedes it.
+
+**The extension installs unpacked** — no `update_url`, no Web Store listing. Vercel rebuilds
+`public/involets-extension.zip` and `extension/vendor/` from source on every deploy
+(`vercel-build`), so neither is committed; an installed copy updates only when it is reloaded at
+`chrome://extensions`.
