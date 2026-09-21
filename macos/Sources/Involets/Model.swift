@@ -578,6 +578,40 @@ final class PanelModel: ObservableObject {
     loadWeek(anchor)
   }
 
+  /* BACK AND FORWARD A DAY, WHICH IS WHAT THE ARROWS DO.
+   *
+   * The day moves and is selected; the week follows only when the day walks
+   * off the edge of it -- back from a Monday lands on the Sunday before, with
+   * that week drawn. The same rule as the desk's panel and the extension, so
+   * the three arrows mean one thing. Never past today: there is nothing to
+   * see in a day that has not happened. */
+  var canStepForward: Bool { day < today }
+
+  func stepDay(_ days: Int) {
+    guard let from = Self.date(day) else { return }
+    let target = Self.iso(from.addingTimeInterval(Double(days) * 86400 + 3600))
+    guard target <= today else { return }
+    if snapshot.week.contains(where: { $0.day == target }) {
+      selectedDay = target
+      return
+    }
+    guard let moved = Self.date(target) else { return }
+    let home = Self.date(today).map { Self.iso(Self.monday(of: $0)) }
+    otherWeek = (home == Self.iso(Self.monday(of: moved))) ? nil : target
+    if let known = cachedWeek(for: target) {
+      show(known, anchor: target)
+    } else {
+      let monday = Self.monday(of: moved)
+      snapshot.week = (0..<7).map { n in
+        Snapshot.WeekDay(day: Self.iso(monday.addingTimeInterval(Double(n) * 86400 + 3600)), minutes: 0)
+      }
+      snapshot.entries = []
+      selectedDay = target
+      buildCells(pending: true)
+    }
+    loadWeek(target)
+  }
+
   /* Back to the day you are actually having, from wherever the strip has
      wandered -- another day of this week, or another week entirely. One
      control for both, because "take me back" is one thought. */
@@ -612,7 +646,14 @@ final class PanelModel: ObservableObject {
     var snap = snap
     snap.today = today
     snapshot = snap
-    selectedDay = snap.week.first(where: { $0.minutes > 0 })?.day ?? snap.week.first?.day
+    /* The day already chosen, when this is still its week -- a background
+       refresh of the week on screen must not move the selection. Otherwise
+       the day that was asked for, so a step of a day lands on that day; and
+       a week reached some other way opens on its first day with time in it. */
+    let has = { (d: String?) in d.map { d in snap.week.contains(where: { $0.day == d }) } ?? false }
+    selectedDay = has(selectedDay) ? selectedDay
+      : has(anchor) ? anchor
+      : (snap.week.first(where: { $0.minutes > 0 })?.day ?? snap.week.first?.day)
     phase = .ready
     buildCells()
   }

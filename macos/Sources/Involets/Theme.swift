@@ -208,6 +208,10 @@ enum Clock {
     if let f = patterns[pattern] { return f.string(from: date) }
     let f = DateFormatter()
     f.timeZone = utc
+    /* Fixed English names, not the Mac's own. Under en_GB current ICU spells
+       September "Sept", and the desk's panel says "Sep" (IV.MONTHS_SHORT) --
+       the same date may not read two ways in one product. */
+    f.locale = Locale(identifier: "en_US_POSIX")
     if pattern == "full" { f.dateStyle = .full } else { f.dateFormat = pattern }
     patterns[pattern] = f
     return f.string(from: date)

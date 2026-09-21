@@ -532,13 +532,6 @@ function MiniCalendar({ base, minutesFor, onOpenDay }) {
    so they share a body: lavender paper, the clock at timer scale, project and
    client beneath, the round start/stop at the right. */
 
-/* The key a live store files today's entries under. Declared beside the panel
-   rather than inside it, because the initial state above runs before the
-   panel's own consts exist. */
-function KEY_OF_TODAY(IV, iso) {
-  const d = (IV.days || []).filter((x) => (IV.isoForDay ? IV.isoForDay(x.key) : x.key) === iso)[0];
-  return d ? d.key : iso;
-}
 
 function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, onToggle, onPick, onResume, onEdit, onOpenTime, onAdd, onNewProject, onDeleteEntry, onRowMenu, onWeek, today }) {
   /* the widget shows the same rows in a smaller hand, so more of the day fits */
@@ -580,12 +573,6 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
   /* Nothing to track against is a different situation from a quiet day, and
      it has a different next action. */
   const noProjects = IV.projects.length === 0;
-  /* Opens on today when the day list has one, which is what somebody
-     reaching for the timer is looking at. */
-  const [day, setDay] = React.useState(() => {
-    const t = (IV.days || []).filter((d) => d.key === 'today')[0];
-    return (t && t.key) || (today && KEY_OF_TODAY(IV, today)) || (IV.days[0] && IV.days[0].key);
-  });
   const [extra, setExtra] = React.useState([]);
 
   /* Today, and which key each date is filed under.
@@ -603,7 +590,6 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
     return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(2026, 8, 7);
   })();
-  const [offset, setOffset] = React.useState(0);
   /* Derived from the day list rather than written out, so a store that files
      its days under ISO dates — as the extension's does — needs no second map
      here to agree with it. */
@@ -616,34 +602,52 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
     return map;
   })();
   const iso = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
-  const monday = (() => {
-    const d = new Date(TODAY);
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + offset * 7);
-    return d;
-  })();
+  const dateOf = (k) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k); return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); };
+  const todayIso = iso(TODAY);
+
+  /* THE SELECTED DAY IS THE ONE THING THIS PANEL NAVIGATES.
+     The arrows step a day at a time and select it, and the strip follows:
+     stepping back from a Monday lands on the Sunday before, with that week
+     drawn. It opens on today, which is what somebody reaching for the timer
+     is looking at, and never steps past it — there is nothing to see in a
+     day that has not happened. The week is derived from the day, never
+     stored beside it, so the two cannot disagree. */
+  const [sel, setSel] = React.useState(todayIso);
+  const step = (n) => {
+    const d = dateOf(sel);
+    d.setDate(d.getDate() + n);
+    const k = iso(d);
+    if (k <= todayIso) setSel(k);
+  };
+  const day = KEY_FOR[sel] || sel;
+  const mondayOf = (dt) => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+  const monday = mondayOf(dateOf(sel));
+  /* Whole weeks between the one shown and this one; round, because a week
+     that crosses a clock change is an hour short of seven days. */
+  const offset = Math.round((monday - mondayOf(TODAY)) / (7 * 864e5));
   const week = [];
   for (let n = 0; n < 7; n += 1) {
     const dt = new Date(monday);
     dt.setDate(monday.getDate() + n);
     const k = iso(dt);
     week.push({
+      iso: k,
       key: KEY_FOR[k] || k,
       letter: ['M', 'T', 'W', 'T', 'F', 'S', 'S'][n],
       date: IV.shortDate(k),
       isToday: k === iso(TODAY),
     });
   }
-  /* The key today is filed under. The desk names it 'today'; the extension
-     files every day under its date. Comparing against the literal name kept
-     the Today button on screen for good in the extension, and pressing it
-     chose a day no column in the strip is filed under. */
-  const todayKey = KEY_FOR[iso(TODAY)] || iso(TODAY);
   /* A host that holds only one week of entries is told which week is being
      looked at, so it can fetch it. The desk holds every entry and passes
      nothing. */
   const mondayIso = iso(monday);
   React.useEffect(() => { if (onWeek) onWeek(mondayIso, offset); }, [mondayIso]);
-  const weekLabel = offset === 0 ? 'This week' : IV.shortDate(iso(monday));
+  /* The heading names the DAY that is selected, since the arrows move a
+     day: "2 Sep", and "Today • 7 Sep" on today, so the date is on screen
+     even when it is the obvious one. Day then month, the app's spelling
+     (IV.shortDate). */
+  const weekLabel = sel === todayIso ? 'Today \u2022 ' + IV.shortDate(sel) : IV.shortDate(sel);
   const chosen = week.filter((d) => d.key === day)[0];
   const isToday = !!(chosen && chosen.isToday);
   const dayName = chosen ? 'on ' + chosen.date : 'that day';
@@ -674,11 +678,11 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
     <div ref={rootRef} style={{ position: 'relative' }}>
       {/* the week: where the hours went, and a way to another day */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 2px 6px' }}>
-        <IconButton icon="chevron-left" label="Previous week" variant="ghost" size="sm" onClick={() => setOffset(offset - 1)} />
+        <IconButton icon="chevron-left" label="Previous day" variant="ghost" size="sm" onClick={() => step(-1)} />
         <span style={{ flex: 1, minWidth: 0, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{weekLabel}</span>
-        <IconButton icon="chevron-right" label="Next week" variant="ghost" size="sm" disabled={offset >= 0} onClick={() => setOffset(offset + 1)} />
-        {offset !== 0 || day !== todayKey ? (
-          <Button size="sm" variant="ghost" onClick={() => { setOffset(0); setDay(todayKey); }}>Today</Button>
+        <IconButton icon="chevron-right" label="Next day" variant="ghost" size="sm" disabled={sel >= todayIso} onClick={() => step(1)} />
+        {sel !== todayIso ? (
+          <Button size="sm" variant="ghost" onClick={() => setSel(todayIso)}>Today</Button>
         ) : null}
       </div>
       <div style={Object.assign(
@@ -694,7 +698,7 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
             <button
               key={d.key}
               type="button"
-              onClick={() => setDay(d.key)}
+              onClick={() => setSel(d.iso)}
               style={{
                 flex: compact ? '0 0 calc(25% - 1.5px)' : 1, minWidth: 0,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
@@ -2617,7 +2621,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.0.01';
+const APP_VERSION = '1.0.02';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

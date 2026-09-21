@@ -122,10 +122,14 @@ private struct DayBar: View {
     .frame(height: 42)
   }
 
+  /* The selected day as the desk's panel names it: "14 Sep", and
+     "Today • 21 Sep" on today, so the date is there even when it is the
+     obvious one. One spelling across the menu bar, the widget, the
+     extension and this. */
   private var title: String {
-    if model.day == model.today { return "Today" }
-    let text = Clock.text(model.day, "EEEE, d MMM")
-    return text.isEmpty ? "Involets" : text
+    let date = Clock.text(model.day, "d MMM")
+    if date.isEmpty { return model.day == model.today ? "Today" : "Involets" }
+    return model.day == model.today ? "Today \u{2022} " + date : date
   }
 }
 
@@ -143,11 +147,15 @@ private struct WeekStrip: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      Step(symbol: "chevron.left", help: "The week before") { model.step(-1) }
+      /* A day at a time, selecting it; the strip turns over to the next
+         week only when the day walks off its edge. */
+      Step(symbol: "chevron.left", help: "The day before") { model.stepDay(-1) }
       ForEach(model.cells) { cell in
         Day(model: model, cell: cell)
       }
-      Step(symbol: "chevron.right", help: "The week after") { model.step(1) }
+      Step(symbol: "chevron.right", help: "The day after") { model.stepDay(1) }
+        .disabled(!model.canStepForward)
+        .opacity(model.canStepForward ? 1 : 0.35)
     }
     .padding(.horizontal, 6)
     .padding(.bottom, 10)
