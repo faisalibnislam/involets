@@ -100,6 +100,12 @@ struct Snapshot: Decodable {
     var name = ""
     var client = ""
     var tint: String?
+    /* "hourly" or "fixed", and the panel cares because only one of them has
+       somewhere to put an hour. The account has always sent it; this struct
+       simply did not read it, so the Mac offered fixed-price projects the
+       desk and the extension had stopped offering long ago. */
+    var model = "hourly"
+    var tracksTime: Bool { model == "hourly" }
 
     init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -107,8 +113,11 @@ struct Snapshot: Decodable {
       name = ((try? c.decodeIfPresent(String.self, forKey: .name)) ?? nil) ?? "Untitled project"
       client = ((try? c.decodeIfPresent(String.self, forKey: .client)) ?? nil) ?? ""
       tint = try? c.decodeIfPresent(String.self, forKey: .tint) ?? nil
+      /* An answer from before this field was read carries no model, and the
+         safe reading of "unknown" is the one that keeps the project usable. */
+      model = ((try? c.decodeIfPresent(String.self, forKey: .model)) ?? nil) ?? "hourly"
     }
-    enum CodingKeys: String, CodingKey { case id, name, client, tint }
+    enum CodingKeys: String, CodingKey { case id, name, client, tint, model }
   }
 
   struct Entry: Decodable, Identifiable, Hashable {
@@ -142,6 +151,13 @@ struct Snapshot: Decodable {
     guard let id = id else { return nil }
     return projects.first { $0.id == id }
   }
+
+  /* The projects an hour can be logged against, which is the list every
+     picker in the product draws from — IV.timeProjectOptions on the web,
+     this here. A fixed-price project bills against its value, so an hour
+     logged to one changes nothing, and offering it is a promise the app
+     cannot keep. */
+  var trackable: [Project] { projects.filter(\.tracksTime) }
 
   var liveEntry: Entry? { entries.first { $0.running } }
 
@@ -192,6 +208,43 @@ final class PanelModel: ObservableObject {
   struct Saved: Equatable { var minutes: Int; var name: String }
 
   /* An entry being written or edited. `id` nil is a new one. */
+  /* WHAT THE ADD-TIME SHEET IS ABOUT TO DO, read off the duration and
+   * nothing else. The web's sheetIntent, in Swift, and deliberately the same
+   * three lines: starting a timer and writing down an hour already worked
+   * ask the same questions, and the one fact that separates them is whether
+   * the work has happened yet.
+   *
+   * Out here rather than inside the view because the button's words and the
+   * act behind them are one decision, and a decision hidden in a private
+   * computed property is one nothing can check. */
+  enum Intent {
+    case start, add, save
+
+    static func of(entryID: String?, typedMinutes: Int, day: String, today: String) -> Intent {
+      if entryID != nil { return .save }
+      if typedMinutes > 0 { return .add }
+      /* A clock can only start now, so a day that is not today is itself a
+         statement that the work is already done. */
+      return day == today ? .start : .add
+    }
+
+    var primaryTitle: String {
+      switch self {
+      case .start: return "Start"
+      case .add: return "Add entry"
+      case .save: return "Save"
+      }
+    }
+
+    var sheetTitle: String {
+      switch self {
+      case .start: return "Start a timer"
+      case .add: return "Add time"
+      case .save: return "Edit entry"
+      }
+    }
+  }
+
   struct Draft: Identifiable, Equatable {
     var id: String { entryID ?? "new" }
     var entryID: String?
@@ -199,6 +252,10 @@ final class PanelModel: ObservableObject {
     var description: String = ""
     var minutes: Int = 0
     var billable: Bool = true
+    /* The day this entry belongs to. It was whatever day the strip happened
+       to be showing when the sheet was saved, which is right until somebody
+       wants to disagree with it — and there was no way to. */
+    var day: String?
   }
 
   private let worker: Worker
@@ -455,12 +512,15 @@ final class PanelModel: ObservableObject {
   }
 
   func save(_ draft: Draft) {
+    /* The day the sheet was asked about, which is the strip's day until the
+       date field is used to say otherwise. */
+    let on = draft.day ?? day
     var body: [String: Any] = [
       "project": draft.project ?? "",
       "description": draft.description,
       "minutes": draft.minutes,
       "billable": draft.billable,
-      "day": day,
+      "day": on,
     ]
     if let id = draft.entryID { body["id"] = id }
     if let id = draft.entryID, let i = snapshot.entries.firstIndex(where: { $0.id == id }) {
@@ -468,8 +528,9 @@ final class PanelModel: ObservableObject {
       snapshot.entries[i].description = draft.description
       snapshot.entries[i].minutes = draft.minutes
       snapshot.entries[i].billable = draft.billable
+      snapshot.entries[i].day = on
     } else {
-      snapshot.entries.append(Snapshot.Entry(id: "pending-" + UUID().uuidString, project: draft.project, description: draft.description, minutes: draft.minutes, day: day, running: false))
+      snapshot.entries.append(Snapshot.Entry(id: "pending-" + UUID().uuidString, project: draft.project, description: draft.description, minutes: draft.minutes, day: on, running: false))
     }
     ask("saveEntry", body) { [weak self] _ in self?.refresh() }
   }
