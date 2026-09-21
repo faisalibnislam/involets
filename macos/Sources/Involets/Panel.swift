@@ -113,7 +113,7 @@ final class PanelController: NSHostingController<PanelRoot> {
 
   func pinnedChanged(_ on: Bool) { model.pinned = on }
 
-  /* The four acts in the Timer menu, performed by the panel itself so that
+  /* The acts in the Timer menu, performed by the panel itself so that
      the menu and the buttons cannot mean different things. */
   func command(_ name: String) {
     switch name {
@@ -121,7 +121,6 @@ final class PanelController: NSHostingController<PanelRoot> {
     case "add":
       model.sheet = PanelModel.Draft(entryID: nil, project: model.snapshot.latest?.project ?? model.snapshot.projects.first?.id)
     case "timesheet": onOpenApp?("time")
-    case "undo": model.undo()
     default: break
     }
   }

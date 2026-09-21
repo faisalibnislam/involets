@@ -196,7 +196,6 @@ final class PanelModel: ObservableObject {
   @Published private(set) var phase: Phase = .loading
   @Published private(set) var snapshot = Snapshot()
   @Published private(set) var selectedDay: String?
-  @Published var saved: Saved?
   @Published var sheet: Draft?
   /* What the account said when it would not do something. The panel changes
      on the press now and sends the act behind it, which is what makes it
@@ -207,8 +206,6 @@ final class PanelModel: ObservableObject {
   /* Whether the panel is a window at the moment. The app owns the fact; the
      head draws the pin from it. */
   @Published var pinned = false
-
-  struct Saved: Equatable { var minutes: Int; var name: String }
 
   /* An entry being written or edited. `id` nil is a new one. */
   /* WHAT THE ADD-TIME SHEET IS ABOUT TO DO, read off the duration and
@@ -377,7 +374,6 @@ final class PanelModel: ObservableObject {
     otherWeek = nil
     fetched = [:]
     cells = []
-    saved = nil
     sheet = nil
     trouble = nil
     phase = .signedOut
@@ -582,11 +578,6 @@ final class PanelModel: ObservableObject {
   func start(_ project: String?, description: String = "", entry: String? = nil) {
     guard let project = project else { return }
     let live = snapshot.liveEntry ?? runningEntry()
-    if let live = live {
-      saved = Saved(minutes: live.minutes, name: snapshot.project(live.project)?.name ?? "that project")
-    } else {
-      saved = nil
-    }
     assumeRunning(project: project, description: description, entry: entry)
     begin()
 
@@ -607,9 +598,6 @@ final class PanelModel: ObservableObject {
   }
 
   func stop() {
-    if let live = snapshot.liveEntry ?? runningEntry() {
-      saved = Saved(minutes: live.minutes, name: snapshot.project(live.project)?.name ?? "that project")
-    }
     assumeStopped()
     begin()
     ask("stop") { [weak self] _ in self?.done() }
@@ -651,16 +639,6 @@ final class PanelModel: ObservableObject {
     if isRunning { stop(); return }
     guard let last = snapshot.latest else { return }
     start(last.project, description: last.description, entry: last.id)
-  }
-
-  /* Undo is a start again on what was just stopped -- the same act the
-     extension's panel offers, and the reason stop() remembers. */
-  func undo() {
-    guard let saved = saved else { return }
-    self.saved = nil
-    if let match = snapshot.entries.last(where: { snapshot.project($0.project)?.name == saved.name }) {
-      start(match.project, description: match.description, entry: match.id)
-    }
   }
 
   func keepAway() {
