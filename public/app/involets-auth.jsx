@@ -254,7 +254,7 @@ function AuthCard({ start, onDone, onHeight }) {
   /* 'picture' is how the desk asks an account that got in by the email link
      to finish the two steps that route skipped. */
   const [view, setView] = React.useState(
-    start === 'signup' ? 'signup' : (start === 'picture' ? 'picture' : 'login')
+    start === 'signup' ? 'signup' : (start === 'picture' ? 'picture' : (start === '2fa' ? 'twofa' : 'login'))
   );
   const [email, setEmail] = React.useState('');
   const [pw, setPw] = React.useState('');
@@ -289,7 +289,12 @@ function AuthCard({ start, onDone, onHeight }) {
      how a reset used to complete and change nothing at all. */
   React.useEffect(() => {
     if (!window.IVDB || !window.IVDB.ready) return undefined;
-    const check = () => { if (window.IVDB.recovering) go('newpassword'); };
+    /* And a session that the server has asked for a code — a reload in the
+       middle of signing in lands back on the code, not on the desk. */
+    const check = () => {
+      if (window.IVDB.recovering) go('newpassword');
+      else if (window.IVDB.needs2fa) setView((v) => (v === 'twofa' || v === 'recover' ? v : 'twofa'));
+    };
     window.IVDB.ready.then(check);
     return window.IVDB.subscribe ? window.IVDB.subscribe(check) : undefined;
   }, []);
@@ -348,7 +353,12 @@ function AuthCard({ start, onDone, onHeight }) {
       setBusy(true);
       if (ONLINE()) {
         window.IVDB.auth.signIn(email, pw)
-          .then(() => onDone && onDone({ mode: 'seeded' }))
+          .then(() => {
+            /* The password was right, and this sign-in looks unusual to the
+               server: a code before the desk. */
+            if (window.IVDB.needs2fa) { setPw(''); setCode(''); go('twofa'); return; }
+            if (onDone) onDone({ mode: 'seeded' });
+          })
           .catch((e) => {
             setBusy(false);
             /* An unconfirmed account is the one failure worth naming, because
@@ -404,6 +414,25 @@ function AuthCard({ start, onDone, onHeight }) {
       window.IVDB.auth.verifyCode(email, code, 'recovery')
         .then(() => go('newpassword'))
         .catch((e) => { setBusy(false); setErr({ code: e.message }); });
+      return;
+    }
+    if (view === 'twofa') {
+      const typed = String(code || '').replace(/\s/g, '');
+      if (typed.length !== 6) { setErr({ code: 'Six digits, from the app' }); return; }
+      setBusy(true);
+      window.IVDB.auth.verify2fa(typed).then((r) => {
+        if (r && r.error) { setBusy(false); setCode(''); setErr({ code: r.error }); return; }
+        if (onDone) onDone({ mode: 'seeded' });
+      });
+      return;
+    }
+    if (view === 'recover') {
+      if (String(code || '').replace(/[^A-Za-z0-9]/g, '').length < 8) { setErr({ code: 'The whole code, with or without the dash' }); return; }
+      setBusy(true);
+      window.IVDB.auth.recover2fa(code).then((r) => {
+        if (r && r.error) { setBusy(false); setErr({ code: r.error }); return; }
+        if (onDone) onDone({ mode: 'seeded' });
+      });
       return;
     }
     if (view === 'newpassword') {
@@ -652,6 +681,40 @@ function AuthCard({ start, onDone, onHeight }) {
           <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</Button>
         </div>
         <AuthFoot><Quiet onClick={() => go('login')}>Back to log in</Quiet></AuthFoot>
+      </React.Fragment>
+    );
+  } else if (view === 'twofa') {
+    /* Asked only when the server thinks this sign-in is unusual — a device
+       that has not given a code in thirty days, or a country the account has
+       not been seen in — so the reason is said, and ordinary sign-ins on your
+       own machines never see this screen. */
+    const gate = (window.IVDB && window.IVDB.needs2fa) || {};
+    const why = gate.reason === 'new country'
+      ? 'You are signing in from somewhere new' + (gate.place ? ' (' + gate.place + ')' : '') + '.'
+      : 'This device has not been used with your account lately.';
+    body = (
+      <React.Fragment>
+        <AuthHead title="Enter your code" sub={why + ' Open your authenticator app and type the six digits for Involets.'} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <CodeRow value={code} onChange={(v) => { setCode(v); if (err.code) setErr({}); }} invalid={!!err.code} length={6} />
+          {err.code ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--danger)' }}>{err.code}</span> : null}
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Checking…' : 'Continue'}</Button>
+        </div>
+        <AuthFoot>
+          <Quiet onClick={() => { setCode(''); go('recover'); }}>Lost your phone?</Quiet>
+          <Quiet onClick={() => { window.IVDB.auth.signOut().then(() => { setCode(''); go('login'); }); }}>Sign out</Quiet>
+        </AuthFoot>
+      </React.Fragment>
+    );
+  } else if (view === 'recover') {
+    body = (
+      <React.Fragment>
+        <AuthHead title="Use a recovery code" sub="One of the ten codes you kept when you set up two-factor. It works once, and you will set up your authenticator again straight after." />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Input id="auth-recovery" label="Recovery code" autoComplete="one-time-code" placeholder="XXXXX-XXXXX" value={code} error={err.code} onChange={(e) => { setCode(e.target.value.toUpperCase()); if (err.code) setErr({}); }} />
+          <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Checking…' : 'Use this code'}</Button>
+        </div>
+        <AuthFoot><Quiet onClick={() => { setCode(''); go('twofa'); }}>Back to the six-digit code</Quiet></AuthFoot>
       </React.Fragment>
     );
   } else if (view === 'newpassword') {

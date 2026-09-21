@@ -1560,7 +1560,7 @@ section > div > header { position: relative; z-index: 20; }
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;auto&quot;,&quot;tsType&quot;:&quot;'auto' | 'desktop' | 'mobile'&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;startApp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dashboard&quot;,&quot;time&quot;,&quot;projects&quot;,&quot;clients&quot;,&quot;invoices&quot;,&quot;reports&quot;,&quot;settings&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;timerRunning&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;newAccount&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;},&quot;signedOut&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Environment&quot;}}">
 class Component extends DCLogic {
-  state = { session: null, out: false, narrow: false, backend: null, authed: false, needsSetup: false, hydrated: false };
+  state = { session: null, out: false, narrow: false, backend: null, authed: false, needsSetup: false, needs2fa: false, hydrated: false };
 
   /* A desktop environment cannot be driven with a thumb, so a phone-sized
      viewport gets the phone build whether or not anybody set the tweak. */
@@ -1589,6 +1589,9 @@ class Component extends DCLogic {
            happens when somebody confirms by the link in the email instead of
            typing the code, because that route skips the last two steps. */
         needsSetup: !!(window.IVDB.auth && window.IVDB.auth.needsOnboarding && window.IVDB.auth.needsOnboarding()),
+        /* Signed in, and the server wants a code from the authenticator
+           before this sign-in is trusted (migration 0029). */
+        needs2fa: !!window.IVDB.needs2fa,
         hydrated: !!window.IVDB.hydrated,
       });
       window.IVDB.ready.then(sync);
@@ -1638,8 +1641,13 @@ class Component extends DCLogic {
        at the step it stopped on, rather than dropped onto a desk that never
        asked what currency it bills in. */
     const setupGate = this.state.backend === true && this.state.authed && this.state.needsSetup;
+    /* A sign-in the server has not trusted yet stays at the window, on the
+       code step, however it arrived — a fresh sign-in or a reload. The auth
+       window's own onDone can land first, so this outranks `session`. */
+    const twofaGate = this.state.backend === true && this.state.authed && this.state.needs2fa;
     const gate = this.state.out
       || serverGate
+      || twofaGate
       || setupGate
       || (!!(this.props.signedOut ?? false) && !this.state.session);
     /* A new account has no data at all: the desk, its widgets and every screen
@@ -1656,7 +1664,7 @@ class Component extends DCLogic {
       isMobile: !desktop && !gate && !empty && this.state.hydrated,
       isMobileFresh: !desktop && !gate && empty && this.state.hydrated,
       isAuth: desktop && gate,
-      authStart: setupGate ? 'picture' : undefined,
+      authStart: twofaGate ? '2fa' : (setupGate ? 'picture' : undefined),
       /* The desk reads its whole state once, as it mounts — wallpaper,
          installed add-ons, payment methods, the brand. Mounting it before the
          account has arrived means it reads an empty store, fills the gaps

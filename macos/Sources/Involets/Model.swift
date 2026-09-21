@@ -310,15 +310,36 @@ final class PanelModel: ObservableObject {
     if let anchor = otherWeek { loadWeek(anchor); return }
     ask("snapshot") { [weak self] reply in
       guard let self = self else { return }
-      guard let snap: Snapshot = decode(reply), snap.connected else {
-        /* Only when nothing has ever been painted. A failed refresh over a
-           panel that is already showing your week should leave it showing
+      guard let snap: Snapshot = decode(reply) else {
+        /* No answer at all -- the worker was slow or the reply would not
+           read. Only when nothing has ever been painted; a failed refresh
+           over a panel already showing your week should leave it showing
            your week. */
         if self.phase != .ready { self.phase = .signedOut }
         return
       }
+      /* An ANSWER that says nobody is signed in is not a failed refresh:
+         the session is gone -- disconnected in Settings, or ended by the
+         server. Keeping the last week on screen then showed an account
+         that had been left, until the app was quit. */
+      guard snap.connected else { self.signedOut(); return }
       self.apply(snap)
     }
+  }
+
+  /* Everything this panel knew about the account, let go of at once: the
+     week, the weeks walked to, the selection, anything half-done. What is
+     left is the Connect screen. */
+  func signedOut() {
+    snapshot = Snapshot()
+    selectedDay = nil
+    otherWeek = nil
+    fetched = [:]
+    cells = []
+    saved = nil
+    sheet = nil
+    trouble = nil
+    phase = .signedOut
   }
 
   private func paintFromCache() {
@@ -660,7 +681,10 @@ final class PanelModel: ObservableObject {
 
   private func loadWeek(_ anchor: String) {
     ask("week", ["day": anchor]) { [weak self] reply in
-      guard let self = self, let snap: Snapshot = decode(reply), snap.connected, !snap.offline else { return }
+      guard let self = self, let snap: Snapshot = decode(reply) else { return }
+      /* The session ended while another week was on screen. */
+      guard snap.connected else { self.signedOut(); return }
+      guard !snap.offline else { return }
       self.keep(snap)
       /* Only if the panel is still looking at the week that was asked for:
          two quick presses of the arrow must not be answered out of order. */

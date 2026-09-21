@@ -54,6 +54,97 @@ window.IVDB = window.IVDB || {};
     });
   }
 
+  /* ------------------------------------------------ this device, and its sign-in ---
+   *
+   * Every sign-in is recorded beside Supabase's own session row by
+   * /api/session: which device, and the city and country the edge read. That
+   * is what "Where you are signed in" lists, and what decides whether this
+   * sign-in has to give a code (migration 0029, session_register).
+   *
+   * The device id is random and kept by this browser. It names the device so
+   * a code passed here is remembered for thirty days; it proves nothing on its
+   * own — the session row and the country do that on the server. */
+  var DEVICE_KEY = 'involet.device.v1';
+  function deviceId() {
+    try {
+      var id = window.localStorage.getItem(DEVICE_KEY);
+      if (!id) {
+        id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID()
+          : String(Date.now()) + Math.random().toString(36).slice(2);
+        window.localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    } catch (e) { return null; }
+  }
+  /* "Chrome on macOS", the way a person names their own machine. */
+  function deviceLabel() {
+    var ua = navigator.userAgent || '';
+    var touch = (navigator.maxTouchPoints || 0) > 1;
+    var os = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch) ? 'iPadOS'
+      : /iPhone|iPod/.test(ua) ? 'iOS'
+      : /Android/.test(ua) ? 'Android'
+      : /Mac OS X|Macintosh/.test(ua) ? 'macOS'
+      : /Windows/.test(ua) ? 'Windows'
+      : /CrOS/.test(ua) ? 'ChromeOS'
+      : /Linux/.test(ua) ? 'Linux' : 'a computer';
+    var browser = /Edg\//.test(ua) ? 'Edge'
+      : /OPR\//.test(ua) ? 'Opera'
+      : /Firefox\//.test(ua) ? 'Firefox'
+      : /Chrome\//.test(ua) ? 'Chrome'
+      : /Safari\//.test(ua) ? 'Safari' : 'A browser';
+    var kind = os === 'iPadOS' ? 'tablet'
+      : (os === 'iOS' || (os === 'Android' && /Mobile/.test(ua))) ? 'phone'
+      : os === 'Android' ? 'tablet' : 'desktop';
+    return { label: browser + ' on ' + os, kind: kind };
+  }
+
+  /* Tell the server about this session and learn whether it needs a code.
+     Null when the server could not be asked — the database still enforces
+     the rule on every read, so failing open here costs nothing. */
+  async function registerSession(s) {
+    var tok = s && s.access_token;
+    if (!tok) return null;
+    var d = deviceLabel();
+    try {
+      var r = await fetch('/api/session?action=register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ device: deviceId(), label: d.label, kind: d.kind }),
+      });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) { return null; }
+  }
+
+  async function sessionCall(action, body) {
+    var tok = session && session.access_token;
+    if (!tok) return { error: 'You are not signed in.' };
+    try {
+      var r = await fetch('/api/session?action=' + encodeURIComponent(action), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify(body || {}),
+      });
+      var out = await r.json().catch(function () { return {}; });
+      if (!r.ok) return Object.assign({ error: out.error || 'That did not work. Try again.' }, out);
+      return out;
+    } catch (e) { return { error: 'Involets could not be reached. Try again.' }; }
+  }
+
+  /* Ten recovery codes, the shape IV2FA has always shown: XXXXX-XXXXX. */
+  function freshRecoveryCodes() {
+    var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var out = [];
+    for (var n = 0; n < 10; n += 1) {
+      var b = new Uint8Array(10);
+      window.crypto.getRandomValues(b);
+      var c = '';
+      for (var i = 0; i < 10; i += 1) c += A[b[i] % A.length];
+      out.push(c.slice(0, 5) + '-' + c.slice(5));
+    }
+    return out;
+  }
+
   /* ------------------------------------------------------------- boot --- */
 
   var ready = (async function boot() {
@@ -132,6 +223,11 @@ window.IVDB = window.IVDB || {};
 
     window.IVDB.online = true;
     watchForChangesElsewhere();
+    /* "Active now" in Settings is only true if the desk says so now and
+       then: every ten minutes, while the tab is open and signed in. */
+    setInterval(function () {
+      if (session && !window.IVDB.needs2fa && document.visibilityState !== 'hidden') registerSession(session);
+    }, 10 * 60 * 1000);
     bump();
     return true;
   })().then(function (online) {
@@ -149,7 +245,7 @@ window.IVDB = window.IVDB || {};
      It is written here so the auth window, the console and the Support app all
      agree on who is at the desk. */
   async function adopt(s) {
-    var q = await sb.from('profiles').select('id, email, name, role, avatar, avatar_photo, twofa_on, twofa_since, onboarded_at, sections, root_owner').eq('id', s.user.id).maybeSingle();
+    var q = await sb.from('profiles').select('id, email, name, role, avatar, avatar_photo, twofa_on, twofa_since, twofa_reset_at, onboarded_at, sections, root_owner').eq('id', s.user.id).maybeSingle();
 
     /* No profile row means the account is gone: the row is written by a
        trigger the moment auth.users gains one, so its absence is a deletion,
@@ -171,6 +267,18 @@ window.IVDB = window.IVDB || {};
        extension and the Mac panel read it from the profile, so the desk has
        to as well or the three show three different faces. */
     window.IV_SESSION = { name: me.name || '', email: me.email, avatar: me.avatar || '', avatarPhoto: me.avatar_photo || '', staff: isStaffRole(me.role), role: me.role, sections: me.sections || null, rootOwner: !!me.root_owner };
+
+    /* THE SECOND STEP, WHEN THIS SIGN-IN LOOKS UNUSUAL. The server decides
+       (a device not verified in 30 days, or a country not seen in 90, on an
+       account with 2FA on); the desk does not load the account's work until
+       it is answered, and the database would refuse it anyway. */
+    var gate = await registerSession(s);
+    window.IVDB.needs2fa = gate && gate.needs2fa ? { factorId: gate.factorId, reason: gate.reason, place: gate.place } : null;
+    if (window.IVDB.needs2fa) {
+      window.IVDB.hydrated = true;
+      bump();
+      return me;
+    }
     await pull();
     return me;
   }
@@ -1208,6 +1316,194 @@ window.IVDB = window.IVDB || {};
       return (u && (u.email_confirmed_at || u.confirmed_at)) || '';
     },
 
+    /* ---- two-factor, enforced by Auth and the database (migration 0029) ---- */
+
+    /* The code at sign-in, when the server asked for one. Auth checks it and
+       raises the session to aal2; the server then trusts this device for 30
+       days, and the account's work loads. */
+    verify2fa: async function (code) {
+      await ready;
+      var gate = window.IVDB.needs2fa;
+      if (!sb || !session || !gate) return { error: 'Nothing is waiting for a code.' };
+      var factorId = gate.factorId;
+      if (!factorId) {
+        var lf = await sb.auth.mfa.listFactors();
+        var f = lf.data && (lf.data.totp || []).filter(function (x) { return x.status === 'verified'; })[0];
+        factorId = f && f.id;
+      }
+      if (!factorId) return { error: 'No authenticator is set up on this account.' };
+      var r = await sb.auth.mfa.challengeAndVerify({ factorId: factorId, code: String(code || '').replace(/\s/g, '') });
+      if (r.error) return { error: 'That code is not right. Codes change every thirty seconds.' };
+      var got = await sb.auth.getSession();
+      session = got.data.session || session;
+      var again = await registerSession(session);
+      if (again && again.needs2fa) return { error: 'That did not go through. Try the next code.' };
+      window.IVDB.needs2fa = null;
+      window.IVDB.hydrated = false;
+      bump();
+      await pull();
+      bump();
+      return { ok: true };
+    },
+
+    /* A recovery code instead, when the phone is gone. The server spends it
+       and removes the lost authenticator; Settings then asks for a new one. */
+    recover2fa: async function (code) {
+      await ready;
+      var out = await sessionCall('recover', { code: code });
+      if (out.error) return out;
+      if (me) me.twofa_reset_at = new Date().toISOString();
+      window.IVDB.needs2fa = null;
+      window.IVDB.hydrated = false;
+      bump();
+      await registerSession(session);
+      await pull();
+      bump();
+      return { ok: true };
+    },
+
+    /* Where 2FA stands for this account and this session. */
+    twofa: async function () {
+      await ready;
+      if (!sb || !session) return { on: false };
+      var lf = await sb.auth.mfa.listFactors();
+      var f = lf.data && (lf.data.totp || []).filter(function (x) { return x.status === 'verified'; })[0];
+      var aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      var left = 0;
+      if (f) {
+        var rc = await sb.rpc('recovery_codes_left');
+        left = rc.data || 0;
+      }
+      return {
+        on: !!f,
+        factorId: f ? f.id : null,
+        since: f ? (f.created_at || f.updated_at) : null,
+        left: left,
+        aal: (aal.data && aal.data.currentLevel) || 'aal1',
+        /* Browser-only 2FA was removed (0029), or a recovery code was used:
+           either way the account wants an authenticator set up again. */
+        resetPending: !f && !!(me && me.twofa_reset_at),
+      };
+    },
+
+    /* Raise this session to aal2 with a code, for the acts that ask again. */
+    stepUp: async function (code) {
+      await ready;
+      var st = await window.IVDB.auth.twofa();
+      if (!st.factorId) return { ok: true };
+      var r = await sb.auth.mfa.challengeAndVerify({ factorId: st.factorId, code: String(code || '').replace(/\s/g, '') });
+      if (r.error) return { error: 'That code is not right. Codes change every thirty seconds.' };
+      var got = await sb.auth.getSession();
+      session = got.data.session || session;
+      await registerSession(session);
+      return { ok: true };
+    },
+
+    /* Setting it up: a new TOTP factor from Auth, whose secret only Auth keeps
+       after this screen. Half-finished attempts from before are cleared, or
+       Auth refuses a second factor with the same name. */
+    enroll2fa: async function () {
+      await ready;
+      if (!sb || !session) return { error: 'You are not signed in.' };
+      var lf = await sb.auth.mfa.listFactors();
+      var stale = ((lf.data && lf.data.all) || []).filter(function (x) { return x.status !== 'verified'; });
+      for (var i = 0; i < stale.length; i += 1) { await sb.auth.mfa.unenroll({ factorId: stale[i].id }); }
+      var r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Involets ' + new Date().toISOString().slice(0, 10), issuer: 'Involets' });
+      if (r.error) return { error: r.error.message };
+      return { factorId: r.data.id, qr: r.data.totp.qr_code, secret: r.data.totp.secret, uri: r.data.totp.uri };
+    },
+
+    /* The first code proves the app was added. Then the recovery codes, made
+       here and shown once; the server keeps only their hashes. */
+    confirm2fa: async function (factorId, code) {
+      await ready;
+      var r = await sb.auth.mfa.challengeAndVerify({ factorId: factorId, code: String(code || '').replace(/\s/g, '') });
+      if (r.error) return { error: 'That code is not right. Codes change every thirty seconds.' };
+      var got = await sb.auth.getSession();
+      session = got.data.session || session;
+      var codes = freshRecoveryCodes();
+      var set = await sb.rpc('set_recovery_codes', { p_codes: codes });
+      if (set.error) return { error: set.error.message };
+      await sb.rpc('refresh_twofa');
+      if (me) { me.twofa_reset_at = null; me.twofa_on = true; }
+      await registerSession(session);
+      if (window.IVMAIL && me) {
+        try {
+          window.IVMAIL.send({
+            to: me.email, name: me.name, kind: 'security',
+            subject: 'Two-factor authentication is on',
+            lines: [
+              'An authenticator app was added to your account.',
+              'If this was not you, change your password and remove the app in Settings.',
+            ],
+          });
+        } catch (e) { /* the notice is a courtesy */ }
+      }
+      bump();
+      return { codes: codes };
+    },
+
+    newRecoveryCodes: async function () {
+      await ready;
+      var codes = freshRecoveryCodes();
+      var r = await sb.rpc('set_recovery_codes', { p_codes: codes });
+      if (r.error) return { error: r.error.code === '42501' ? 'stepup' : r.error.message };
+      return { codes: codes };
+    },
+
+    /* Turning it off asks for a code first — Auth itself refuses to remove a
+       verified factor from a session below aal2. */
+    disable2fa: async function () {
+      await ready;
+      var lf = await sb.auth.mfa.listFactors();
+      var all = (lf.data && lf.data.all) || [];
+      for (var i = 0; i < all.length; i += 1) {
+        var r = await sb.auth.mfa.unenroll({ factorId: all[i].id });
+        if (r.error) return { error: /aal2|AAL2|assurance/.test(r.error.message) ? 'stepup' : r.error.message };
+      }
+      await sb.rpc('refresh_twofa');
+      if (me) me.twofa_on = false;
+      if (window.IVMAIL && me) {
+        try {
+          window.IVMAIL.send({
+            to: me.email, name: me.name, kind: 'security',
+            subject: 'Two-factor authentication is off',
+            lines: ['The authenticator app was removed from your account. Only your password protects it now.'],
+          });
+        } catch (e) { /* the notice is a courtesy */ }
+      }
+      bump();
+      return { ok: true };
+    },
+
+    /* ---- where you are signed in: auth.sessions, as it really is ---- */
+    sessions: async function () {
+      await ready;
+      if (!sb || !session) return [];
+      var r = await sb.rpc('my_sessions');
+      return r.error ? [] : (r.data || []);
+    },
+    endSession: async function (id) {
+      await ready;
+      var r = await sb.rpc('end_session', { p_session: id });
+      return r.error ? { error: r.error.message } : { ok: true };
+    },
+    /* Supabase's own: every session of this account but this one. */
+    endOtherSessions: async function () {
+      await ready;
+      var r = await sb.auth.signOut({ scope: 'others' });
+      return r.error ? { error: r.error.message } : { ok: true };
+    },
+
+    /* Through the API, which refuses a 2FA account whose session has not
+       just passed a code. */
+    changePassword: async function (password) {
+      await ready;
+      var out = await sessionCall('password', { password: password });
+      if (out.needs2fa) return { error: 'stepup' };
+      return out;
+    },
+
     /* Supabase emails the NEW address and only moves the login once that link
        is followed, so nothing here changes until the person proves they can
        read it. The button that used to sit above this said "Confirmation sent
@@ -1457,6 +1753,7 @@ window.IVDB = window.IVDB || {};
       hydrated = false;
       window.IVDB.hydrated = false;
       window.IVDB.recovering = false;
+      window.IVDB.needs2fa = null;
       window.IV_SESSION = null;
       if (window.IV && window.IV.forget) window.IV.forget();
       bump();

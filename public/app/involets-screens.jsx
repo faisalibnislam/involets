@@ -3303,6 +3303,10 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
   /* Unconditional — see the note beside the IV2FA namespace at the top of
      this file for why it has to be, and how it can be. */
   const gate = window.IV2FA.useGate();
+  /* A new sign-in address asks for a code first when 2FA is on — the act
+     changes how you get in. Held here rather than in a hook from
+     involets-2fa.jsx, which admin.html and extension.html do not load. */
+  const [emailStep, setEmailStep] = React.useState(null);
 
   /* All three Export buttons used to raise a toast claiming the work had been
      exported and do nothing else. IV.exportFiles builds the tables; this hands
@@ -3724,6 +3728,14 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                       onToast({ tone: 'neutral', message: 'Sign in to change your address' });
                       return;
                     }
+                    const st = auth.twofa ? await auth.twofa() : null;
+                    if (st && st.on && st.aal !== 'aal2' && !emailStep && window.IV2FA.StepUp) {
+                      /* Ask, then press the button again on the person's
+                         behalf with the session now through a code. */
+                      const btn = document.activeElement;
+                      setEmailStep({ run: () => { if (btn && btn.click) btn.click(); } });
+                      return;
+                    }
                     const r = await auth.changeEmail(want);
                     if (r && r.error) {
                       if (field) field.value = signInEmail;
@@ -3748,44 +3760,24 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               <Divider spacing={4} />
               <div style={{ marginTop: 18 }}>
                 <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', marginBottom: 14 }}>Password</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <Input id="s-pw-old" type="password" label="Current password" placeholder="••••••••••" />
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
-                    <Input id="s-pw-new" type="password" label="New password" hint="At least 12 characters" placeholder="••••••••••••" />
-                    <Input id="s-pw-conf" type="password" label="Repeat new password" placeholder="••••••••••••" />
-                  </div>
-                </div>
-                <Button size="sm" style={{ marginTop: 16 }} onClick={() => onToast({ tone: 'success', message: 'Password updated' })}>Update password</Button>
+                {/* Real now: through /api/session, which asks an account
+                    with 2FA for a code first. This form used to toast
+                    "Password updated" and change nothing. */}
+                {window.IV2FA && window.IV2FA.PasswordForm ? <window.IV2FA.PasswordForm onToast={onToast} /> : null}
               </div>
             </Card>
 
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>Security</h2>
-              {/* The real thing: a secret, a QR, and codes checked with the
-                 actual algorithm. It lives in its own file because the gate
-                 below the export uses the same arithmetic. */}
+              {/* Supabase Auth's own TOTP, enforced by the database
+                 (migration 0029) — see involets-2fa.jsx. */}
               {window.IV2FA ? <window.IV2FA.SecurityPanel onToast={onToast} /> : null}
               <Divider spacing={20} />
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Where you are signed in</div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {[
-                  { device: 'Chrome on macOS', place: 'Berlin, Germany', when: 'Active now', icon: 'monitor', current: true },
-                  { device: 'Involets on iPad', place: 'Berlin, Germany', when: '2 days ago', icon: 'tablet' },
-                  { device: 'Safari on iPhone', place: 'Lisbon, Portugal', when: '3 weeks ago', icon: 'smartphone' },
-                ].map((d, i) => (
-                  <div key={d.device} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
-                    <Icon name={d.icon} size={17} color="var(--text-muted)" />
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-title)' }}>
-                        {d.device}{d.current ? <Badge tone="outline">This device</Badge> : null}
-                      </span>
-                      <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{d.place} · {d.when}</span>
-                    </span>
-                    {d.current ? null : <Button variant="ghost" size="sm" onClick={() => onToast({ tone: 'neutral', message: d.device + ' signed out' })}>Sign out</Button>}
-                  </div>
-                ))}
-              </div>
-              <Button variant="secondary" size="sm" iconLeft="log-out" style={{ marginTop: 16 }} onClick={() => onToast({ tone: 'neutral', message: 'Signed out everywhere else' })}>Sign out everywhere else</Button>
+              {/* auth.sessions as it is — see Sessions in involets-2fa.jsx.
+                  These three rows were typed into the screen, and both
+                  buttons only showed a toast. */}
+              {window.IV2FA && window.IV2FA.Sessions ? <window.IV2FA.Sessions onToast={onToast} /> : null}
             </Card>
 
             <Card padding="lg">
@@ -3809,6 +3801,13 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               Your time entries and invoices are removed permanently.
             </Alert>
             {gate.node}
+            {emailStep && window.IV2FA.StepUp ? (
+              <window.IV2FA.StepUp
+                what="A new sign-in address"
+                onClose={() => setEmailStep(null)}
+                onPass={() => { const s2 = emailStep; setTimeout(() => s2 && s2.run(), 0); }}
+              />
+            ) : null}
           </div>
         )}
       </IVS.Scroll>

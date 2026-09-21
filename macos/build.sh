@@ -39,6 +39,9 @@ cp "$ROOT/public/app/fonts/public-sans-latin-italic.woff2" "$APP/Contents/Resour
 
 cp Sources/Involets/Resources/chrome-shim.js "$APP/Contents/Resources/Resources/"
 cp Sources/Involets/Resources/menubar-icon.svg "$APP/Contents/Resources/Resources/"
+# The wordmark on the Connect screen: the desk's own file, not a copy kept
+# here, so the Mac cannot be drawing last year's logo.
+cp "$ROOT/public/app/logo/involets-full.svg" "$APP/Contents/Resources/Resources/"
 
 # The app icon, from the same 512 the PWA and the extension use — one drawing
 # for every place Involets has an icon. iconutil wants the whole ladder of
