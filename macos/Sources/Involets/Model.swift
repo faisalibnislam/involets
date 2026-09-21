@@ -337,9 +337,13 @@ final class PanelModel: ObservableObject {
   func refresh() {
     if let anchor = otherWeek { loadWeek(anchor); return }
     let asked = generation
+    /* Asked while another act was still on its way, the answer may describe
+       the account between the two -- a stop landed, the next start not yet.
+       Only a snapshot asked with nothing in flight is believed. */
+    let askedClean = inFlight == 0
     ask("snapshot") { [weak self] reply in
       guard let self = self else { return }
-      guard asked == self.generation, self.inFlight == 0 else { return }
+      guard askedClean, asked == self.generation, self.inFlight == 0 else { return }
       guard let snap: Snapshot = decode(reply) else {
         /* No answer at all -- the worker was slow or the reply would not
            read. Only when nothing has ever been painted; a failed refresh

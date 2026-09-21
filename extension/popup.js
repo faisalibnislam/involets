@@ -190,8 +190,12 @@
 
     var load = React.useCallback(function () {
       var asked = generation;
+      /* Asked while another act was still on its way, the answer may
+         describe the account between the two — a stop landed, the next start
+         not yet. Only a snapshot asked with nothing pending is believed. */
+      var askedClean = pending === 0;
       return ask('snapshot').then(function (s) {
-        if (asked !== generation || pending > 0) return;
+        if (!askedClean || asked !== generation || pending > 0) return;
         arrivedRef.current = true;
         if (!s || !s.connected) { setPhase('signedout'); return; }
         if (s.needs2fa) {
