@@ -267,7 +267,24 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     });
     IV.rebuildWeek();
     IV.rebuildDays();
+    IV.sortDays();
     IV.refreshOverdue();
+  };
+
+  /* NEWEST FIRST, ALWAYS, BY DATE.
+     Every list of days on the desk — a project's Time tab, the phone's
+     timesheet — draws IV.days in the order it is held, and that order was
+     an accident of history: dayForIso sorted when it added a day, but a desk
+     restored from local storage kept whatever order it was saved in, so one
+     browser showed Sunday the 13th above today and a fresh sign-in did not.
+     Sorted here, in the one routine that runs after every load, restore and
+     edit, so nothing that reads the list has to remember to. A day whose
+     date cannot be worked out goes last rather than first. */
+  IV.sortDays = function () {
+    if (!Array.isArray(IV.days) || typeof IV.isoForDay !== 'function') return;
+    IV.days.sort(function (a, b) {
+      return (IV.isoForDay(b.key) || '').localeCompare(IV.isoForDay(a.key) || '');
+    });
   };
 
   /* ---------- overdue is not a state anybody chooses ----------
