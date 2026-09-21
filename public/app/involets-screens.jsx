@@ -1340,6 +1340,9 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (onOpenInNewWindow) onOpenInNewWindow(p); } }}
       onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
       data-project-card=""
+      /* How it bills, for the one thing the design system's card cannot be
+         told: a fixed-price project has no tracked time to show. */
+      data-project-model={p.model === 'fixed' ? 'fixed' : 'hourly'}
       title="Middle-click opens a new window"
       style={{ position: 'relative' }}
     >

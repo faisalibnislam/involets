@@ -880,8 +880,11 @@ function MobileApp(props) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {IV.projects.map((pr) => (
           <HoldRow key={pr.id} onHold={() => projectSheet(pr)}>
-            {/* billedMinutes after the spread -- see the desk's card. */}
+            {/* billedMinutes after the spread -- see the desk's card. The
+                wrapper says how it bills, as the desk's does. */}
+            <div data-project-model={pr.model === 'fixed' ? 'fixed' : 'hourly'}>
             <ProjectCard {...pr} billedMinutes={IV.billedMinutesShown ? IV.billedMinutesShown(pr) : pr.billedMinutes} currency={IV.business.currency} running={running && pr.id === p.id} onOpen={() => setSub({ kind: 'project', id: pr.id })} onStart={() => { setRunning(true); say('Timer started on ' + pr.name, 'success'); }} />
+            </div>
           </HoldRow>
         ))}
         {!IV.projects.length ? (

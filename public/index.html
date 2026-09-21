@@ -433,6 +433,14 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
 [data-project-card] div[style*="62%"] span[style*="--fs-body-lg"] { font-size: 15px !important; letter-spacing: -.008em; }
 
+/* A fixed-price project is billed against its value, and no time can be
+   tracked against it — the timer offers hourly projects only (see
+   IV.timeProjectOptions). The design system's card prints "Tracked 0m" for
+   every project regardless, which reads as work nobody logged. The column
+   is the right-aligned block holding the card's only duration; Remaining
+   keeps the footer to itself. */
+[data-project-model="fixed"] div[style*="text-align: right"]:has(> .iv-duration) { display: none !important; }
+
 /* A search field is something you type into, so it takes the input radius
    rather than a pill — a pill reads as a button. */
 [role="search"], [role="search"] > div, div:has(> input[type="search"]),
