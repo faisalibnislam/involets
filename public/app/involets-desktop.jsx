@@ -512,6 +512,22 @@ const STORE = 'involet.desktop.v7';
 function readSaved() {
   try { const raw = window.localStorage.getItem(STORE); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
 }
+/* Whether this browser's picture has been carried up to the account yet,
+   per address, so two accounts in one browser are each carried once. After
+   that the account's picture is the one the desk opens with. */
+const AVATAR_MOVED = 'involet.avatar.moved.v1';
+function avatarKey() { return String((window.IV_SESSION && window.IV_SESSION.email) || '').toLowerCase(); }
+function readAvatarMoved() {
+  try { return !!(JSON.parse(window.localStorage.getItem(AVATAR_MOVED) || '{}')[avatarKey()]); } catch (e) { return false; }
+}
+function markAvatarMoved() {
+  try {
+    const all = JSON.parse(window.localStorage.getItem(AVATAR_MOVED) || '{}');
+    if (all[avatarKey()]) return;
+    all[avatarKey()] = true;
+    window.localStorage.setItem(AVATAR_MOVED, JSON.stringify(all));
+  } catch (e) { /* storage refused: the carry is simply tried again */ }
+}
 /* ---------- which apps share a window ----------
 
    Timesheet, Projects, Clients and Invoices are the four you move between all
@@ -1003,8 +1019,24 @@ function Desk(props) {
        honour; after that it is whatever the desk was left with. */
     const p = blank && window.IV_NEWACCOUNT;
     if (p && p.avatar) return p.avatar;
-    return (saved && saved.avatar) || window.IVAV.pick();
+    /* With an account, the account's picture — it is what the extension
+       and the Mac panel show. The one exception is the first load after
+       the picture began to live there: this browser's own choice is the one
+       the person has been looking at, so it is kept and sent up (below)
+       rather than swapped for whatever sign-up recorded. */
+    const acct = noSample && window.IV_SESSION && window.IV_SESSION.avatar;
+    if (acct && readAvatarMoved()) return acct;
+    return (saved && saved.avatar) || acct || window.IVAV.pick();
   });
+  /* The picture belongs to the account. Every change — and the first load,
+     which carries this browser's choice up once — is written to the profile,
+     so every surface that reads it shows the same face. */
+  React.useEffect(() => {
+    if (!noSample || !window.IVDB || !window.IVDB.online || !window.IVDB.auth || !window.IVDB.auth.setAvatar) return;
+    window.IVDB.auth.setAvatar(avatar)
+      .then(() => markAvatarMoved())
+      .catch(() => { /* kept locally; the next change tries again */ });
+  }, [avatar]);
   const [avatarPhoto, setAvatarPhoto] = React.useState(() => {
     const p = blank && window.IV_NEWACCOUNT;
     if (p && p.avatarPhoto) return p.avatarPhoto;
