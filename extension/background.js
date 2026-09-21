@@ -50,12 +50,21 @@ async function session() {
   if (expiresInMs > 60000) return s;
   if (!s.refreshToken || !s.supabaseUrl || !s.supabaseKey) return s;
 
+  let res;
   try {
-    const res = await fetch(s.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+    res = await fetch(s.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: s.supabaseKey },
       body: JSON.stringify({ refresh_token: s.refreshToken }),
     });
+  } catch (e) {
+    /* No network — a machine waking from sleep, a train. That is not a
+       sign-in that has ended, and treating it as one signed the Mac out
+       overnight. Keep the session; the next tick tries again, and the
+       popup reads the failure as offline. */
+    return s;
+  }
+  try {
     if (!res.ok) throw new Error('refresh ' + res.status);
     const next = await res.json();
     const updated = {
@@ -67,9 +76,12 @@ async function session() {
     await chrome.storage.local.set({ session: updated });
     return updated;
   } catch (e) {
-    /* A refresh that fails is a sign-in that has ended. Say so by clearing it,
-       so the popup asks to reconnect instead of retrying forever. */
-    await chrome.storage.local.remove('session');
+    /* A refresh the server REFUSES is a sign-in that has ended. Say so by
+       clearing it, so the popup asks to reconnect instead of retrying for
+       ever — and the saved week with it, the way a 401 already does below:
+       left behind, the Mac panel went on drawing the account's figures under
+       a session that no longer existed. */
+    await chrome.storage.local.remove(['session', 'snapshotCache']);
     return null;
   }
 }
