@@ -296,6 +296,77 @@ async function signIn(email, password) {
     },
   });
   await chrome.storage.local.remove(['snapshotCache', 'running', 'awaySince', 'awayKind']);
+  /* The server may want a code for this sign-in — a new device, or a
+     country the account has not been seen in (migration 0029). */
+  const gate = await registerOwn();
+  if (gate && gate.needs2fa) return { ok: true, needs2fa: true, reason: gate.reason, place: gate.place };
+  await paintBadge();
+  return { ok: true };
+}
+
+/* ---------- this sign-in, as the server sees it ----------
+ *
+ * Only for a session this extension signed in for itself. One handed over
+ * by Connect IS the desk's session — the desk records it, and recording it
+ * here too would rename the desk's row "Chrome extension". */
+const DEVICE = 'deviceId';
+async function deviceId() {
+  const { [DEVICE]: id } = await chrome.storage.local.get(DEVICE);
+  if (id) return id;
+  const fresh = (self.crypto && self.crypto.randomUUID) ? self.crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+  await chrome.storage.local.set({ [DEVICE]: fresh });
+  return fresh;
+}
+
+async function registerOwn() {
+  const s = await session();
+  if (!s || !s.own) return null;
+  try {
+    /* The Mac runs this same file in a web view with its own marker. */
+    const mac = typeof navigator !== 'undefined' && /Involets/i.test(navigator.userAgent || '');
+    const res = await fetch((s.apiBase || SITE) + '/api/session?action=register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.accessToken },
+      body: JSON.stringify({ device: await deviceId(), label: mac ? 'Involets for Mac' : 'Chrome extension', kind: mac ? 'mac' : 'extension' }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) { return null; }
+}
+
+/* The code, for a sign-in the server asked about. Auth's own challenge and
+   verify, the REST calls supabase-js makes on the desk; the answer is a
+   session at aal2, which the server then trusts for thirty days. */
+async function verify2fa(code) {
+  const s = await session();
+  if (!s) return { ok: false, error: 'Sign in again.' };
+  const headers = { 'Content-Type': 'application/json', apikey: s.supabaseKey, Authorization: 'Bearer ' + s.accessToken };
+  try {
+    const userRes = await fetch(s.supabaseUrl + '/auth/v1/user', { headers });
+    const user = await userRes.json();
+    const factor = ((user && user.factors) || []).filter((f) => f.status === 'verified' && f.factor_type === 'totp')[0];
+    if (!factor) return { ok: false, error: 'No authenticator is set up on this account.' };
+    const ch = await fetch(s.supabaseUrl + '/auth/v1/factors/' + factor.id + '/challenge', { method: 'POST', headers, body: '{}' });
+    const challenge = await ch.json();
+    if (!ch.ok || !challenge.id) return { ok: false, error: 'That could not be checked. Try again.' };
+    const vr = await fetch(s.supabaseUrl + '/auth/v1/factors/' + factor.id + '/verify', {
+      method: 'POST', headers,
+      body: JSON.stringify({ challenge_id: challenge.id, code: String(code || '').replace(/\s/g, '') }),
+    });
+    const next = await vr.json();
+    if (!vr.ok || !next.access_token) return { ok: false, error: 'That code is not right. Codes change every thirty seconds.' };
+    await chrome.storage.local.set({
+      session: Object.assign({}, s, {
+        accessToken: next.access_token,
+        refreshToken: next.refresh_token || s.refreshToken,
+        expiresAt: next.expires_at || Math.floor(Date.now() / 1000) + (next.expires_in || 3600),
+      }),
+    });
+  } catch (e) {
+    return { ok: false, error: 'Involets could not be reached. Try again.' };
+  }
+  const gate = await registerOwn();
+  if (gate && gate.needs2fa) return { ok: false, error: 'That did not go through. Try the next code.' };
   await paintBadge();
   return { ok: true };
 }
@@ -432,6 +503,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === 'snapshot') {
       const s = await session();
       if (!s) { reply({ connected: false }); return; }
+      /* Its own sign-in is also its heartbeat, and the moment to learn that
+         the server wants a code — the account's work would come back empty
+         until it has one. */
+      if (s.own) {
+        const gate = await registerOwn();
+        if (gate && gate.needs2fa) { reply({ connected: true, needs2fa: true, reason: gate.reason, place: gate.place, email: s.email || null }); return; }
+      }
       try {
         const data = await api('/extension?today=' + localDate());
         if (!data) { reply({ connected: false }); return; }
@@ -483,6 +561,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       await chrome.storage.local.remove('snapshotCache');
       await paintBadge();
       reply({ ok: true });
+      return;
+    }
+
+    if (msg.type === 'verify2fa') {
+      reply(await verify2fa(msg.body && msg.body.code));
       return;
     }
 

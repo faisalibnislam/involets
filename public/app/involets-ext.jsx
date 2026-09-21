@@ -305,13 +305,75 @@ function SignIn({ onSignIn, onConnect, onOpenApp, onClose, width, flush }) {
   );
 }
 
+/* ---------- the code, when a sign-in looks unusual ----------
+ *
+ * The same step the desk asks for (migration 0029): a device that has not
+ * given a code in thirty days, or a country the account has not been seen
+ * in. The account's work is refused by the database until it is answered,
+ * so there is nothing behind this screen to peek at. */
+function CodeStep({ reason, place, onVerify, onSignOut, onOpenApp, width, flush }) {
+  const [code, setCode] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const submit = async (e) => {
+    if (e) e.preventDefault();
+    if (code.length !== 6 || busy) return;
+    setBusy(true);
+    setError('');
+    const out = onVerify ? await onVerify(code) : { ok: true };
+    if (!out || !out.ok) {
+      setBusy(false);
+      setCode('');
+      setError((out && out.error) || 'That code is not right.');
+    }
+  };
+  const why = reason === 'new country'
+    ? 'You are signing in from somewhere new' + (place ? ' (' + place + ')' : '') + '.'
+    : 'This is the first time the extension has been used with your account here.';
+  return (
+    <Shell width={width} flush={flush}>
+      <Head />
+      <form onSubmit={submit} aria-label="Enter your code" style={{ padding: '18px 16px 16px' }}>
+        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, margin: '0 auto 10px', borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', transform: 'rotate(-4deg)' }}>
+          <Icon name="shield-check" size={18} />
+        </span>
+        <span style={{ display: 'block', textAlign: 'center', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Enter your code</span>
+        <span style={{ display: 'block', margin: '5px auto 0', maxWidth: 270, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+          {why} Type the six digits your authenticator app shows for Involets.
+        </span>
+        {error ? <Alert tone="danger" style={{ marginTop: 14 }}>{error}</Alert> : null}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
+          <Input
+            id="ext-code"
+            size="sm"
+            label="Six-digit code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus={!!flush}
+            value={code}
+            disabled={busy}
+            onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); submit(); } }}
+            style={{ letterSpacing: '.18em', fontVariantNumeric: 'tabular-nums' }}
+          />
+          <Button size="sm" fullWidth disabled={code.length !== 6 || busy} onClick={submit}>{busy ? 'Checking\u2026' : 'Continue'}</Button>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 14, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>
+          <button type="button" style={{ padding: 0, border: 'none', background: 'transparent', color: 'var(--accent)', font: 'inherit' }} onClick={() => onOpenApp && onOpenApp()}>Lost your phone?</button>
+          <button type="button" style={{ padding: 0, border: 'none', background: 'transparent', color: 'var(--accent)', font: 'inherit' }} onClick={() => onSignOut && onSignOut()}>Sign out</button>
+        </div>
+      </form>
+    </Shell>
+  );
+}
+
 /* ---------- the popup ---------- */
 
 /* "2h 05m" — the spelling the desk's own toasts and confirm use. */
 const hmText = (m) => Math.floor(m / 60) + 'h ' + String(Math.round(m % 60)).padStart(2, '0') + 'm';
 
 function Popup(props) {
-  const { state, offline, width, flush, who, today, host, onSignIn, onConnect, onSignOut, onOpenApp, onClose, onState } = props;
+  const { state, offline, width, flush, who, today, host, onSignIn, onConnect, onSignOut, onOpenApp, onClose, onState, twofa, onVerify2fa } = props;
   const IV = window.IV;
   const C = window.IVC;
 
@@ -489,7 +551,7 @@ function Popup(props) {
     });
   };
 
-  const phase = state === 'signedout' || state === 'loading' ? state : 'ready';
+  const phase = state === 'signedout' || state === 'loading' || state === 'twofa' ? state : 'ready';
   const off = !!offline || state === 'offline';
 
   if (phase === 'signedout') {
@@ -503,6 +565,22 @@ function Popup(props) {
            brings the demonstration back. */
         onSignIn={onSignIn || (() => { if (onState) onState('running'); return { ok: true }; })}
         onConnect={onConnect || (() => onState && onState('running'))}
+      />
+    );
+  }
+
+  if (phase === 'twofa') {
+    return (
+      <CodeStep
+        width={width}
+        flush={flush}
+        reason={twofa && twofa.reason}
+        place={twofa && twofa.place}
+        onVerify={onVerify2fa}
+        onSignOut={onSignOut}
+        /* A recovery code is spent on the desk, which then walks through
+           setting up a new authenticator. */
+        onOpenApp={() => open()}
       />
     );
   }

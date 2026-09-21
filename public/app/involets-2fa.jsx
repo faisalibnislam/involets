@@ -182,63 +182,139 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/* --------------------------------------------------------------- enrolment ---
-   Password, then the app, then the codes. Three steps because each one is a
-   different kind of act: proving who you are, adding a device, and keeping
-   the way back in. */
-function Enrol({ email, onClose, onDone }) {
-  const [phase, setPhase] = React.useState('password');
-  const [pw, setPw] = React.useState('');
-  const [secret] = React.useState(randomSecret);
+/* ---------------------------------------------------------------- online ---
+   Everything below talks to the account: Supabase Auth holds the factor and
+   checks the codes, the database enforces the rule on every read (migration
+   0029), and this file only draws the questions. Without a backend — the
+   design host, a file opened off disk — there is no account to protect, and
+   the panels say so rather than pretend. */
+const AUTH = () => (window.IVDB && window.IVDB.online && window.IVDB.auth) || null;
+
+const when = (iso) => {
+  if (!iso) return '';
+  const t = new Date(iso).getTime();
+  if (!isFinite(t)) return '';
+  const mins = Math.round((Date.now() - t) / 60000);
+  if (mins < 5) return 'Active now';
+  if (mins < 60) return mins + ' minutes ago';
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return hours === 1 ? 'An hour ago' : hours + ' hours ago';
+  const days = Math.round(hours / 24);
+  if (days < 14) return days === 1 ? 'Yesterday' : days + ' days ago';
+  const iv = window.IV;
+  return iv && iv.shortDate ? 'Since ' + iv.shortDate(new Date(t).toISOString().slice(0, 10)) : new Date(t).toDateString();
+};
+
+/* ---------------------------------------------------------------- step up ---
+   The acts that ask for a code again, even on a trusted device: turning 2FA
+   off, new recovery codes, a new password or email address. A code raises
+   this session to aal2 in Auth, which is what the server checks. */
+function StepUp({ what, onPass, onClose }) {
   const [code, setCode] = React.useState('');
-  const [bad, setBad] = React.useState(false);
+  const [bad, setBad] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const submit = () => {
+    if (code.length !== 6 || busy) return;
+    setBusy(true);
+    AUTH().stepUp(code).then((r) => {
+      setBusy(false);
+      if (r && r.error) { setBad(r.error); setCode(''); return; }
+      onClose();
+      onPass();
+    });
+  };
+  return (
+    <Modal
+      open
+      width={440}
+      title="Enter your code"
+      description={what + ' asks for the six digits from your authenticator app.'}
+      onClose={onClose}
+      footer={(
+        <React.Fragment>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button disabled={code.length !== 6 || busy} onClick={submit}>{busy ? 'Checking…' : 'Confirm'}</Button>
+        </React.Fragment>
+      )}
+    >
+      <CodeField id="tf-stepup" value={code} onChange={(v) => { setCode(v); setBad(''); }} onEnter={submit} invalid={!!bad} />
+    </Modal>
+  );
+}
+
+/* Asks only when it has to: 2FA on, and this session not already through a
+   code. Otherwise the act simply runs. */
+function useStepUp() {
+  const [ask, setAsk] = React.useState(null);
+  const request = (what, run) => {
+    const A = AUTH();
+    if (!A) { run(); return; }
+    A.twofa().then((st) => {
+      if (!st.on || st.aal === 'aal2') { run(); return; }
+      setAsk({ what: what, run: run });
+    });
+  };
+  const node = ask ? <StepUp what={ask.what} onPass={ask.run} onClose={() => setAsk(null)} /> : null;
+  return { request: request, node: node };
+}
+
+/* Export and account deletion used to be the only places a code was asked,
+   checked by the page itself. The code is asked where the server can enforce
+   it now — signing in on something unusual, and the acts that change how
+   you get in — so these run straight through. The hook stays so the callers
+   in Settings keep their shape. */
+function useGate() {
+  /* One slot, exactly as the stand-in in involets-screens.jsx spends, so the
+     two can swap mid-life without shifting Settings' state. */
+  React.useState(null);
+  return { request: (what, run) => run(), node: null };
+}
+
+/* --------------------------------------------------------------- enrolment ---
+   The app, then the codes. Auth makes the secret and keeps it; this screen is
+   the only time it is shown. */
+function Enrol({ onClose, onDone }) {
+  const [phase, setPhase] = React.useState('loading');
+  const [factor, setFactor] = React.useState(null);
+  const [code, setCode] = React.useState('');
+  const [bad, setBad] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [codes, setCodes] = React.useState(null);
   const [copied, setCopied] = React.useState(false);
+  const email = (window.IV_SESSION && window.IV_SESSION.email) || '';
+
+  React.useEffect(() => {
+    AUTH().enroll2fa().then((r) => {
+      if (r.error) { setBad(r.error); setPhase('failed'); return; }
+      setFactor(r);
+      setPhase('scan');
+    });
+  }, []);
 
   const check = () => {
+    if (code.length !== 6 || busy) return;
     setBusy(true);
-    verify(secret, code).then((ok) => {
+    AUTH().confirm2fa(factor.factorId, code).then((r) => {
       setBusy(false);
-      if (!ok) { setBad(true); return; }
-      const fresh = recoveryCodes(10);
-      window.IVACC.enable2FA(email, secret, fresh);
-      setCodes(fresh);
+      if (r.error) { setBad(r.error); setCode(''); return; }
+      setCodes(r.codes);
       setPhase('codes');
-    }, () => { setBusy(false); setBad(true); });
+    });
   };
 
-  const pretty = secret.replace(/(.{4})/g, '$1 ').trim();
-
-  if (phase === 'password') {
+  if (phase === 'loading' || phase === 'failed') {
     return (
-      <Modal
-        open
-        width={460}
-        title="Confirm your password"
-        description="Adding an authenticator app changes how you get in, so it asks for your password first."
-        onClose={onClose}
-        footer={(
-          <React.Fragment>
-            <Button variant="ghost" onClick={onClose}>Not now</Button>
-            <Button disabled={pw.length < 4} onClick={() => setPhase('scan')}>Continue</Button>
-          </React.Fragment>
-        )}
-      >
-        <Input
-          id="tf-pw"
-          label="Your password"
-          type="password"
-          autoComplete="current-password"
-          value={pw}
-          onChange={(e) => setPw(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && pw.length >= 4) setPhase('scan'); }}
-        />
+      <Modal open width={460} title="Add Involets to your authenticator" onClose={onClose}
+        footer={<Button variant="ghost" onClick={onClose}>Close</Button>}>
+        {phase === 'failed'
+          ? <Alert tone="danger" title="That could not be started">{bad}</Alert>
+          : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>One moment…</span>}
       </Modal>
     );
   }
 
   if (phase === 'scan') {
+    const pretty = String(factor.secret || '').replace(/(.{4})/g, '$1 ').trim();
     return (
       <Modal
         open
@@ -254,7 +330,7 @@ function Enrol({ email, onClose, onDone }) {
         )}
       >
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
-          <QR text={uri(email, secret)} />
+          <QR text={factor.uri} />
           <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
               <div style={Object.assign({}, label, { marginBottom: 6 })}>Setup key</div>
@@ -266,7 +342,7 @@ function Enrol({ email, onClose, onDone }) {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    if (navigator.clipboard) navigator.clipboard.writeText(secret);
+                    if (navigator.clipboard) navigator.clipboard.writeText(factor.secret);
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1600);
                   }}
@@ -276,15 +352,15 @@ function Enrol({ email, onClose, onDone }) {
                 Time-based · six digits · thirty seconds
               </div>
             </div>
-            <CodeField value={code} onChange={(v) => { setCode(v); setBad(false); }} onEnter={() => code.length === 6 && check()} invalid={bad} labelText="The code your app shows" />
+            <CodeField value={code} onChange={(v) => { setCode(v); setBad(''); }} onEnter={check} invalid={!!bad} labelText="The code your app shows" />
           </div>
         </div>
       </Modal>
     );
   }
 
-  const text = 'Involets recovery codes for ' + email + '\n'
-    + 'Kept ' + window.IVACC.stamp() + '. Each code works once.\n\n'
+  const text = 'Involets recovery codes' + (email ? ' for ' + email : '') + '\n'
+    + 'Each code works once.\n\n'
     + codes.map((c, i) => (i + 1) + '. ' + c).join('\n') + '\n';
 
   return (
@@ -292,7 +368,7 @@ function Enrol({ email, onClose, onDone }) {
       open
       width={520}
       title="Keep these somewhere safe"
-      description="Ten codes, each good once. They are the way back in if you lose the authenticator app — and this is the only time they are shown."
+      description="Ten codes, each good once. They are the way back in if you lose your phone — and this is the only time they are shown."
       onClose={() => { onDone(); onClose(); }}
       footer={(
         <React.Fragment>
@@ -301,156 +377,111 @@ function Enrol({ email, onClose, onDone }) {
         </React.Fragment>
       )}
     >
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: 8 }}>
-        {codes.map((c, i) => (
-          <span key={c} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: 'var(--paper-cream)', border: '1px solid var(--edge-cream)', borderRadius: 'var(--radius-sm)' }}>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', letterSpacing: '.04em', color: 'var(--text-body)' }}>{c}</span>
-          </span>
-        ))}
-      </div>
+      <CodeGrid codes={codes} />
     </Modal>
   );
 }
 
-/* ------------------------------------------------------------------- gate ---
-   Asked once, at the moment that cannot be undone. A recovery code is
-   accepted here too, because losing the phone must not lock somebody out of
-   their own invoices. */
-function Gate({ email, what, onPass, onClose }) {
-  const [code, setCode] = React.useState('');
-  const [bad, setBad] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
-  const tf = window.IVACC.twofa(email);
-
-  const submit = () => {
-    if (!tf) { onPass(); return; }
-    const typed = code.trim();
-    if (/-/.test(typed) || /[a-z]/i.test(typed)) {
-      if (window.IVACC.spendRecoveryCode(email, typed)) { onPass(); onClose(); return; }
-      setBad(true);
-      return;
-    }
-    setBusy(true);
-    verify(tf.secret, typed).then((ok) => {
-      setBusy(false);
-      if (!ok) { setBad(true); return; }
-      onPass();
-      onClose();
-    }, () => { setBusy(false); setBad(true); });
-  };
-
-  const left = tf ? tf.codes.filter((c) => !c.used).length : 0;
-
+function CodeGrid({ codes }) {
   return (
-    <Modal
-      open
-      width={460}
-      title="Confirm it is you"
-      description={what + ' cannot be undone, so it asks for the code from your authenticator app.'}
-      onClose={onClose}
-      footer={(
-        <React.Fragment>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button disabled={code.trim().length < 6 || busy} onClick={submit}>{busy ? 'Checking…' : 'Confirm'}</Button>
-        </React.Fragment>
-      )}
-    >
-      <CodeField id="tf-gate" value={code.replace(/\s/g, '')} onChange={(v) => { setCode(v); setBad(false); }} onEnter={submit} invalid={bad} labelText="Six-digit code" />
-      <div style={{ marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-        A recovery code works here as well — you have {left} left.
-      </div>
-      <input
-        aria-label="Recovery code"
-        placeholder="or a recovery code"
-        value={/[a-z-]/i.test(code) ? code : ''}
-        onChange={(e) => { setCode(e.target.value.trim()); setBad(false); }}
-        style={{
-          width: '100%', height: 40, marginTop: 10, padding: '0 12px',
-          background: 'var(--field-bg, var(--surface-paper))', color: 'var(--text-body)',
-          border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-input)',
-          fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', letterSpacing: '.04em',
-        }}
-      />
-    </Modal>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: 8 }}>
+      {codes.map((c, i) => (
+        <span key={c} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: 'var(--paper-cream)', border: '1px solid var(--edge-cream)', borderRadius: 'var(--radius-sm)' }}>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', letterSpacing: '.04em', color: 'var(--text-body)' }}>{c}</span>
+        </span>
+      ))}
+    </div>
   );
-}
-
-/* The caller says what it is about to do; the hook decides whether a code is
-   needed, and renders the ask. */
-function useGate() {
-  const [ask, setAsk] = React.useState(null);
-  const email = () => (window.IV_SESSION && window.IV_SESSION.email) || 'mira@studio.com';
-  const request = (what, run) => {
-    const tf = window.IVACC && window.IVACC.twofa(email());
-    if (!tf || !tf.on) { run(); return; }
-    setAsk({ what: what, run: run });
-  };
-  const node = ask
-    ? <Gate email={email()} what={ask.what} onPass={ask.run} onClose={() => setAsk(null)} />
-    : null;
-  return { request: request, node: node };
 }
 
 /* ------------------------------------------------------------ the panel ---
-   What Settings shows: whether it is on, when it was added, how many recovery
-   codes are unspent, and the two things you can do about it. */
+   Whether it is on, when it was added, how many recovery codes are left, and
+   the two things you can do about it. */
 function SecurityPanel({ onToast }) {
-  const [, force] = React.useReducer((x) => x + 1, 0);
-  React.useEffect(() => (window.IVACC ? window.IVACC.subscribe(force) : undefined), []);
+  const [st, setSt] = React.useState(null);
   const [enrol, setEnrol] = React.useState(false);
   const [confirmOff, setConfirmOff] = React.useState(false);
   const [fresh, setFresh] = React.useState(null);
-  const email = (window.IV_SESSION && window.IV_SESSION.email) || 'mira@studio.com';
-  const tf = window.IVACC ? window.IVACC.twofa(email) : null;
-  const left = tf ? tf.codes.filter((c) => !c.used).length : 0;
+  const up = useStepUp();
+  const A = AUTH();
 
-  const regenerate = () => {
-    const codes = recoveryCodes(10);
-    window.IVACC.replaceRecoveryCodes(email, codes);
-    setFresh(codes);
-  };
+  const load = React.useCallback(() => { if (AUTH()) AUTH().twofa().then(setSt); }, []);
+  React.useEffect(() => { load(); }, [load]);
+
+  if (!A) {
+    return (
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        Two-factor authentication protects an account, so it is set up once you are signed in.
+      </span>
+    );
+  }
+  if (!st) {
+    return <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>One moment…</span>;
+  }
+
+  const since = st.since && window.IV && window.IV.shortDate ? window.IV.shortDate(String(st.since).slice(0, 10)) : '';
+
+  const regenerate = () => up.request('Making new recovery codes', () => {
+    AUTH().newRecoveryCodes().then((r) => {
+      if (r.error) { onToast && onToast({ tone: 'critical', message: r.error === 'stepup' ? 'Enter a code from your app first' : r.error }); return; }
+      setFresh(r.codes);
+      load();
+    });
+  });
+
+  const turnOff = () => up.request('Turning off two-factor', () => {
+    AUTH().disable2fa().then((r) => {
+      setConfirmOff(false);
+      if (r.error) { onToast && onToast({ tone: 'critical', message: r.error === 'stepup' ? 'Enter a code from your app first' : r.error }); return; }
+      setFresh(null);
+      load();
+      if (onToast) onToast({ tone: 'neutral', message: 'Two-factor authentication is off' });
+    });
+  });
 
   return (
     <React.Fragment>
+      {st.resetPending ? (
+        <Alert tone="warning" title="Set up your authenticator again" style={{ marginBottom: 16 }}>
+          Two-factor now runs on the server, so the code you added before no longer works. Scan a new one — it takes half a minute.
+        </Alert>
+      ) : null}
+
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
         <span style={{ flex: 1, minWidth: 220 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Authenticator app</span>
-            {tf ? <Badge tone="success" icon="shield-check">On</Badge> : <Badge tone="neutral">Off</Badge>}
+            {st.on ? <Badge tone="success" icon="shield-check">On</Badge> : <Badge tone="neutral">Off</Badge>}
           </span>
           <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            {tf
-              ? 'Added ' + tf.since + '. Involets asks for a code before you export everything or delete your account.'
-              : 'A six-digit code from an app on your phone, asked for before anything that cannot be undone.'}
+            {st.on
+              ? (since ? 'Added ' + since + '. ' : '') + 'Involets asks for a code when you sign in on a new device or from somewhere new, and before your password or two-factor changes.'
+              : 'A six-digit code from an app on your phone, asked for when a sign-in looks unusual. Your own devices are remembered for thirty days.'}
           </span>
         </span>
         <span style={{ flex: '0 0 auto' }}>
-          {tf
+          {st.on
             ? <Button size="sm" variant="secondary" onClick={() => setConfirmOff(true)}>Turn it off</Button>
             : <Button size="sm" iconLeft="shield-check" onClick={() => setEnrol(true)}>Set it up</Button>}
         </span>
       </div>
 
-      {tf ? (
+      {st.on ? (
         <React.Fragment>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14, padding: '11px 13px', background: left <= 2 ? 'var(--paper-coral)' : 'var(--surface-sunken)', border: '1px solid ' + (left <= 2 ? 'var(--edge-coral)' : 'var(--border-hairline)'), borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14, padding: '11px 13px', background: st.left <= 2 ? 'var(--paper-coral)' : 'var(--surface-sunken)', border: '1px solid ' + (st.left <= 2 ? 'var(--edge-coral)' : 'var(--border-hairline)'), borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
             <Icon name="key-round" size={16} color="currentColor" />
             <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-              {left === 0
+              {st.left === 0
                 ? 'Every recovery code is spent. Make a new set now — without one, a lost phone means a lost account.'
-                : left + ' of 10 recovery codes unspent.'}
+                : st.left + ' of 10 recovery codes unspent.'}
             </span>
-            <Button size="sm" variant={left <= 2 ? 'primary' : 'secondary'} onClick={regenerate}>New codes</Button>
+            <Button size="sm" variant={st.left <= 2 ? 'primary' : 'secondary'} onClick={regenerate}>New codes</Button>
           </div>
           {fresh ? (
             <div style={{ marginTop: 12 }}>
               <div style={Object.assign({}, label, { marginBottom: 8 })}>Your new codes — shown once</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(126px, 1fr))', gap: 8 }}>
-                {fresh.map((c) => (
-                  <span key={c} style={{ padding: '8px 10px', background: 'var(--paper-cream)', border: '1px solid var(--edge-cream)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', letterSpacing: '.04em', color: 'var(--text-body)' }}>{c}</span>
-                ))}
-              </div>
+              <CodeGrid codes={fresh} />
               <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                 <Button size="sm" variant="secondary" iconLeft="download" onClick={() => download('involets-recovery-codes.txt', fresh.join('\n') + '\n')}>Download</Button>
                 <Button size="sm" variant="ghost" onClick={() => setFresh(null)}>Hide them</Button>
@@ -462,9 +493,8 @@ function SecurityPanel({ onToast }) {
 
       {enrol ? (
         <Enrol
-          email={email}
-          onClose={() => setEnrol(false)}
-          onDone={() => { if (onToast) onToast({ tone: 'success', message: 'Two-factor authentication is on' }); }}
+          onClose={() => { setEnrol(false); load(); }}
+          onDone={() => { load(); if (onToast) onToast({ tone: 'success', message: 'Two-factor authentication is on' }); }}
         />
       ) : null}
 
@@ -473,22 +503,12 @@ function SecurityPanel({ onToast }) {
           open
           width={440}
           title="Turn off two-factor authentication?"
-          description="Only your password would protect the account, and nothing would be asked before an export or a deletion."
+          description="Only your password would protect the account, and no sign-in would be asked for a code."
           onClose={() => setConfirmOff(false)}
           footer={(
             <React.Fragment>
               <Button variant="ghost" onClick={() => setConfirmOff(false)}>Keep it on</Button>
-              <Button
-                tone="danger"
-                onClick={() => {
-                  window.IVACC.disable2FA(email);
-                  setConfirmOff(false);
-                  setFresh(null);
-                  if (onToast) onToast({ tone: 'neutral', message: 'Two-factor authentication is off' });
-                }}
-              >
-                Turn it off
-              </Button>
+              <Button tone="danger" onClick={turnOff}>Turn it off</Button>
             </React.Fragment>
           )}
         >
@@ -497,30 +517,165 @@ function SecurityPanel({ onToast }) {
           </Alert>
         </Modal>
       ) : null}
+
+      {up.node}
     </React.Fragment>
   );
 }
 
-/* Filled IN PLACE, not assigned. This was the one namespace in the app that
-   replaced its object wholesale, and that is what made `window.IV2FA` a
-   question worth asking at a call site: until this line ran there was nothing
-   there, and anything that had already read the global kept a stale copy for
-   good. involets-screens.jsx now pre-creates it and puts a stand-in gate on
-   it, which a wholesale assignment here would throw away — along with the
-   reference every file that read it earlier is still holding. */
+/* ------------------------------------------------------- where you are signed in ---
+   auth.sessions, as it is: every live sign-in of this account, with the
+   device and the place the server recorded when it was last seen. Signing
+   one out deletes the session — its next request is refused, not the one an
+   hour later when its token would have run out. */
+const KIND_ICON = { desktop: 'monitor', phone: 'smartphone', tablet: 'tablet', extension: 'puzzle', mac: 'laptop' };
+
+/* A session the server never heard from by name (signed in before this
+   existed) still has the user agent Auth wrote. */
+function labelFromAgent(ua) {
+  const s = String(ua || '');
+  if (!s) return 'Unknown device';
+  const os = /iPad/.test(s) ? 'iPadOS' : /iPhone/.test(s) ? 'iOS' : /Android/.test(s) ? 'Android'
+    : /Mac OS X|Macintosh/.test(s) ? 'macOS' : /Windows/.test(s) ? 'Windows' : /Linux/.test(s) ? 'Linux' : '';
+  const br = /Edg\//.test(s) ? 'Edge' : /Firefox\//.test(s) ? 'Firefox' : /Chrome\//.test(s) ? 'Chrome'
+    : /Safari\//.test(s) ? 'Safari' : /node|undici|curl/i.test(s) ? 'A script' : 'A browser';
+  return os ? br + ' on ' + os : br;
+}
+
+function Sessions({ onToast }) {
+  const [rows, setRows] = React.useState(null);
+  const [busy, setBusy] = React.useState(null);
+  const A = AUTH();
+  const load = React.useCallback(() => { if (AUTH()) AUTH().sessions().then(setRows); }, []);
+  React.useEffect(() => {
+    load();
+    const t = setInterval(load, 60000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  if (!A) {
+    return <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Sign in to see where your account is used.</span>;
+  }
+  if (!rows) {
+    return <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>One moment…</span>;
+  }
+  const others = rows.filter((r) => !r.current);
+
+  return (
+    <React.Fragment>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {rows.map((d, i) => {
+          const name = d.label || labelFromAgent(d.user_agent);
+          const place = d.city && d.country ? d.city + ', ' + d.country : (d.country || 'Place not recorded');
+          return (
+            <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+              <Icon name={KIND_ICON[d.kind] || (/iPhone|Android.*Mobile/.test(d.user_agent || '') ? 'smartphone' : 'monitor')} size={17} color="var(--text-muted)" />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-title)' }}>
+                  {name}
+                  {d.current ? <Badge tone="outline">This device</Badge> : null}
+                  {!d.verified && !d.current ? <Badge tone="warning">Waiting for a code</Badge> : null}
+                </span>
+                <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                  {place} · {d.current ? 'Active now' : when(d.last_active)}
+                </span>
+              </span>
+              {d.current ? null : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy === d.id}
+                  onClick={() => {
+                    setBusy(d.id);
+                    AUTH().endSession(d.id).then((r) => {
+                      setBusy(null);
+                      if (r.error) { onToast && onToast({ tone: 'critical', message: r.error }); return; }
+                      onToast && onToast({ tone: 'neutral', message: name + ' signed out' });
+                      load();
+                    });
+                  }}
+                >{busy === d.id ? 'Signing out…' : 'Sign out'}</Button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {others.length ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          iconLeft="log-out"
+          style={{ marginTop: 16 }}
+          disabled={busy === 'all'}
+          onClick={() => {
+            setBusy('all');
+            AUTH().endOtherSessions().then((r) => {
+              setBusy(null);
+              if (r.error) { onToast && onToast({ tone: 'critical', message: r.error }); return; }
+              onToast && onToast({ tone: 'neutral', message: 'Signed out everywhere else' });
+              load();
+            });
+          }}
+        >Sign out everywhere else</Button>
+      ) : (
+        <span style={{ display: 'block', marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>This is the only place you are signed in.</span>
+      )}
+    </React.Fragment>
+  );
+}
+
+/* ---------------------------------------------------------------- password ---
+   A new password, for real — the form above used to toast "Password updated"
+   and change nothing. With 2FA on it asks for a code first; the API refuses
+   otherwise. */
+function PasswordForm({ onToast }) {
+  const [pw, setPw] = React.useState('');
+  const [again, setAgain] = React.useState('');
+  const [err, setErr] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const up = useStepUp();
+  const A = AUTH();
+
+  const save = () => {
+    if (pw.length < 8) { setErr('Eight characters at least'); return; }
+    if (pw !== again) { setErr('The two do not match'); return; }
+    up.request('A new password', () => {
+      setBusy(true);
+      AUTH().changePassword(pw).then((r) => {
+        setBusy(false);
+        if (r.error) { setErr(r.error === 'stepup' ? 'Enter a code from your app first' : r.error); return; }
+        setPw(''); setAgain(''); setErr('');
+        onToast && onToast({ tone: 'success', message: 'Password updated' });
+      });
+    });
+  };
+
+  return (
+    <React.Fragment>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+        <Input id="s-pw-new" type="password" autoComplete="new-password" label="New password" hint="At least 8 characters" value={pw} error={err || undefined} onChange={(e) => { setPw(e.target.value); setErr(''); }} />
+        <Input id="s-pw-conf" type="password" autoComplete="new-password" label="Repeat new password" value={again} onChange={(e) => { setAgain(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+      </div>
+      <Button size="sm" style={{ marginTop: 16 }} disabled={!A || busy || !pw} onClick={save}>{busy ? 'Saving…' : 'Update password'}</Button>
+      {!A ? <span style={{ display: 'block', marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Sign in to change your password.</span> : null}
+      {up.node}
+    </React.Fragment>
+  );
+}
+
+/* Filled IN PLACE, not assigned — see the note on namespaces in CLAUDE.md. */
 Object.assign(window.IV2FA, {
   SecurityPanel: SecurityPanel,
-  Gate: Gate,
+  Sessions: Sessions,
+  PasswordForm: PasswordForm,
+  StepUp: StepUp,
+  useStepUp: useStepUp,
   useGate: useGate,
   verify: verify,
   currentCode: currentCode,
   randomSecret: randomSecret,
   recoveryCodes: recoveryCodes,
   uri: uri,
-  isOn: (email) => {
-    const tf = window.IVACC && window.IVACC.twofa(email || (window.IV_SESSION && window.IV_SESSION.email) || 'mira@studio.com');
-    return !!(tf && tf.on);
-  },
   Loader: () => null,
 });
 })();

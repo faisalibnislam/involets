@@ -69,6 +69,17 @@ sender_name = "Involets"
 [auth.rate_limit]
 email_sent = 100
 
+# Two-factor is Auth's own TOTP (migration 0029 enforces it in the database).
+# Said here, not left to the platform default: this file is pushed on every
+# merge, and the CLI's own default for an absent section is OFF — which
+# would switch the authenticator off for everybody who has one.
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 # The code length is declared so it cannot drift away from the screen that
 # collects it. involets-backend.js publishes the same number as
 # IVDB.OTP_LENGTH and the auth desk draws that many boxes — a six-box row

@@ -175,11 +175,18 @@
     var s1 = React.useState('loading'); var phase = s1[0]; var setPhase = s1[1];
     var s2 = React.useState(null); var snap = s2[0]; var setSnap = s2[1];
     var s3 = React.useState(false); var offline = s3[0]; var setOffline = s3[1];
+    /* Why the server wants a code for this sign-in, when it does. */
+    var s4 = React.useState(null); var twofa = s4[0]; var setTwofa = s4[1];
 
     var load = React.useCallback(function () {
       return ask('snapshot').then(function (s) {
         arrivedRef.current = true;
         if (!s || !s.connected) { setPhase('signedout'); return; }
+        if (s.needs2fa) {
+          setTwofa({ reason: s.reason, place: s.place });
+          setPhase('twofa');
+          return;
+        }
         if (s.offline) {
           /* Offline is not signed out: the clock kept running, and the
              store keeps what it last drew. Acts taken now are queued by the
@@ -272,6 +279,21 @@
       return ask('signIn', { email: email, password: password }).then(function (r) {
         if (!r) return { ok: false, error: 'The extension did not answer. Try again.' };
         if (!r.ok) return r;
+        if (r.needs2fa) {
+          setTwofa({ reason: r.reason, place: r.place });
+          setPhase('twofa');
+          return { ok: true };
+        }
+        setPhase('loading');
+        return load().then(function () { return { ok: true }; });
+      });
+    };
+
+    var verify2fa = function (code) {
+      return ask('verify2fa', { code: code }).then(function (r) {
+        if (!r) return { ok: false, error: 'The extension did not answer. Try again.' };
+        if (!r.ok) return r;
+        setTwofa(null);
         setPhase('loading');
         return load().then(function () { return { ok: true }; });
       });
@@ -305,6 +327,8 @@
       today: snap && snap.today,
       host: host,
       onSignIn: signIn,
+      twofa: twofa,
+      onVerify2fa: verify2fa,
       onConnect: connect,
       onSignOut: signOut,
       onOpenApp: openApp,
