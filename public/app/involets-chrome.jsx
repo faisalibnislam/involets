@@ -643,7 +643,11 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
      nothing. */
   const mondayIso = iso(monday);
   React.useEffect(() => { if (onWeek) onWeek(mondayIso, offset); }, [mondayIso]);
-  const weekLabel = offset === 0 ? 'This week' : IV.shortDate(iso(monday));
+  /* The heading names the DAY that is selected, since the arrows move a
+     day: "2 Sep", and "Today • 7 Sep" on today, so the date is on screen
+     even when it is the obvious one. Day then month, the app's spelling
+     (IV.shortDate). */
+  const weekLabel = sel === todayIso ? 'Today \u2022 ' + IV.shortDate(sel) : IV.shortDate(sel);
   const chosen = week.filter((d) => d.key === day)[0];
   const isToday = !!(chosen && chosen.isToday);
   const dayName = chosen ? 'on ' + chosen.date : 'that day';

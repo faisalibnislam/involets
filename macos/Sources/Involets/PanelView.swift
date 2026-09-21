@@ -122,10 +122,14 @@ private struct DayBar: View {
     .frame(height: 42)
   }
 
+  /* The selected day as the desk's panel names it: "14 Sep", and
+     "Today • 21 Sep" on today, so the date is there even when it is the
+     obvious one. One spelling across the menu bar, the widget, the
+     extension and this. */
   private var title: String {
-    if model.day == model.today { return "Today" }
-    let text = Clock.text(model.day, "EEEE, d MMM")
-    return text.isEmpty ? "Involets" : text
+    let date = Clock.text(model.day, "d MMM")
+    if date.isEmpty { return model.day == model.today ? "Today" : "Involets" }
+    return model.day == model.today ? "Today \u{2022} " + date : date
   }
 }
 
