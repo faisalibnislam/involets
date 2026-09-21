@@ -2338,32 +2338,25 @@ function DateField({ id, label, hint, error, value, onChange, align, disabled, s
    Start for a new sitting, Save for one that already exists. */
 function TimerSheetFields({ mode, value, onChange, liveMinutes }) {
   const IV = window.IV;
-  const starting = mode === 'start';
   const v = value;
   const set = (patch) => onChange(Object.assign({}, v, patch));
   const project = IV.projectById(v.project);
   const durMins = v.minutes == null ? 0 : v.minutes;
+  /* EMPTY IS A VALUE HERE, and it is the one that starts the clock.
+     "0h 00m" sitting in the field on open would mean the sheet could never
+     be asked to start anything, because nothing is what asks. A new sheet
+     therefore opens with the field blank; an entry that exists shows its
+     own length, zero included. */
   const hm = (m) => Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+  const text = (m) => (!v.id && !m ? '' : hm(m));
   /* The duration is typed as freely as the times are, so it keeps its own
-     draft while being edited and rewrites the end time on commit. */
+     text — on the draft, where everything that reads it can see it — and is
+     tidied into the app's spelling when the field is left. */
   const shownMins = v.running && v.minutes == null ? Math.max(0, Math.round(liveMinutes || 0)) : (durMins == null ? 0 : durMins);
-  const [durText, setDurText] = React.useState(hm(shownMins));
-  React.useEffect(() => { setDurText(hm(shownMins)); }, [shownMins]);
+  const durText = typeof v.durText === 'string' ? v.durText : text(shownMins);
   const commitDur = () => {
-    const t = String(durText || '').trim();
-    let mins = 0;
-    if (t.indexOf(':') !== -1) {
-      const bits = t.split(':');
-      mins = (parseInt(bits[0], 10) || 0) * 60 + (parseInt(bits[1], 10) || 0);
-    } else {
-      const h = t.match(/(\d+(?:\.\d+)?)\s*h/i);
-      const m = t.match(/(\d+)\s*m/i);
-      if (h || m) mins = Math.round((h ? parseFloat(h[1]) * 60 : 0) + (m ? parseInt(m[1], 10) : 0));
-      else { const num = parseFloat(t); mins = isNaN(num) ? 0 : Math.round(num * 60); }
-    }
-    mins = Math.max(0, Math.min(1439, mins));
-    set({ minutes: mins });
-    setDurText(hm(mins));
+    const mins = parseSheetDur(durText);
+    set({ minutes: mins, durText: text(mins) });
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -2386,24 +2379,24 @@ function TimerSheetFields({ mode, value, onChange, liveMinutes }) {
         placeholder="Hero section"
       />
 
-      {starting ? null : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 14 }}>
-          <DateField id="ts-date" label="Date" value={v.date} onChange={(x) => set({ date: x })} />
-          <DurationInput
-            id="ts-dur"
-            label={v.running ? 'Time so far' : 'Duration'}
-            hint="1:30, 1h 30m or 1.5"
-            value={durText}
-            onChange={(e) => setDurText(e.target.value)}
-            onBlur={commitDur}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitDur(); } }}
-          />
-        </div>
-      )}
+      {/* Always here, both of them. The duration used to be absent when the
+          sheet was opened to start something, which is what made starting a
+          separate screen; it is the field that decides now, so hiding it
+          would hide the choice. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 14 }}>
+        <DateField id="ts-date" label="Date" value={v.date} onChange={(x) => set({ date: x })} />
+        <DurationInput
+          id="ts-dur"
+          label={v.running ? 'Time so far' : 'How long'}
+          hint={sheetIntent(v) === 'start' ? 'Leave it empty to start the clock' : '1:30, 1h 30m or 1.5'}
+          value={durText}
+          onChange={(e) => set({ durText: e.target.value })}
+          onBlur={commitDur}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitDur(); } }}
+        />
+      </div>
 
-      {starting ? null : (
-        <Toggle id="ts-billable" checked={v.billable} onChange={(x) => set({ billable: x })} label="Billable" description="Counts towards this project's unbilled value" />
-      )}
+      <Toggle id="ts-billable" checked={v.billable} onChange={(x) => set({ billable: x })} label="Billable" description="Counts towards this project's unbilled value" />
     </div>
   );
 }
@@ -2426,13 +2419,18 @@ function timerSheetDraft(spec) {
       billable: e.billable !== false,
     };
   }
-  /* The project a freelancer means is almost always the one they last touched. */
+  /* The project a freelancer means is almost always the one they last touched.
+     Every fallback here has to be one the picker will actually show, or the
+     sheet opens naming a project that is not on its own list — which is what
+     happened when the last project touched was a fixed-price one. */
+  const tracks = (id) => { const p = id && IV.projectById(id); return !!p && p.model === 'hourly'; };
   const recent = (IV.entries.filter((e) => e.running)[0] || IV.entries[IV.entries.length - 1] || {}).project;
+  const firstHourly = (IV.projects.filter((p) => p.model === 'hourly')[0] || {}).id || '';
   return {
     mode: mode,
     id: null,
     running: false,
-    project: s.project || (recent && IV.projectById(recent) ? recent : '') || (IV.projects[0] && IV.projects[0].id) || '',
+    project: (tracks(s.project) && s.project) || (tracks(recent) ? recent : '') || firstHourly || '',
     description: s.description || '',
     date: s.date || IV.isoForDay('today'),
     minutes: 0,
@@ -2442,9 +2440,91 @@ function timerSheetDraft(spec) {
   };
 }
 
-/* How long the sitting a sheet describes lasted. */
+/* "1:30", "1h 30m", "1.5" and "90" are all ninety minutes. */
+function parseSheetDur(text) {
+  var t = String(text == null ? '' : text).trim();
+  if (!t) return 0;
+  var mins = 0;
+  if (t.indexOf(':') !== -1) {
+    var bits = t.split(':');
+    mins = (parseInt(bits[0], 10) || 0) * 60 + (parseInt(bits[1], 10) || 0);
+  } else {
+    var h = t.match(/(\d+(?:\.\d+)?)\s*h/i);
+    var m = t.match(/(\d+)\s*m/i);
+    if (h || m) mins = Math.round((h ? parseFloat(h[1]) * 60 : 0) + (m ? parseInt(m[1], 10) : 0));
+    else { var num = parseFloat(t); mins = isNaN(num) ? 0 : Math.round(num * 60); }
+  }
+  return Math.max(0, Math.min(1439, mins));
+}
+
+/* How long the sitting a sheet describes lasted.
+ *
+ * WHAT IS ON SCREEN WINS. The duration field keeps its own text while it is
+ * being typed into and only committed it on blur, which was survivable when
+ * the length was all that depended on it: press the button without leaving
+ * the field and you filed the old number. It is not survivable now, because
+ * the length decides WHICH act the button performs — typing "1:30" and
+ * pressing straight away would have read zero and started a clock instead
+ * of writing down the hour and a half. So the raw text travels on the draft
+ * and every reader parses it. */
 function sheetMinutes(v) {
-  return Math.max(0, Math.round(Number(v.minutes) || 0));
+  if (v && typeof v.durText === 'string') return parseSheetDur(v.durText);
+  return Math.max(0, Math.round(Number((v || {}).minutes) || 0));
+}
+
+/* WHAT THE SHEET IS ABOUT TO DO, decided from the length and nothing else.
+ *
+ * Starting a timer and writing down an hour already worked were two screens
+ * that asked the same questions, reached by two different buttons, and the
+ * difference between them is one fact: whether the work has happened yet.
+ * The sheet can read that fact off the duration field. Empty means it has
+ * not happened — start the clock. A length means it has — file it.
+ *
+ * ONE FUNCTION, because the button's words and the act behind them must not
+ * be able to disagree. A label computed here and an action computed at the
+ * call site is the same two-places-for-one-value that had a project card
+ * disagreeing with its own project page.
+ *
+ * A clock can only start now, so a date that is not today is a statement
+ * that the work is already done; the sheet keeps to Add entry there and
+ * waits for a length rather than offering to start something in the past. */
+function sheetIntent(v) {
+  if (!v) return 'add';
+  if (v.id) return 'save';
+  if (sheetMinutes(v) > 0) return 'add';
+  var IV = window.IV;
+  var today = IV && IV.isoForDay ? IV.isoForDay('today') : null;
+  return !v.date || v.date === today ? 'start' : 'add';
+}
+
+/* Time is tracked against an hourly project, so the sheet needs one to
+   exist before it can offer anything at all. A fixed-price project bills
+   against its value — see IV.timeProjectOptions, which is what every
+   picker in the app draws from. */
+function canTrackTime() {
+  var IV = window.IV;
+  if (!IV) return false;
+  return ((IV.timeProjectOptions || IV.projectOptions) || []).length > 0;
+}
+
+/* Said once, in the same words, wherever the answer is no: an empty picker
+   above a button that will not press explains nothing. */
+function NoHourlyProject({ compact }) {
+  const IV = window.IV;
+  const any = IV && IV.projects ? IV.projects.length > 0 : false;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: compact ? 6 : 8, padding: compact ? '14px 10px' : '18px 8px' }}>
+      <Icon name="timer" size={compact ? 18 : 22} color="var(--text-faint)" />
+      <span style={{ fontFamily: 'var(--font-serif)', fontSize: compact ? 'var(--fs-body-md)' : 'var(--fs-title-sm)', color: 'var(--text-title)' }}>
+        No hourly project to track against
+      </span>
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)', maxWidth: 300 }}>
+        {any
+          ? 'Time is tracked by the hour, and every project you have is priced at a fixed value. Add an hourly project and the clock has somewhere to go.'
+          : 'Time is tracked by the hour. Add an hourly project and the clock has somewhere to go.'}
+      </span>
+    </div>
+  );
 }
 
 /* The panel itself: one modal, three primary actions. */
@@ -2457,13 +2537,22 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
     return () => window.removeEventListener('keydown', key);
   }, [onCancel]);
   const mode = v.mode;
-  const title = mode === 'start' ? 'Start a timer' : mode === 'edit' ? 'Edit time entry' : 'Add time';
-  const blurb = mode === 'start'
-    ? 'Pick the project and say what the work is.'
-    : mode === 'edit' ? 'Change any of it — the entry keeps its place in the day.'
-    : 'Log work you have already done.';
-  const primary = mode === 'start' ? 'Start' : mode === 'edit' ? 'Save' : 'Add entry';
-  const submit = () => { if (v.project) onSubmit(v); };
+  /* The heading follows the duration field the same way the button does, so
+     the sheet never says "Start a timer" over a button that adds an entry. */
+  const intent = sheetIntent(v);
+  const tracks = canTrackTime();
+  /* With nothing to track against there is no choice to describe, so the
+     sheet stops promising one: the heading said "Start a timer" over a
+     notice explaining that no timer can be started. */
+  const shut = !tracks && !v.id;
+  const title = shut ? 'Track time' : intent === 'save' ? 'Edit time entry' : intent === 'start' ? 'Start a timer' : 'Add time';
+  const blurb = shut ? ''
+    : intent === 'save' ? 'Change any of it — the entry keeps its place in the day.'
+    : intent === 'start' ? 'The clock starts now. Give it a length instead to log work already done.'
+    : 'Work you have already done.';
+  const primary = intent === 'save' ? 'Save' : intent === 'start' ? 'Start' : 'Add entry';
+  const ready = !!v.project && (intent !== 'add' || !!v.id || sheetMinutes(v) > 0);
+  const submit = () => { if (ready) onSubmit(Object.assign({}, v, { mode: intent === 'start' ? 'start' : v.mode })); };
   return (
     <div
       style={{
@@ -2482,14 +2571,18 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
       >
         <div style={{ flex: '0 0 auto', padding: '22px 22px 0' }}>
           <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h2>
-          <p style={{ marginTop: 7, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>{blurb}</p>
+          {blurb ? <p style={{ marginTop: 7, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>{blurb}</p> : null}
         </div>
         <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '20px 22px' }}>
-          <TimerSheetFields mode={mode} value={v} onChange={setV} liveMinutes={liveMinutes} />
+          {tracks || v.id ? (
+            <TimerSheetFields mode={mode} value={v} onChange={setV} liveMinutes={liveMinutes} />
+          ) : <NoHourlyProject />}
         </div>
         <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'flex-end', gap: 9, padding: '16px 22px 22px', borderTop: '1px solid var(--border-hairline)' }}>
-          <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-          <Button iconLeft={mode === 'start' ? 'play' : undefined} onClick={submit} disabled={!v.project}>{primary}</Button>
+          <Button variant="secondary" onClick={onCancel}>{tracks || v.id ? 'Cancel' : 'Close'}</Button>
+          {tracks || v.id ? (
+            <Button iconLeft={intent === 'start' ? 'play' : undefined} onClick={submit} disabled={!ready}>{primary}</Button>
+          ) : null}
         </div>
       </div>
     </div>
@@ -2790,6 +2883,6 @@ function DeskModal(node, open) {
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
   FOLDER_COLOURS, folderHex, randomFolder,
-  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
+  DeskModal, Wordmark, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, sheetIntent, canTrackTime, NoHourlyProject, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();

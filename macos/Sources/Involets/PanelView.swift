@@ -394,7 +394,7 @@ private struct Row: View {
 
       PopMenu(items: [
         .init(title: "Edit…") {
-          model.sheet = PanelModel.Draft(entryID: entry.id, project: entry.project, description: entry.description, minutes: entry.minutes, billable: entry.billable)
+          model.sheet = PanelModel.Draft(entryID: entry.id, project: entry.project, description: entry.description, minutes: entry.minutes, billable: entry.billable, day: entry.day)
         },
         .separator,
         .init(title: "Delete entry") { model.delete(entry) },
@@ -444,7 +444,11 @@ private struct Toolbar: View {
   var body: some View {
     HStack(spacing: 7) {
       Tool(symbol: "plus", help: "Start a timer, or add time by hand", tint: Paper.accent) {
-        model.sheet = PanelModel.Draft(entryID: nil, project: model.snapshot.latest?.project ?? model.snapshot.projects.first?.id)
+        /* Every fallback has to be a project the picker will show, or the
+             sheet opens naming one that is not on its own list. */
+        let recent = model.snapshot.latest?.project
+        let seed = model.snapshot.project(recent)?.tracksTime == true ? recent : model.snapshot.trackable.first?.id
+        model.sheet = PanelModel.Draft(entryID: nil, project: seed, day: model.day)
       }
       Tool(symbol: pinned ? "pin.slash" : "pin",
            help: pinned ? "Put the panel back in the menu bar" : "Keep the panel open",
@@ -508,15 +512,33 @@ private struct AddTime: View {
 
   init(model: PanelModel, draft: PanelModel.Draft) {
     self.model = model
-    _draft = State(initialValue: draft)
+    var seeded = draft
+    if seeded.day == nil { seeded.day = model.day }
+    _draft = State(initialValue: seeded)
     _duration = State(initialValue: draft.minutes > 0 ? hm(draft.minutes) : "")
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(draft.entryID == nil ? "Add time" : "Edit entry").font(Face.sans(13, .semibold))
+      Text(title).font(Face.sans(13, .semibold))
 
-      PopMenu(items: model.snapshot.projects.map { project in
+      if shut {
+        /* The same sentence the desk and the extension say, because it is
+           the same fact about the account. */
+        VStack(alignment: .leading, spacing: 4) {
+          Text("No hourly project to track against")
+            .font(Face.sans(12, .medium))
+            .foregroundStyle(Paper.body)
+          Text(model.snapshot.projects.isEmpty
+               ? "Time is tracked by the hour. Add an hourly project and the clock has somewhere to go."
+               : "Time is tracked by the hour, and every project you have is priced at a fixed value. Add an hourly project and the clock has somewhere to go.")
+            .font(Face.sans(11))
+            .foregroundStyle(Paper.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.bottom, 2)
+      } else {
+      PopMenu(items: model.snapshot.trackable.map { project in
         .init(title: project.client.isEmpty ? project.name : "\(project.name) — \(project.client)") {
           draft.project = project.id
         }
@@ -548,10 +570,28 @@ private struct AddTime: View {
           .font(Face.sans(13))
       }
 
+      /* THE DAY, which this sheet could not say before: an entry went to
+         whatever day the strip was showing. The system's own picker, in the
+         field style the row above already uses -- a drawn one here would be
+         a second calendar to keep in step with the desk's. */
+      HStack(spacing: 8) {
+        DatePicker("", selection: dayBinding, displayedComponents: .date)
+          .datePickerStyle(.field)
+          .labelsHidden()
+          .font(Face.sans(13))
+        if !isToday {
+          Button("Today") { draft.day = PanelModel.localDay }
+            .buttonStyle(.link)
+            .font(Face.sans(11))
+        }
+        Spacer(minLength: 0)
+      }
+
       Toggle(isOn: $draft.billable) {
         Text("Billable").font(Face.sans(12)).foregroundStyle(.secondary)
       }
       .toggleStyle(.checkbox)
+      }
 
       /* WHAT THIS SHEET CAN DO, AND WHEN.
        *
@@ -565,28 +605,31 @@ private struct AddTime: View {
        * and another in the empty day, which is two buttons for an act that
        * also has one on every row, in the menu bar item and in the Timer
        * menu. One way in: the plus, and then either start the clock or file
-       * the time that has already gone. Typed a length, and Start has
-       * nothing to do with it; left it empty, and there is nothing to add. */
+       * the time that has already gone.
+       *
+       * ONE BUTTON, not two. Start and Add it stood side by side with one of
+       * them always greyed, which is the sheet showing its working: the
+       * duration field has already answered the question, so the button can
+       * simply be the answer. Empty, and it starts the clock; a length, and
+       * it files it. The web says it in the same words off the same reading
+       * -- sheetIntent in involets-chrome.jsx. */
       HStack(spacing: 8) {
-        if draft.entryID == nil {
-          GlassButton(title: "Start", symbol: "play.fill", tint: canStart ? Paper.accent : nil) {
-            guard canStart, let project = draft.project else { return }
-            model.sheet = nil
-            model.start(project, description: draft.description)
+        if !shut {
+          GlassButton(title: primaryTitle, symbol: intent == .start ? "play.fill" : nil, tint: ready ? Paper.accent : nil) {
+            guard ready else { return }
+            if intent == .start {
+              guard let project = draft.project else { return }
+              model.sheet = nil
+              model.start(project, description: draft.description)
+            } else {
+              commit()
+            }
           }
-          .disabled(!canStart)
-          .opacity(canStart ? 1 : 0.45)
-          GlassButton(title: "Add it", tint: canAdd ? Paper.accent : nil) { commit() }
-            .disabled(!canAdd)
-            .opacity(canAdd ? 1 : 0.45)
-            .keyboardShortcut(.defaultAction)
-        } else {
-          GlassButton(title: "Save", tint: canSave ? Paper.accent : nil) { commit() }
-            .disabled(!canSave)
-            .opacity(canSave ? 1 : 0.45)
-            .keyboardShortcut(.defaultAction)
+          .disabled(!ready)
+          .opacity(ready ? 1 : 0.45)
+          .keyboardShortcut(.defaultAction)
         }
-        GlassButton(title: "Cancel") { model.sheet = nil }
+        GlassButton(title: shut ? "Close" : "Cancel") { model.sheet = nil }
           .keyboardShortcut(.cancelAction)
       }
     }
@@ -601,13 +644,44 @@ private struct AddTime: View {
   }
 
   private var typed: Int? { parseDuration(duration) }
-  /* Nothing typed means start the clock; something typed means file it. */
-  private var canStart: Bool { draft.project != nil && (typed ?? 0) == 0 }
-  private var canAdd: Bool { draft.project != nil && (typed ?? 0) > 0 }
+
+  /* An account with no hourly project cannot be asked any of this. */
+  private var shut: Bool { draft.entryID == nil && model.snapshot.trackable.isEmpty }
+
+  /* The one reading, made in Model.swift where something can check it. */
+  private var intent: PanelModel.Intent {
+    PanelModel.Intent.of(
+      entryID: draft.entryID,
+      typedMinutes: typed ?? 0,
+      day: draft.day ?? model.day,
+      today: PanelModel.localDay
+    )
+  }
+
+  private var title: String { shut ? "Track time" : intent.sheetTitle }
+  private var primaryTitle: String { intent.primaryTitle }
+
   /* An edit only needs a project. Leaving the length alone is a perfectly
      ordinary thing to want, and zero is a perfectly ordinary length for the
      entry a running timer is filling. */
-  private var canSave: Bool { draft.project != nil }
+  private var ready: Bool {
+    guard draft.project != nil else { return false }
+    return intent != .add || draft.entryID != nil || (typed ?? 0) > 0
+  }
+
+  private var isToday: Bool { (draft.day ?? model.day) == PanelModel.localDay }
+
+  /* The stored day is an ISO string; the picker speaks Date. Both ends go
+     through the LOCAL formatter, and that symmetry is the whole of it:
+     Clock.iso reads and writes UTC, so a date parsed there arrives at
+     midnight UTC and a picker west of Greenwich draws it as the day before.
+     A day it cannot read leaves the picker on today. */
+  private var dayBinding: Binding<Date> {
+    Binding(
+      get: { Clock.localFormatter.date(from: draft.day ?? model.day) ?? Date() },
+      set: { draft.day = Clock.localFormatter.string(from: $0) }
+    )
+  }
 
   private func commit() {
     var out = draft
