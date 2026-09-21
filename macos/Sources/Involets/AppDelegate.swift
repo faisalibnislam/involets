@@ -655,15 +655,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
    * a light menu bar, white on a dark one, and white again when the item is
    * held open. A non-template image is the one that looks wrong half the day.
    *
-   * 18pt tall, which is what fits the 22pt bar with the air Apple leaves
-   * around its own. */
+   * 16.2pt tall: 18pt, the most the 22pt bar holds with the air Apple leaves
+   * around its own, read as heavier than the system's glyphs beside it, so
+   * it is drawn a tenth smaller. */
   private static func markImage() -> NSImage {
-    let fallback = NSImage(size: NSSize(width: 18, height: 18))
+    let fallback = NSImage(size: NSSize(width: 16.2, height: 16.2))
     guard
       let url = Bundle.main.url(forResource: "menubar-icon", withExtension: "svg", subdirectory: "Resources"),
       let image = NSImage(contentsOf: url)
     else { return fallback }
-    let side: CGFloat = 18
+    let side: CGFloat = 16.2
     let aspect = image.size.height > 0 ? image.size.width / image.size.height : 1
     image.size = NSSize(width: side * aspect, height: side)
     image.isTemplate = true
