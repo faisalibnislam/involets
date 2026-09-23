@@ -252,7 +252,7 @@ window.IVDB = window.IVDB || {};
        not a race. The stored session outlives the account and would otherwise
        open an empty desk that silently fails every write — so end it here. */
     if (!q.data) {
-      try { await sb.auth.signOut(); } catch (e) { /* already gone */ }
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* already gone */ }
       session = null; me = null;
       window.IV_SESSION = null;
       /* Nothing is coming now, so the desk must stop waiting for it — the
@@ -1755,8 +1755,13 @@ window.IVDB = window.IVDB || {};
       return true;
     },
 
+    /* This browser only. supabase-js signs out GLOBALLY when not told
+       otherwise — every session of the account, which took the Mac app and
+       the toolbar extension with it each time somebody left the desk in a
+       browser. Signing everywhere out is its own act, in Settings
+       (endOtherSessions, and ending one device from the list). */
     signOut: async function () {
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
       session = null; me = null;
       hydrated = false;
       window.IVDB.hydrated = false;

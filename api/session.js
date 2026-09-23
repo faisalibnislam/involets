@@ -14,11 +14,18 @@
  *     the lost authenticator is then removed with the admin API, which lets
  *     this sign-in through and asks for a new one to be set up.
  *
+ *   POST ?action=issue     { label, kind }
+ *     A session of this account's own for a device — the Mac app, the
+ *     toolbar extension — so it is not handed a copy of the desk's. See
+ *     migration 0032: sharing one refresh token is a race, and the loser is
+ *     signed out. Answers a new access and refresh token, on a new row in
+ *     auth.sessions, carrying this session's trust across.
+ *
  *   POST ?action=password  { password }
  *     A new password. With 2FA on, only from a session that has just passed
  *     a code (aal2) — Auth's own updateUser does not ask, so it is done here.
  *
- * One file for three acts because the free plan allows twelve functions.
+ * One file for four acts because the free plan allows twelve functions.
  *
  * THE SERVICE KEY. This deployment has held one since inbound mail needed
  * it; it is used here for exactly three calls the caller may not make for
@@ -30,6 +37,7 @@ import { createClient } from '@supabase/supabase-js';
 import { caller, bearer, send } from './_lib/supabase.js';
 
 const URL = process.env.SUPABASE_URL;
+const ANON = process.env.SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function admin() {
@@ -116,6 +124,64 @@ export default async function handler(req, res) {
     await db.from('profiles').update({ twofa_on: false, twofa_since: null }).eq('id', who.user.id);
     await db.from('recovery_codes').delete().eq('user_id', who.user.id);
     return send(res, 200, { ok: true, resetup: true });
+  }
+
+  /* A sign-in of this account's own, for a device.
+   *
+   * There is no admin call that says "make a session for this user", so the
+   * account is sent through its own front door: a magic link generated with
+   * the service key (generateLink makes one, it does not send it) and spent
+   * immediately, here, against the public key. What comes back is an
+   * ordinary session — a new row in auth.sessions with a refresh token of
+   * its own, which is the entire point. Nothing the desk does to its token
+   * touches this one.
+   *
+   * Bounded to the caller: the email is the one on their checked token, and
+   * a session that is not itself trusted cannot mint another. */
+  if (action === 'issue') {
+    if (!session) return send(res, 400, { error: 'This token names no session' });
+    if (!ANON) return send(res, 503, { error: 'Signing in is not configured on this deployment.' });
+    const { data: trusted } = await who.db.rpc('session_ok');
+    if (!trusted) return send(res, 403, { error: 'Enter a code from your authenticator first.', needs2fa: true });
+    const email = who.user.email;
+    if (!email) return send(res, 400, { error: 'This account has no email address.' });
+
+    const { data: link, error: linkError } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+    if (linkError) return send(res, 502, { error: linkError.message });
+    const hashed = link && link.properties && link.properties.hashed_token;
+    if (!hashed) return send(res, 502, { error: 'Auth did not answer with a token.' });
+
+    const anon = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: made, error: otpError } = await anon.auth.verifyOtp({ token_hash: hashed, type: 'magiclink' });
+    const fresh = made && made.session;
+    if (otpError || !fresh || !fresh.access_token) {
+      return send(res, 502, { error: (otpError && otpError.message) || 'That session could not be made.' });
+    }
+
+    /* The new session carries this one's trust, so connecting a device is
+       not a second interrogation. session_adopt decides that from the
+       session rows themselves — see 0032. */
+    const mintedId = claims(fresh.access_token).session_id || null;
+    let adopted = false;
+    if (mintedId) {
+      const { data: ok } = await db.rpc('session_adopt', {
+        p_user: who.user.id,
+        p_new: mintedId,
+        p_from: session,
+        p_label: b.label ? String(b.label).slice(0, 80) : null,
+        p_kind: b.kind ? String(b.kind).slice(0, 20) : null,
+      });
+      adopted = !!ok;
+    }
+
+    return send(res, 200, {
+      ok: true,
+      accessToken: fresh.access_token,
+      refreshToken: fresh.refresh_token,
+      expiresAt: fresh.expires_at,
+      email,
+      verified: adopted,
+    });
   }
 
   if (action === 'password') {
