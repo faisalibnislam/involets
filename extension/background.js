@@ -315,7 +315,10 @@ async function assume(entry) {
    shortcut alike, so there is one answer to what happens with no network. */
 async function timer(type, body) {
   const at = new Date().toISOString();
-  const payload = Object.assign({}, body, { at: at });
+  /* The day it is HERE, taken at the same moment as `at`, so an act queued
+     offline keeps the date it was made on. /timer/start files the sitting
+     under it rather than under the date in UTC. */
+  const payload = Object.assign({}, body, { at: at, date: localDate() });
   try {
     /* Anything already waiting goes FIRST. These acts are a sequence, and a
        start replayed after the stop that followed it leaves a timer running

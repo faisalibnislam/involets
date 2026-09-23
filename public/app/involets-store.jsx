@@ -785,10 +785,25 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   };
 
   /* Pressing play on a sitting that already exists picks THAT one back up.
-     Starting a new one is a different action with a different button. */
+     Starting a new one is a different action with a different button.
+
+     BUT ONLY TODAY'S. Play on an entry from another day picked that one up
+     too, and every minute tracked went onto the old entry and its old date:
+     the invoice counted the time, and the Timesheet, the timer, the widget
+     and the Mac app — all of which look for it on the day it was tracked —
+     never saw it. It hit hardest while stale day keys were listing older
+     entries under Today, where play looked like the obvious button. The
+     server's own timer (api/timer/start) has always refused this; the desk
+     now does what it does: a new sitting today on the same project, with the
+     same description. Returns the entry that is running. */
   IV.resumeEntry = function (id) {
     var e = IV.entryById(id);
     if (!e) return null;
+    if (!IV.onToday(e)) {
+      var fresh = IV.startTimer(idOf(e.project), e.description || '');
+      if (e.billable === false) fresh.billable = false;
+      return fresh;
+    }
     IV.entries.forEach(function (x) { x.running = false; });
     e.running = true;
     IV.bump();

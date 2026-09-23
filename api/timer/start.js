@@ -38,7 +38,16 @@ export default async function handler(req, res) {
   const floor = Date.now() - 24 * 60 * 60 * 1000;
   const now = new Date(Math.min(Math.max(isFinite(asked) ? asked : Date.now(), floor), Date.now()));
 
-  const entryDate = now.toISOString().slice(0, 10);
+  /* THE PERSON'S DATE, NOT UTC'S. toISOString() is the day in London, so
+     anybody east of it who started before their UTC midnight — before six
+     in the morning in Dhaka — had the sitting filed under yesterday, and
+     somebody west of it had the evening filed under tomorrow. The caller
+     knows which day it is having and says so; it is believed only within a
+     day of the UTC one, which is as far as any time zone can be from it. */
+  const utcDate = now.toISOString().slice(0, 10);
+  const saidDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? String(body.date) : null;
+  const apart = saidDate ? Math.abs(Date.parse(saidDate + 'T00:00:00Z') - Date.parse(utcDate + 'T00:00:00Z')) : Infinity;
+  const entryDate = apart <= 24 * 60 * 60 * 1000 ? saidDate : utcDate;
 
   /* Picking up a sitting rather than starting one. */
   if (body.entry) {
