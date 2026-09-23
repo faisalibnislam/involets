@@ -249,9 +249,137 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     });
   } catch (e) { /* older engines: the unfiltered list is the fallback */ }
 
+  /* ---------- deleted projects ----------
+
+     WHICH PROJECTS ARE DELETED USED TO BE KNOWN ONLY TO THE DESK. It kept
+     the list in its own state and filtered IV.projects when that list
+     CHANGED — so every other writer of IV.projects put the deleted ones
+     straight back: the account's pull, a restore from local storage. After
+     any reload a deleted project was hidden from the Projects list and
+     counted in everything else: Reports, the Unbilled card, the dashboard.
+
+     And while it was filtered, the recount below dropped every entry whose
+     project was not in the filtered list — so deleting a project, which
+     promised its time "stays on file", erased its time, and the next sync
+     erased it from the account too.
+
+     So the list lives here. The desk still owns it (it is part of the saved
+     desk, synced with it) and hands it over; the store applies it on every
+     recount, which runs after every load, restore and edit. A project that
+     is deleted takes its time entries and its invoices into its trash item
+     with it — out of every figure, back with it when it is restored, gone
+     with it when it is deleted for good. */
+  IV.deletedProjects = IV.deletedProjects || [];
+  function isDeleted(id) { return IV.deletedProjects.indexOf(id) !== -1; }
+
+  /* The desk's list, as it stands. Called by the desk whenever it changes. */
+  IV.setDeletedProjects = function (ids) {
+    IV.deletedProjects = (ids || []).slice();
+    IV.recount();
+    IV.bump();
+  };
+
+  /* Deleted now, from a delete the person just made: the trash item is
+     already there, so the sweep puts the project's records into it. */
+  IV.deleteProjects = function (ids) {
+    (ids || []).forEach(function (id) { if (!isDeleted(id)) IV.deletedProjects.push(id); });
+    IV.recount();
+    IV.bump();
+  };
+
+  /* Restored, with whatever the trash item was holding. Off the list FIRST:
+     put back while the project was still listed as deleted, the sweep would
+     carry everything straight back into the trash. */
+  IV.restoreProjects = function (ids, held) {
+    IV.deletedProjects = IV.deletedProjects.filter(function (id) { return (ids || []).indexOf(id) === -1; });
+    if (held) {
+      var haveE = {}; IV.entries.forEach(function (e) { haveE[e.id] = true; });
+      (held.entries || []).forEach(function (e) { if (!haveE[e.id]) IV.entries.push(e); });
+      var haveI = {}; IV.invoices.forEach(function (i) { haveI[i.id] = true; });
+      (held.invoices || []).forEach(function (i) { if (!haveI[i.id]) IV.invoices.unshift(i); });
+    }
+    IV.recount();
+    IV.bump();
+  };
+
+  /* Which project an invoice belongs to. By id when the invoice kept one;
+     by name only when exactly one project has that name, because a deleted
+     project and a live one can share a name and the live one's invoice must
+     never be swept into the trash with the other's. */
+  function projectOfInvoice(inv) {
+    if (inv.projectId) return inv.projectId;
+    var named = (IV.projectsAll || IV.projects || []).filter(function (p) { return p.name === inv.project; });
+    return named.length === 1 ? named[0].id : null;
+  }
+
+  /* The trash item a deleted project's records belong in: its own, or the
+     client's it was deleted with. A deleted project with neither — the trash
+     was never saved to the account before, so a reload emptied it — is given
+     its own again, so it can be found and put back. */
+  function trashFor(id) {
+    var t = (IV.trash || []).filter(function (x) {
+      return (x.kind === 'project' && x.rec && x.rec.id === id)
+        || (x.kind === 'client' && (x.projects || []).indexOf(id) !== -1);
+    })[0];
+    if (t || !IV.trashAdd) return t || null;
+    var p = (IV.projectsAll || []).filter(function (x) { return x.id === id; })[0];
+    if (!p) return null;
+    return IV.trashAdd('project', { id: p.id, name: p.name, client: p.client }, null, true);
+  }
+
+  /* Live records of deleted projects, into the trash item they belong in. */
+  function sweepDeleted() {
+    if (!IV.deletedProjects.length) return;
+    IV.deletedProjects.forEach(function (id) { trashFor(id); });
+    var keepE = [];
+    IV.entries.forEach(function (e) {
+      var pid = idOf(e.project);
+      var t = isDeleted(pid) ? trashFor(pid) : null;
+      if (t) (t.entries = t.entries || []).push(e); else keepE.push(e);
+    });
+    IV.entries = keepE;
+    var keepI = [];
+    IV.invoices.forEach(function (inv) {
+      var pid = projectOfInvoice(inv);
+      var t = pid && isDeleted(pid) ? trashFor(pid) : null;
+      if (t) (t.invoices = t.invoices || []).push(inv); else keepI.push(inv);
+    });
+    IV.invoices = keepI;
+  }
+
+  /* AN ENTRY'S DAY KEY FOLLOWS ITS DATE.
+
+     The date is the fact — resolved once, when the entry is made (addEntry)
+     and kept in entry_date on the account. The key is what every list on the
+     desk matches on, and a key like 'today' is only true on the day it was
+     written. It was being stored and read back as it was: an entry tracked on
+     Monday came back on Wednesday still saying 'today', and was counted in
+     Wednesday's total and listed under it. Billed entries are hidden from
+     those lists, which is why it showed the moment an invoice was rolled
+     back and they were unbilled again. So the key is worked out from the
+     date again on every recount. An entry with no date keeps its key: the
+     sample's entries are written relative to today on purpose. */
+  function redate() {
+    if (typeof IV.dayForIso !== 'function') return;
+    IV.entries.forEach(function (e) {
+      var d = String(e.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      var key = IV.dayForIso(d);
+      if (e.day !== key) e.day = key;
+    });
+  }
+
   /* ---------- derivation ---------- */
   IV.recount = function () {
-    IV.entries = IV.entries.filter(function (e) { return !!IV.projectById(idOf(e.project)); });
+    if (IV.projectsAll) IV.projects = IV.projectsAll.filter(function (p) { return !isDeleted(p.id); });
+    sweepDeleted();
+    redate();
+    /* An entry goes only when its project is gone for good. Checked against
+       the master list: the filtered one drops deleted projects, and this line
+       was how a delete erased their time. */
+    var exists = {};
+    (IV.projectsAll || IV.projects).forEach(function (p) { exists[p.id] = true; });
+    IV.entries = IV.entries.filter(function (e) { return !!exists[idOf(e.project)]; });
     IV.projects.forEach(function (p) {
       var mins = 0;
       IV.entries.forEach(function (e) { if (e.project === p.id) mins += e.minutes || 0; });
@@ -950,18 +1078,25 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (at !== -1) IV.projectsAll.splice(at, 1);
     IV.projects = IV.projects.filter(function (p) { return p.id !== id; });
     IV.entries = IV.entries.filter(function (e) { return e.project !== id; });
+    /* Its own trash item held its time and invoices; for good means those
+       too. A client's item is left — it holds that client's other projects. */
+    IV.trash = (IV.trash || []).filter(function (t) { return !(t.kind === 'project' && t.rec && t.rec.id === id); });
+    IV.deletedProjects = IV.deletedProjects.filter(function (x) { return x !== id; });
     IV.recount();
     IV.bump();
   };
 
   IV.trash = IV.trash || [];
   var tseq = 0;
-  IV.trashAdd = function (kind, rec, extra) {
+  /* `quiet` is for the sweep in recount, which files a deleted project the
+     trash lost and must not set off another round of saving from inside a
+     recount; whoever called recount bumps afterwards. */
+  IV.trashAdd = function (kind, rec, extra, quiet) {
     tseq += 1;
     var e = { tid: 't' + Date.now() + '-' + tseq, kind: kind, at: Date.now(), rec: rec };
     if (extra) Object.keys(extra).forEach(function (k) { e[k] = extra[k]; });
     IV.trash.unshift(e);
-    IV.bump();
+    if (!quiet) IV.bump();
     return e;
   };
   IV.trashTake = function (tid) {

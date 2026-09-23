@@ -375,6 +375,7 @@ window.IVDB = window.IVDB || {};
     remember('projects', projects.data);
     remember('entries', entries.data);
     remember('invoices', invoices.data);
+    remember('trash', trash.data);
 
     IV.projectsAll = (projects.data || []).map(function (p) { return fromProjectRow(p, pt[p.id]); });
     IV.projects = IV.projectsAll.slice();
@@ -389,9 +390,7 @@ window.IVDB = window.IVDB || {};
       if (IV.dayForIso && /^\d{4}-\d{2}-\d{2}$/.test(String(e.day || ""))) e.day = IV.dayForIso(e.day);
     });
     IV.invoices = (invoices.data || []).map(fromInvoiceRow);
-    IV.trash = (trash.data || []).map(function (t) {
-      return Object.assign({ id: t.id, kind: t.kind, removedAt: t.removed_at }, t.payload);
-    });
+    IV.trash = (trash.data || []).map(fromTrashRow);
 
     if (biz.data) {
       IV.business = fromBusinessRow(biz.data);
@@ -521,6 +520,27 @@ window.IVDB = window.IVDB || {};
       startedAt: e.started_at || undefined,
     };
   }
+  /* A trash item is { tid, kind, at, rec } plus whatever it holds —
+     `projects` for a client, `entries` and `invoices` for a project, and
+     `rolledBack` for an invoice. The row keeps the three it has columns for
+     and everything else in payload, whole. */
+  function toTrashRow(t, uid) {
+    var payload = {};
+    Object.keys(t).forEach(function (k) { if (k !== 'tid' && k !== 'kind' && k !== 'at') payload[k] = t[k]; });
+    return {
+      user_id: uid, id: String(t.tid || t.id), kind: t.kind || 'project', payload: payload,
+      removed_at: new Date(Number(t.at) || Date.now()).toISOString(),
+    };
+  }
+  function fromTrashRow(r) {
+    var payload = r.payload || {};
+    var t = Object.assign({}, payload, { tid: r.id, kind: r.kind, at: Date.parse(r.removed_at) || Date.now() });
+    /* Nothing has written rows without a rec, but the Trash screen reads
+       rec on every item, so one that lacks it is given its payload. */
+    if (!t.rec) t.rec = payload;
+    return t;
+  }
+
   function toEntryRow(e, uid) {
     return {
       user_id: uid, id: e.id, project_id: e.project || null,
@@ -712,6 +732,7 @@ window.IVDB = window.IVDB || {};
       var projects = (IV.projectsAll || IV.projects).map(function (p) { return toProjectRow(p, uid); });
       var entries = IV.entries.map(function (e) { return toEntryRow(e, uid); });
       var invoices = IV.invoices.map(function (i) { return toInvoiceRow(i, uid); });
+      var trash = (IV.trash || []).map(function (t) { return toTrashRow(t, uid); });
 
       /* Parents first, children after: entries point at projects and projects
          point at clients, and the foreign keys are real here. */
@@ -720,11 +741,24 @@ window.IVDB = window.IVDB || {};
       if (entries.length) await sb.from('entries').upsert(entries, { onConflict: 'user_id,id' });
       if (invoices.length) await sb.from('invoices').upsert(invoices, { onConflict: 'user_id,id' });
 
+      /* THE TRASH IS SAVED BEFORE ANYTHING IS DELETED, AND CHECKED.
+         It was never written to the account at all: deleting an invoice
+         pruned its row below while its only other copy sat in a trash that
+         the next pull replaced with this empty table. The trash now holds
+         whole projects' time and invoices too, so the order matters — if
+         the trash cannot be saved, nothing that moved into it is deleted
+         from where it was. */
+      if (trash.length) {
+        var saved = await sb.from('trash').upsert(trash, { onConflict: 'user_id,id' });
+        if (saved.error) throw new Error('the trash could not be saved (' + saved.error.message + ')');
+      }
+
       /* Deletes run children first, for the same reason in reverse. */
       await prune('entries', uid, entries);
       await prune('invoices', uid, invoices);
       await prune('projects', uid, projects);
       await prune('clients', uid, clients);
+      await prune('trash', uid, trash);
 
       if (IV.business) {
         var b = IV.business;
