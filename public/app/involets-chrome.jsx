@@ -593,14 +593,12 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
   /* Derived from the day list rather than written out, so a store that files
      its days under ISO dates — as the extension's does — needs no second map
      here to agree with it. */
-  const KEY_FOR = (() => {
-    const map = {};
-    (IV.days || []).forEach((d) => {
-      const i = IV.isoForDay ? IV.isoForDay(d.key) : d.key;
-      if (i && i !== d.key) map[i] = d.key;
-    });
-    return map;
-  })();
+  /* The store's one name for each date (IV.keyForIso). This was derived
+     from the day list with the last match winning, so a date with two names
+     — 'yesterday' and 'tuesday' on a Wednesday — was asked for by the name
+     no entry carried. A host with no keyForIso (the extension's own store
+     files its days under ISO dates) keeps the date itself. */
+  const KEY_FOR = new Proxy({}, { get: (t, iso) => (IV.keyForIso ? IV.keyForIso(String(iso)) : String(iso)) });
   const iso = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const dateOf = (k) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k); return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); };
   const todayIso = iso(TODAY);
@@ -2621,7 +2619,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.0.12';
+const APP_VERSION = '1.0.13';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

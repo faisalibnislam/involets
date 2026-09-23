@@ -748,8 +748,10 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t));
     return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(2026, 8, 7);
   })();
-  const KEY_FOR = ['today', 'yesterday', 'friday', 'thursday', 'wednesday', 'tuesday', 'lastfri']
-    .reduce((acc, k) => { const d = IV.isoForDay(k); if (d && d !== k) acc[d] = k; return acc; }, {});
+  /* The store's one name for each date (IV.keyForIso). A table built here
+     let the last of two names for the same day win, while every entry
+     carried the first — see the note on keyForIso. */
+  const KEY_FOR = new Proxy({}, { get: (t, iso) => IV.keyForIso(String(iso)) });
   const isoOf = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const monday = (() => { const x = new Date(TODAY); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + weekOff * 7); return x; })();
   const minsForKey = (k) => IV.entries.filter((e) => e.day === k).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
