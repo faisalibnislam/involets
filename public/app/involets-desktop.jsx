@@ -813,10 +813,12 @@ function Desk(props) {
      that sitting left off rather than starting a second one beside it. */
   const resumeEntry = (e) => {
     if (!e) return;
-    IV.resumeEntry(e.id);
-    setTimerProject(e.project);
-    setTimerWhat(e.description || '');
-    startClock(e.minutes || 0);
+    /* Another day's entry is not picked up — a new one starts today (see
+       IV.resumeEntry) — so the clock starts from whatever is really running. */
+    const live = IV.resumeEntry(e.id) || e;
+    setTimerProject(live.project);
+    setTimerWhat(live.description || '');
+    startClock(live.minutes || 0);
     setRunning(true);
   };
   const editTimer = (entry) => {
