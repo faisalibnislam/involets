@@ -679,6 +679,8 @@ const NEEDS = [
   ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'], ['IVASSIST', 'Assistant'],
   ['IVDELIGHT', 'Printer'], ['IVWIDGETS', 'WidgetManager'], ['IVPAY', 'titleOf'],
   ['IVADD', 'byId'], ['IVSTORE', 'AppStoreScreen'], ['IVGAMES', 'CATALOG'],
+  /* The store: the first render hands it the deleted-project list. */
+  ['IV', 'setDeletedProjects'],
 ];
 /* IVADD2 is an ARRAY assigned wholesale, so it cannot be checked by naming a
    member the way the rest are: an empty one would read as "not here yet" and
@@ -1562,7 +1564,11 @@ function Desk(props) {
   React.useEffect(() => {
     /* the master is owned by the store; this only derives the view from it */
     IV.projectsAll.forEach((pr) => { pr.archived = projectState.archived.indexOf(pr.id) !== -1; });
-    IV.projects = IV.projectsAll.filter((pr) => projectState.deleted.indexOf(pr.id) === -1);
+    /* The deleted list is applied BY THE STORE, on every recount — see
+       IV.setDeletedProjects. Filtering IV.projects here held only until the
+       next pull or restore rebuilt it from the master list, which is how a
+       deleted project came back into every figure after a reload. */
+    IV.setDeletedProjects(projectState.deleted);
   }, [projectState]);
 
 
@@ -2226,11 +2232,14 @@ function Desk(props) {
   };
   const deleteProject = (pr) => setConfirm({
     title: 'Delete ' + pr.name + '?',
-    description: 'It moves to Recently deleted for 30 days. Its time entries and invoices stay on file until then.',
+    description: 'It moves to the trash with its time entries and invoices, and leaves every figure until you put it back.',
     confirmLabel: 'Delete project',
     cancelLabel: 'Keep it',
     onConfirm: () => {
       IV.trashAdd('project', { id: pr.id, name: pr.name, client: pr.client });
+      /* Now, not on the next render: the store carries the project's entries
+         and invoices into the item just made. */
+      IV.deleteProjects([pr.id]);
       setProjectState((st) => ({ archived: st.archived.filter((id) => id !== pr.id), deleted: st.deleted.concat([pr.id]) }));
       wins.filter((w) => w.record && w.record.id === pr.id).forEach((w) => close(w.key));
       setToast({ tone: 'neutral', message: pr.name + ' deleted', actionLabel: 'Undo' });
@@ -2259,11 +2268,14 @@ function Desk(props) {
     if (e.kind === 'invoice') IV.invoices.unshift(e.rec);
     if (e.kind === 'client') {
       IV.clients.push(e.rec);
+      /* Its projects come back with the time and invoices they took. */
+      IV.restoreProjects(e.projects || [], e);
       if (e.projects && e.projects.length) {
         setProjectState((st) => ({ archived: st.archived, deleted: st.deleted.filter((id) => e.projects.indexOf(id) === -1) }));
       }
     }
     if (e.kind === 'project') {
+      IV.restoreProjects([e.rec.id], e);
       setProjectState((st) => ({ archived: st.archived, deleted: st.deleted.filter((id) => id !== e.rec.id) }));
     }
     IV.recount();
@@ -2277,7 +2289,9 @@ function Desk(props) {
     cancelLabel: 'Keep it',
     tone: 'danger',
     onConfirm: () => {
-      if (t.kind === 'project') IV.purgeProject(t.rec.id);
+      const gone = t.kind === 'project' ? [t.rec.id] : t.kind === 'client' ? (t.projects || []) : [];
+      gone.forEach((id) => IV.purgeProject(id));
+      if (gone.length) setProjectState((st) => ({ archived: st.archived.filter((id) => gone.indexOf(id) === -1), deleted: st.deleted.filter((id) => gone.indexOf(id) === -1) }));
       IV.trashPurge(t.tid);
       setToast({ tone: 'neutral', message: (t.rec.name || t.rec.id) + ' is gone' });
     },
@@ -2289,9 +2303,13 @@ function Desk(props) {
     cancelLabel: 'Keep it',
     tone: 'danger',
     onConfirm: () => {
+      const gone = [];
       (IV.trash || []).forEach((t) => {
-        if (t.kind === 'project') IV.purgeProject(t.rec.id);
+        if (t.kind === 'project') gone.push(t.rec.id);
+        if (t.kind === 'client') (t.projects || []).forEach((id) => gone.push(id));
       });
+      gone.forEach((id) => IV.purgeProject(id));
+      if (gone.length) setProjectState((st) => ({ archived: st.archived.filter((id) => gone.indexOf(id) === -1), deleted: st.deleted.filter((id) => gone.indexOf(id) === -1) }));
       IV.trashEmpty();
       setToast({ tone: 'neutral', message: 'Trash emptied' });
     },
@@ -2308,6 +2326,7 @@ function Desk(props) {
       onConfirm: () => {
         IV.trashAdd('client', c, { projects: own.map((p) => p.id) });
         IV.clients = IV.clients.filter((x) => x.id !== c.id);
+        if (own.length) IV.deleteProjects(own.map((p) => p.id));
         if (own.length) setProjectState((st) => ({ archived: st.archived, deleted: st.deleted.concat(own.map((p) => p.id)) }));
         wins.filter((w) => w.record && w.record.id === c.id).forEach((w) => close(w.key));
         IV.recount();
