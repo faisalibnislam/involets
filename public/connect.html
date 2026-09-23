@@ -165,14 +165,59 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
       'Open <a href="/">your desk</a>, sign in, and press Connect in the popup again.');
   }
 
+  /* A sign-in of this device's own.
+   *
+   * What used to be handed over was the desk's session — the same refresh
+   * token this page is holding. Supabase rotates refresh tokens on every
+   * use, so the desk and the device then spend one token between them and
+   * whichever is second is told the token is already used. The device reads
+   * that as a sign-in that has ended, which is why the Mac app asked to be
+   * connected again a couple of times a day. Signing out of the desk ended
+   * it too: supabase-js signs out globally unless told otherwise.
+   *
+   * So the server mints a session for the device instead (/api/session
+   * ?action=issue, migration 0032): its own row, its own refresh token,
+   * nothing shared. If that cannot be done — an older deployment, a service
+   * key that is not there — the desk's own session is handed over as before,
+   * because a device that connects and drifts is better than one that
+   * cannot connect at all. */
+  async function forDevice() {
+    try {
+      var r = await fetch('/api/session?action=issue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({
+          label: toMac ? 'Involets for Mac' : 'Chrome extension',
+          kind: toMac ? 'mac' : 'extension',
+        }),
+      });
+      if (!r.ok) return null;
+      var out = await r.json();
+      if (!out || !out.accessToken || !out.refreshToken) return null;
+      return { accessToken: out.accessToken, refreshToken: out.refreshToken, expiresAt: out.expiresAt, own: true };
+    } catch (e) { return null; }
+  }
+
+  /* The desk's own, the way it was handed over before. */
+  function forDeviceFallback() {
+    return {
+      accessToken: session.access_token,
+      refreshToken: session.refresh_token,
+      expiresAt: session.expires_at,
+      own: false,
+    };
+  }
+
   title.textContent = toMac ? 'Connect this Mac' : 'Connect the extension';
   body.textContent = 'This gives Involets ' + (toMac ? 'in your menu bar' : 'in your toolbar')
     + ' access to your timer — starting it, stopping it, and reading what is running. Nothing else.';
   go.hidden = false;
 
-  go.addEventListener('click', function () {
+  go.addEventListener('click', async function () {
     go.disabled = true;
     go.textContent = 'Connecting…';
+
+    var hand = (await forDevice()) || forDeviceFallback();
 
     if (toMac) {
       /* The nonce comes from the app and goes back unread by this page. It
@@ -188,9 +233,10 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
       var payload = {
         type: 'involets:session',
         nonce: new URLSearchParams(location.search).get('nonce') || '',
-        accessToken: session.access_token,
-        refreshToken: session.refresh_token,
-        expiresAt: session.expires_at,
+        accessToken: hand.accessToken,
+        refreshToken: hand.refreshToken,
+        expiresAt: hand.expiresAt,
+        own: hand.own,
         email: session.user && session.user.email,
         apiBase: location.origin,
         supabaseUrl: cfg.supabaseUrl,
@@ -209,9 +255,10 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
        popup that stops working after an hour is a popup nobody trusts. */
     chrome.runtime.sendMessage(extId, {
       type: 'involets:session',
-      accessToken: session.access_token,
-      refreshToken: session.refresh_token,
-      expiresAt: session.expires_at,
+      accessToken: hand.accessToken,
+      refreshToken: hand.refreshToken,
+      expiresAt: hand.expiresAt,
+      own: hand.own,
       email: session.user && session.user.email,
       apiBase: location.origin,
       supabaseUrl: cfg.supabaseUrl,

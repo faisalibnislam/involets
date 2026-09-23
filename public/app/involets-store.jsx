@@ -259,6 +259,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
          their opening figure is kept and only tracked time is added to it */
       if (p.baseMinutes == null) p.baseMinutes = Math.max(0, (p.trackedMinutes || 0) - mins);
       p.trackedMinutes = p.baseMinutes + mins;
+      IV.reconcileBilled(p);
     });
     IV.clients.forEach(function (c) {
       var own = IV.projects.filter(function (p) { return p.clientId === c.id; });
@@ -661,6 +662,70 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     return e;
   };
 
+  /* ---------- what an invoice took, and putting it back ----------
+   *
+   * Two facts have to agree: the entries marked billed, and the figure the
+   * project carries as billed. An invoice sets both, and rolling it back has
+   * to unset both.
+   *
+   * It could not always. entryIds — the record of WHICH entries an invoice
+   * billed — lived only in the browser that raised it and was never written
+   * to the account, so after a reload rolling one back returned the
+   * project's value (the lines still say what was charged) and left every
+   * entry marked billed. The project then read as unbilled while the invoice
+   * builder offered nothing but time tracked since.
+   *
+   * The record is written to the account now. These two put right what was
+   * raised before it was, and anything else that leaves the two disagreeing. */
+
+  /* The project's billed entries, newest first — the order an invoice
+     billed them in is the order to give them back. */
+  function billedEntriesOf(p) {
+    return IV.entries
+      .filter(function (e) { return e.project === p.id && e.billed; })
+      .sort(function (a, b) { return String(IV.entryIso(b)).localeCompare(String(IV.entryIso(a))); });
+  }
+
+  /* Unmark billed entries, newest first, until `minutes` have been given
+     back. Used when an invoice does not say which entries it billed. */
+  IV.unbillMinutes = function (p, minutes) {
+    var left = Math.max(0, Math.round(minutes || 0));
+    var given = 0;
+    billedEntriesOf(p).forEach(function (e) {
+      if (left <= 0) return;
+      delete e.billed;
+      left -= e.minutes || 0;
+      given += e.minutes || 0;
+    });
+    return given;
+  };
+
+  /* An entry marked billed that the project does not count as billed is a
+     leftover — from a rollback that could not name its entries, or an
+     invoice deleted elsewhere. The project's figure is the one the invoices
+     agree on, so the entries are brought back to it: the newest billed
+     entries beyond it stop being billed. Nothing is ever marked billed
+     here — a mark can only be removed. */
+  IV.reconcileBilled = function (p) {
+    if (!p) return;
+    var billed = billedEntriesOf(p);
+    if (!billed.length) return;
+    if (p.model !== 'hourly') {
+      /* A fixed-price project bills value, not time: with nothing billed on
+         it, nothing of its time is spoken for. */
+      if (!(Number(p.billed) > 0)) billed.forEach(function (e) { delete e.billed; });
+      return;
+    }
+    var claimed = billed.reduce(function (s, e) { return s + (e.minutes || 0); }, 0);
+    var excess = claimed - Math.max(0, p.billedMinutes || 0);
+    if (excess <= 0) return;
+    billed.forEach(function (e) {
+      if (excess <= 0) return;
+      delete e.billed;
+      excess -= e.minutes || 0;
+    });
+  };
+
   /* ---------- invoices ---------- */
   IV.addInvoice = function (spec) {
     var p = IV.projectById(spec.projectId) || IV.projects[0];
@@ -786,9 +851,10 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (!inv) return null;
 
     /* The entries this document billed stop being billed. */
+    var named = 0;
     (inv.entryIds || []).forEach(function (eid) {
       var e = IV.entryById(eid);
-      if (e) delete e.billed;
+      if (e && e.billed) { delete e.billed; named += 1; }
     });
 
     /* Two cases:
@@ -813,6 +879,14 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (p && (minutes || amount)) {
       if (p.model === 'hourly') p.billedMinutes = Math.max(0, (p.billedMinutes || 0) - minutes);
       else p.billed = Math.max(0, (p.billed || 0) - amount);
+      /* An invoice that never recorded its entries — raised before that was
+         written to the account, or seeded — still has to give the time back,
+         or the project reads as unbilled while the builder offers none of it.
+         The newest billed entries are the ones it took. */
+      if (!named) {
+        if (p.model === 'hourly') IV.unbillMinutes(p, minutes);
+        else if (!(Number(p.billed) > 0)) billedEntriesOf(p).forEach(function (e) { delete e.billed; });
+      }
       /* Value came back, so the project is owed for again. */
       if (IV.unbilledValue && IV.unbilledValue(p) > 0) p.billing = 'unbilled';
     }

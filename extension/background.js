@@ -40,7 +40,21 @@ const IDLE_SECONDS = 600;
  * a popup nobody trusts, so the refresh token comes across too and is spent
  * here — a minute early, because a token that expires mid-request is the same
  * failure as an expired one.
+ *
+ * SPENDING IT IS DESTRUCTIVE. Supabase rotates refresh tokens: spending one
+ * revokes it and issues another, so the token in storage is only good once
+ * and only for whoever holds the newest. Two refreshes that overlap spend
+ * the same one twice and the second is refused. That is why there is exactly
+ * one in flight at a time here, and why connect.html now asks the server for
+ * a session of this device's OWN rather than handing over the desk's (see
+ * migration 0032) — the Mac app being signed out once or twice a day was the
+ * desk and the menu bar spending one token between them.
  */
+
+/* The renewal in flight, if there is one, and how the last one went. */
+let renewing = null;
+let renewal = { at: 0, refused: false };
+const BACK_OFF_MS = 5 * 60 * 1000;
 
 async function session() {
   const { session: s } = await chrome.storage.local.get('session');
@@ -50,40 +64,150 @@ async function session() {
   if (expiresInMs > 60000) return s;
   if (!s.refreshToken || !s.supabaseUrl || !s.supabaseKey) return s;
 
+  /* A refusal minutes ago, on a token that is still in date: nothing has
+     changed, and asking every minute would only hammer Auth. */
+  if (renewal.refused && Date.now() - renewal.at < BACK_OFF_MS && expiresInMs > 0) return s;
+
+  return renew(s);
+}
+
+/* One at a time. Everybody who asks while a renewal is in flight is given
+   that renewal's answer rather than starting another. */
+function renew(s) {
+  if (!renewing) {
+    renewing = spend(s);
+    const done = () => { renewing = null; };
+    renewing.then(done, done);
+  }
+  return renewing;
+}
+
+async function spend(s) {
   let res;
+  let body = {};
   try {
     res = await fetch(s.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: s.supabaseKey },
       body: JSON.stringify({ refresh_token: s.refreshToken }),
     });
+    body = await res.json().catch(() => ({}));
   } catch (e) {
     /* No network — a machine waking from sleep, a train. That is not a
        sign-in that has ended, and treating it as one signed the Mac out
        overnight. Keep the session; the next tick tries again, and the
        popup reads the failure as offline. */
+    renewal = { at: Date.now(), refused: false };
     return s;
   }
-  try {
-    if (!res.ok) throw new Error('refresh ' + res.status);
-    const next = await res.json();
+
+  /* A Connect, a disconnect or the trade-in below can replace the session
+     while this request is out. Writing the old chain back over the new one
+     would undo that, and so would ending it. */
+  const now = await held(s);
+  if (!now) {
+    const { session: replaced } = await chrome.storage.local.get('session');
+    renewal = { at: 0, refused: false };
+    return replaced || null;
+  }
+
+  if (res.ok && body.access_token) {
     const updated = {
-      ...s,
-      accessToken: next.access_token,
-      refreshToken: next.refresh_token || s.refreshToken,
-      expiresAt: next.expires_at,
+      ...now,
+      accessToken: body.access_token,
+      refreshToken: body.refresh_token || s.refreshToken,
+      expiresAt: body.expires_at || Math.floor(Date.now() / 1000) + (body.expires_in || 3600),
     };
     await chrome.storage.local.set({ session: updated });
+    renewal = { at: Date.now(), refused: false };
     return updated;
-  } catch (e) {
-    /* A refresh the server REFUSES is a sign-in that has ended. Say so by
-       clearing it, so the popup asks to reconnect instead of retrying for
-       ever — and the saved week with it, the way a 401 already does below:
-       left behind, the Mac panel went on drawing the account's figures under
-       a session that no longer existed. */
-    await chrome.storage.local.remove(['session', 'snapshotCache']);
-    return null;
   }
+
+  /* REFUSED IS NOT THE SAME AS UNAVAILABLE. Any answer that was not a token
+     used to end the sign-in, so an Auth that was rate limiting (429) or
+     having a bad minute (5xx) signed this Mac out as surely as a token that
+     had really died. Only a refusal counts, and even then not while the
+     access token in hand is still good: it has an hour of work left in it,
+     and the renewal may well succeed before that runs out. */
+  const refused = isRefusal(res.status, body);
+  renewal = { at: Date.now(), refused };
+  if (!refused) return s;
+  if ((s.expiresAt || 0) * 1000 > Date.now()) return s;
+  return forget();
+}
+
+/* The session in storage, if it is still the one `s` was read from. */
+async function held(s) {
+  const { session: now } = await chrome.storage.local.get('session');
+  return now && now.refreshToken === s.refreshToken ? now : null;
+}
+
+/* Auth saying the token itself is no good, rather than saying it cannot
+   answer just now. */
+function isRefusal(status, body) {
+  if (status !== 400 && status !== 401 && status !== 403) return false;
+  const said = String(
+    (body && (body.error_code || body.error || body.msg || body.error_description || body.message)) || ''
+  );
+  /* An empty body with a 400 from the token endpoint is a refusal too —
+     there is nothing else a 400 there can mean. */
+  return !said || /token|grant|jwt|session|expired|revoked|not_found/i.test(said);
+}
+
+/* The end of a sign-in: the saved week goes with it, because left behind the
+   Mac panel went on drawing the account's figures under a session that no
+   longer existed. */
+async function forget() {
+  await chrome.storage.local.remove(['session', 'snapshotCache']);
+  renewal = { at: 0, refused: false };
+  return null;
+}
+
+/* ---------- a session of this device's own ----------
+ *
+ * Connect now mints one (connect.html, /api/session?action=issue). A device
+ * connected before that is still holding the DESK's session, and would go on
+ * losing the race for its refresh token until somebody thought to press
+ * Connect again — which nobody would, because nothing says why. So it trades
+ * it in by itself, once: the same request the connect page makes, asked with
+ * the session it already has. The desk keeps its own; this device stops
+ * spending it. Tried at most every ten minutes, so a deployment that does
+ * not know the action yet costs nothing. */
+let ownTriedAt = 0;
+const OWN_RETRY_MS = 10 * 60 * 1000;
+
+async function ownIt() {
+  const s = await session();
+  if (!s || s.own) return;
+  if (Date.now() - ownTriedAt < OWN_RETRY_MS) return;
+  ownTriedAt = Date.now();
+  let out = null;
+  try {
+    const mac = typeof navigator !== 'undefined' && /Involets/i.test(navigator.userAgent || '');
+    const res = await fetch((s.apiBase || SITE) + '/api/session?action=issue', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.accessToken },
+      body: JSON.stringify({ label: mac ? 'Involets for Mac' : 'Chrome extension', kind: mac ? 'mac' : 'extension' }),
+    });
+    if (!res.ok) return;
+    out = await res.json();
+  } catch (e) { return; }
+  if (!out || !out.accessToken || !out.refreshToken) return;
+
+  /* Only over a desk session that is still here. Disconnected meanwhile, or
+     connected afresh with one of its own: leave that alone. */
+  const { session: now } = await chrome.storage.local.get('session');
+  if (!now || now.own) return;
+  await chrome.storage.local.set({
+    session: {
+      ...now,
+      accessToken: out.accessToken,
+      refreshToken: out.refreshToken,
+      expiresAt: out.expiresAt || Math.floor(Date.now() / 1000) + 3600,
+      own: true,
+    },
+  });
+  renewal = { at: 0, refused: false };
 }
 
 /* The machine's own date, not the server's. /api/extension resolves day keys
@@ -94,7 +218,7 @@ function localDate() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-async function api(path, init) {
+async function api(path, init, retried) {
   const s = await session();
   if (!s) return null;
   const res = await fetch((s.apiBase || SITE) + '/api' + path, {
@@ -102,8 +226,22 @@ async function api(path, init) {
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.accessToken, ...(init && init.headers) },
   });
   if (res.status === 401) {
-    await chrome.storage.local.remove(['session', 'snapshotCache']);
-    return null;
+    /* A token the API would not take. Before reading that as a sign-in that
+       has ended — which is what put the Connect screen back up on a Mac that
+       was signed in perfectly well — spend the refresh token once and ask
+       again with what comes back. Only a REFUSED renewal ends it. */
+    if (!retried) {
+      const fresh = await renew(s);
+      if (!fresh) return null;
+      if (renewal.refused) { await forget(); return null; }
+      if (fresh.accessToken !== s.accessToken) return api(path, init, true);
+    }
+    /* Still signed in as far as anything can tell, and still no answer. That
+       is the network's kind of failure, not the account's: thrown WITHOUT a
+       status, so the panel shows the saved week marked offline and the queue
+       keeps the act — where returning null would have drawn the Connect
+       screen over a sign-in that is still there. */
+    throw new Error(path + ' \u2192 401');
   }
   if (!res.ok) {
     /* Marked, because the queue below has to tell two failures apart: a
@@ -232,6 +370,10 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
       apiBase: msg.apiBase || SITE,
       supabaseUrl: msg.supabaseUrl,
       supabaseKey: msg.supabaseKey,
+      /* Minted for this device by /api/session?action=issue, rather than
+         being the desk's own session handed over. Its own to refresh, and
+         its own to end when this device disconnects. */
+      own: !!msg.own,
     },
   }).then(() => paintBadge()).then(() => reply({ ok: true }));
 
@@ -290,8 +432,9 @@ async function signIn(email, password) {
       supabaseUrl: cfg.supabaseUrl,
       supabaseKey: cfg.supabaseKey,
       /* This session is the extension's own, so logging out may end it on
-         the server. A session handed over by Connect is the DESK's, and
-         ending it would sign the desk out too. */
+         the server. So is one Connect minted for this device; only a desk
+         session handed over by an older Connect page is not, and ending
+         that would sign the desk out too. */
       own: true,
     },
   });
@@ -306,9 +449,10 @@ async function signIn(email, password) {
 
 /* ---------- this sign-in, as the server sees it ----------
  *
- * Only for a session this extension signed in for itself. One handed over
- * by Connect IS the desk's session — the desk records it, and recording it
- * here too would rename the desk's row "Chrome extension". */
+ * Only for a session that is this device's own — signed in from the popup,
+ * or minted for it by Connect. The desk's own session, handed over by an
+ * older Connect page, is the desk's row: recording it here too would rename
+ * it "Chrome extension". */
 const DEVICE = 'deviceId';
 async function deviceId() {
   const { [DEVICE]: id } = await chrome.storage.local.get(DEVICE);
@@ -478,6 +622,7 @@ chrome.runtime.onStartup.addListener(async () => { await flush(); await paintBad
    nothing to send. */
 chrome.alarms.onAlarm.addListener(async (a) => {
   if (a.name !== ALARM) return;
+  await ownIt();
   await flush();
   await paintBadge();
 });
