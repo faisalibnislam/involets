@@ -556,6 +556,11 @@ window.IVDB = window.IVDB || {};
       amount: Number(i.amount), subtotal: Number(i.subtotal),
       tax: Number(i.tax), total: Number(i.total),
       lines: i.lines || [], pay: i.pay || [],
+      /* What it consumed, so rolling it back can put back exactly that —
+         see migration 0031. Absent on an invoice raised before this. */
+      projectId: i.project_id || '',
+      entryIds: Array.isArray(i.entry_ids) ? i.entry_ids : [],
+      posted: i.posted || undefined,
       sentAt: i.sent_at || undefined,
       sentOn: i.sent_at ? stamp(i.sent_at) : undefined,
       paidAt: i.paid_at || undefined,
@@ -570,6 +575,9 @@ window.IVDB = window.IVDB || {};
       issued: iso(i.issued), due: iso(i.due),
       amount: num(i.amount), subtotal: num(i.subtotal), tax: num(i.tax), total: num(i.total),
       lines: i.lines || [], pay: i.pay || [],
+      project_id: i.projectId || null,
+      entry_ids: Array.isArray(i.entryIds) ? i.entryIds : [],
+      posted: i.posted || null,
       /* Both moments, because both are facts about the document rather than
          opinions about it: when it went, and when it was settled. sent_at
          was missing, so the day an invoice was sent survived only as long as
