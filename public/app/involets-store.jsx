@@ -481,25 +481,36 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   /* The week strip is a view of the entries, not a table of its own. The
      sample ships one because its week is fixed; an account's was emptied by
      the first pull and never refilled, so "This week" read 0m on a desk that
-     had just logged 2h 30m today. */
+     had just logged 2h 30m today.
+
+     MONDAY TO SUNDAY, the week the card's caption names and the week the
+     timer's strip and the Timesheet draw. It was the seven days ending
+     today, so on a Wednesday the card counted last Thursday to Sunday —
+     time the strip beside it does not show — and two figures a glance apart
+     could not be made to agree. Days still to come are in it, empty. */
   IV.rebuildWeek = function () {
     if (!liveAccount()) return;
+    var noon = function () { var d = new Date(); d.setHours(12, 0, 0, 0); return d; };
+    var monday = noon();
+    var sinceMonday = (monday.getDay() + 6) % 7;
+    monday.setDate(monday.getDate() - sinceMonday);
     var days = [];
     var keys = [];
-    for (var i = 6; i >= 0; i -= 1) {
-      var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+    for (var i = 0; i < 7; i += 1) {
+      var d = new Date(monday); d.setDate(monday.getDate() + i);
       keys.push(iso(d));
       days.push({
         label: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()],
         date: String(d.getDate()),
-        today: i === 0,
+        today: i === sinceMonday,
       });
     }
-    /* The seven days before those seven, so the card can say whether this week
-       is ahead of the last one instead of always claiming "+3h". */
+    /* Last week UP TO THE SAME DAY, so the card can say whether this week is
+       ahead instead of always claiming "+3h" — and so a Monday morning is not
+       measured against the whole of last week and told it is 30 hours down. */
     var prevKeys = [];
-    for (var j = 13; j >= 7; j -= 1) {
-      var pd = new Date(); pd.setHours(12, 0, 0, 0); pd.setDate(pd.getDate() - j);
+    for (var j = 0; j <= sinceMonday; j += 1) {
+      var pd = new Date(monday); pd.setDate(monday.getDate() - 7 + j);
       prevKeys.push(iso(pd));
     }
     var prevMinutes = 0;
@@ -671,6 +682,12 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
     return IV.isoForDay(e.day);
   };
+  /* Whether an entry is TODAY's, by its date. The one test for it: the desk
+     had three — a day key, the first row of IV.days, the date — and they
+     disagreed. IV.days is sorted newest first, so its first row is today
+     only until an entry is dated later than today (another time zone, a
+     typo), and then the Today widget counted that day instead. */
+  IV.onToday = function (e) { return IV.entryIso(e) === IV.isoForDay('today'); };
   /* toLocaleString gives "Sept" for September under current ICU, while every
      fixed date in the app reads "Sep". A date on a client's invoice may not
      disagree with the one in the menu bar, so the list is the source. */

@@ -362,10 +362,15 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   /* A ticking entry's stored minutes are stale, so the live clock stands in
      for them — adding both counted one sitting twice, and on an empty desk it
      invented time for a timer with nothing under it. */
-  const ticking = running && IV.entries.some((e) => e.day === 'today' && e.running);
-  const todayMinutes = IV.entries.filter((e) => e.day === 'today').reduce((s, e) => s + (e.running && running ? timerMinutes : e.minutes), 0);
+  /* By the entry's DATE, like the caption under it and the week beside it.
+     This read the day key, which a stored entry could carry long after the
+     day it named: the card said 1h 56m over "nothing tracked yet", and
+     This week said 0m beside it. */
+  const isToday = IV.onToday;
+  const ticking = running && IV.entries.some((e) => isToday(e) && e.running);
+  const todayMinutes = IV.entries.filter(isToday).reduce((s, e) => s + (e.running && running ? timerMinutes : e.minutes), 0);
   const weekMinutes = IV.week.rows.reduce((s, r) => s + r.minutes.reduce((a, b) => a + b, 0), 0);
-  /* Against the seven days before these seven. The sample says "+3h" because
+  /* Against last week up to the same day. The sample says "+3h" because
      its week is fixed; an account gets the real comparison, or none at all
      when there is no earlier week to compare with. */
   const weekTrend = (() => {
@@ -383,7 +388,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
   const overdue = IV.invoices.filter((i) => i.status === 'overdue');
   const needsAttention = IV.invoices.filter((i) => i.status === 'overdue' || i.status === 'sent');
   const todayProjects = IV.entries
-    .filter((e) => (IV.entryIso ? IV.entryIso(e) : e.day) === (IV.isoForDay ? IV.isoForDay('today') : 'today'))
+    .filter(isToday)
     .reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
   const todayCaption = todayProjects
     ? 'across ' + todayProjects + (todayProjects === 1 ? ' project' : ' projects')

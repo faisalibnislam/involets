@@ -2028,8 +2028,7 @@ function Desk(props) {
   /* Today, counted rather than quoted: the widget carried a fixed 347 minutes,
      which was wrong the moment anything was tracked and absurd on an empty
      desk. */
-  const todayKey = (IV.days[0] || {}).key || 'today';
-  const todayEntries = IV.entries.filter((e) => e.day === todayKey);
+  const todayEntries = IV.entries.filter(IV.onToday);
   const todayTracked = todayEntries.reduce((s, e) => s + (e.running && running ? minutes : e.minutes), 0);
   const todayProjectCount = todayEntries.reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
   const todayNonBillable = todayEntries.filter((e) => !e.billable).reduce((s, e) => s + (e.running ? minutes : e.minutes), 0);
@@ -2754,7 +2753,8 @@ function Desk(props) {
   const widgetGroups = React.useMemo(() => {
     if (!P) return [];
     const timerP = IV.projectById(timerProject) || IV.projects[0] || { id: '', name: 'No project', client: '', tint: 'sky', model: 'hourly', rate: 0 };
-    const todayMins = IV.entries.filter((e) => e.day === IV.days[0].key).reduce((s2, e) => s2 + (e.running ? minutes : e.minutes), 0);
+    const todayMins = IV.entries.filter(IV.onToday).reduce((s2, e) => s2 + (e.running ? minutes : e.minutes), 0);
+    const todayDay = IV.days.filter((d) => d.key === 'today')[0] || IV.days[0];
     const unbilledTotal = IV.projects.reduce((s2, pr) => s2 + IV.unbilledValue(pr), 0);
     const unbilledCount = IV.projects.filter((pr) => IV.unbilledValue(pr) > 0).length;
 
@@ -2791,7 +2791,7 @@ function Desk(props) {
         preview: (
           <P.Preview tint="sage" title="Today" icon="calendar-days" height={150}>
             <Duration minutes={todayMins} size="lg" />
-            <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', opacity: .8 }}>{IV.days[0].label}, {IV.days[0].date}</div>
+            <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', opacity: .8 }}>{todayDay.label}, {todayDay.date}</div>
           </P.Preview>
         ),
       }] },
