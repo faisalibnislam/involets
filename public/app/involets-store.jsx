@@ -699,11 +699,25 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   };
   /* A date the sample week does not cover becomes a day of its own, so time
      logged against it has somewhere to appear. */
-  IV.dayForIso = function (iso) {
+  /* ONE NAME PER DATE.
+
+     The named days overlap. On a Wednesday, 'yesterday' and 'tuesday' are
+     both the day before; on a Friday, 'yesterday' and 'thursday' are. The
+     store filed an entry under the FIRST name that fitted and the Timesheet
+     and the timer's strip each built their own table in which the LAST one
+     won — so the column for that day asked for 'tuesday', every entry on it
+     said 'yesterday', and the day read 0:00 while its time sat safely on the
+     account. Monday has no name of its own, which is why it was the one day
+     that always showed. Everything that turns a date into a key asks here. */
+  IV.keyForIso = function (iso) {
     if (!iso) return 'today';
     var m = isoMap();
-    var hit = Object.keys(m).filter(function (k) { return m[k] === iso; })[0];
-    if (hit) return hit;
+    return Object.keys(m).filter(function (k) { return m[k] === iso; })[0] || iso;
+  };
+  IV.dayForIso = function (iso) {
+    if (!iso) return 'today';
+    var hit = IV.keyForIso(iso);
+    if (hit !== iso) return hit;
     var known = IV.days.filter(function (d) { return d.key === iso; })[0];
     if (!known) {
       var dt = new Date(iso + 'T00:00:00');
