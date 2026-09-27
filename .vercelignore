@@ -8,6 +8,7 @@ design_handoff_involets/
 # with MODULE_NOT_FOUND and took the whole deploy with it.
 scripts/*
 !scripts/build-extension.mjs
+!scripts/vercel-build.mjs
 
 # extension/ is deliberately NOT ignored: build-extension.mjs reads it. Nothing
 # here is served either way — vercel.json sets outputDirectory to public, so the

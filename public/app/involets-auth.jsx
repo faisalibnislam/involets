@@ -157,8 +157,8 @@ function Strength({ pw }) {
   );
 }
 
-/* The number of boxes is not a constant here any more: Supabase mints the
-   code, and the project is set to eight digits. Reading the length from the
+/* The number of boxes is not a constant here any more: the server mints
+   the code (convex/auth.ts), eight digits. Reading the length from the
    caller rather than baking six in means the screen and the server cannot
    disagree — a six-box row against an eight-digit code is a screen nobody can
    complete. */
@@ -393,7 +393,7 @@ function AuthCard({ start, onDone, onHeight }) {
     if (view === 'verify') {
       if (code.length < CODE_LEN()) { setErr({ code: 'All of it, please' }); return; }
       setBusy(true);
-      /* With a server the code is spent against Supabase; without one this
+      /* With a server the code is spent against it; without one this
          stays the prototype's own step, so the DC still walks end to end off
          disk. */
       if (ONLINE()) {

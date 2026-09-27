@@ -123,10 +123,10 @@ export function render({ subject, name, lines = [], action = null, appUrl, footn
    stored message can never carry a destination somebody else chose.
 
    `href` is the one exception, and it is not reachable from a request:
-   sanitiseAction in mail/send.js copies only kind, label and ref, so a body
-   carrying an href loses it at the door. It exists for the auth templates,
-   where the destination is a Go template variable Supabase substitutes
-   ({{ .ConfirmationURL }}) rather than anything this code can compute. */
+   sanitiseAction in convex/mail.ts copies only kind, label and ref, so a body
+   carrying an href loses it at the door. Nothing sets it now — it served the
+   Supabase-era auth templates, whose link was a variable Supabase filled in;
+   the sign-in emails carry codes since the move to Convex. */
 function actionUrl(action, appUrl) {
   if (action.href) return action.href;
   const base = String(appUrl || '').replace(/\/+$/, '');

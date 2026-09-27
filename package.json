@@ -11,12 +11,12 @@
     "dev": "vercel dev",
     "deploy": "vercel deploy --prod",
     "build": "node scripts/build-extension.mjs",
-    "vercel-build": "node scripts/build-extension.mjs"
+    "vercel-build": "node scripts/vercel-build.mjs",
+    "convex": "convex dev"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
     "@convex-dev/auth": "^0.0.95",
-    "@supabase/supabase-js": "^2.45.0",
     "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.3",
     "convex": "^1.46.0",

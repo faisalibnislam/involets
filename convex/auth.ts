@@ -25,6 +25,7 @@ import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials"
 import bcrypt from "bcryptjs";
 import { internal } from "./_generated/api";
 import { sendMail } from "./lib/mail";
+import { AUTH_MAIL } from "../api/_lib/auth-mail.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const SESSION_TOTAL_MS = 365 * DAY;
@@ -46,11 +47,7 @@ function byEmail(kind: "verify" | "reset") {
       return code();
     },
     async sendVerificationRequest({ identifier: email, token }) {
-      const subject = kind === "verify" ? "Confirm your email address" : "Reset your password";
-      const lines =
-        kind === "verify"
-          ? ["Type this code into Involets to confirm this is your address.", "It works for an hour."]
-          : ["Type this code into Involets to choose a new password.", "It works for an hour. If you did not ask for it, ignore this message and your password stays as it is."];
+      const { subject, lines } = AUTH_MAIL[kind];
       /* The local log line keeps its old wording — the tests read it. */
       if (!process.env.RESEND_API_KEY && /^http:\/\/(127\.0\.0\.1|localhost)/.test(process.env.CONVEX_CLOUD_URL || "")) {
         console.log(`[local] ${kind} code for ${email}: ${token}`);

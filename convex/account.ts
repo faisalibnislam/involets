@@ -16,6 +16,7 @@ import { internal } from "./_generated/api";
 import bcrypt from "bcryptjs";
 import { requireTrusted, hasMfa, sha256, type Caller } from "./lib/access";
 import { sendMail } from "./lib/mail";
+import { AUTH_MAIL } from "../api/_lib/auth-mail.js";
 
 const CHANGE_LIFE_MS = 60 * 60 * 1000;
 
@@ -82,8 +83,8 @@ export const requestEmailChange = action({
     await sendMail({
       to: staged.email,
       name: staged.name,
-      subject: "Confirm your new email address",
-      lines: ["Type this code into Involets to move your sign-in to this address.", "It works for an hour. Until then, nothing about your account changes."],
+      subject: AUTH_MAIL.emailChange.subject,
+      lines: AUTH_MAIL.emailChange.lines,
       code,
     });
     return { sent: staged.email };

@@ -3,12 +3,12 @@
    It exists for two reasons and no others: a page in the dock should open
    even when the network is slow, and Chrome will not offer to install without
    one. It is NOT a caching layer for the app's data — the desk's data lives in
-   Supabase and stale rows served from a cache would be worse than no rows.
+   Convex and stale rows served from a cache would be worse than no rows.
 
    So: the design system bundle, fonts and icons are cached hard because they
    are immutable and large. Documents are network-first with a cached fallback,
    so a deploy is picked up on the next load rather than pinned until somebody
-   clears their storage. Anything touching /api or Supabase is never cached —
+   clears their storage. Anything touching /api or Convex is never cached —
    a cached auth response is a bug with a very long tail. */
 
 /* Bumped when a precached or immutable asset changes its bytes without
@@ -59,7 +59,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  /* Someone else's origin is not ours to cache — that includes Supabase,
+  /* Someone else's origin is not ours to cache — that includes Convex,
      which must never be served from a cache. */
   if (url.origin !== self.location.origin) return;
 

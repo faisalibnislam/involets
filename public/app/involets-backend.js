@@ -318,6 +318,11 @@ window.IVDB = window.IVDB || {};
        it is answered, and every function would refuse it anyway. */
     var gate = await registerSession();
     window.IVDB.needs2fa = gate && gate.needs2fa ? { reason: gate.reason, place: gate.place } : null;
+    /* No answer from /api/session (a deployment without the key it needs, a
+       dropped request) is no licence to open the desk: every function still
+       refuses an untrusted session, and the desk would sit empty. Whether
+       this session is trusted is also on the profile, so ask that instead. */
+    if (!gate && u.trusted === false) window.IVDB.needs2fa = { reason: 'new device', place: null };
     if (window.IVDB.needs2fa) {
       window.IVDB.hydrated = true;
       bump();

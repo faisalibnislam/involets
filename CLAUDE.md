@@ -57,6 +57,27 @@ restyling raw HTML, and style against its tokens (`var(--*)`), never raw hex.
 | `app/data.9.js` | `window.IV` — the data layer and its seed: 8 projects across 5 clients, 23 entries over two working weeks. Deliberately small and dense; see the note at the top of the file before adding records. |
 | `app/involets-pages.8.jsx`, `app/duck.jsx`, `app/involets-mobile.jsx` | Static pages, the assistant, the phone build. |
 
+## The backend
+
+Convex, since the move from Supabase in September 2026 (`supabase/migrations/` is kept as the
+history of that database and nothing reads it). The desk still sees only `window.IVDB`; what is
+behind it:
+
+| File | What it holds |
+| --- | --- |
+| `convex/schema.ts` | Every table. The app's own ids (`p101`, `e12`, `t…`) stay as an `id` field indexed with the owner — the desk never sees Convex's `_id`. Profiles live on Convex Auth's `users` table. |
+| `convex/auth.ts` | Convex Auth: `password` (bcrypt, which is what Supabase stored, so moved accounts kept their passwords; confirmation and reset by an 8-digit code through Resend) and `device` (the Mac app and the extension spend a one-time code from `convex/devices.ts`). Sessions last a year and end after 90 days unused — the default 30-day limit would sign the Mac out monthly. |
+| `convex/lib/access.ts` | The check every public function makes first: the session must still exist, and on a 2FA account it must have passed a code or been judged trustworthy. A function that skips it is readable by anybody signed in. |
+| `convex/desk.ts` | `load` — a LIVE query of everything the desk draws; `save` — only the rows that changed and the ids deleted. |
+| `convex/twofa.ts`, `convex/sessions.ts`, `convex/account.ts` | Two-factor (the secret never leaves the server), the device list and the unusual-sign-in rule, password and email changes. |
+| `convex/timer.ts` | The timer, entries and week snapshot behind `/api/timer*`, `/api/entries`, `/api/extension`. |
+| `convex/support.ts`, `convex/mail.ts`, `convex/admin.ts` | Tickets, the outbox (sent by the server, never a free relay), the staff console. |
+| `convex/migrate.ts`, `scripts/move-from-supabase.mjs` | The one-off move, idempotent on Supabase's ids. |
+| `api/_lib/convex.js` | The endpoints under `/api` call Convex with the CALLER's token; only recording a sign-in's country and filing an emailed reply use the deployment key. |
+
+**Every public function starts with `requireTrusted`, `requireUser` or `requireStaff`** — that is
+what the row policies were. Only the rows a function returns leave the server.
+
 **Numbered files are history.** Only the file a DC actually imports is live — today
 `involets-app.113.jsx` and `data.9.js`. The unreferenced lower-numbered copies were deleted on
 18 September 2026 (159 files: `involets-app.27…112`, every `involets-landing.*` and
@@ -255,7 +276,7 @@ which draws placeholders for TextField, Toggle and system DatePicker — and a p
 to fill, so a broken layout and a correct one look the same. `--shot --sheet` opens the
 add-time sheet and prints every control's real geometry from the accessibility tree; read that.
 The app refuses `--shot`/`--self-test` while another copy is running, correctly: two copies share
-one Supabase session and rotate each other's refresh token away.
+one sign-in and rotate each other's refresh token away.
 
 ## Shipping
 
@@ -278,17 +299,20 @@ live, and git drops them in the rebase instead of spending builds on them.
 24 hours" means the limit, and the window is rolling. `vercel --prod --yes` from a linked
 checkout ships the working tree without a push. **Never promote a preview deployment to
 production:** every environment variable here is production-only, so a preview was built without
-the Supabase and Resend credentials. The MCP `create_deployment` tool rejects its own request
+the Convex and Resend credentials. The MCP `create_deployment` tool rejects its own request
 body; use the CLI.
 
 **`involets.com` redirects to `www` with a 308.** `curl` without `-L` reports 308 for
 everything, which reads as a missing deploy. Webhooks must target `www.involets.com` — the
 Resend inbound one is `https://www.involets.com/api/mail/inbound`.
 
-**Migrations are applied directly.** `supabase/migrations/` is the record of the production
-database, not what builds it: nothing in the Vercel pipeline runs SQL. Write the file and apply
-it (Supabase `apply_migration`, project `mdksrpqiefikjaniolky`) in the same change. Never edit an
-applied migration; add one that supersedes it.
+**The schema ships with the functions.** `convex/` is deployed by the production build
+(`scripts/vercel-build.mjs` runs `npx convex deploy` when `CONVEX_DEPLOY_KEY` is set, which is on
+Production only), so a schema change and the code that needs it land together. Convex refuses a
+schema the existing documents do not satisfy: add a field as optional, backfill it, then tighten
+it — in that order, in separate deploys. Locally, `npx convex dev` (or `CONVEX_AGENT_MODE=anonymous
+npx convex dev` without an account) runs a deployment on this Mac; `scripts/dev-server.mjs` picks
+its URL and key up from `.env.local` and `.convex/local`.
 
 **The extension installs unpacked** — no `update_url`, no Web Store listing. Vercel rebuilds
 `public/involets-extension.zip` and `extension/vendor/` from source on every deploy

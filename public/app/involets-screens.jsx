@@ -3818,8 +3818,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
 
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>Security</h2>
-              {/* Supabase Auth's own TOTP, enforced by the database
-                 (migration 0029) — see involets-2fa.jsx. */}
+              {/* Two-factor enforced by the server (convex/twofa.ts, the rule
+                 of migration 0029) — see involets-2fa.jsx. */}
               {window.IV2FA ? <window.IV2FA.SecurityPanel onToast={onToast} /> : null}
               <Divider spacing={20} />
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Where you are signed in</div>

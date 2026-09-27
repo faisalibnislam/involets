@@ -12,8 +12,9 @@
 /* app.involet.app was never a real domain, and the token this file read from
    storage was never written by anything — the extension has never actually
    talked to a backend. Both halves land here: the connect page on the site
-   hands over a Supabase session (see public/connect.html), and everything
-   below runs against the deployment it came from. */
+   hands over a one-time code (see public/connect.html) that is spent on a
+   sign-in of this device's own, and everything below runs against the
+   deployment it came from. */
 /* Every origin the desk answers on. involets.com redirects to www, and a
    sender check against one of them would refuse the handoff from the other.
 
