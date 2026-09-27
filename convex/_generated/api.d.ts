@@ -16,6 +16,7 @@ import type * as lib_access from "../lib/access.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as migrate from "../migrate.js";
 import type * as sessions from "../sessions.js";
+import type * as timer from "../timer.js";
 import type * as twofa from "../twofa.js";
 import type * as users from "../users.js";
 
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   "lib/totp": typeof lib_totp;
   migrate: typeof migrate;
   sessions: typeof sessions;
+  timer: typeof timer;
   twofa: typeof twofa;
   users: typeof users;
 }>;
