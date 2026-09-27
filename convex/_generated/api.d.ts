@@ -9,10 +9,12 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as desk from "../desk.js";
 import type * as devices from "../devices.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as migrate from "../migrate.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -22,10 +24,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  desk: typeof desk;
   devices: typeof devices;
   http: typeof http;
   "lib/access": typeof lib_access;
   migrate: typeof migrate;
+  users: typeof users;
 }>;
 
 /**
