@@ -32,3 +32,6 @@ macos/build/
 # An export of Supabase for the move to Convex (scripts/supabase-export.sql):
 # every password hash and authenticator secret. Never committed.
 supabase-export*.json
+
+# One-off statements holding a secret (the move to Convex). Never committed.
+*.local.sql
