@@ -13,7 +13,10 @@ import type * as desk from "../desk.js";
 import type * as devices from "../devices.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_totp from "../lib/totp.js";
 import type * as migrate from "../migrate.js";
+import type * as sessions from "../sessions.js";
+import type * as twofa from "../twofa.js";
 import type * as users from "../users.js";
 
 import type {
@@ -28,7 +31,10 @@ declare const fullApi: ApiFromModules<{
   devices: typeof devices;
   http: typeof http;
   "lib/access": typeof lib_access;
+  "lib/totp": typeof lib_totp;
   migrate: typeof migrate;
+  sessions: typeof sessions;
+  twofa: typeof twofa;
   users: typeof users;
 }>;
 
