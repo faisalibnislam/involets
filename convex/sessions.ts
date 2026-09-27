@@ -14,7 +14,7 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { caller, hasMfa, requireTrusted } from "./lib/access";
+import { caller, hasMfa, requireTrusted, sawCountry } from "./lib/access";
 
 const COUNTRY_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -58,16 +58,17 @@ export const register = internalMutation({
         .filter((q) => q.gt(q.field("trustedUntil"), now))
         .first());
 
-    /* No country from the edge is no evidence either way. */
+    /* No country from the edge is no evidence either way. A country is
+       known when a trusted sign-in of this account was seen there in the
+       last 90 days (countrySeen — kept apart from the session rows, which
+       go when a device signs out). */
     let countryOk = !a.countryCode;
     if (!countryOk) {
       const seen = await ctx.db
-        .query("sessionMeta")
-        .withIndex("by_user", (q) => q.eq("userId", a.userId))
-        .collect();
-      countryOk = seen.some(
-        (m) => m.sessionId !== a.sessionId && m.verified && m.countryCode === a.countryCode && m.lastSeen > now - COUNTRY_MS,
-      );
+        .query("countrySeen")
+        .withIndex("by_user_country", (q) => q.eq("userId", a.userId).eq("countryCode", a.countryCode!))
+        .first();
+      countryOk = !!seen && seen.lastSeen > now - COUNTRY_MS;
     }
 
     const verified = !!was?.verified || !mfa || !!was?.aal2 || (deviceOk && countryOk);
@@ -84,6 +85,7 @@ export const register = internalMutation({
     };
     if (was) await ctx.db.patch(was._id, fields);
     else await ctx.db.insert("sessionMeta", { sessionId: a.sessionId, userId: a.userId, aal2: false, createdAt: now, ...fields });
+    if (verified) await sawCountry(ctx, a.userId, fields.countryCode);
 
     return {
       ok: true,

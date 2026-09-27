@@ -15,7 +15,7 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireUser, requireTrusted, sha256, type Caller } from "./lib/access";
+import { requireUser, requireTrusted, sha256, sawCountry, type Caller } from "./lib/access";
 import { newSecret, matchStep, otpauthUri } from "./lib/totp";
 
 const TRUST_MS = 30 * 24 * 60 * 60 * 1000;
@@ -53,6 +53,7 @@ async function markPassed(ctx: MutationCtx, who: Caller) {
   const meta = await metaOf(ctx, who.sessionId);
   if (meta) {
     await ctx.db.patch(meta._id, { aal2: true, verified: true, lastSeen: now });
+    await sawCountry(ctx, who.userId, meta.countryCode);
     if (meta.deviceId) {
       const trust = await ctx.db
         .query("deviceTrust")

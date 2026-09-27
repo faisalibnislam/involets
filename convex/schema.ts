@@ -263,7 +263,9 @@ export default defineSchema({
     read: v.boolean(),
     sentAt: v.number(),
     legacyId: v.optional(v.string()),
-  }).index("by_user", ["userId"]),
+  })
+    .index("by_user", ["userId"])
+    .index("legacyId", ["legacyId"]),
 
   inboundMail: defineTable({
     messageId: v.string(),
@@ -311,7 +313,7 @@ export default defineSchema({
     postedBy: v.string(),
     live: v.boolean(),
     legacyId: v.optional(v.string()),
-  }),
+  }).index("legacyId", ["legacyId"]),
 
   auditLog: defineTable({
     at: v.number(),
@@ -320,7 +322,10 @@ export default defineSchema({
     icon: v.string(),
     what: v.string(),
     target: v.optional(v.string()),
-  }).index("by_at", ["at"]),
+    legacyId: v.optional(v.string()),
+  })
+    .index("by_at", ["at"])
+    .index("legacyId", ["legacyId"]),
 
   /* ---------------------------------------------------------- sign-ins */
 
@@ -345,6 +350,16 @@ export default defineSchema({
   })
     .index("by_session", ["sessionId"])
     .index("by_user", ["userId"]),
+
+  /* Countries a trusted sign-in of this account has been seen in, and when
+     last. The "new country" rule reads this rather than the session rows,
+     which go when a device signs out — and it can be carried over from
+     Supabase, so the move itself does not make everybody look new. */
+  countrySeen: defineTable({
+    userId: v.id("users"),
+    countryCode: v.string(),
+    lastSeen: v.number(),
+  }).index("by_user_country", ["userId", "countryCode"]),
 
   /* A device that passed a code, trusted for 30 days. */
   deviceTrust: defineTable({

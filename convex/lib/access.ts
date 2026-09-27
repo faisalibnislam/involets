@@ -99,3 +99,14 @@ export function randomToken(bytes = 32): string {
   for (const x of b) s += String.fromCharCode(x);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+
+/* A trusted sign-in was seen in this country now (see countrySeen). */
+export async function sawCountry(ctx: MutationCtx, userId: Id<"users">, countryCode?: string) {
+  if (!countryCode) return;
+  const row = await ctx.db
+    .query("countrySeen")
+    .withIndex("by_user_country", (q) => q.eq("userId", userId).eq("countryCode", countryCode))
+    .first();
+  if (row) await ctx.db.patch(row._id, { lastSeen: Date.now() });
+  else await ctx.db.insert("countrySeen", { userId, countryCode, lastSeen: Date.now() });
+}

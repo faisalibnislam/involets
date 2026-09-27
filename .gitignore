@@ -28,3 +28,7 @@ extension/app/
 # extension's zip, and rebuilt from source on every run.
 macos/.build/
 macos/build/
+
+# An export of Supabase for the move to Convex (scripts/supabase-export.sql):
+# every password hash and authenticator secret. Never committed.
+supabase-export*.json
