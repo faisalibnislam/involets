@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /* ONE AT A TIME.
      *
      * Two copies of this app sign you out between them. Each runs a worker
-     * on the same session; Supabase rotates refresh tokens, so the second
+     * on the same session; Convex Auth rotates refresh tokens, so the second
      * one's refresh fails, and background.js reads a failed refresh as a
      * sign-in that has ended and clears it. The session is then gone for
      * both, and the only way back is to connect again.

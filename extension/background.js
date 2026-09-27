@@ -37,19 +37,44 @@ const IDLE_SECONDS = 600;
 /* ---------- the session ----------
  *
  * An access token lasts an hour. A popup that stops working after an hour is
- * a popup nobody trusts, so the refresh token comes across too and is spent
- * here — a minute early, because a token that expires mid-request is the same
+ * a popup nobody trusts, so the refresh token is kept too and is spent here —
+ * a minute early, because a token that expires mid-request is the same
  * failure as an expired one.
  *
- * SPENDING IT IS DESTRUCTIVE. Supabase rotates refresh tokens: spending one
- * revokes it and issues another, so the token in storage is only good once
- * and only for whoever holds the newest. Two refreshes that overlap spend
- * the same one twice and the second is refused. That is why there is exactly
- * one in flight at a time here, and why connect.html now asks the server for
- * a session of this device's OWN rather than handing over the desk's (see
- * migration 0032) — the Mac app being signed out once or twice a day was the
- * desk and the menu bar spending one token between them.
+ * The sign-in is Convex Auth's (convex/auth.ts), and it is ALWAYS this
+ * device's own: signed in from the popup, or connected from the desk with a
+ * one-time code (convex/devices.ts). It lasts a year and ends early only
+ * after ninety days unused.
+ *
+ * SPENDING A REFRESH TOKEN IS DESTRUCTIVE. It is rotated on use, so the one
+ * in storage is good once and only for whoever holds the newest; two renewals
+ * that overlap spend it twice and the second ends the sign-in. Exactly one is
+ * in flight at a time here.
  */
+
+/* Convex's HTTP API: the same functions the desk calls, by path. */
+async function convex(s, kind, path, args, token) {
+  const res = await fetch(s.convexUrl + '/api/' + kind, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: JSON.stringify({ path, args: args || {}, format: 'json' }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (body.status === 'success') return body.value;
+  const err = new Error(body.errorMessage || 'convex ' + res.status);
+  err.data = body.errorData;
+  err.status = res.status || 500;
+  throw err;
+}
+
+/* When a token lapses, in seconds, read from the token itself. */
+function expiresOf(jwt) {
+  try {
+    let part = String(jwt).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (part.length % 4) part += '=';
+    return JSON.parse(atob(part)).exp || 0;
+  } catch (e) { return Math.floor(Date.now() / 1000) + 3600; }
+}
 
 /* The renewal in flight, if there is one, and how the last one went. */
 let renewing = null;
@@ -59,13 +84,16 @@ const BACK_OFF_MS = 5 * 60 * 1000;
 async function session() {
   const { session: s } = await chrome.storage.local.get('session');
   if (!s || !s.accessToken) return null;
+  /* A sign-in from before the move to Convex names a server that no longer
+     answers for Involets. It is over; the popup asks to connect again. */
+  if (!s.convexUrl) { await forget(); return null; }
 
   const expiresInMs = (s.expiresAt || 0) * 1000 - Date.now();
   if (expiresInMs > 60000) return s;
-  if (!s.refreshToken || !s.supabaseUrl || !s.supabaseKey) return s;
+  if (!s.refreshToken) return s;
 
   /* A refusal minutes ago, on a token that is still in date: nothing has
-     changed, and asking every minute would only hammer Auth. */
+     changed, and asking every minute would only hammer the server. */
   if (renewal.refused && Date.now() - renewal.at < BACK_OFF_MS && expiresInMs > 0) return s;
 
   return renew(s);
@@ -83,27 +111,21 @@ function renew(s) {
 }
 
 async function spend(s) {
-  let res;
-  let body = {};
+  let value;
   try {
-    res = await fetch(s.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: s.supabaseKey },
-      body: JSON.stringify({ refresh_token: s.refreshToken }),
-    });
-    body = await res.json().catch(() => ({}));
+    value = await convex(s, 'action', 'auth:signIn', { refreshToken: s.refreshToken });
   } catch (e) {
-    /* No network — a machine waking from sleep, a train. That is not a
-       sign-in that has ended, and treating it as one signed the Mac out
-       overnight. Keep the session; the next tick tries again, and the
-       popup reads the failure as offline. */
+    /* No network (a machine waking from sleep, a train), or a server having
+       a bad minute. Neither is a sign-in that has ended, and treating either
+       as one signed the Mac out overnight. Keep it; the next tick tries
+       again, and the popup reads the failure as offline. */
     renewal = { at: Date.now(), refused: false };
     return s;
   }
 
-  /* A Connect, a disconnect or the trade-in below can replace the session
-     while this request is out. Writing the old chain back over the new one
-     would undo that, and so would ending it. */
+  /* A Connect or a disconnect can replace the session while this request is
+     out. Writing the old chain back over the new one would undo that, and so
+     would ending it. */
   const now = await held(s);
   if (!now) {
     const { session: replaced } = await chrome.storage.local.get('session');
@@ -111,27 +133,23 @@ async function spend(s) {
     return replaced || null;
   }
 
-  if (res.ok && body.access_token) {
+  if (value && value.tokens) {
     const updated = {
       ...now,
-      accessToken: body.access_token,
-      refreshToken: body.refresh_token || s.refreshToken,
-      expiresAt: body.expires_at || Math.floor(Date.now() / 1000) + (body.expires_in || 3600),
+      accessToken: value.tokens.token,
+      refreshToken: value.tokens.refreshToken,
+      expiresAt: expiresOf(value.tokens.token),
     };
     await chrome.storage.local.set({ session: updated });
     renewal = { at: Date.now(), refused: false };
     return updated;
   }
 
-  /* REFUSED IS NOT THE SAME AS UNAVAILABLE. Any answer that was not a token
-     used to end the sign-in, so an Auth that was rate limiting (429) or
-     having a bad minute (5xx) signed this Mac out as surely as a token that
-     had really died. Only a refusal counts, and even then not while the
-     access token in hand is still good: it has an hour of work left in it,
-     and the renewal may well succeed before that runs out. */
-  const refused = isRefusal(res.status, body);
-  renewal = { at: Date.now(), refused };
-  if (!refused) return s;
+  /* No tokens back is the server REFUSING the refresh token: the sign-in was
+     ended (from Settings, or by signing out here) or has lapsed. Even then
+     not while the access token in hand is still good — it has work left in
+     it — but once that is spent, it is over. */
+  renewal = { at: Date.now(), refused: true };
   if ((s.expiresAt || 0) * 1000 > Date.now()) return s;
   return forget();
 }
@@ -140,18 +158,6 @@ async function spend(s) {
 async function held(s) {
   const { session: now } = await chrome.storage.local.get('session');
   return now && now.refreshToken === s.refreshToken ? now : null;
-}
-
-/* Auth saying the token itself is no good, rather than saying it cannot
-   answer just now. */
-function isRefusal(status, body) {
-  if (status !== 400 && status !== 401 && status !== 403) return false;
-  const said = String(
-    (body && (body.error_code || body.error || body.msg || body.error_description || body.message)) || ''
-  );
-  /* An empty body with a 400 from the token endpoint is a refusal too —
-     there is nothing else a 400 there can mean. */
-  return !said || /token|grant|jwt|session|expired|revoked|not_found/i.test(said);
 }
 
 /* The end of a sign-in: the saved week goes with it, because left behind the
@@ -163,50 +169,29 @@ async function forget() {
   return null;
 }
 
-/* ---------- a session of this device's own ----------
- *
- * Connect now mints one (connect.html, /api/session?action=issue). A device
- * connected before that is still holding the DESK's session, and would go on
- * losing the race for its refresh token until somebody thought to press
- * Connect again — which nobody would, because nothing says why. So it trades
- * it in by itself, once: the same request the connect page makes, asked with
- * the session it already has. The desk keeps its own; this device stops
- * spending it. Tried at most every ten minutes, so a deployment that does
- * not know the action yet costs nothing. */
-let ownTriedAt = 0;
-const OWN_RETRY_MS = 10 * 60 * 1000;
+/* The deployment and the site, from /api/config — the same answer the desk
+   reads — rather than written into the extension, so a moved deployment
+   does not strand every installed copy. */
+async function siteConfig() {
+  const res = await fetch(SITE + '/api/config', { cache: 'no-store' });
+  const cfg = await res.json();
+  return cfg && cfg.configured && cfg.convexUrl ? cfg : null;
+}
 
-async function ownIt() {
-  const s = await session();
-  if (!s || s.own) return;
-  if (Date.now() - ownTriedAt < OWN_RETRY_MS) return;
-  ownTriedAt = Date.now();
-  let out = null;
-  try {
-    const mac = typeof navigator !== 'undefined' && /Involets/i.test(navigator.userAgent || '');
-    const res = await fetch((s.apiBase || SITE) + '/api/session?action=issue', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.accessToken },
-      body: JSON.stringify({ label: mac ? 'Involets for Mac' : 'Chrome extension', kind: mac ? 'mac' : 'extension' }),
-    });
-    if (!res.ok) return;
-    out = await res.json();
-  } catch (e) { return; }
-  if (!out || !out.accessToken || !out.refreshToken) return;
-
-  /* Only over a desk session that is still here. Disconnected meanwhile, or
-     connected afresh with one of its own: leave that alone. */
-  const { session: now } = await chrome.storage.local.get('session');
-  if (!now || now.own) return;
+/* Keep a new sign-in: the tokens, where to reach the server, whose it is. */
+async function adoptTokens(tokens, where, email) {
   await chrome.storage.local.set({
     session: {
-      ...now,
-      accessToken: out.accessToken,
-      refreshToken: out.refreshToken,
-      expiresAt: out.expiresAt || Math.floor(Date.now() / 1000) + 3600,
+      accessToken: tokens.token,
+      refreshToken: tokens.refreshToken,
+      expiresAt: expiresOf(tokens.token),
+      email: email || null,
+      apiBase: where.apiBase || SITE,
+      convexUrl: where.convexUrl,
       own: true,
     },
   });
+  await chrome.storage.local.remove(['snapshotCache', 'running', 'awaySince', 'awayKind']);
   renewal = { at: 0, refused: false };
 }
 
@@ -356,94 +341,76 @@ async function timer(type, body) {
   }
 }
 
-/* The handoff. The site is listed in externally_connectable, so the connect
-   page — and only that origin — can reach this. */
+/* CONNECT. The desk hands over a one-time code (connect.html), which is
+   spent here on a sign-in of this device's own; no token ever travels. The
+   site is listed in externally_connectable, so the connect page — and only
+   that origin — can reach this. The Mac app hands the same message over
+   from its involets:// scheme. */
 chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
-  if (!msg || msg.type !== 'involets:session') { reply({ ok: false }); return false; }
+  if (!msg || msg.type !== 'involets:device' || !msg.code || !msg.convexUrl) { reply({ ok: false }); return false; }
   /* Belt and braces: the manifest already restricts the origin, and this
      refuses anything that slipped past a future manifest edit. */
   if (!sender || !sender.url || !ORIGINS.some(function (o) { return sender.url.indexOf(o + '/') === 0; })) { reply({ ok: false }); return false; }
 
-  chrome.storage.local.set({
-    session: {
-      accessToken: msg.accessToken,
-      refreshToken: msg.refreshToken,
-      expiresAt: msg.expiresAt,
-      email: msg.email,
-      apiBase: msg.apiBase || SITE,
-      supabaseUrl: msg.supabaseUrl,
-      supabaseKey: msg.supabaseKey,
-      /* Minted for this device by /api/session?action=issue, rather than
-         being the desk's own session handed over. Its own to refresh, and
-         its own to end when this device disconnects. */
-      own: !!msg.own,
-    },
-  }).then(() => paintBadge()).then(() => reply({ ok: true }));
+  (async () => {
+    const where = { convexUrl: String(msg.convexUrl), apiBase: msg.apiBase || SITE };
+    let value;
+    try {
+      value = await convex(where, 'action', 'auth:signIn', {
+        provider: 'device',
+        params: { code: String(msg.code), userAgent: (typeof navigator !== 'undefined' && navigator.userAgent) || '' },
+      });
+    } catch (e) {
+      reply({ ok: false, error: 'Involets could not be reached. Try again.' });
+      return;
+    }
+    /* No tokens: the code was already used, or it lapsed, or the desk that
+       made it has since signed out. */
+    if (!value || !value.tokens) {
+      reply({ ok: false, error: 'That connection expired. Press Connect again.' });
+      return;
+    }
+    await adoptTokens(value.tokens, where, null);
+    await registerOwn();
+    await paintBadge();
+    reply({ ok: true });
+  })();
 
   return true;
 });
 
 /* SIGNING IN FROM THE POPUP.
  *
- * Connect hands over the desk's own session, which needs a desk that is
- * signed in. This is the other door: the account's email and password,
- * spent here against the same Supabase project the desk signs in to, so the
- * popup never holds the password beyond the one message that carries it and
- * nothing writes it down.
- *
- * The project's URL and publishable key come from the site's /api/config —
- * the same answer the desk reads — rather than being written into the
- * extension, so a rotated key does not strand every installed copy. */
+ * The other door beside Connect: the account's email and password, spent
+ * against the same server the desk signs in to, so the popup never holds the
+ * password beyond the one message that carries it and nothing writes it
+ * down. */
 async function signIn(email, password) {
   let cfg;
   try {
-    const res = await fetch(SITE + '/api/config', { cache: 'no-store' });
-    cfg = await res.json();
+    cfg = await siteConfig();
   } catch (e) {
     return { ok: false, error: 'Involets could not be reached. Check your connection and try again.' };
   }
-  if (!cfg || !cfg.configured || !cfg.supabaseUrl || !cfg.supabaseKey) {
-    return { ok: false, error: 'Signing in is not available just now. Try again in a few minutes.' };
-  }
-  let res;
-  let body;
+  if (!cfg) return { ok: false, error: 'Signing in is not available just now. Try again in a few minutes.' };
+  const where = { convexUrl: cfg.convexUrl, apiBase: SITE };
+  const address = String(email || '').trim().toLowerCase();
+  let value;
   try {
-    res = await fetch(cfg.supabaseUrl + '/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey },
-      body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), password: String(password || '') }),
+    value = await convex(where, 'action', 'auth:signIn', {
+      provider: 'password', params: { email: address, password: String(password || ''), flow: 'signIn' },
     });
-    body = await res.json().catch(() => ({}));
   } catch (e) {
-    return { ok: false, error: 'Involets could not be reached. Check your connection and try again.' };
-  }
-  if (!res.ok || !body.access_token) {
-    /* The desk's own wording (involets-backend.js signIn): the one error worth
-       naming is an account that never confirmed; everything else stays
-       deliberately vague. */
-    const said = String(body.error_description || body.msg || body.message || body.error_code || '');
-    if (/confirm/i.test(said)) return { ok: false, error: 'Confirm your email address before signing in.' };
+    if (!e.status) return { ok: false, error: 'Involets could not be reached. Check your connection and try again.' };
+    /* The desk's own wording: deliberately vague about which half was wrong. */
     return { ok: false, error: 'That email and password do not match an account.' };
   }
-  await chrome.storage.local.set({
-    session: {
-      accessToken: body.access_token,
-      refreshToken: body.refresh_token,
-      expiresAt: body.expires_at || Math.floor(Date.now() / 1000) + (body.expires_in || 3600),
-      email: (body.user && body.user.email) || email,
-      apiBase: SITE,
-      supabaseUrl: cfg.supabaseUrl,
-      supabaseKey: cfg.supabaseKey,
-      /* This session is the extension's own, so logging out may end it on
-         the server. So is one Connect minted for this device; only a desk
-         session handed over by an older Connect page is not, and ending
-         that would sign the desk out too. */
-      own: true,
-    },
-  });
-  await chrome.storage.local.remove(['snapshotCache', 'running', 'awaySince', 'awayKind']);
+  /* The right password on an account that never confirmed its address: a
+     code has just gone to it. The one failure worth naming. */
+  if (!value || !value.tokens) return { ok: false, error: 'Confirm your email address first — we have sent you a code. Then sign in again.' };
+  await adoptTokens(value.tokens, where, address);
   /* The server may want a code for this sign-in — a new device, or a
-     country the account has not been seen in (migration 0029). */
+     country the account has not been seen in. */
   const gate = await registerOwn();
   if (gate && gate.needs2fa) return { ok: true, needs2fa: true, reason: gate.reason, place: gate.place };
   await paintBadge();
@@ -452,10 +419,8 @@ async function signIn(email, password) {
 
 /* ---------- this sign-in, as the server sees it ----------
  *
- * Only for a session that is this device's own — signed in from the popup,
- * or minted for it by Connect. The desk's own session, handed over by an
- * older Connect page, is the desk's row: recording it here too would rename
- * it "Chrome extension". */
+ * Every sign-in here is this device's own, so it is recorded as this device:
+ * "Involets for Mac" or "Chrome extension" in the desk's list. */
 const DEVICE = 'deviceId';
 async function deviceId() {
   const { [DEVICE]: id } = await chrome.storage.local.get(DEVICE);
@@ -481,36 +446,18 @@ async function registerOwn() {
   } catch (e) { return null; }
 }
 
-/* The code, for a sign-in the server asked about. Auth's own challenge and
-   verify, the REST calls supabase-js makes on the desk; the answer is a
-   session at aal2, which the server then trusts for thirty days. */
+/* The code, for a sign-in the server asked about (convex/twofa.ts). The
+   server marks this sign-in as having passed one and trusts the device for
+   thirty days. */
 async function verify2fa(code) {
   const s = await session();
   if (!s) return { ok: false, error: 'Sign in again.' };
-  const headers = { 'Content-Type': 'application/json', apikey: s.supabaseKey, Authorization: 'Bearer ' + s.accessToken };
   try {
-    const userRes = await fetch(s.supabaseUrl + '/auth/v1/user', { headers });
-    const user = await userRes.json();
-    const factor = ((user && user.factors) || []).filter((f) => f.status === 'verified' && f.factor_type === 'totp')[0];
-    if (!factor) return { ok: false, error: 'No authenticator is set up on this account.' };
-    const ch = await fetch(s.supabaseUrl + '/auth/v1/factors/' + factor.id + '/challenge', { method: 'POST', headers, body: '{}' });
-    const challenge = await ch.json();
-    if (!ch.ok || !challenge.id) return { ok: false, error: 'That could not be checked. Try again.' };
-    const vr = await fetch(s.supabaseUrl + '/auth/v1/factors/' + factor.id + '/verify', {
-      method: 'POST', headers,
-      body: JSON.stringify({ challenge_id: challenge.id, code: String(code || '').replace(/\s/g, '') }),
-    });
-    const next = await vr.json();
-    if (!vr.ok || !next.access_token) return { ok: false, error: 'That code is not right. Codes change every thirty seconds.' };
-    await chrome.storage.local.set({
-      session: Object.assign({}, s, {
-        accessToken: next.access_token,
-        refreshToken: next.refresh_token || s.refreshToken,
-        expiresAt: next.expires_at || Math.floor(Date.now() / 1000) + (next.expires_in || 3600),
-      }),
-    });
+    await convex(s, 'mutation', 'twofa:verify', { code: String(code || '').replace(/\s/g, '') }, s.accessToken);
   } catch (e) {
-    return { ok: false, error: 'Involets could not be reached. Try again.' };
+    if (!e.status) return { ok: false, error: 'Involets could not be reached. Try again.' };
+    const said = e.data && (typeof e.data === 'string' ? e.data : e.data.message);
+    return { ok: false, error: said || 'That code is not right. Codes change every thirty seconds.' };
   }
   const gate = await registerOwn();
   if (gate && gate.needs2fa) return { ok: false, error: 'That did not go through. Try the next code.' };
@@ -625,7 +572,6 @@ chrome.runtime.onStartup.addListener(async () => { await flush(); await paintBad
    nothing to send. */
 chrome.alarms.onAlarm.addListener(async (a) => {
   if (a.name !== ALARM) return;
-  await ownIt();
   await flush();
   await paintBadge();
 });
@@ -759,18 +705,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     }
 
     if (msg.type === 'disconnect') {
-      /* A session this extension signed in for itself is ended on the server
-         too, so a copied token is worth nothing afterwards. Scope `local`:
-         only this sign-in, never the desk's. A handed-over session is only
-         forgotten — see signIn. */
+      /* This device's sign-in is ended on the server too, so a copied
+         token is worth nothing afterwards. Only this sign-in: the desk and
+         every other device keep their own. */
       const { session: s } = await chrome.storage.local.get('session');
-      if (s && s.own && s.supabaseUrl && s.supabaseKey && s.accessToken) {
-        try {
-          await fetch(s.supabaseUrl + '/auth/v1/logout?scope=local', {
-            method: 'POST',
-            headers: { apikey: s.supabaseKey, Authorization: 'Bearer ' + s.accessToken },
-          });
-        } catch (e) { /* offline: forgetting it here is still logging out */ }
+      if (s && s.convexUrl && s.accessToken) {
+        try { await convex(s, 'action', 'auth:signOut', {}, s.accessToken); }
+        catch (e) { /* offline: forgetting it here is still signing out */ }
       }
       await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache', QUEUE]);
       await chrome.action.setBadgeText({ text: '' });

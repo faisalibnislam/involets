@@ -94,7 +94,7 @@ final class Store {
    * overwrites it wholesale -- including keys it has never heard of, and
    * including a session that had just been refreshed.
    *
-   * That is not hypothetical. Supabase rotates refresh tokens, so two
+   * That is not hypothetical. Convex Auth rotates refresh tokens, so two
    * workers on one session make the second refresh fail, and background.js
    * reads a failed refresh as a sign-in that has ended and clears it. Two
    * copies of this app running at once will sign you out between them.

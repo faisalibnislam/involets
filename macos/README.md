@@ -134,7 +134,7 @@ of the day.
   in the panel as well, for an act that already has one on every row, one in
   the menu bar item and one in the Timer menu.
 - **One copy at a time.** Two run at once and they sign you out between
-  them: each has a worker on the same session, Supabase rotates refresh
+  them: each has a worker on the same session, Convex Auth rotates refresh
   tokens, the second refresh fails, and `background.js` reads a failed
   refresh as a sign-in that has ended. A second copy hands over and leaves;
   `--self-test` and `--shot` say so and exit 2 rather than quietly taking
