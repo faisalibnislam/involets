@@ -11,7 +11,7 @@
  *   1. Resend really sent it   — the Svix signature over the RAW body.
  *   2. It names a thread       — the plus-address it was sent to, or the tag
  *                                in the subject. Never the sender's address:
- *                                see the note in ingest_inbound_mail on what
+ *                                see the note in support:ingestInbound (convex/support.ts) on what
  *                                a From header is worth.
  *   3. It is from the person   — checked in the database, against the thread
  *                                that step 2 named.
@@ -21,9 +21,8 @@
  * address is only ever a condition on a thread already named.
  */
 
-import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
-import { send } from '../_lib/supabase.js';
+import { send, asServer } from '../_lib/convex.js';
 
 /* The signature covers the bytes as sent. A parsed and re-serialised body is
    a different string and will not verify. */
@@ -65,27 +64,10 @@ const API_KEY = process.env.RESEND_READ_KEY || process.env.RESEND_API_KEY || '';
  *
  * INBOUND_SHARED_SECRET still wins if it is set, for rotating one side ahead
  * of the other. */
-const INBOUND_SECRET = process.env.INBOUND_SHARED_SECRET
-  || (process.env.RESEND_WEBHOOK_SECRET
-    ? crypto.createHash('sha256').update(`involets-inbound:${process.env.RESEND_WEBHOOK_SECRET}`).digest('hex')
-    : '');
-const URL = process.env.SUPABASE_URL;
-/* The service key, with the anon key only as a bridge.
- *
- * ingest_inbound_mail is SECURITY DEFINER and was granted to `anon`, which
- * made it reachable at /rest/v1/rpc/ingest_inbound_mail by anybody at all.
- * The shared secret was the only thing in the way, and a secret is a thing
- * that can be guessed at — from outside, for as long as anyone likes. Calling
- * it as the service role is what lets that grant be taken away, so the
- * endpoint stops being public and the secret goes back to being the second
- * lock rather than the only one.
- *
- * The fallback is deliberate and temporary: it is what lets the key be
- * deployed BEFORE the grant is revoked, so neither step breaks delivery on
- * its own. After the revoke, a deployment without the service key fails at
- * the RPC and returns 500 — which asks Resend to retry, and is fixed by
- * setting the variable. */
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+/* Filing is support:ingestInbound, an internal Convex function: only the
+   deployment's key reaches it, so there is no shared secret to hand over
+   and nothing public to guess at. (On Supabase it was a database function
+   that had been callable by anybody, with a derived secret as the lock.) */
 
 /* Five minutes, which is Svix's own tolerance. A signature is only as good as
    the window it is valid in: without this, one captured request is a forever
@@ -98,9 +80,10 @@ export default async function handler(req, res) {
   /* Unconfigured means closed. A deployment missing either secret must refuse
      rather than wave things through, and it must say which is missing to the
      log and nothing at all to the caller. */
-  if (!SIGNING_SECRET || !INBOUND_SECRET || !API_KEY) {
+  const server = asServer();
+  if (!SIGNING_SECRET || !API_KEY || !server) {
     console.warn('Involets: inbound mail is not configured —',
-      !API_KEY ? 'RESEND_READ_KEY is unset' : 'RESEND_WEBHOOK_SECRET is unset');
+      !API_KEY ? 'RESEND_READ_KEY is unset' : !SIGNING_SECRET ? 'RESEND_WEBHOOK_SECRET is unset' : 'the Convex deployment key is unset');
     return send(res, 503, { error: 'Inbound mail is not configured' });
   }
 
@@ -158,21 +141,20 @@ export default async function handler(req, res) {
 
   const ticket = ticketFrom(to, subject);
 
-  const db = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await db.rpc('ingest_inbound_mail', {
-    p_secret: INBOUND_SECRET,
-    p_message_id: messageId,
-    p_from: from,
-    p_subject: subject,
-    p_body: body,
-    p_ticket: ticket,
-  });
-
-  if (error) {
-    /* A 500 asks Resend to try again, which is right for a database that was
-       briefly unavailable and harmless for one that refuses us — the
-       idempotency key means a later success files it exactly once. */
-    console.warn('Involets: could not file an inbound message —', error.message);
+  let data;
+  try {
+    data = await server.mutation('support:ingestInbound', {
+      messageId,
+      from: from || '',
+      subject: subject || '',
+      body: body || '',
+      ...(ticket ? { ticket } : {}),
+    });
+  } catch (e) {
+    /* A 500 asks Resend to try again, which is right for a backend that was
+       briefly unavailable — the delivery id means a later success files it
+       exactly once. */
+    console.warn('Involets: could not file an inbound message —', e && e.message);
     return send(res, 500, { error: 'Could not file the message' });
   }
 

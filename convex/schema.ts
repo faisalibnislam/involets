@@ -1,0 +1,407 @@
+/* The account's data, as Convex holds it.
+ *
+ * A port of supabase/migrations (0001–0032), table for table, with three
+ * changes in shape and nothing else:
+ *
+ *   - PROFILES LIVE ON THE USER. Convex Auth owns a `users` table, and the
+ *     profile was one row per user joined to it by id — so its fields are
+ *     the user's own fields here, and there is no join to forget.
+ *
+ *   - THE APP'S IDS STAY. Every record the desk makes carries an id it chose
+ *     ('p101', 'e12', a 't…' from the server's timer), unique per account.
+ *     Postgres keyed those rows on (user_id, id); here the same pair is an
+ *     index, and Convex's own _id is never shown to the desk. That is what
+ *     lets the store, the extension and the Mac app go on naming records the
+ *     way they always have.
+ *
+ *   - THE TOTALS ARE NOT VIEWS. project_totals and client_totals were views;
+ *     they are computed by the queries that read them (convex/desk.ts).
+ *
+ * Timestamps are milliseconds since the epoch. Calendar dates — an entry's
+ * day, an invoice's issue and due dates — stay 'YYYY-MM-DD' strings, because
+ * they are a day somebody lived in, not an instant.
+ */
+import { defineSchema, defineTable } from "convex/server";
+import { authTables } from "@convex-dev/auth/server";
+import { v } from "convex/values";
+
+export const role = v.union(
+  v.literal("user"),
+  v.literal("staff"),
+  v.literal("support"),
+  v.literal("admin"),
+  v.literal("owner"),
+);
+
+export default defineSchema({
+  ...authTables,
+
+  users: defineTable({
+    /* Convex Auth's own. */
+    name: v.optional(v.string()),
+    image: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
+
+    /* public.profiles, 0001 onwards. */
+    role: v.optional(role),
+    avatar: v.optional(v.string()),
+    avatarPhoto: v.optional(v.string()),
+    twofaOn: v.optional(v.boolean()),
+    twofaSince: v.optional(v.number()),
+    twofaResetAt: v.optional(v.number()),
+    onboardedAt: v.optional(v.number()),
+    rootOwner: v.optional(v.boolean()),
+    sections: v.optional(v.array(v.string())),
+    createdAt: v.optional(v.number()),
+
+    /* auth.users.id on Supabase, kept for the move and for nothing else. */
+    legacyId: v.optional(v.string()),
+  })
+    .index("email", ["email"])
+    .index("legacyId", ["legacyId"]),
+
+  businessSettings: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    ownerName: v.string(),
+    occupation: v.string(),
+    contactName: v.string(),
+    contactTitle: v.string(),
+    address: v.string(),
+    email: v.string(),
+    phone: v.string(),
+    accent: v.string(),
+    currency: v.string(),
+    currencyCode: v.optional(v.string()),
+    taxLabel: v.string(),
+    taxRate: v.number(),
+    payment: v.string(),
+    footer: v.string(),
+    timeZone: v.string(),
+    invoicePrefix: v.string(),
+    invoiceNext: v.number(),
+    paymentTerms: v.string(),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  clients: defineTable({
+    userId: v.id("users"),
+    id: v.string(),
+    name: v.string(),
+    contact: v.string(),
+    email: v.string(),
+    address: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_id", ["userId", "id"]),
+
+  projects: defineTable({
+    userId: v.id("users"),
+    id: v.string(),
+    name: v.string(),
+    clientId: v.optional(v.string()),
+    tint: v.string(),
+    model: v.union(v.literal("hourly"), v.literal("fixed")),
+    rate: v.number(),
+    price: v.number(),
+    billed: v.number(),
+    billedMinutes: v.number(),
+    /* the life of the project before the entry list starts — see IV.recount */
+    historyMinutes: v.number(),
+    archived: v.boolean(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_id", ["userId", "id"]),
+
+  entries: defineTable({
+    userId: v.id("users"),
+    id: v.string(),
+    projectId: v.optional(v.string()),
+    description: v.string(),
+    day: v.string(),
+    entryDate: v.optional(v.string()),
+    startTime: v.string(),
+    minutes: v.number(),
+    billable: v.boolean(),
+    billed: v.boolean(),
+    running: v.boolean(),
+    startedAt: v.optional(v.number()),
+    note: v.optional(v.string()),
+    share: v.boolean(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_id", ["userId", "id"])
+    .index("by_user_running", ["userId", "running"])
+    .index("by_user_date", ["userId", "entryDate"]),
+
+  invoices: defineTable({
+    userId: v.id("users"),
+    id: v.string(),
+    clientId: v.optional(v.string()),
+    /* which project it billed, by id (0031) — `project` keeps the name */
+    projectId: v.optional(v.string()),
+    project: v.string(),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("sent"),
+      v.literal("paid"),
+      v.literal("overdue"),
+      v.literal("void"),
+    ),
+    currency: v.string(),
+    issued: v.optional(v.string()),
+    due: v.optional(v.string()),
+    amount: v.number(),
+    subtotal: v.number(),
+    tax: v.number(),
+    total: v.number(),
+    /* the lines and the payment block as issued: documents, not joins */
+    lines: v.any(),
+    pay: v.any(),
+    paidAt: v.optional(v.number()),
+    sentAt: v.optional(v.number()),
+    /* what it consumed, so rolling it back can give exactly that back (0031) */
+    entryIds: v.array(v.string()),
+    posted: v.optional(v.any()),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_id", ["userId", "id"]),
+
+  /* The trash, with what each item holds — a project's entries and
+     invoices travel inside its payload (see IV.deleteProjects). */
+  trash: defineTable({
+    userId: v.id("users"),
+    id: v.string(),
+    kind: v.string(),
+    payload: v.any(),
+    removedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_id", ["userId", "id"]),
+
+  desktopState: defineTable({
+    userId: v.id("users"),
+    state: v.any(),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  storeMeta: defineTable({
+    userId: v.id("users"),
+    meta: v.any(),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  /* ---------------------------------------------------------- support */
+
+  supportTickets: defineTable({
+    id: v.string(),
+    userId: v.optional(v.id("users")),
+    subject: v.string(),
+    status: v.union(v.literal("us"), v.literal("you"), v.literal("closed")),
+    priority: v.union(v.literal("low"), v.literal("normal"), v.literal("high")),
+    assignee: v.optional(v.string()),
+    who: v.any(),
+    context: v.any(),
+    openedAt: v.number(),
+    updatedAt: v.number(),
+    /* each side keeps its own mark — that is what the badges count */
+    readUser: v.optional(v.number()),
+    readStaff: v.optional(v.number()),
+  })
+    .index("by_ticket", ["id"])
+    .index("by_user", ["userId"]),
+
+  supportMessages: defineTable({
+    id: v.string(),
+    ticketId: v.string(),
+    side: v.union(v.literal("user"), v.literal("staff")),
+    author: v.string(),
+    body: v.string(),
+    attachments: v.any(),
+    via: v.string(),
+    at: v.number(),
+  })
+    .index("by_ticket", ["ticketId"])
+    .index("by_message", ["id"]),
+
+  supportNotes: defineTable({
+    id: v.string(),
+    ticketId: v.string(),
+    author: v.string(),
+    body: v.string(),
+    at: v.number(),
+  })
+    .index("by_ticket", ["ticketId"])
+    .index("by_note", ["id"]),
+
+  mailLog: defineTable({
+    userId: v.optional(v.id("users")),
+    to: v.string(),
+    name: v.string(),
+    subject: v.string(),
+    kind: v.union(
+      v.literal("verify"),
+      v.literal("ticket"),
+      v.literal("reply"),
+      v.literal("security"),
+      v.literal("notice"),
+    ),
+    lines: v.any(),
+    action: v.optional(v.any()),
+    ref: v.optional(v.string()),
+    providerId: v.optional(v.string()),
+    status: v.union(v.literal("queued"), v.literal("sent"), v.literal("failed")),
+    error: v.optional(v.string()),
+    read: v.boolean(),
+    sentAt: v.number(),
+    legacyId: v.optional(v.string()),
+  })
+    .index("by_user", ["userId"])
+    .index("legacyId", ["legacyId"]),
+
+  inboundMail: defineTable({
+    messageId: v.string(),
+    ticketId: v.optional(v.string()),
+    from: v.string(),
+    subject: v.string(),
+    outcome: v.string(),
+    at: v.number(),
+  }).index("by_message", ["messageId"]),
+
+  /* A change of email address waiting for its code. Nothing about the
+     account changes until the code sent to the NEW address comes back. */
+  emailChanges: defineTable({
+    userId: v.id("users"),
+    newEmail: v.string(),
+    codeHash: v.string(),
+    expiresAt: v.number(),
+    tries: v.number(),
+  }).index("by_user", ["userId"]),
+
+  /* Named counters: public.ticket_seq (T-1050 onwards) and any other
+     number that is quoted to people and so must never repeat. */
+  counters: defineTable({
+    name: v.string(),
+    value: v.number(),
+  }).index("by_name", ["name"]),
+
+  /* ---------------------------------------------------------- console */
+
+  featureFlags: defineTable({
+    key: v.string(),
+    label: v.string(),
+    description: v.string(),
+    state: v.union(v.literal("off"), v.literal("partial"), v.literal("on")),
+    pct: v.number(),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.string()),
+  }).index("by_key", ["key"]),
+
+  announcements: defineTable({
+    title: v.string(),
+    body: v.string(),
+    audience: v.string(),
+    postedAt: v.number(),
+    postedBy: v.string(),
+    live: v.boolean(),
+    legacyId: v.optional(v.string()),
+  }).index("legacyId", ["legacyId"]),
+
+  auditLog: defineTable({
+    at: v.number(),
+    actor: v.string(),
+    actorRole: v.string(),
+    icon: v.string(),
+    what: v.string(),
+    target: v.optional(v.string()),
+    legacyId: v.optional(v.string()),
+  })
+    .index("by_at", ["at"])
+    .index("legacyId", ["legacyId"]),
+
+  /* ---------------------------------------------------------- sign-ins */
+
+  /* Beside each of Convex Auth's sessions: which device it is, where it was,
+     and whether it may read the account (0029's session_meta). `aal2` is set
+     when the session passes an authenticator code — Convex's tokens carry no
+     assurance level of their own, so it is recorded here. */
+  sessionMeta: defineTable({
+    sessionId: v.id("authSessions"),
+    userId: v.id("users"),
+    deviceId: v.optional(v.string()),
+    label: v.optional(v.string()),
+    kind: v.optional(v.string()),
+    userAgent: v.optional(v.string()),
+    city: v.optional(v.string()),
+    country: v.optional(v.string()),
+    countryCode: v.optional(v.string()),
+    verified: v.boolean(),
+    aal2: v.boolean(),
+    createdAt: v.number(),
+    lastSeen: v.number(),
+  })
+    .index("by_session", ["sessionId"])
+    .index("by_user", ["userId"]),
+
+  /* Countries a trusted sign-in of this account has been seen in, and when
+     last. The "new country" rule reads this rather than the session rows,
+     which go when a device signs out — and it can be carried over from
+     Supabase, so the move itself does not make everybody look new. */
+  countrySeen: defineTable({
+    userId: v.id("users"),
+    countryCode: v.string(),
+    lastSeen: v.number(),
+  }).index("by_user_country", ["userId", "countryCode"]),
+
+  /* A device that passed a code, trusted for 30 days. */
+  deviceTrust: defineTable({
+    userId: v.id("users"),
+    deviceId: v.string(),
+    trustedUntil: v.number(),
+  }).index("by_user_device", ["userId", "deviceId"]),
+
+  /* The authenticator. The secret never leaves the server: set-up returns
+     it once, for the QR code, and every check happens here. `lastStep` is
+     the 30-second step last accepted, so one code cannot be used twice. */
+  mfaFactors: defineTable({
+    userId: v.id("users"),
+    secret: v.string(),
+    status: v.union(v.literal("unverified"), v.literal("verified")),
+    createdAt: v.number(),
+    verifiedAt: v.optional(v.number()),
+    lastStep: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
+
+  /* Recovery codes, hashed; the plain codes are shown once. */
+  recoveryCodes: defineTable({
+    userId: v.id("users"),
+    codeHash: v.string(),
+    usedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_hash", ["userId", "codeHash"]),
+
+  /* CONNECTING A DEVICE. The desk used to hand the Mac app and the extension
+     its own tokens (and later a session minted for them). Now it hands a
+     one-time code, good for a few minutes, which the device spends on a sign-
+     in of its own through the "device" provider in convex/auth.ts. Only the
+     hash is kept. */
+  deviceCodes: defineTable({
+    codeHash: v.string(),
+    userId: v.id("users"),
+    fromSession: v.id("authSessions"),
+    label: v.string(),
+    kind: v.string(),
+    expiresAt: v.number(),
+    usedAt: v.optional(v.number()),
+  }).index("by_hash", ["codeHash"]),
+});

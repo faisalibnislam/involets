@@ -3318,6 +3318,9 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
      changes how you get in. Held here rather than in a hook from
      involets-2fa.jsx, which admin.html and extension.html do not load. */
   const [emailStep, setEmailStep] = React.useState(null);
+  /* A change of address waiting for the code sent to the NEW address:
+     { sent, code, busy }. Nothing about the sign-in moves until it is typed. */
+  const [emailCode, setEmailCode] = React.useState(null);
 
   /* All three Export buttons used to raise a toast claiming the work had been
      exported and do nothing else. IV.exportFiles builds the tables; this hands
@@ -3753,12 +3756,47 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                       onToast({ tone: 'critical', message: r.error });
                       return;
                     }
-                    /* True now: Supabase has sent it, and the login does not
-                       move until that link is followed. */
-                    onToast({ tone: 'neutral', message: 'Confirm it from the message sent to ' + (r && r.sent) });
+                    /* A code went to the new address; the sign-in moves when
+                       it is typed below, and not before. */
+                    setEmailCode({ sent: r && r.sent, code: '', busy: false });
                   }}
                 >Change email</Button>
               </div>
+              {emailCode ? (
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
+                  <div style={{ flex: '1 1 240px' }}>
+                    <Input
+                      id="s-acc-email-code"
+                      label={'Code sent to ' + emailCode.sent}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={emailCode.code}
+                      onChange={(e) => setEmailCode(Object.assign({}, emailCode, { code: String(e.target.value || '').replace(/\D/g, '').slice(0, 8) }))}
+                      hint="Your sign-in moves to the new address once this is confirmed"
+                    />
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    disabled={emailCode.busy || emailCode.code.length < 8}
+                    onClick={async () => {
+                      const auth = window.IVDB && window.IVDB.auth;
+                      setEmailCode(Object.assign({}, emailCode, { busy: true }));
+                      const r = await auth.confirmEmail(emailCode.code);
+                      if (r && r.error) {
+                        setEmailCode(Object.assign({}, emailCode, { busy: false }));
+                        onToast({ tone: 'critical', message: r.error });
+                        return;
+                      }
+                      const field = document.getElementById('s-acc-email');
+                      if (field) field.value = r.email;
+                      setEmailCode(null);
+                      onToast({ tone: 'success', message: 'You sign in as ' + r.email + ' now' });
+                    }}
+                  >Confirm</Button>
+                  <Button variant="ghost" size="md" onClick={() => setEmailCode(null)}>Cancel</Button>
+                </div>
+              ) : null}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
                 {/* The date here was the literal "Confirmed 4 March 2026" — a
                     claim about somebody's account, written at design time and
@@ -3780,8 +3818,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
 
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>Security</h2>
-              {/* Supabase Auth's own TOTP, enforced by the database
-                 (migration 0029) — see involets-2fa.jsx. */}
+              {/* Two-factor enforced by the server (convex/twofa.ts, the rule
+                 of migration 0029) — see involets-2fa.jsx. */}
               {window.IV2FA ? <window.IV2FA.SecurityPanel onToast={onToast} /> : null}
               <Divider spacing={20} />
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Where you are signed in</div>

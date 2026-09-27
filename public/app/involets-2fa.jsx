@@ -183,9 +183,9 @@ function download(name, text) {
 }
 
 /* ---------------------------------------------------------------- online ---
-   Everything below talks to the account: Supabase Auth holds the factor and
-   checks the codes, the database enforces the rule on every read (migration
-   0029), and this file only draws the questions. Without a backend — the
+   Everything below talks to the account: the server holds the factor and
+   checks the codes (convex/twofa.ts), every function enforces the rule on
+   every read, and this file only draws the questions. Without a backend — the
    design host, a file opened off disk — there is no account to protect, and
    the panels say so rather than pretend. */
 const AUTH = () => (window.IVDB && window.IVDB.online && window.IVDB.auth) || null;

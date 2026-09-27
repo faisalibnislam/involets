@@ -22,17 +22,20 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 
 <!--
-  Handing the extension a session.
+  Connecting the Mac app or the toolbar extension.
 
-  The extension had no way to sign in at all — background.js read a bearer
-  token out of chrome.storage.local that nothing ever wrote. This is the
-  missing half: the desk is where you are already signed in, so the session is
-  passed from here rather than asking for a password a second time in a popup.
+  The desk is where you are already signed in, so the device is connected
+  from here rather than asking for a password a second time. What is handed
+  over is a ONE-TIME CODE, minted by the server for this signed-in desk
+  (convex/devices.ts): good for five minutes, spent once, kept only as its
+  hash. The device spends it on a sign-in of its own, so tokens never travel
+  — through a URL scheme any app on the Mac could claim, or anywhere else.
 
-  chrome.runtime.sendMessage to a specific extension id, which is allowed
-  because the extension lists this origin in externally_connectable. The id
-  arrives in the query string because an unpacked extension's id is assigned
-  at load time and cannot be known in advance.
+  The extension is reached with chrome.runtime.sendMessage to its id (the id
+  arrives in the query string: an unpacked extension's id is assigned when it
+  is loaded). The Mac app is answered down its involets:// scheme, with the
+  nonce it asked with, so a page somebody else wrote cannot hand it a code of
+  their choosing.
 
   Nothing is stored on this page and nothing is sent anywhere else.
 -->
@@ -85,7 +88,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     <p class="quiet" id="foot" hidden></p>
   </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/convex@1.46.0/dist/browser.bundle.js"></script>
 <script>
 (async function () {
   var q = new URLSearchParams(location.search);
@@ -102,13 +105,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     if (hint) { foot.hidden = false; foot.innerHTML = hint; }
   }
 
-  /* The Mac app asks for the same session and cannot be sent a
-     chrome.runtime message, so it says who it is in the query string and is
-     answered down its own URL scheme instead. Everything between here and
-     the button is identical either way -- it is the same session, and the
-     same sentence about what is being handed over. */
-  var target = new URLSearchParams(location.search).get('target');
-  var toMac = target === 'mac';
+  var toMac = q.get('target') === 'mac';
 
   if (!toMac && !extId) {
     return fail('This page has to be opened from the extension itself.',
@@ -124,89 +121,44 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
       'Chrome, Edge or Brave — the extension is a Chrome extension.');
   }
 
-  var cfg = await (await fetch('/api/config')).json();
-  if (!cfg.configured) return fail('The backend is not configured on this deployment.', null);
+  var cfg;
+  try { cfg = await (await fetch('/api/config')).json(); } catch (e) { cfg = null; }
+  if (!cfg || !cfg.configured || !cfg.convexUrl) return fail('The backend is not configured on this deployment.', null);
 
-  var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-  });
-
-  var got = await sb.auth.getSession();
-  var session = got.data.session;
-
-  /* getSession() answers null for a session whose ACCESS token has expired —
-     no error, and no attempt to renew it, because the renewal happens on a
-     client that is already holding one. A desk that has been open is holding
-     one and keeps refreshing it, so it goes on looking signed in while this
-     page, opened fresh, declares that you are not. That is the whole of the
-     "Sign in to Involets first" nobody could act on: signing in again changed
-     nothing, because you already were.
-
-     The refresh token is sitting in the same storage. Spend it. */
-  if (!session) {
-    var stored = null;
-    try {
-      for (var i = 0; i < localStorage.length; i += 1) {
-        var k = localStorage.key(i);
-        if (/^sb-.+-auth-token$/.test(k)) { stored = JSON.parse(localStorage.getItem(k) || 'null'); break; }
-      }
-    } catch (e) { /* storage blocked, or something else wrote that key */ }
-
-    if (stored && stored.refresh_token) {
+  /* The desk's own sign-in, in this origin's storage (involets-backend.js,
+     key involet.auth.v1). An access token about to lapse is renewed under the
+     same Web Lock the desk uses, and written back, so the desk and this page
+     never spend one refresh token twice. */
+  var AUTH_KEY = 'involet.auth.v1';
+  function read() { try { var t = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return t && t.token && t.refreshToken ? t : null; } catch (e) { return null; } }
+  function expOf(jwt) {
+    try { var p = String(jwt).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return (JSON.parse(atob(p)).exp || 0) * 1000; }
+    catch (e) { return 0; }
+  }
+  var http = new window.convex.ConvexHttpClient(cfg.convexUrl);
+  async function token() {
+    var t = read();
+    if (!t) return null;
+    if (expOf(t.token) - Date.now() > 60000) return t.token;
+    var renew = async function () {
+      var again = read();
+      if (again && expOf(again.token) - Date.now() > 60000) return again.token;
       try {
-        var again = await sb.auth.refreshSession({ refresh_token: stored.refresh_token });
-        session = (again.data && again.data.session) || null;
-      } catch (e) { /* a dead refresh token: the message below is then true */ }
-    }
-  }
-
-  if (!session) {
-    return fail('Sign in to Involets first, then come back to this page.',
-      'Open <a href="/">your desk</a>, sign in, and press Connect in the popup again.');
-  }
-
-  /* A sign-in of this device's own.
-   *
-   * What used to be handed over was the desk's session — the same refresh
-   * token this page is holding. Supabase rotates refresh tokens on every
-   * use, so the desk and the device then spend one token between them and
-   * whichever is second is told the token is already used. The device reads
-   * that as a sign-in that has ended, which is why the Mac app asked to be
-   * connected again a couple of times a day. Signing out of the desk ended
-   * it too: supabase-js signs out globally unless told otherwise.
-   *
-   * So the server mints a session for the device instead (/api/session
-   * ?action=issue, migration 0032): its own row, its own refresh token,
-   * nothing shared. If that cannot be done — an older deployment, a service
-   * key that is not there — the desk's own session is handed over as before,
-   * because a device that connects and drifts is better than one that
-   * cannot connect at all. */
-  async function forDevice() {
-    try {
-      var r = await fetch('/api/session?action=issue', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-        body: JSON.stringify({
-          label: toMac ? 'Involets for Mac' : 'Chrome extension',
-          kind: toMac ? 'mac' : 'extension',
-        }),
-      });
-      if (!r.ok) return null;
-      var out = await r.json();
-      if (!out || !out.accessToken || !out.refreshToken) return null;
-      return { accessToken: out.accessToken, refreshToken: out.refreshToken, expiresAt: out.expiresAt, own: true };
-    } catch (e) { return null; }
-  }
-
-  /* The desk's own, the way it was handed over before. */
-  function forDeviceFallback() {
-    return {
-      accessToken: session.access_token,
-      refreshToken: session.refresh_token,
-      expiresAt: session.expires_at,
-      own: false,
+        var r = await http.action('auth:signIn', { refreshToken: (again || t).refreshToken });
+        if (r && r.tokens) { localStorage.setItem(AUTH_KEY, JSON.stringify(r.tokens)); return r.tokens.token; }
+      } catch (e) { /* offline: the message below is then true */ }
+      return null;
     };
+    return navigator.locks && navigator.locks.request ? navigator.locks.request('involet-auth-renew', renew) : renew();
   }
+
+  var tok = await token();
+  if (!tok) {
+    return fail('Sign in to Involets first, then come back to this page.',
+      'Open <a href="/">your desk</a>, sign in, and press Connect again.');
+  }
+  var me = new window.convex.ConvexHttpClient(cfg.convexUrl);
+  me.setAuth(tok);
 
   title.textContent = toMac ? 'Connect this Mac' : 'Connect the extension';
   body.textContent = 'This gives Involets ' + (toMac ? 'in your menu bar' : 'in your toolbar')
@@ -217,32 +169,26 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     go.disabled = true;
     go.textContent = 'Connecting…';
 
-    var hand = (await forDevice()) || forDeviceFallback();
+    var minted;
+    try {
+      minted = await me.mutation('devices:mint', { kind: toMac ? 'mac' : 'extension' });
+    } catch (e) {
+      var code = e && e.data && e.data.code;
+      go.disabled = false; go.textContent = 'Connect';
+      if (code === 'needs2fa') return fail('Finish signing in on the desk first — it is waiting for a code from your authenticator.', 'Open <a href="/">your desk</a>, then press Connect again.');
+      return fail('That did not work. Try again in a moment.', null);
+    }
+
+    var message = {
+      type: 'involets:device',
+      code: minted.code,
+      convexUrl: cfg.convexUrl,
+      apiBase: location.origin,
+    };
 
     if (toMac) {
-      /* The nonce comes from the app and goes back unread by this page. It
-         is what stops a page somebody else wrote from firing an involets://
-         link at a running app with a session of its choosing: the app knows
-         which nonce it asked with and refuses any other.
-
-         What it does NOT stop is another app on the same Mac claiming the
-         involets:// scheme and receiving this instead. A custom scheme has
-         no owner, which is the known weakness of handing a token to a
-         desktop app this way -- see macos/README.md, which says what the
-         sturdier version would be. */
-      var payload = {
-        type: 'involets:session',
-        nonce: new URLSearchParams(location.search).get('nonce') || '',
-        accessToken: hand.accessToken,
-        refreshToken: hand.refreshToken,
-        expiresAt: hand.expiresAt,
-        own: hand.own,
-        email: session.user && session.user.email,
-        apiBase: location.origin,
-        supabaseUrl: cfg.supabaseUrl,
-        supabaseKey: cfg.supabaseKey,
-      };
-      var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+      message.nonce = q.get('nonce') || '';
+      var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(message))))
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       location.href = 'involets://connect?session=' + b64;
       title.textContent = 'Connected';
@@ -251,21 +197,9 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
       go.hidden = true;
       return;
     }
-    /* The refresh token goes with it: an access token lasts an hour, and a
-       popup that stops working after an hour is a popup nobody trusts. */
-    chrome.runtime.sendMessage(extId, {
-      type: 'involets:session',
-      accessToken: hand.accessToken,
-      refreshToken: hand.refreshToken,
-      expiresAt: hand.expiresAt,
-      own: hand.own,
-      email: session.user && session.user.email,
-      apiBase: location.origin,
-      supabaseUrl: cfg.supabaseUrl,
-      supabaseKey: cfg.supabaseKey,
-    }, function (reply) {
+    chrome.runtime.sendMessage(extId, message, function (reply) {
       if (chrome.runtime.lastError || !reply || !reply.ok) {
-        return fail('The extension did not answer.',
+        return fail(reply && reply.error ? reply.error : 'The extension did not answer.',
           'Make sure it is installed and enabled, then try again.');
       }
       title.textContent = 'Connected';

@@ -1369,9 +1369,10 @@ function Emails({ role, onAudit, templates }) {
   /* The real templates, fetched from the deployment. MAILS below is a set of
      invented bodies with an editable box beside them — somebody could change
      it, watch it "save", and believe they had altered an email a customer
-     receives. The ones that actually send live in supabase/templates, are
-     generated from api/_lib/email.js, and reach Supabase through CI. So this
-     shows them, read-only, and says where they are edited. */
+     receives. The ones that actually send are drawn by the server
+     (convex/auth.ts, convex/account.ts) from api/_lib/auth-mail.js through
+     api/_lib/email.js; these are previews of exactly that. So this shows
+     them, read-only, and says where they are edited. */
   const [tplPick, setTplPick] = React.useState(null);
   if (templates && tab === 'Templates') {
     const chosen = templates.filter((t) => t.id === (tplPick || templates[0].id))[0] || templates[0];
@@ -1406,7 +1407,7 @@ function Emails({ role, onAudit, templates }) {
                   style={{ width: '100%', height: 420, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', background: '#F0EBE1' }}
                 />
                 <p style={{ margin: '12px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                  Edit the copy in <code>scripts/build-auth-templates.mjs</code>, run it, and commit. CI pushes the result to Supabase. There is no editor here on purpose: a box that saved to this screen and nowhere else would be worse than none.
+                  Edit the copy in <code>api/_lib/auth-mail.js</code>, run <code>scripts/build-auth-templates.mjs</code> to refresh these previews, and commit. The server sends from the same copy. There is no editor here on purpose: a box that saved to this screen and nowhere else would be worse than none.
                 </p>
               </React.Fragment>
             ) : (

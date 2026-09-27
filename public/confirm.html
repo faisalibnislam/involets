@@ -22,17 +22,13 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 
 <!--
-  The page that makes a one-time link survive the post.
+  Where the old confirmation and reset LINKS land.
 
-  A corporate mail scanner fetches every URL in an incoming message. When that
-  URL is Supabase's /auth/v1/verify, the fetch SPENDS the token — the account is
-  confirmed by the scanner and the person is told their link expired. Printing
-  the code beside the link does not help: they are the same token, and whichever
-  is used first wins.
-
-  So the link in the email points here instead, carrying only {{ .TokenHash }}.
-  Fetching this page confirms nothing. The token is spent by the button below,
-  on a click, which a scanner does not make.
+  On Supabase, sign-in emails carried a link to this page (so a corporate mail
+  scanner fetching every URL could not spend the token first). Since the move
+  to Convex every such email carries a code instead, typed into Involets, and
+  there is nothing to spend here. A link from a message sent before the move
+  still arrives at this address, so it says plainly what to do instead.
 -->
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/fonts.css">
 <link rel="stylesheet" href="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/tokens/colors.css">
@@ -76,107 +72,14 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
   .quiet { margin: 14px 0 0; font-size: var(--fs-body-sm); color: var(--text-muted); }
   .bad { color: var(--danger); }
 </style>
-<script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
 <body>
   <main class="sheet">
     <img class="logo" src="app/logo/involets-full.svg" alt="Involets">
-    <h1 id="title">One moment</h1>
-    <p id="body">Checking the link you followed.</p>
-    <button id="go" hidden></button>
-    <p class="quiet" id="foot" hidden></p>
+    <h1>Sign-in links have moved to codes</h1>
+    <p>Involets now confirms addresses and resets passwords with a code you type, rather than a link. The link that brought you here belongs to a message sent before that change, and it no longer works.</p>
+    <p>Open Involets and sign in. If your address still needs confirming, a fresh code is sent to it. If you have forgotten your password, choose <strong>Forgot password?</strong> and a code comes by email.</p>
+    <p><a href="/">Open Involets</a></p>
   </main>
-
-<script>
-(function () {
-  var q = new URLSearchParams(location.search);
-  var hash = q.get('token_hash') || '';
-  var type = q.get('type') || 'signup';
-
-  var title = document.getElementById('title');
-  var body = document.getElementById('body');
-  var go = document.getElementById('go');
-  var foot = document.getElementById('foot');
-
-  var COPY = {
-    signup: {
-      title: 'Confirm your email address',
-      body: 'One tap and your desk is ready. We ask rather than doing it the moment this page opens, because some mail systems open links on your behalf — and that would spend your link before you ever saw it.',
-      cta: 'Confirm my email address',
-      done: 'That is confirmed. Opening your desk…',
-    },
-    recovery: {
-      title: 'Reset your password',
-      body: 'Confirm it is you, and the next screen asks for a new password.',
-      cta: 'Continue',
-      done: 'Confirmed. Asking for a new password…',
-    },
-  };
-  var copy = COPY[type] || COPY.signup;
-
-  function fail(msg, hint) {
-    title.textContent = 'That link did not work';
-    body.innerHTML = '';
-    body.appendChild(document.createTextNode(msg));
-    body.className = 'bad';
-    go.hidden = true;
-    foot.hidden = false;
-    foot.innerHTML = hint;
-  }
-
-  if (!hash) {
-    fail('This link is missing the part that identifies it.',
-         'Open the most recent message and try again, or <a href="/">start from the desk</a>.');
-    return;
-  }
-
-  title.textContent = copy.title;
-  body.textContent = copy.body;
-  go.textContent = copy.cta;
-  go.hidden = false;
-
-  var sb = null;
-  var ready = (async function () {
-    var r = await fetch('/api/config', { headers: { accept: 'application/json' } });
-    var cfg = await r.json();
-    if (!cfg.configured) throw new Error('no backend');
-    if (!window.supabase) {
-      await new Promise(function (ok, no) {
-        var s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
-        s.onload = ok; s.onerror = no;
-        document.head.appendChild(s);
-      });
-    }
-    sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-    });
-  })();
-
-  go.addEventListener('click', async function () {
-    go.disabled = true;
-    go.textContent = 'Checking…';
-    try {
-      await ready;
-      /* THE token is spent here, on a click, and nowhere else on this page. */
-      var res = await sb.auth.verifyOtp({ token_hash: hash, type: type });
-      if (res.error) throw res.error;
-
-      title.textContent = copy.title;
-      body.className = '';
-      body.textContent = copy.done;
-      go.hidden = true;
-      /* The session now lives in storage for this origin, so the desk finds
-         it. Recovery lands on the hash the desk watches for. */
-      location.replace(type === 'recovery' ? '/#reset' : '/');
-    } catch (e) {
-      fail(
-        'That link is no longer valid. It works once, and expires an hour after it is sent.',
-        'Ask for a new one from <a href="/">the desk</a> — or use the code in the same message, which is still good.'
-      );
-    }
-  });
-})();
-</script>
 </body>
 </html>

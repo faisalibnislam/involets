@@ -9,19 +9,25 @@
 #   vercel login
 #   ./scripts/deploy.sh
 #
-# RESEND_API_KEY is the one secret here. It is read from the environment or
-# prompted for — never committed, and never written into public/.
+# The backend is Convex. CONVEX_URL is the production deployment's URL
+# (https://<name>.convex.cloud); CONVEX_DEPLOY_KEY and RESEND_API_KEY are the
+# secrets here, read from the environment or prompted for — never committed,
+# and never written into public/. The deploy key is set for Production only:
+# it deploys convex/ at build time (scripts/vercel-build.mjs), and a preview
+# must never do that.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PROJECT="${PROJECT:-involets}"
-SUPABASE_URL="${SUPABASE_URL:-https://mdksrpqiefikjaniolky.supabase.co}"
-SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-sb_publishable_JUPop2Pq3pB8xS3TpRDlgQ_LzQAprYh}"
+CONVEX_URL="${CONVEX_URL:?Set CONVEX_URL to the production deployment, https://<name>.convex.cloud}"
 MAIL_FROM="${MAIL_FROM:-Involets <notifications@involets.com>}"
 MAIL_REPLY_TO="${MAIL_REPLY_TO:-support@involets.com}"
 APP_URL="${APP_URL:-https://www.involets.com}"
 
+if [ -z "${CONVEX_DEPLOY_KEY:-}" ]; then
+  read -rsp "CONVEX_DEPLOY_KEY (production): " CONVEX_DEPLOY_KEY; echo
+fi
 if [ -z "${RESEND_API_KEY:-}" ]; then
   read -rsp "RESEND_API_KEY: " RESEND_API_KEY; echo
 fi
@@ -38,9 +44,16 @@ put() {
   echo "    $name"
 }
 
+production_only() {
+  local name="$1" value="$2"
+  vercel env rm "$name" production --yes >/dev/null 2>&1 || true
+  printf '%s' "$value" | vercel env add "$name" production >/dev/null
+  echo "    $name (production only)"
+}
+
 echo "==> Environment"
-put SUPABASE_URL      "$SUPABASE_URL"
-put SUPABASE_ANON_KEY "$SUPABASE_ANON_KEY"
+put CONVEX_URL        "$CONVEX_URL"
+production_only CONVEX_DEPLOY_KEY "$CONVEX_DEPLOY_KEY"
 put RESEND_API_KEY    "$RESEND_API_KEY"
 put MAIL_FROM         "$MAIL_FROM"
 put MAIL_REPLY_TO     "$MAIL_REPLY_TO"

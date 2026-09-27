@@ -37,18 +37,19 @@ folder. The badge, the Alt+Shift+T toggle and the idle record all work.
 Two doors, and either is enough.
 
 **Email and password.** The popup sends them to the worker in one `signIn`
-message; the worker reads the Supabase URL and publishable key from the
-site's own `/api/config` and signs in against `/auth/v1/token`, exactly the
-sign-in the desk uses. The password is never stored. That session is the
-extension's own (`session.own`), so **Log out** also ends it on the server
-(`/auth/v1/logout?scope=local` — this sign-in only, never the desk's).
+message; the worker reads the Convex deployment's URL from the site's own
+`/api/config` and signs in with Convex Auth's password provider — exactly the
+sign-in the desk uses. The password is never stored. The sign-in is the
+extension's own, so **Log out** ends it on the server too (Convex Auth's
+`signOut` — this sign-in only, never the desk's or any other device's).
 Creating an account and resetting a password stay on the site.
 
 **Connect.** For somebody already signed in on the desk, **Connect to your
-desk** opens `/connect?ext=<this extension's id>` and the page hands the
-session over with `chrome.runtime.sendMessage`, which the site is allowed to do
-because it is listed in `externally_connectable`. That session is the desk's,
-so logging out of the extension only forgets it.
+desk** opens `/connect?ext=<this extension's id>`. The page asks the server
+for a one-time code (five minutes, single use, stored only as a hash) and
+hands it over with `chrome.runtime.sendMessage`, which the site is allowed to
+do because it is listed in `externally_connectable`. The worker spends the
+code on a sign-in of its own; no token ever travels.
 
 The parameter is **`ext`**. `connect.html` reads `q.get('ext')` and refuses
 anything else with "this page has to be opened from the extension itself" —

@@ -7,17 +7,17 @@
 # explicitly with --git-branch, which is also what stops them leaking into
 # every other preview deployment.
 #
-# Staging shares production's Supabase on purpose. INVOLETS_ENV is what makes
-# that safe to look at: the desk wears a banner and every outbound message is
-# rewritten to Resend's test address.
+# Staging shares production's Convex deployment on purpose. INVOLETS_ENV is
+# what makes that safe to look at: the desk wears a banner and every outbound
+# message is rewritten to Resend's test address. It gets no deploy key: a
+# staging build must never deploy functions over production's.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BRANCH="${BRANCH:-staging}"
 STAGING_URL="${STAGING_URL:-https://involets-git-staging-faisalibnislam.vercel.app}"
-SUPABASE_URL="${SUPABASE_URL:-https://mdksrpqiefikjaniolky.supabase.co}"
-SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-sb_publishable_JUPop2Pq3pB8xS3TpRDlgQ_LzQAprYh}"
+CONVEX_URL="${CONVEX_URL:?Set CONVEX_URL to the production deployment, https://<name>.convex.cloud}"
 MAIL_FROM="${MAIL_FROM:-Involets <notifications@involets.com>}"
 MAIL_REPLY_TO="${MAIL_REPLY_TO:-support@involets.com}"
 
@@ -33,8 +33,7 @@ put() {
 }
 
 echo "==> Preview environment, branch: $BRANCH"
-put SUPABASE_URL      "$SUPABASE_URL"
-put SUPABASE_ANON_KEY "$SUPABASE_ANON_KEY"
+put CONVEX_URL        "$CONVEX_URL"
 put RESEND_API_KEY    "$RESEND_API_KEY"
 put MAIL_FROM         "$MAIL_FROM"
 put MAIL_REPLY_TO     "$MAIL_REPLY_TO"
