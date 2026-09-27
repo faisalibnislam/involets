@@ -32,6 +32,13 @@ enum Shim {
     let config = WKWebViewConfiguration()
     config.userContentController = controller(bridge)
     config.setURLSchemeHandler(AssetHandler(), forURLScheme: AppScheme.scheme)
+    /* NAMED IN THE USER AGENT. background.js is the extension's file, and
+       the one way it knows it is running in this app rather than in Chrome is
+       /Involets/ in navigator.userAgent — which nothing here ever set. So the
+       Mac recorded its sign-in as "Chrome extension", over the "Involets for
+       Mac" that Connect had given it, and the desk's device list said so. */
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    config.applicationNameForUserAgent = "Involets/" + version
     return config
   }
 }
