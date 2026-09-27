@@ -19,7 +19,6 @@ import type * as lib_mail from "../lib/mail.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as mail from "../mail.js";
 import type * as migrate from "../migrate.js";
-import type * as move from "../move.js";
 import type * as sessions from "../sessions.js";
 import type * as support from "../support.js";
 import type * as timer from "../timer.js";
@@ -44,7 +43,6 @@ declare const fullApi: ApiFromModules<{
   "lib/totp": typeof lib_totp;
   mail: typeof mail;
   migrate: typeof migrate;
-  move: typeof move;
   sessions: typeof sessions;
   support: typeof support;
   timer: typeof timer;

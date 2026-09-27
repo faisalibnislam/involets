@@ -3,11 +3,8 @@
    tokens it issued. */
 import { httpRouter } from "convex/server";
 import { auth } from "./auth";
-import { receive } from "./move";
 
 const http = httpRouter();
 auth.addHttpRoutes(http);
-/* TEMPORARY — the move from Supabase (convex/move.ts). */
-http.route({ path: "/move/receive", method: "POST", handler: receive });
 
 export default http;
