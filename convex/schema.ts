@@ -274,6 +274,16 @@ export default defineSchema({
     at: v.number(),
   }).index("by_message", ["messageId"]),
 
+  /* A change of email address waiting for its code. Nothing about the
+     account changes until the code sent to the NEW address comes back. */
+  emailChanges: defineTable({
+    userId: v.id("users"),
+    newEmail: v.string(),
+    codeHash: v.string(),
+    expiresAt: v.number(),
+    tries: v.number(),
+  }).index("by_user", ["userId"]),
+
   /* Named counters: public.ticket_seq (T-1050 onwards) and any other
      number that is quoted to people and so must never repeat. */
   counters: defineTable({

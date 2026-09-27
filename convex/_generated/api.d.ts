@@ -8,11 +8,14 @@
  * @module
  */
 
+import type * as account from "../account.js";
+import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
 import type * as desk from "../desk.js";
 import type * as devices from "../devices.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_mail from "../lib/mail.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as migrate from "../migrate.js";
 import type * as sessions from "../sessions.js";
@@ -27,11 +30,14 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  account: typeof account;
+  admin: typeof admin;
   auth: typeof auth;
   desk: typeof desk;
   devices: typeof devices;
   http: typeof http;
   "lib/access": typeof lib_access;
+  "lib/mail": typeof lib_mail;
   "lib/totp": typeof lib_totp;
   migrate: typeof migrate;
   sessions: typeof sessions;

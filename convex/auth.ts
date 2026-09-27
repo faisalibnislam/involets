@@ -24,7 +24,7 @@ import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials";
 import bcrypt from "bcryptjs";
 import { internal } from "./_generated/api";
-import { render, plain } from "../api/_lib/email.js";
+import { sendMail } from "./lib/mail";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const SESSION_TOTAL_MS = 365 * DAY;
@@ -37,10 +37,7 @@ function code(): string {
   return String(n[0] % 100000000).padStart(8, "0");
 }
 
-/* A code, by email. The same stationery as every other Involets message
-   (api/_lib/email.js). With no Resend key — a local deployment — the code is
-   written to the deployment's log instead, so sign-up can be tested without
-   sending mail; a deployment on Convex's cloud without a key refuses. */
+/* A code, by email (convex/lib/mail.ts). */
 function byEmail(kind: "verify" | "reset") {
   return Email({
     id: kind === "verify" ? "resend-verify" : "resend-reset",
@@ -54,26 +51,12 @@ function byEmail(kind: "verify" | "reset") {
         kind === "verify"
           ? ["Type this code into Involets to confirm this is your address.", "It works for an hour."]
           : ["Type this code into Involets to choose a new password.", "It works for an hour. If you did not ask for it, ignore this message and your password stays as it is."];
-      const appUrl = process.env.APP_URL || "https://www.involets.com";
-      const key = process.env.RESEND_API_KEY;
-      if (!key) {
-        const local = /^http:\/\/(127\.0\.0\.1|localhost)/.test(process.env.CONVEX_CLOUD_URL || "");
-        if (!local) throw new ConvexError("Email is not configured on this deployment.");
+      /* The local log line keeps its old wording — the tests read it. */
+      if (!process.env.RESEND_API_KEY && /^http:\/\/(127\.0\.0\.1|localhost)/.test(process.env.CONVEX_CLOUD_URL || "")) {
         console.log(`[local] ${kind} code for ${email}: ${token}`);
         return;
       }
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          from: process.env.MAIL_FROM || "Involets <notifications@involets.com>",
-          to: [email],
-          subject,
-          html: render({ subject, name: "", lines, appUrl, code: token }),
-          text: plain({ subject, name: "", lines, appUrl, code: token }),
-        }),
-      });
-      if (!res.ok) throw new ConvexError("The code could not be sent. Try again in a minute.");
+      await sendMail({ to: email, subject, lines, code: token });
     },
   });
 }
