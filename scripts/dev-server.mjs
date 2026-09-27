@@ -14,6 +14,26 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT || 4321);
 
+/* THE LOCAL CONVEX DEPLOYMENT, when there is one. `npx convex dev` writes
+   its URL to .env.local and keeps its admin key in .convex/local; the
+   endpoints read CONVEX_URL and CONVEX_ADMIN_KEY, so they are lifted from
+   there unless the environment already names a deployment. Nothing here is
+   read in production — vercel.json routes there, and its environment is set
+   on the project. */
+async function localConvex() {
+  if (process.env.CONVEX_URL) return;
+  try {
+    const env = await readFile(path.join(ROOT, '.env.local'), 'utf8');
+    const url = /^CONVEX_URL=(.+)$/m.exec(env);
+    if (url) process.env.CONVEX_URL = url[1].trim();
+  } catch { return; }
+  try {
+    const local = JSON.parse(await readFile(path.join(ROOT, '.convex/local/default/config.json'), 'utf8'));
+    if (local.adminKey && !process.env.CONVEX_ADMIN_KEY) process.env.CONVEX_ADMIN_KEY = local.adminKey;
+  } catch { /* a cloud dev deployment: no local admin key */ }
+}
+await localConvex();
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.jsx': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

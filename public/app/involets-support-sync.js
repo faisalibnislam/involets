@@ -4,12 +4,19 @@
    it in local storage, which meant the two surfaces were always the same
    browser. They are two people now. This file refills window.IVSUP in place
    with the same members involets-support.jsx already calls, backed by
-   support_tickets / support_messages / support_notes.
+   convex/support.ts.
 
    Three things carry over unchanged because they were right:
      - status is written from the reader's point of view (us / you / closed);
      - each side keeps its own read mark, which is what the badges count;
-     - internal notes are staff-only — here that is a row policy, not a habit.
+     - internal notes are staff-only — the server never sends them to anyone
+       else, which is a rule, not a habit.
+
+   Two things changed with the move to Convex: the thread list is a LIVE
+   query, so a reply from the other side lands while the window is open with
+   no realtime channel to keep; and the email a ticket event sends is sent
+   by the server, not from here — a screen that forgot, or sent twice, can
+   no longer be the reason a customer heard nothing or heard it twice.
 
    Like involets-backend.js, this installs nothing when there is no backend,
    so the DC still opens off disk on the seeded local queue.
@@ -22,12 +29,12 @@
   if (!window.IVDB || !window.IVSUP || !window.IVACC) { setTimeout(start, 40); return; }
 
   var SUP = window.IVSUP;
-  var sb = null;
+  var client = null;
   var me = null;
-  var staff = false;
   var tickets = [];
   var subs = [];
   var rev = 0;
+  var live = null;
 
   function bump() {
     rev += 1;
@@ -36,59 +43,49 @@
 
   window.IVDB.ready.then(function (online) {
     if (!online) return;                     // local storage keeps the queue
-    sb = window.IVDB.client();
+    client = window.IVDB.client();
     install();
     window.IVDB.subscribe(function () {
-      me = window.IVDB.auth.me();
-      staff = window.IVDB.auth.isStaff();
-      if (me) refresh();
+      var now = window.IVDB.auth.me();
+      var signedIn = !!(now && window.IVDB.hydrated && !window.IVDB.needs2fa);
+      if (signedIn && (!me || me.id !== now.id)) watch();
+      if (!signedIn && live) { try { live(); } catch (e) {} live = null; tickets = []; bump(); }
+      me = signedIn ? now : null;
     });
   });
 
-  function ms(v) { return v ? new Date(v).getTime() : 0; }
   function stamp(v) { return window.IVACC.stamp(v ? new Date(v) : new Date()); }
-  function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 
-  /* One read for the whole queue: the policies decide whether that is your
-     own threads or all of them, so this file does not branch on role. */
-  async function refresh() {
-    if (!sb) return;
-    var [t, m, n] = await Promise.all([
-      sb.from('support_tickets').select('*').order('updated_at', { ascending: false }),
-      sb.from('support_messages').select('*').order('at', { ascending: true }),
-      sb.from('support_notes').select('*').order('at', { ascending: true }),
-    ]);
-
-    var byTicket = {};
-    (m.data || []).forEach(function (row) {
-      (byTicket[row.ticket_id] = byTicket[row.ticket_id] || []).push({
-        id: row.id, side: row.side, author: row.author, body: row.body,
-        at: ms(row.at), when: stamp(row.at), attachments: row.attachments || [],
+  /* A person's own threads, or every thread for staff: the server decides,
+     so this file does not branch on role. */
+  function watch() {
+    if (live) { try { live(); } catch (e) {} }
+    live = client.onUpdate('support:list', {}, function (rows) {
+      tickets = (rows || []).map(function (t) {
+        return {
+          id: t.id, subject: t.subject, status: t.status, priority: t.priority,
+          assignee: t.assignee, who: t.who || {}, context: t.context || {},
+          messages: (t.messages || []).map(function (m) {
+            return { id: m.id, side: m.side, author: m.author, body: m.body, at: m.at, when: stamp(m.at), attachments: m.attachments || [], via: m.via };
+          }),
+          notes: (t.notes || []).map(function (n) {
+            return { id: n.id, author: n.author, body: n.body, when: stamp(n.at) };
+          }),
+          opened: stamp(t.openedAt), updated: stamp(t.updatedAt),
+          at: t.updatedAt,
+          readUser: t.readUser || 0, readStaff: t.readStaff || 0,
+        };
       });
-    });
-
-    var notesBy = {};
-    (n.data || []).forEach(function (row) {
-      (notesBy[row.ticket_id] = notesBy[row.ticket_id] || []).push({
-        id: row.id, author: row.author, body: row.body, when: stamp(row.at),
-      });
-    });
-
-    tickets = (t.data || []).map(function (row) {
-      return {
-        id: row.id, subject: row.subject, status: row.status, priority: row.priority,
-        assignee: row.assignee, who: row.who || {}, context: row.context || {},
-        messages: byTicket[row.id] || [], notes: notesBy[row.id] || [],
-        opened: stamp(row.opened_at), updated: stamp(row.updated_at),
-        at: ms(row.updated_at),
-        readUser: ms(row.read_user), readStaff: ms(row.read_staff),
-      };
-    });
-
-    bump();
+      bump();
+    }, function () { /* signed out or untrusted: the list stays as it was */ });
   }
 
   function find(id) { return tickets.filter(function (t) { return t.id === id; })[0] || null; }
+
+  /* A write, then the ticket as the live list now has it. Convex answers the
+     mutation only once the query reflects it, so find() is current. */
+  function then(id) { return function () { return find(id); }; }
+  function warn(e) { if (window.console) console.warn('Involets: support —', (e && e.data && (e.data.message || e.data)) || (e && e.message)); return null; }
 
   function install() {
     SUP.all = function () {
@@ -99,8 +96,7 @@
       return SUP.all().filter(function (t) { return String(t.who.email || '').toLowerCase() === e; });
     };
     SUP.byId = find;
-    SUP.refresh = refresh;
-
+    SUP.refresh = function () { return Promise.resolve(); };
     Object.defineProperty(SUP, 'rev', { get: function () { return rev; }, configurable: true });
     SUP.subscribe = function (fn) {
       subs.push(fn);
@@ -110,107 +106,35 @@
     SUP.markRead = function (id, side) {
       var t = find(id);
       if (!t) return null;
-      var now = Date.now();
-      if (side === 'staff') t.readStaff = now; else t.readUser = now;
+      if (side === 'staff') t.readStaff = Date.now(); else t.readUser = Date.now();
       bump();
-      var patch = side === 'staff' ? { read_staff: new Date(now) } : { read_user: new Date(now) };
-      sb.from('support_tickets').update(patch).eq('id', id);
+      client.mutation('support:markRead', { id: id, side: side === 'staff' ? 'staff' : 'user' }).catch(warn);
       return t;
     };
 
-    /* ---- the freelancer's side ---- */
-
     SUP.open = async function (input) {
-      var who = input.who || { name: me.name, email: me.email };
-      /* The id comes from the shared counter, not from this browser: a ticket
-         number is quoted to staff, so it has to be unique across the queue. */
-      var got = await sb.rpc('next_ticket_id');
-      var id = got.data || ('T-' + Date.now());
-
-      var now = new Date();
-      await sb.from('support_tickets').insert({
-        id: id, user_id: me.id,
+      var args = {
         subject: String(input.subject || '').trim() || 'A question about Involets',
-        status: 'us', priority: input.priority || 'normal',
-        who: who, context: input.context || {},
-        read_user: now, read_staff: null,
-      });
-
-      await sb.from('support_messages').insert({
-        id: uid('g'), ticket_id: id, side: 'user', author: who.name,
-        body: String(input.body || '').trim(), attachments: input.attachments || [],
-      });
-
-      window.IVMAIL.send({
-        to: who.email, name: who.name, kind: 'ticket',
-        subject: 'We have your message · ' + id,
-        lines: [
-          'Thank you for writing in. Your ticket is ' + id + ': “' + input.subject + '”.',
-          'You will get an email when we reply, and the thread lives in the Support app on your desk.',
-        ],
-        action: { label: 'Open the ticket', kind: 'ticket', ref: id },
-        ref: id,
-      });
-
-      await refresh();
-      return find(id);
+        body: String(input.body || '').trim(),
+        priority: input.priority || 'normal',
+        context: input.context || {},
+        attachments: input.attachments || [],
+      };
+      if (input.who) args.who = input.who;
+      try {
+        var r = await client.mutation('support:open', args);
+        return find(r.id);
+      } catch (e) { return warn(e); }
     };
 
-    SUP.reply = async function (id, side, body, attachments, author) {
-      var t = find(id);
-      if (!t) return null;
-      var text = String(body || '').trim();
-      if (!text && !(attachments || []).length) return t;
-
-      await sb.from('support_messages').insert({
-        id: uid('g'), ticket_id: id, side: side,
-        author: author || (side === 'staff' ? SUP.STAFF : t.who.name),
-        body: text, attachments: attachments || [],
-      });
-
-      var now = new Date();
-      var patch = { status: side === 'staff' ? 'you' : 'us' };
-      if (side === 'staff') patch.read_staff = now; else patch.read_user = now;
-      await sb.from('support_tickets').update(patch).eq('id', id);
-
-      /* Only the staff reply is worth an email: the freelancer is already
-         looking at the thread they just wrote in. */
-      if (side === 'staff') {
-        window.IVMAIL.send({
-          to: t.who.email, name: t.who.name, kind: 'reply',
-          subject: 'Involets replied · ' + id,
-          lines: [
-            (author || SUP.STAFF) + ' answered your ticket “' + t.subject + '”.',
-            text.length > 220 ? text.slice(0, 217) + '…' : text,
-          ],
-          action: { label: 'Read the reply', kind: 'ticket', ref: id },
-          ref: id,
-        });
-      }
-
-      await refresh();
-      return find(id);
+    SUP.reply = function (id, side, body, attachments, author) {
+      var args = { id: id, side: side === 'staff' ? 'staff' : 'user', body: String(body || ''), attachments: attachments || [] };
+      if (author) args.author = author;
+      return client.mutation('support:reply', args).then(then(id), warn);
     };
 
-    SUP.setStatus = async function (id, status, byStaff) {
-      var t = find(id);
-      if (!t) return null;
-      await sb.from('support_tickets').update({ status: status }).eq('id', id);
-
-      if (status === 'closed' && byStaff) {
-        window.IVMAIL.send({
-          to: t.who.email, name: t.who.name, kind: 'ticket',
-          subject: 'Ticket closed · ' + id,
-          lines: [
-            '“' + t.subject + '” is marked as settled.',
-            'If it comes back, reopen the ticket and it lands straight back with us.',
-          ],
-          action: { label: 'Open the ticket', kind: 'ticket', ref: id },
-          ref: id,
-        });
-      }
-      await refresh();
-      return find(id);
+    SUP.setStatus = function (id, status) {
+      return client.mutation('support:setStatus', { id: id, status: status }).then(then(id), warn);
     };
 
     SUP.reopen = function (id, side) {
@@ -221,36 +145,20 @@
       );
     };
 
-    SUP.setPriority = async function (id, priority) {
-      await sb.from('support_tickets').update({ priority: priority }).eq('id', id);
-      await refresh();
-      return find(id);
+    SUP.setPriority = function (id, priority) {
+      return client.mutation('support:setPriority', { id: id, priority: priority }).then(then(id), warn);
     };
 
-    SUP.assign = async function (id, who) {
-      await sb.from('support_tickets').update({ assignee: who || null }).eq('id', id);
-      await refresh();
-      return find(id);
+    SUP.assign = function (id, who) {
+      return client.mutation('support:assign', { id: id, assignee: who || null }).then(then(id), warn);
     };
 
-    /* A note never reaches the person the ticket belongs to — the policy on
-       support_notes is what enforces that, not this call. */
-    SUP.addNote = async function (id, body, author) {
-      if (!String(body || '').trim()) return find(id);
-      await sb.from('support_notes').insert({
-        id: uid('n'), ticket_id: id, author: author || SUP.STAFF, body: String(body).trim(),
-      });
-      await refresh();
-      return find(id);
+    /* Staff-only on the server, whoever calls it. */
+    SUP.addNote = function (id, body, author) {
+      if (!String(body || '').trim()) return Promise.resolve(find(id));
+      var args = { id: id, body: String(body).trim() };
+      if (author) args.author = author;
+      return client.mutation('support:addNote', args).then(then(id), warn);
     };
-
-    /* Staff watch the queue rather than reloading it: a ticket opened on
-       somebody else's desk should land on the console while it is open. */
-    if (window.IVDB.auth.isStaff()) {
-      sb.channel('support')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, refresh)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'support_messages' }, refresh)
-        .subscribe();
-    }
   }
 })();

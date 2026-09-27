@@ -1279,6 +1279,34 @@ function Desk(props) {
     return window.IVDB.subscribe(read);
   }, []);
   React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3600); return () => clearTimeout(t); }, [toast]);
+
+  /* A TIMER STARTED OR STOPPED SOMEWHERE ELSE — the Mac app, the toolbar
+     extension, another tab. The account's entries arrive through the live
+     query (involets-backend.js), but the clock is this desk's own state, set
+     only by its own buttons; a timer started on the Mac showed in the day's
+     totals and never in the menu bar until the page was reloaded. So the
+     clock follows the account: an entry running there runs here, from its
+     own anchor (banked minutes before its start), so a stop pressed here
+     banks the same figure the Mac would; none running there, none here.
+     Only for a signed-in account — the sample's clock is its own. */
+  React.useEffect(() => {
+    if (!window.IVDB || !window.IVDB.subscribe) return undefined;
+    const follow = () => {
+      if (!window.IVDB.online || !window.IVDB.hydrated || window.IVDB.needs2fa) return;
+      if (!window.IVDB.auth || !window.IVDB.auth.session()) return;
+      const e = liveEntry();
+      if (!e) { setRunning((was) => (was ? false : was)); return; }
+      const since = e.startedAt ? Date.parse(e.startedAt) : NaN;
+      const anchor = Number.isFinite(since) ? since - (Number(e.minutes) || 0) * 60000 : null;
+      setRunning((was) => (was ? was : true));
+      if (e.project) setTimerProject((p) => (p === e.project ? p : e.project));
+      if (e.description) setTimerWhat((w) => (w === e.description ? w : e.description));
+      if (anchor !== null) setStartedAt((a) => (Math.abs(a - anchor) > 1500 ? anchor : a));
+    };
+    follow();
+    return window.IVDB.subscribe(follow);
+  }, []);
+
   React.useEffect(() => {
     /* the tweak drives the timer, but never overrides a resumed session */
     if (firstProps.current) { firstProps.current = false; return; }
