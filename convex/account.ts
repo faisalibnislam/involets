@@ -10,7 +10,8 @@
  * owns, changes nothing.
  */
 import { v, ConvexError } from "convex/values";
-import { mutation, action, internalMutation } from "./_generated/server";
+import { mutation, action, internalMutation, internalAction } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import bcrypt from "bcryptjs";
@@ -120,5 +121,132 @@ export const confirmEmailChange = mutation({
     }
     await ctx.db.delete(pending._id);
     return { email: pending.newEmail };
+  },
+});
+
+/* CLOSING THE ACCOUNT. Settings has offered this since the first desk and,
+   until now, only ever showed a toast that said it had been scheduled.
+
+   It is the one act here that cannot be undone, so it asks three things:
+   a trusted session, a code from the authenticator on a 2FA account (the
+   same step-up as a password change), and the account's own email address
+   typed back, so a stray click or a script holding a token cannot do it.
+   The permanent owner of the console cannot be deleted from Settings.
+
+   The order matters. Everything that lets anybody back in goes first, in
+   this mutation: the sign-in methods and every session, the Mac app's and
+   the extension's included. The account is shut from that moment. Its
+   records then go in batches (purge, below), because a freelancer with
+   years of entries is more than one mutation may write, and the user row
+   goes last so a purge that is interrupted can always find its way back. */
+export const deleteAccount = mutation({
+  args: { confirm: v.string() },
+  handler: async (ctx, { confirm }) => {
+    const who = await requireTrusted(ctx);
+    await requireStepUp(ctx, who);
+    const email = (who.user.email ?? "").toLowerCase();
+    if (!email || confirm.trim().toLowerCase() !== email) {
+      throw new ConvexError({ code: "confirm", message: "Type your email address exactly as it is on the account." });
+    }
+    if (who.user.rootOwner) {
+      throw new ConvexError({ code: "forbidden", message: "The console's permanent owner cannot be deleted from Settings." });
+    }
+
+    const accounts = await ctx.db
+      .query("authAccounts")
+      .withIndex("userIdAndProvider", (q) => q.eq("userId", who.userId))
+      .collect();
+    for (const a of accounts) {
+      const codes = await ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", a._id)).collect();
+      for (const c of codes) await ctx.db.delete(c._id);
+      await ctx.db.delete(a._id);
+    }
+    const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", who.userId)).collect();
+    for (const s of sessions) {
+      const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).collect();
+      for (const t of tokens) await ctx.db.delete(t._id);
+      await ctx.db.delete(s._id);
+    }
+
+    await ctx.db.insert("auditLog", {
+      at: Date.now(), actor: "the account holder", actorRole: who.user.role ?? "user",
+      icon: "user-x", what: "Deleted their own account from Settings",
+    });
+    await ctx.scheduler.runAfter(0, internal.account.sayGoodbye, { to: email, name: who.user.name ?? "" });
+    await ctx.scheduler.runAfter(0, internal.account.purge, { userId: who.userId });
+    return { ok: true };
+  },
+});
+
+/* The last email: sent straight from here rather than through the outbox,
+   whose rows belong to the account and are about to go with it. */
+export const sayGoodbye = internalAction({
+  args: { to: v.string(), name: v.string() },
+  handler: async (_ctx, { to, name }) => {
+    try {
+      await sendMail({
+        to, name,
+        subject: "Your Involets account is deleted",
+        lines: [
+          "Your account and everything in it have been deleted: projects, clients, time, invoices, settings and support tickets.",
+          "If you did not do this, reply to this email straight away.",
+        ],
+      });
+    } catch (e) {
+      console.log("goodbye mail not sent: " + String((e as Error).message || e));
+    }
+  },
+});
+
+/* Everything the account owned, a batch at a time. Each table is a query by
+   the account's own index; deviceCodes has none (a code is looked up by its
+   hash) and is small and short-lived, so it is filtered. */
+const BATCH = 400;
+
+export const purge = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, { userId }) => {
+    let left = BATCH;
+    const drop = async (rows: { _id: Id<any> }[]) => {
+      for (const r of rows) { await ctx.db.delete(r._id); left -= 1; }
+    };
+
+    const byUser = [
+      "entries", "invoices", "projects", "clients", "trash", "businessSettings", "desktopState", "storeMeta",
+      "emailChanges", "sessionMeta", "mfaFactors", "recoveryCodes", "mailLog",
+    ] as const;
+    for (const table of byUser) {
+      if (left <= 0) break;
+      await drop(await (ctx.db.query(table) as any).withIndex("by_user", (q: any) => q.eq("userId", userId)).take(left));
+    }
+    if (left > 0) await drop(await ctx.db.query("countrySeen").withIndex("by_user_country", (q) => q.eq("userId", userId)).take(left));
+    if (left > 0) await drop(await ctx.db.query("deviceTrust").withIndex("by_user_device", (q) => q.eq("userId", userId)).take(left));
+    if (left > 0) await drop(await ctx.db.query("deviceCodes").filter((q) => q.eq(q.field("userId"), userId)).take(left));
+
+    /* Support threads are the account's too: the ticket, every message and
+       every staff note on it. */
+    if (left > 0) {
+      const tickets = await ctx.db.query("supportTickets").withIndex("by_user", (q) => q.eq("userId", userId)).take(20);
+      for (const t of tickets) {
+        if (left <= 0) break;
+        const messages = await ctx.db.query("supportMessages").withIndex("by_ticket", (q) => q.eq("ticketId", t.id)).take(left);
+        await drop(messages);
+        if (left <= 0) break;
+        const notes = await ctx.db.query("supportNotes").withIndex("by_ticket", (q) => q.eq("ticketId", t.id)).take(left);
+        await drop(notes);
+        if (left <= 0) break;
+        const rest = await ctx.db.query("supportMessages").withIndex("by_ticket", (q) => q.eq("ticketId", t.id)).first();
+        const restNote = await ctx.db.query("supportNotes").withIndex("by_ticket", (q) => q.eq("ticketId", t.id)).first();
+        if (!rest && !restNote) { await ctx.db.delete(t._id); left -= 1; }
+      }
+    }
+
+    if (left <= 0) {
+      await ctx.scheduler.runAfter(0, internal.account.purge, { userId });
+      return { done: false };
+    }
+    const user = await ctx.db.get(userId);
+    if (user) await ctx.db.delete(userId);
+    return { done: true };
   },
 });

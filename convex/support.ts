@@ -235,3 +235,71 @@ export const ingestInbound = internalMutation({
     return { outcome: "filed", ticket: t.id };
   },
 });
+
+/* THE SUPPORT PAGE, SIGNED OUT. Somebody who cannot get into their desk
+   still has to be able to ask for help, so involets.com/support files a
+   ticket without a session, through api/support.js and the deployment key.
+
+   What makes that safe to leave open:
+   - the address is only what the person typed, so the ticket is never
+     joined to an account (that would let anyone write into somebody else's
+     Support app as them) and says so in its context for staff;
+   - at most three tickets an hour per address and five per connection,
+     counted in `counters`, so the form cannot be used to flood the queue;
+   - the acknowledgement does not repeat anything the person typed, so it
+     cannot be used to send somebody else a message of your choosing. */
+const PUBLIC_PER_EMAIL = 3;
+const PUBLIC_PER_ORIGIN = 5;
+
+async function spend(ctx: MutationCtx, name: string, limit: number) {
+  const c = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", name)).first();
+  const value = (c?.value ?? 0) + 1;
+  if (value > limit) {
+    throw new ConvexError({ code: "rate", message: "That is a lot of messages in one hour. Try again a little later." });
+  }
+  if (c) await ctx.db.patch(c._id, { value });
+  else await ctx.db.insert("counters", { name, value });
+}
+
+export const openPublic = internalMutation({
+  args: {
+    email: v.string(), name: v.optional(v.string()),
+    subject: v.string(), body: v.string(),
+    topic: v.optional(v.string()), origin: v.optional(v.string()),
+  },
+  handler: async (ctx, a) => {
+    const email = a.email.trim().toLowerCase().slice(0, 200);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      throw new ConvexError({ code: "bad-email", message: "That does not look like an email address." });
+    }
+    const subject = a.subject.trim().slice(0, 200) || "A question about Involets";
+    const body = a.body.trim().slice(0, 8000);
+    if (!body) throw new ConvexError({ code: "empty", message: "Say what happened, and we will take it from there." });
+
+    const hour = Math.floor(Date.now() / 3600000);
+    await spend(ctx, `public-mail:${email}:${hour}`, PUBLIC_PER_EMAIL);
+    if (a.origin) await spend(ctx, `public-origin:${a.origin}:${hour}`, PUBLIC_PER_ORIGIN);
+
+    const name = (a.name ?? "").trim().slice(0, 120) || email.split("@")[0];
+    const id = await nextTicketId(ctx);
+    const now = Date.now();
+    await ctx.db.insert("supportTickets", {
+      id, subject, status: "us", priority: "normal",
+      who: { name, email },
+      context: { app: "Support page" + (a.topic ? " · " + a.topic.slice(0, 60) : ""), source: "support page, not signed in", verified: false },
+      openedAt: now, updatedAt: now, readUser: now,
+    });
+    await ctx.db.insert("supportMessages", {
+      id: mid("g"), ticketId: id, side: "user", author: name, body, attachments: [], via: "web", at: now,
+    });
+    await queueMail(ctx, {
+      to: email, name, kind: "ticket", ref: id,
+      subject: "We have your message · " + id,
+      lines: [
+        `Thank you for writing in. Your ticket number is ${id}.`,
+        "A person will answer by email, usually within a working day. Reply to this message to add anything.",
+      ],
+    });
+    return { id };
+  },
+});
