@@ -176,7 +176,10 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   cover involets.com. Buttons: black pill primary with icon and label centred, white pill with a
   grey outline secondary.
 - **Shape.** Every control is a pill (buttons, fields, chips, tabs). The menu bar hangs from the
-  top edge, 20px in from the sides, with only its bottom corners rounded. Corners
+  top edge, 20px in from the sides, with only its bottom corners rounded; every signed-out
+  page has the same bar and, turned over, the same footer standing on the bottom edge (the site
+  draws both in `site/layout.mjs`; support, privacy, terms and the extension page use
+  `IVPAGES.SiteHeader` and `IVPAGES.SiteFooter` from `involets-pages.8.jsx`). Corners
   otherwise: 4/8 small marks, 10 inner panels, 14 cards and textareas, 18 windows, sheets and
   the dock. Sidebars never draw a line at their edge.
 - **Icons.** `FLAT` in `involets-icons.jsx`: one design for every app (a tile from twelve `FC`

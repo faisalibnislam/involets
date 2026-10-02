@@ -853,9 +853,11 @@ function Extension() {
   const wash = P.PAGE_WASH || 'var(--accent-surface)';
 
   return (
-    <div style={{ minHeight: '100vh', background: wash, color: 'var(--text-body)' }}>
-      {/* The page had no header at all, which is what made it read as
-          something internal: no way to tell whose it is, and no way back. */}
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: wash, color: 'var(--text-body)' }}>
+      {/* The signed-out bar every page outside the desk shares
+          (IVPAGES.SiteHeader); this page's own header is the fallback for
+          when that module has not arrived. */}
+      {P.SiteHeader ? <P.SiteHeader page="extension" /> : (
       <header
         style={{
           display: 'flex', alignItems: 'center', gap: 14,
@@ -874,8 +876,9 @@ function Extension() {
         <a href="/support" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>Support</a>
         <Button size="sm" variant="secondary" iconRight="arrow-right" onClick={() => { window.location.href = '/'; }}>Open Involets</Button>
       </header>
+      )}
 
-      <div style={{ padding: '38px 22px 64px' }}>
+      <div style={{ flex: '1 0 auto', padding: '38px 22px 64px' }}>
         <div style={{ maxWidth: 1080, margin: '0 auto' }}>
 
           {/* ---- what it is, and the file ---- */}
@@ -1013,6 +1016,7 @@ function Extension() {
           </div>
         </div>
       </div>
+      {P.SiteFooter ? <P.SiteFooter /> : null}
     </div>
   );
 }

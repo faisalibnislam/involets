@@ -106,15 +106,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 #iv-boot .line span { position: absolute; left: 0; right: 0; transition: opacity 240ms ease, transform 240ms ease; }
 #iv-boot .line span.out { opacity: 0; transform: translateY(-6px); }
 #iv-boot .line span.in { opacity: 0; transform: translateY(6px); }
-#iv-boot .foot {
-  position: absolute; bottom: 28px; left: 0; right: 0; text-align: center;
-  font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .34);
-  opacity: 0; animation: iv-fade 600ms 900ms ease-out forwards;
-}
 @keyframes iv-fade { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   #iv-boot .glow { animation: iv-glow-in 1ms forwards; }
-  #iv-boot .mark, #iv-boot .bar, #iv-boot .line, #iv-boot .foot { animation-duration: 1ms; animation-delay: 0ms; }
+  #iv-boot .mark, #iv-boot .bar, #iv-boot .line { animation-duration: 1ms; animation-delay: 0ms; }
   #iv-boot.is-open { -webkit-mask-image: none; mask-image: none; transition: opacity 300ms ease; opacity: 0; }
 }
 /* Signed out: no power-on sequence. Somebody who is not signed in is on
@@ -140,7 +135,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   <div class="mark" role="img" aria-label="Involets"></div>
   <div class="bar" aria-hidden="true"><i class="fill"></i></div>
   <div class="line" aria-live="polite"><span>Powering on</span></div>
-  <div class="foot" aria-hidden="true">Time tracking and invoicing</div>
 </div>
 <script>
 /* Drives the power-on screen above. It plays in two places: on loading
@@ -1036,8 +1030,11 @@ section > div > header { position: relative; z-index: 20; }
 [data-time-row] > div {
   padding-left: 94px !important;
   padding-right: 14px !important;
-  border-radius: var(--radius-md) !important;
+  border-radius: 0 !important;
 }
+/* A row's highlight is square: it sits flush under the project's band and
+   against the rows beside it, and the card (overflow hidden) rounds the
+   last one. */
 /* THE MENU JOINS THE BUTTON IT BELONGS WITH.
  *
  * The ⋯ was at the far right, so the two things you do to a sitting -- start
@@ -1449,7 +1446,7 @@ section > div > header { position: relative; z-index: 20; }
 [data-entry-row] > div > span > div {
   padding-left: 94px !important;
   padding-right: 14px !important;
-  border-radius: var(--radius-md) !important;
+  border-radius: 0 !important; /* square; the last row's wrapper clips it to the card */
 }
 /* The project's colour goes to the very edge, ahead of the two buttons, the
    way a tab marks a folder. */
