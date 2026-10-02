@@ -851,10 +851,9 @@ function Extension() {
      the product looked like two products either side of a link. */
   const P = window.IVPAGES || {};
   const wash = P.PAGE_WASH || 'var(--accent-surface)';
-  const blue = P.deskBlue ? P.deskBlue() : null;
 
   return (
-    <div style={Object.assign({ minHeight: '100vh', background: wash, color: 'var(--text-body)' }, blue)}>
+    <div style={{ minHeight: '100vh', background: wash, color: 'var(--text-body)' }}>
       {/* The page had no header at all, which is what made it read as
           something internal: no way to tell whose it is, and no way back. */}
       <header

@@ -10,16 +10,10 @@
    The body copy is identical in both. Only the frame around it changes. */
 (function () {
 const DS = window.DaylineDesignSystem_8d2489;
-const { Icon, Logo, Button, Card, Field, Input, Textarea, Select, Divider, Alert } = DS;
+const { Icon, Button, Card, Field, Input, Textarea, Select, Divider, Alert } = DS;
 
 const PAGES = { privacy: '/privacy', terms: '/terms', support: '/support' };
 const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
-
-/* The product's colours come from app/skin.css, which every document links
-   (the brand palette, the same whatever the wallpaper). These pages used to
-   set a snapshot of the wallpaper-derived blue inline, which beat the skin;
-   nothing is set here now. */
-const deskBlue = () => ({});
 
 /* ---------- the signed-out frame ---------- */
 function Shell({ children, page }) {
@@ -34,19 +28,21 @@ function Shell({ children, page }) {
            hero uses. */
         background: PAGE_WASH,
         color: 'var(--text-body)',
-      }, deskBlue())}
+      })}
     >
+      {/* The site's bar (site/site.css, .nav): white, 20px in from each side,
+          hanging from the top edge and rounded only at its foot. */}
       <header
         style={{
-          position: 'sticky', top: 0, zIndex: 20,
-          display: 'flex', alignItems: 'center', gap: 18, height: 62, padding: '0 22px',
-          background: 'var(--surface-glass)', backdropFilter: 'blur(18px)',
-          borderBottom: '1px solid var(--border-hairline)',
+          position: 'sticky', top: 0, zIndex: 20, margin: '0 20px',
+          display: 'flex', alignItems: 'center', gap: 18, height: 60, padding: '0 12px 0 24px',
+          background: 'var(--p-white)',
+          border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
+          boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2)',
         }}
       >
-        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, flex: '0 0 auto', color: 'var(--text-title)' }}>
-          <Logo variant="mark" height={20} base="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/logo/" />
-          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)' }}>Involets</span>
+        <a href="/" aria-label="Involets home" style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', color: 'var(--text-title)' }}>
+          <img src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" style={{ height: 22, width: 'auto', display: 'block' }} />
         </a>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1, minWidth: 0, overflow: 'hidden' }}>
           {['support', 'privacy', 'terms'].map((k) => (
@@ -55,10 +51,10 @@ function Shell({ children, page }) {
               href={PAGES[k]}
               aria-current={k === page ? 'page' : undefined}
               style={{
-                display: 'inline-flex', alignItems: 'center', height: 30, padding: '0 11px',
-                borderRadius: 'var(--radius-sm)',
+                display: 'inline-flex', alignItems: 'center', height: 38, padding: '0 12px',
+                borderRadius: 999,
                 background: k === page ? 'var(--surface-sunken)' : 'transparent',
-                fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)',
+                fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
                 fontWeight: k === page ? 'var(--fw-medium)' : 'var(--fw-regular)',
                 color: k === page ? 'var(--text-title)' : 'var(--text-secondary)',
                 textDecoration: 'none', whiteSpace: 'nowrap',
@@ -68,7 +64,7 @@ function Shell({ children, page }) {
             </a>
           ))}
         </nav>
-        <a href="/" style={{ flex: '0 0 auto', textDecoration: 'none' }}>
+        <a href="/app" style={{ flex: '0 0 auto', textDecoration: 'none' }}>
           <Button size="sm" iconRight="arrow-right">Sign in</Button>
         </a>
       </header>
@@ -491,5 +487,5 @@ function Loader() { return null; }
    copy that drifts — see involets-ext.jsx, which is the /extension page. */
 const PAGE_WASH = 'radial-gradient(90% 60% at 10% 0%, var(--paper-lavender) 0%, rgba(0,0,0,0) 60%), radial-gradient(70% 50% at 95% 4%, var(--paper-sky) 0%, rgba(0,0,0,0) 58%), var(--accent-surface)';
 
-window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader, deskBlue: deskBlue, PAGE_WASH: PAGE_WASH };
+window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader, PAGE_WASH: PAGE_WASH };
 })();

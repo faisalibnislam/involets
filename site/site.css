@@ -106,16 +106,23 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .fineprint span { display: inline-flex; align-items: center; gap: 6px; }
 .fineprint svg { width: 15px; height: 15px; color: var(--success); }
 
-/* ---------- nav: the floating pill ---------- */
-.nav-shell { position: sticky; top: 0; z-index: 50; padding: 12px 0 0; }
+/* ---------- nav: hangs from the top edge ---------- */
+/* The same bar as the desk's menu bar (skin.css, [data-part="menubar"]):
+   white, 20px in from each side, flush with the top of the window and
+   rounded only at its foot. It spans the window; its padding lines the logo
+   and the buttons up with the page's own column. */
+:root { --nav-h: 60px; }
+.nav-shell { position: sticky; top: 0; z-index: 50; padding: 0 20px; }
+.nav-shell .wrap { max-width: none; padding: 0; }
 .nav {
-  display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 10px 0 22px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-glass-strong);
-  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(1.5); backdrop-filter: blur(var(--blur-glass)) saturate(1.5);
-  border: 1px solid var(--border-glass);
-  box-shadow: var(--highlight-soft), var(--shadow-sm);
+  display: flex; align-items: center; gap: 8px; height: var(--nav-h);
+  padding: 0 max(12px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop) - 10px)) 0 max(24px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop)));
+  border-radius: 0 0 18px 18px;
+  background: var(--p-white);
+  border: 1px solid rgb(0 0 0 / .05); border-top: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2);
 }
+@media (max-width: 560px) { .nav-shell { padding: 0 16px; } }
 .nav-logo { display: inline-flex; align-items: center; color: var(--text-title); margin-right: 18px; }
 .nav-logo:hover { color: var(--text-title); }
 .nav-logo .logo { height: 22px; width: auto; }
@@ -166,8 +173,12 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 }
 
 /* ---------- hero ---------- */
-.hero { position: relative; padding: var(--space-11) 0 0; overflow: hidden; }
-@media (max-width: 720px) { .hero { padding-top: var(--space-9); } }
+/* The hero's background runs up behind the nav: on a page with a hero, the
+   bar overlaps it instead of pushing it down, and the hero's own top padding
+   grows by the bar's height, so its copy sits where it did. */
+body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
+.hero { position: relative; padding: calc(var(--space-11) + var(--nav-h)) 0 0; overflow: hidden; }
+@media (max-width: 720px) { .hero { padding-top: calc(var(--space-9) + var(--nav-h)); } }
 /* The desk's wallpaper (involets-desktop.jsx, WALLPAPERS): the meadow
    photograph, sky at the top where the copy sits and hills at the foot. */
 .hero::before {

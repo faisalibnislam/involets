@@ -194,12 +194,10 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
            scrolls; inside a window manager the thing behind it is another
            window, and 72% paper let that window's own title and breadcrumb
            read straight through this one's. */
-        /* Tinted by the wallpaper, not plain paper. --accent-wash is the
-           desk's own colour solved to sit a whisker off paper, so the header
-           belongs to whichever wallpaper is on and the screen below it reads
-           as a separate surface instead of one unbroken white field. It
-           falls back to paper wherever the desk has not published the
-           wallpaper family — the static pages, and the phone build. */
+        /* A faint tint, not plain paper. --accent-wash is the brand's sky a
+           whisker off white (app/skin.css), so the header reads as a separate
+           surface from the screen below instead of one unbroken white field.
+           It falls back to paper where the skin is not loaded. */
         : { background: 'var(--accent-wash, var(--surface-paper))' },
       /* Last, so a screen can trim one edge without restating the rest. The
          same escape hatch Card and Alert already take. */

@@ -3,7 +3,7 @@
 
    Involets is a desktop environment, so its landing page is not a web page
    about the app: it is the app's own desk, logged out. The same menu bar, the
-   same wallpaper and derived accent, live widgets down the left, and a dock
+   same wallpaper and colours, live widgets down the left, and a dock
    that opens the product's REAL screens against sample data. The marketing
    copy lives in a window, because on this desk that is what a document is.
 
@@ -1583,7 +1583,6 @@ function LandingDesk({ onDone, start }) {
 
   const wall = (window.IVS && window.IVS.defaultWall) || null;
   const WL = window.IVS && window.IVS.WallLayers;
-  const vars = (window.IVS && window.IVS.wallVars && wall) ? window.IVS.wallVars(wall.id) : null;
 
   return (
     <div
@@ -1592,7 +1591,7 @@ function LandingDesk({ onDone, start }) {
         position: 'relative', display: 'flex', flexDirection: 'column',
         height: '100%', minHeight: 520, overflow: 'hidden',
         background: 'var(--bg-page-deep)',
-      }, vars || {})}
+      })}
     >
       {/* The wallpaper is painted once behind the WHOLE desk, bar included. The
           bar's glass had nothing behind it to blur while the wallpaper lived in
