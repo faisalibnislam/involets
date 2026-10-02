@@ -33,9 +33,11 @@
     var frame = null;
 
     var mock = stage.querySelector('.desk-mock');
+    var boot = stage.querySelector('.demo-boot');
     var fit = function () {
       var k = 'scale(' + (stage.clientWidth / 1440) + ')';
       if (mock) mock.style.transform = k;
+      if (boot) boot.style.transform = k;
       if (frame) frame.style.transform = k;
     };
     fit();
@@ -47,24 +49,29 @@
       frame.src = '/app?demo';
       frame.setAttribute('loading', 'eager');
       frame.tabIndex = -1;
-      /* The real desk takes the picture's place only once it has drawn:
-         its windows and its wallpaper on the page, then two frames for them
-         to paint. Until then the picture stays, so there is one cut, from
-         the picture to the same desk, and nothing in between. */
-      frame.addEventListener('load', function () {
-        var waited = 0;
-        var check = setInterval(function () {
+      /* The live desk shows the moment its start-up screen is on the page:
+         that screen's first frame is what the stand-in already draws, so the
+         swap is invisible, and the sequence then plays on into the desk. */
+      var waited = 0;
+      var check = setInterval(function () {
+        waited += 50;
+        var doc = null;
+        try { doc = frame.contentDocument; } catch (e) { doc = null; }
+        var ready = doc && doc.readyState !== 'loading' && doc.querySelector('#iv-boot.is-demo .card');
+        if (!ready && waited < 12000) return;
+        clearInterval(check);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { stage.classList.add('live'); }); });
+        /* The button waits for the desk: over the start-up card it would
+           cover the very thing being shown. */
+        var settle = setInterval(function () {
           waited += 100;
-          var doc = null;
-          try { doc = frame.contentDocument; } catch (e) { doc = null; }
-          var drawn = doc && doc.querySelector('[data-part="auth-desk"] [data-part="wall-layer"]') && doc.querySelector('[data-part="auth-desk"] section');
-          if (!drawn && waited < 12000) return;
-          clearInterval(check);
-          requestAnimationFrame(function () { requestAnimationFrame(function () {
-            setTimeout(function () { stage.classList.add('live'); }, 250);
-          }); });
+          var gone = false;
+          try { gone = !!frame.contentDocument.querySelector('#iv-boot.is-gone'); } catch (e) { gone = true; }
+          if (!gone && waited < 20000) return;
+          clearInterval(settle);
+          stage.classList.add('ready');
         }, 100);
-      });
+      }, 50);
       stage.insertBefore(frame, cover);
       fit();
     };

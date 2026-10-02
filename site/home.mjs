@@ -28,7 +28,7 @@ export function home() {
   <div class="wrap">
     <div class="hero-copy">
       <h1 class="display">Your time, turned into <span class="rotate" aria-hidden="true"><span><i>invoices</i><i>reports</i><i>profits</i><i>invoices</i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
-      <p class="lede">Track your hours and turn them into PDF invoices. There is nothing to pay and nothing to upgrade to.</p>
+      <p class="lede">Track hours, send invoices, see what you earn. Free on your own, $6 a month for your team.</p>
     </div>
 
     <div class="demo" id="demo">
@@ -39,6 +39,7 @@ export function home() {
           <span class="demo-live"><i></i>Live</span>
         </div>
         <div class="demo-stage" data-demo>
+          <div class="demo-boot" aria-hidden="true"><div class="db-wall"></div><div class="db-card"><span class="db-mark"></span><span class="db-bar"></span><span class="db-line">Powering on</span></div></div>
           ${deskMock()}
           <div class="demo-cover">
             <a class="btn btn-primary btn-lg btn-pulse" href="/app" data-demo-start>${icon('mouse-pointer-2')} <span class="wide-only">Click to try it</span><span class="narrow-only">Open the live desk</span></a>
