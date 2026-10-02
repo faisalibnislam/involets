@@ -363,8 +363,43 @@ function MobileApp(props) {
      leaking through the one gap setData does not cover. */
   const sample = !blank && !(window.IVDB && window.IVDB.online && window.IVDB.auth && window.IVDB.auth.session && window.IVDB.auth.session());
   const liveEntry = IV.entries.filter((e) => e.running)[0] || null;
-  const [running, setRunning] = React.useState(sample ? true : !!liveEntry);
-  const [minutes, setMinutes] = React.useState(sample ? 137 : (liveEntry ? liveEntry.minutes || 0 : 0));
+  /* THE PHONE'S TIMER WAS A PICTURE OF ONE. It added a minute every five
+     seconds, wrote nothing and stopped nothing: press play on a phone, close
+     it, and the account had no entry; press stop and the time was gone.
+
+     It is the account's timer now, the desk's rules exactly. Running means an
+     entry in the store is running (so a timer started on the desk, the Mac
+     app or the extension shows here, and one started here shows there), the
+     clock is read from that entry's start rather than counted, and start and
+     stop go through the same IV.startTimer / IV.commitTimer the desk uses,
+     which the backend syncs. Twelve hours is the most one sitting may claim,
+     as on the desk. */
+  const TIMER_CEILING = 720;
+  const [, restate] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => (IV.subscribe ? IV.subscribe(restate) : undefined), []);
+  const anchors = React.useRef({});
+  const anchorOf = (e) => {
+    const since = e.startedAt ? Date.parse(e.startedAt) : NaN;
+    if (Number.isFinite(since)) return since - (Number(e.minutes) || 0) * 60000;
+    if (!anchors.current[e.id]) anchors.current[e.id] = Date.now() - (Number(e.minutes) || 0) * 60000;
+    return anchors.current[e.id];
+  };
+  const running = !!liveEntry;
+  const [now, setNow] = React.useState(Date.now());
+  React.useEffect(() => {
+    if (!running) return undefined;
+    const read = () => setNow(Date.now());
+    read();
+    const t = setInterval(read, 1000);
+    const back = () => { if (!document.hidden) read(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); };
+  }, [running]);
+  /* What the face shows when nothing runs: the sitting just stopped. */
+  const [idle, setIdle] = React.useState(0);
+  const minutes = liveEntry
+    ? Math.max(0, Math.min(TIMER_CEILING, Math.floor((now - anchorOf(liveEntry)) / 60000)))
+    : idle;
   const [sheet, setSheet] = React.useState(null);      /* action sheet */
   const [form, setForm] = React.useState(null);        /* add / edit time */
   /* The two things the phone used to answer with "on the desktop". */
@@ -508,7 +543,6 @@ function MobileApp(props) {
   const blankEntry = () => ({ project: firstProject(), description: '', date: IV.isoForDay('today'), duration: '', billable: true });
   const [entryForm, setEntryForm] = React.useState(blankEntry);
 
-  React.useEffect(() => { if (!running) return; const t = setInterval(() => setMinutes((m) => m + 1), 5000); return () => clearInterval(t); }, [running]);
   React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); }, [toast]);
 
   /* This was IV.projectById('wr') — the sample's Website Rewrite — and read
@@ -690,18 +724,43 @@ function MobileApp(props) {
     open: (id) => openApp(id),
     get running() { return running; },
     get minutes() { return minutes; },
-    toggleTimer: () => setRunning((v) => !v),
+    toggleTimer: () => toggleTimer(),
     /* A phone has one window and it is always on top. */
     alwaysOnTop: () => false,
     setAlwaysOnTop: () => undefined,
   };
   const say = (message, tone) => setToast({ tone: tone || 'neutral', message: message });
 
+  /* Start on a project, the desk's way: time is tracked against an hourly
+     project, so with none there is nothing to start, and a fixed-price one is
+     billed by amount, not hours. */
+  const startOn = (pid) => {
+    const pr = IV.projectById(pid);
+    if (!pr) {
+      if (!IV.projects.length) { say('Time is tracked against a project. Make one first.'); startProject(); return; }
+      return startOn(IV.projects[0].id);
+    }
+    if (pr.model === 'fixed') { say('Fixed-price projects are billed by amount, so the timer runs on hourly ones.'); return; }
+    const e = IV.startTimer(pr.id, '');
+    if (e) anchors.current[e.id] = Date.now();
+    setNow(Date.now());
+    say('Timer started on ' + pr.name, 'success');
+  };
+  const stopTimer = () => {
+    if (!liveEntry) return;
+    /* Rounding is a stop-time courtesy, never applied to typed time. */
+    const kept = track.round ? Math.max(15, Math.round(minutes / 15) * 15) : minutes;
+    IV.commitTimer(liveEntry.project, kept, liveEntry.description || '');
+    setIdle(kept);
+    say('Stopped at ' + Math.floor(kept / 60) + 'h ' + String(kept % 60).padStart(2, '0') + 'm');
+  };
+  const toggleTimer = () => (running ? stopTimer() : startOn(firstProject()));
+
   const timerSheet = () => setSheet({
     title: running ? 'Tracking' : 'Timer stopped',
     subtitle: p.name + ' · ' + p.client,
     items: [
-      { label: running ? 'Stop the timer' : 'Start the timer', icon: running ? 'square' : 'play', onSelect: () => setRunning(!running) },
+      { label: running ? 'Stop the timer' : 'Start the timer', icon: running ? 'square' : 'play', onSelect: toggleTimer },
       { label: 'Edit this entry', icon: 'pencil', onSelect: () => { setEntryForm({ id: liveEntry && liveEntry.id, project: (liveEntry && liveEntry.project) || p.id, description: (liveEntry && liveEntry.description) || '', date: liveEntry ? IV.entryIso(liveEntry) : IV.isoForDay('today'), duration: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0'), billable: !liveEntry || liveEntry.billable !== false }); setForm('edit'); } },
       { label: 'Open Time', icon: 'clock', onSelect: () => openApp('time') },
     ],
@@ -727,7 +786,7 @@ function MobileApp(props) {
     subtitle: pr.client,
     items: [
       { label: 'Open project', icon: 'folder', onSelect: () => { setApp('projects'); setSub({ kind: 'project', id: pr.id }); } },
-      { label: 'Start timer here', icon: 'play', onSelect: () => { setRunning(true); say('Timer started on ' + pr.name, 'success'); } },
+      { label: 'Start timer here', icon: 'play', onSelect: () => startOn(pr.id) },
       { label: 'Create invoice', icon: 'file-text', onSelect: () => startInvoice(pr.id) },
     ],
   });
@@ -758,7 +817,7 @@ function MobileApp(props) {
       client: IV.clients.filter(function (c) { return c.id === inv.clientId; })[0] || {},
       payMethods: desk.payMethods || [],
       pageSize: 'A4',
-      currencySymbol: (IV.business && IV.business.currency) || '$',
+      /* No currencySymbol: the invoice's own currency decides (involets-pdf.js). */
       issued: inv.issued,
       due: inv.due,
     })
@@ -883,7 +942,7 @@ function MobileApp(props) {
             {/* billedMinutes after the spread -- see the desk's card. The
                 wrapper says how it bills, as the desk's does. */}
             <div data-project-model={pr.model === 'fixed' ? 'fixed' : 'hourly'}>
-            <ProjectCard {...pr} billedMinutes={IV.billedMinutesShown ? IV.billedMinutesShown(pr) : pr.billedMinutes} currency={IV.business.currency} running={running && pr.id === p.id} onOpen={() => setSub({ kind: 'project', id: pr.id })} onStart={() => { setRunning(true); say('Timer started on ' + pr.name, 'success'); }} />
+            <ProjectCard {...pr} billedMinutes={IV.billedMinutesShown ? IV.billedMinutesShown(pr) : pr.billedMinutes} currency={IV.business.currency} running={running && pr.id === p.id} onOpen={() => setSub({ kind: 'project', id: pr.id })} onStart={() => startOn(pr.id)} />
             </div>
           </HoldRow>
         ))}
@@ -1352,7 +1411,7 @@ function MobileApp(props) {
                     <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 600 }}>{p.name}</span>
                     <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', opacity: 0.75 }}>{p.client}</span>
                   </span>
-                  <TimerButton running={running} onClick={() => setRunning(!running)} />
+                  <TimerButton running={running} onClick={toggleTimer} />
                 </div>
               </div>
             </HoldRow>
