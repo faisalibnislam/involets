@@ -166,9 +166,15 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   overdue money and destructive actions. The brand colours are fills, not inks: where a colour
   would be words, the words are black and the colour moves to the dot, fill or arrow beside them.
   Every line of text clears 4.5:1; check new screens against that.
-- **Type.** Circular Std from `public/app/fonts` (WOFF2): Book for text, Medium for headings and
-  controls, Bold for figures. Natural-width digits everywhere (its tabular ones are very wide).
-  Circular is a commercial face: the web licence has to cover involets.com.
+- **Type.** Circular Std from `public/app/fonts` (WOFF2), set by re-pointing the design system's
+  own tokens in the skin (THE TYPE SYSTEM block): six levels (page title 26, section 17, item 15,
+  body 14, supporting 13, micro 11/12) and figures stepped 20 / 24 / 32 with the timer at 34.
+  Circular has Book, Medium and Bold and no 600, so `--fw-semibold` is Medium: most text is Book,
+  emphasis is Medium, and nothing is Bold by default. Small labels are sentence case; capitals
+  only for a page's eyebrow, table heads, sidebar category heads and status badges. Natural-width
+  digits (its tabular ones are very wide). Circular is a commercial face: the web licence has to
+  cover involets.com. Buttons: black pill primary with icon and label centred, white pill with a
+  grey outline secondary.
 - **Shape.** Every control is a pill (buttons, fields, chips, tabs). The menu bar hangs from the
   top edge, 20px in from the sides, with only its bottom corners rounded. Corners
   otherwise: 4/8 small marks, 10 inner panels, 14 cards and textareas, 18 windows, sheets and
