@@ -45,10 +45,6 @@ export function home() {
           </div>
         </div>
       </div>
-      <div class="demo-caption">
-        <span>${icon('app-window')} The real desk, on sample data</span>
-        <span>${icon('eye-off')} Nothing you do here is saved</span>
-      </div>
     </div>
 
     <ul class="stats">
