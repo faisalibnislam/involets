@@ -1819,7 +1819,16 @@ class Component extends DCLogic {
       isFresh: desktop && !gate && empty && this.state.hydrated,
       isSeeded: desktop && !gate && !empty && this.state.hydrated,
       signIn: (r) => this.setState({ out: false, session: r && r.mode === 'fresh' ? 'fresh' : 'seeded' }),
-      signOut: () => this.setState({ out: true, session: null }),
+      /* Logging out ends this browser's session and leaves the desk for the
+         landing page, rather than showing the login window at /app. The
+         session is ended first, so the landing page's own redirect (anyone
+         holding involet.auth.v1 is sent to /app) does not bounce you back. */
+      signOut: () => {
+        this.setState({ out: true, session: null });
+        const leave = () => { window.location.assign('/'); };
+        const auth = window.IVDB && window.IVDB.auth;
+        if (auth && auth.signOut) auth.signOut().then(leave, leave); else leave();
+      },
       startApp: this.props.startApp ?? 'dashboard',
       running: this.props.timerRunning ?? true,
     };
