@@ -1,0 +1,33 @@
+# Involets
+
+> Free time tracking and invoicing for freelancers: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, and reports. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. There is no paid plan and no card.
+
+Involets is built for one person who bills by the hour or by the project. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar.
+
+## Product
+
+- [Home](https://www.involets.com/): what Involets is, with the live desk running on sample data
+- [All features](https://www.involets.com/features)
+- [Time tracking](https://www.involets.com/features/time-tracking): one timer at a time, manual entries, day, week and month views, billable time, optional 15-minute rounding
+- [Invoicing](https://www.involets.com/features/invoicing): invoices from tracked entries or fixed prices, tax, numbering, due dates, overdue tracking, roll back, branded PDF, payment instructions
+- [Clients and projects](https://www.involets.com/features/clients-and-projects): hourly and fixed-price projects, archive, trash
+- [Reports](https://www.involets.com/features/reports): billed, unbilled, tracked and effective rate over any range
+- [The desk](https://www.involets.com/features/desktop): windows, dock, widgets, wallpapers, search
+- [App Store](https://www.involets.com/features/app-store): thirty free add-on apps
+- [Security and privacy](https://www.involets.com/features/security): two-factor sign-in, devices, CSV export
+- [Chrome extension](https://www.involets.com/extension)
+- [Pricing](https://www.involets.com/pricing): free, no paid plan
+
+## Help
+
+- [Help centre](https://www.involets.com/help)
+- [Create your account and send your first invoice](https://www.involets.com/help/getting-started)
+- [Start and stop the timer](https://www.involets.com/help/start-and-stop-the-timer)
+- [Create an invoice](https://www.involets.com/help/create-an-invoice)
+- [Send an invoice and mark it paid](https://www.involets.com/help/send-an-invoice-and-get-paid)
+- [Export your data](https://www.involets.com/help/export-your-data)
+
+## Legal
+
+- [Privacy policy](https://www.involets.com/privacy)
+- [Terms of service](https://www.involets.com/terms)

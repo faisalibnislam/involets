@@ -3,7 +3,7 @@
   "short_name": "Involets",
   "description": "Invoicing and time tracking for one person, drawn as a desktop environment.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
@@ -16,8 +16,8 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Timesheet", "url": "/?app=time" },
-    { "name": "Invoices", "url": "/?app=invoices" },
-    { "name": "Projects", "url": "/?app=projects" }
+    { "name": "Timesheet", "url": "/app?app=time" },
+    { "name": "Invoices", "url": "/app?app=invoices" },
+    { "name": "Projects", "url": "/app?app=projects" }
   ]
 }

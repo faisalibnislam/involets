@@ -1,8 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /review
-Disallow: /connect
-Disallow: /confirm
 
 Sitemap: https://www.involets.com/sitemap.xml

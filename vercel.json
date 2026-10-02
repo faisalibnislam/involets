@@ -3,12 +3,13 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "trailingSlash": false,
-  "redirects": [
+  "rewrites": [
     {
       "source": "/app",
-      "destination": "/",
-      "permanent": false
-    },
+      "destination": "/app.html"
+    }
+  ],
+  "redirects": [
     {
       "source": "/console",
       "destination": "/admin",

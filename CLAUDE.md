@@ -10,6 +10,9 @@ Involets is invoicing and time tracking for one person, drawn as a **desktop env
 wallpaper, menu bar, dock, widgets, draggable windows. Every screen opens in a window. There is
 a signed-out landing desk, a live desk, a staff console and an in-app App Store of add-on apps.
 
+The desk lives at **`/app`** (`public/app.html`). **`/`** is a static marketing site — home,
+features, pricing and a help centre — built from `site/` (see "The marketing site" below).
+
 ## Entry points
 
 | File | What it is |
@@ -146,7 +149,7 @@ the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
   grab"]` (which catches `grabbing` too), so a new inline `cursor: 'pointer'` or `'grab'`
   is harmless — but do not add one, and note the design system reaches for `grab` itself,
   which is why the rule is CSS rather than a source edit. The cursors that genuinely
-  differ — text, the resize edges, not-allowed on a disabled control — stay. `index.html`
+  differ — text, the resize edges, not-allowed on a disabled control — stay. `app.html`
   carries the reasoning; the other documents and `extension/popup.css` repeat the rule
   because none of them see that CSS.
 - **Involets is free.** No subscription, no card, no paid tier, and no donation ask — the Coffee app and
@@ -246,6 +249,37 @@ Five tabs, and the split between them is the contract with this repository:
 
 The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` of
 `IVWB.Loader`; the console guards on `window.IVWB` so the list still works without it.
+
+## The marketing site
+
+`/`, `/features`, `/features/*`, `/pricing`, `/help` and `/help/*` are plain HTML, generated —
+**edit `site/`, never the files in `public/`**:
+
+| File | What it holds |
+| --- | --- |
+| `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `shot()`, `faq()`, `closing()`. |
+| `site/home.mjs`, `site/features.mjs`, `site/pricing.mjs`, `site/help.mjs` | The pages. `help.mjs` holds every help article. |
+| `site/site.css`, `site/site.js` | The site's styles (on the design system's tokens) and the little that runs in the browser. |
+| `scripts/build-site.mjs` | Writes the pages and `public/site/site.css` (tokens + `app/theme.css` + `site.css`, one file). |
+| `scripts/build-seo.mjs` | Then robots.txt and the sitemap, which lists these pages with `lastmod` from git. |
+| `scripts/site-shots.mjs` | Retakes every screenshot (`public/site/shots/`) from the real signed-out desk, with the dev server running. |
+
+Run `node scripts/build-site.mjs && node scripts/build-seo.mjs` after any change in `site/`, and commit
+the output — nothing in the Vercel build regenerates it.
+
+Three rules hold the site together:
+
+- **Every claim is something the desk does today.** The pages say nothing about budgets, emailing
+  invoices, taking payments, a timer on the phone, deleting an account from Settings or the Mac app,
+  because none of those work for a user yet. When one ships, add it; when the desk changes a label,
+  change the help article that names it.
+- **A signed-in visitor never sees the brochure.** The head script on `/` sends anyone holding
+  `involet.auth.v1` tokens straight to `/app`, and so does any old desk link (`/?app=…`, `/?staff=1`,
+  `/#support/…`, `/#verify`, `#reset`) — which is why the extension, the Mac app and the emails did not
+  need changing when the desk moved.
+- **The hero's live desk is the real `/app` in an iframe**, loaded only after the page itself has
+  finished and never below 720px. Signing up inside it works; the page notices the sign-in through the
+  `storage` event and takes the whole window to `/app`.
 
 ## Verifying a change
 
