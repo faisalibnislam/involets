@@ -14,7 +14,7 @@
 /* Bumped when a precached or immutable asset changes its bytes without
    changing its name: /icons/ is served cache-first, so the old artwork would
    outlive the deploy otherwise. */
-const VERSION = 'involets-v3';
+const VERSION = 'involets-v4';
 const SHELL = `${VERSION}-shell`;
 const DOCS = `${VERSION}-docs`;
 
