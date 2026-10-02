@@ -129,7 +129,7 @@ final class SettingsModel: ObservableObject {
     let alert = NSAlert()
     alert.messageText = "Disconnect this Mac from your account?"
     alert.informativeText = """
-    The menu bar app will stop showing your week and the ⌥⇧T shortcut will have nothing to start. Your time is safe — it lives in your account, not on this Mac. Anything not yet sent is still waiting to be sent, and disconnecting discards it.
+    The menu bar app will stop showing your week and the ⌥⇧T shortcut will have nothing to start. Your time is safe. It lives in your account, not on this Mac. Anything not yet sent is still waiting to be sent, and disconnecting discards it.
 
     You can connect again at any time.
     """
@@ -144,7 +144,7 @@ final class SettingsModel: ObservableObject {
      extension/manifest.json, the same line the Chrome extension carries. */
   var version: String {
     let info = Bundle.main.infoDictionary
-    let short = info?["CFBundleShortVersionString"] as? String ?? "—"
+    let short = info?["CFBundleShortVersionString"] as? String ?? "unknown"
     return "Version " + short
   }
 
@@ -178,14 +178,14 @@ struct SettingsView: View {
           title: "Open at login",
           detail: model.loginAvailable
             ? "Involets starts quietly in the menu bar when you log in."
-            : "Move Involets to your Applications folder first — macOS only keeps a login item for an app it can find again.",
+            : "Move Involets to your Applications folder first. macOS only keeps a login item for an app it can find again.",
           isOn: Binding(get: { model.login }, set: { model.setLogin($0) }),
           enabled: model.loginAvailable
         )
         RowDivider()
         SwitchRow(
           title: "Show in the Dock",
-          detail: "Off leaves Involets in the menu bar only — no Dock tile and no ⌘-Tab entry.",
+          detail: "Off leaves Involets in the menu bar only, with no Dock tile and no ⌘-Tab entry.",
           isOn: Binding(get: { model.dock }, set: { model.setDock($0, then: bringForward) })
         )
       }

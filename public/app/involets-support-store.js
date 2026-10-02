@@ -58,7 +58,7 @@
           context: { app: 'Invoices', version: 'Involets 2.4', currency: 'USD', desk: 'Desktop · 1440×900' },
           messages: [
             msg('user', 'Mira Alvarez', 'The invoice on screen says VAT, but the PDF I send out says Tax. The client has queried it twice now, so I have been editing the PDF by hand. Screenshot attached.', 320, [{ name: 'invoice-pdf-tax-label.png', size: 184320, type: 'image/png' }]),
-            msg('staff', STAFF, 'Thank you for the screenshot — that is our bug, not your settings. The label is read from the business record when the document is built, and the export is reading the default instead. I have it with the team today.', 260),
+            msg('staff', STAFF, 'Thank you for the screenshot. That is our bug, not your settings. The label is read from the business record when the document is built, and the export is reading the default instead. I have it with the team today.', 260),
             msg('user', 'Mira Alvarez', 'Understood. Is there anything I can do in the meantime, other than editing the file?', 120),
           ],
           notes: [{ id: uid('n'), author: STAFF, body: 'Reproduced on 2.4. The export path reads business.taxLabel before the record loads. Flagged to the invoicing work.', when: stamp(new Date(ago(250))) }],
@@ -72,7 +72,7 @@
           context: { app: 'Projects', version: 'Involets 2.4', currency: 'USD', desk: 'Desktop · 1440×900' },
           messages: [
             msg('user', 'Mira Alvarez', 'A client wants to pay half up front on a fixed-price project. Can Involets do that, or should I make two projects?', 2880),
-            msg('staff', STAFF, 'One project is right. On a fixed-price project the billing bar shows value, billed and remaining — invoice half now and the remaining half stays on the folder until you bill it. No second project, and the totals stay honest. Does that cover it?', 2760),
+            msg('staff', STAFF, 'One project is right. On a fixed-price project the billing bar shows value, billed and remaining. Invoice half now and the remaining half stays on the folder until you bill it. No second project, and the totals stay honest. Does that cover it?', 2760),
           ],
           notes: [],
           opened: stamp(new Date(ago(2880))), updated: stamp(new Date(ago(2760))), at: ago(2760),
@@ -84,7 +84,7 @@
           who: { name: 'Priya Raman', email: 'priya@fieldnotes.studio' },
           context: { app: 'Expense Tracker 1.0', version: 'Involets 2.4', currency: 'GBP', desk: 'Desktop · 1280×800' },
           messages: [
-            msg('user', 'Priya Raman', 'The Expense Tracker widget on my desk went blank this morning. The app itself still has all my expenses in it, so nothing is lost — it is just the widget.', 95),
+            msg('user', 'Priya Raman', 'The Expense Tracker widget on my desk went blank this morning. The app itself still has all my expenses in it, so nothing is lost. It is just the widget.', 95),
           ],
           notes: [],
           opened: stamp(new Date(ago(95))), updated: stamp(new Date(ago(95))), at: ago(95),
@@ -97,7 +97,7 @@
           context: { app: 'Invoices', version: 'Involets 2.3', currency: 'USD', desk: 'Desktop · 1440×900' },
           messages: [
             msg('user', 'Mira Alvarez', 'I issued an invoice in dollars and the client pays in euros. Can I change the currency on it?', 11520),
-            msg('staff', STAFF, 'Not on an issued invoice — it keeps the currency it was issued in, on purpose, so the figure a client agreed to never moves underneath them. Mark it paid in dollars, or void it and issue a new one in euros. Your reports convert both ways.', 11400),
+            msg('staff', STAFF, 'Not on an issued invoice. It keeps the currency it was issued in, on purpose, so the figure a client agreed to never moves underneath them. Mark it paid in dollars, or void it and issue a new one in euros. Your reports convert both ways.', 11400),
             msg('user', 'Mira Alvarez', 'That makes sense. Voided and reissued. Thank you.', 11280),
           ],
           notes: [],
@@ -129,7 +129,7 @@
     CANNED: [
       ['Looking into it', 'Thank you for writing in. I am looking at this now and will come back to you today with either a fix or a date for one.'],
       ['Need a screenshot', 'Could you send a screenshot of the screen where you see this, with the window at its normal size? That usually tells us in one look what is going wrong.'],
-      ['Fixed in the next release', 'This is fixed and goes out in the next release. Your data was never affected — the figures you already have are correct.'],
+      ['Fixed in the next release', 'This is fixed and goes out in the next release. Your data was never affected, and the figures you already have are correct.'],
       ['Not a bug, by design', 'This one is deliberate rather than broken, and here is the reasoning:'],
       ['Closing this off', 'I am marking this as settled. If it comes back, reopen the ticket and it lands straight back with me.'],
     ],

@@ -1,15 +1,21 @@
-/* The home page. Every claim on it is something the desk does today; the
-   feature inventory behind it is in the commit that introduced this file. */
-import { page, icon, arrow, tick, shot, closing, faq, faqLd, esc, SITE, SIGNUP } from './layout.mjs';
+/* The home page. Every claim on it is something the desk does today. Kept
+   short on purpose: the live desk in the hero does most of the explaining. */
+import { page, icon, arrow, tick, closing, faq, faqLd, SITE, SIGNUP } from './layout.mjs';
+import { deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, extensionMock, macMock, storeIcon, STORE_APPS } from './mocks.mjs';
 
 export const HOME_FAQ = [
-  { q: 'Is Involets really free?', a: '<p>Yes. Every feature on this site is in the free account. There is no paid plan, no trial that runs out, and you never enter a card.</p>' },
-  { q: 'Who is it for?', a: '<p>People who work alone and bill by the hour or by the project: freelance designers, developers, writers, translators and consultants. It is built for one person, so there are no seats, teams or approval steps to set up.</p>' },
-  { q: 'Does Involets email my invoices to clients?', a: '<p>No. You download the invoice as a PDF and send it from your own email, the way you already write to your clients. Involets keeps track of whether each invoice is a draft, sent, overdue or paid.</p>' },
-  { q: 'Does Involets take payments?', a: '<p>No, and it never touches your money. The invoice tells your client how to pay you: bank transfer, PayPal, Wise, Stripe, Payoneer, or instructions you write yourself. When the money arrives, you mark the invoice paid.</p>' },
-  { q: 'Does the timer keep running if I close the tab?', a: '<p>Yes. The timer belongs to your account, not to the tab, so it keeps counting after you close the browser, and the Chrome extension shows the same running clock.</p>' },
-  { q: 'Can I use it on my phone?', a: '<p>Yes. On a phone, your account opens as a home screen of tiles where you can add time, create an invoice, download its PDF and mark it sent or paid.</p>' },
-  { q: 'Can I get my data out?', a: '<p>Yes, whenever you like. Settings, then Account, then Export downloads your time entries, invoices, invoice lines, projects and clients as CSV files that open in any spreadsheet.</p>' },
+  { q: 'Is Involets really free?', a: '<p>Yes. Every feature is in the free account, and you never enter a card.</p>' },
+  { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
+  { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
+  { q: 'Can I use it on my phone?', a: '<p>Yes. You can add time, create invoices and mark them paid from your phone.</p>' },
+  { q: 'Can I get my data out?', a: '<p>Yes. Export everything as CSV from Settings, whenever you like.</p>' },
+];
+
+const FEATURES = [
+  { slug: 'time-tracking', tint: 'sage', icon: 'timer', eyebrow: 'Time tracking', title: 'Every hour, on the right day', text: 'One timer at a time. Read the day, the week or the month.', mock: timesheetMock },
+  { slug: 'invoicing', tint: 'peach', icon: 'file-text', eyebrow: 'Invoicing', title: 'Invoices from tracked hours', text: 'Tick the hours, add your tax, download a branded PDF.', mock: invoicesMock },
+  { slug: 'clients-and-projects', tint: 'sky', icon: 'folder-open', eyebrow: 'Clients and projects', title: 'Hourly or fixed price', text: 'See what is billed, unbilled and left on every project.', mock: projectsMock },
+  { slug: 'reports', tint: 'coral', icon: 'chart-column', eyebrow: 'Reports', title: 'What the month earned', text: 'Billed, unbilled, tracked and your real hourly rate.', mock: reportsMock },
 ];
 
 export function home() {
@@ -17,12 +23,11 @@ export function home() {
 <section class="hero">
   <div class="wrap">
     <div class="hero-copy">
-      <span class="hero-pill"><b>Free</b> No paid plan, no card, no trial that ends</span>
+      <span class="hero-pill"><b>Free</b> No paid plan, no card</span>
       <h1 class="display">Time tracking and invoicing for freelancers</h1>
-      <p class="lede">Start a timer when you sit down to work. When the job is done, tick the hours you want to bill and download a PDF invoice with your name on it. Involets is free, and there is no paid plan to upgrade to.</p>
+      <p class="lede">Track your hours and turn them into PDF invoices. There is nothing to pay and nothing to upgrade to.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
-        <a class="btn btn-paper btn-lg" href="#demo">${icon('mouse-pointer-2')} Try the live desk</a>
       </div>
     </div>
 
@@ -34,183 +39,148 @@ export function home() {
           <span class="demo-live"><i></i>Live</span>
         </div>
         <div class="demo-stage" data-demo>
-          <img src="/site/shots/desk.webp" width="1440" height="900" alt="The Involets desk: a running timer widget, this week's hours, a welcome window and a dock of apps" fetchpriority="high">
+          ${deskMock()}
           <div class="demo-cover">
-            <a class="btn btn-primary btn-lg" href="/app" data-demo-start>${icon('mouse-pointer-2')} <span class="wide-only">Click to try it</span><span class="narrow-only">Open the live desk</span></a>
+            <a class="btn btn-primary btn-lg btn-pulse" href="/app" data-demo-start>${icon('mouse-pointer-2')} <span class="wide-only">Click to try it</span><span class="narrow-only">Open the live desk</span></a>
           </div>
         </div>
       </div>
       <div class="demo-caption">
         <span>${icon('app-window')} The real desk, on sample data</span>
-        <span>${icon('mouse-pointer-2')} Open any app from the dock</span>
         <span>${icon('eye-off')} Nothing you do here is saved</span>
       </div>
     </div>
 
-    <div class="facts">
-      <div><b>0</b><span>paid plans. Every feature is in the free account.</span></div>
-      <div><b>30</b><span>add-on apps, from an expense tracker to Minesweeper.</span></div>
-      <div><b>15</b><span>typefaces to set your invoices in, with your own logo.</span></div>
-      <div><b>6</b><span>ways to tell a client how to pay you.</span></div>
-    </div>
+    <ul class="stats">
+      <li class="stat tint-sage grain"><span class="stat-icon">${icon('gift')}</span><b>$0</b><span>No paid plan, ever</span></li>
+      <li class="stat tint-butter grain"><span class="stat-icon">${icon('store')}</span><b>30</b><span>Add-on apps</span></li>
+      <li class="stat tint-lavender grain"><span class="stat-icon">${icon('type')}</span><b>15</b><span>Invoice typefaces</span></li>
+      <li class="stat tint-peach grain"><span class="stat-icon">${icon('landmark')}</span><b>6</b><span>Ways to get paid</span></li>
+    </ul>
   </div>
 </section>
 
-<section class="section" id="how">
+<section class="section how" id="how">
   <div class="wrap">
     <div class="section-head center">
       <span class="eyebrow">How it works</span>
       <h2 class="h2">From a running timer to a paid invoice</h2>
     </div>
-    <ol class="steps">
-      <li class="step tint-sage grain">
-        <span class="num">1</span>
-        <h3>Track your time</h3>
-        <p>Start the timer from the desk or the Chrome extension. Forgot to start it? Type the hours in afterwards.</p>
+    <ol class="flow">
+      <li class="flow-step">
+        <div class="flow-art tint-sage grain" aria-hidden="true">
+          <div class="mini mini-timer"><i class="dot"></i><div><b>1:24:08</b><small>Homepage copy</small></div><span class="mini-stop"><i></i></span></div>
+        </div>
+        <span class="flow-num">01</span>
+        <h3>Track</h3>
+        <p>Start the timer, or type the hours in later.</p>
       </li>
-      <li class="step tint-peach grain">
-        <span class="num">2</span>
-        <h3>Turn it into an invoice</h3>
-        <p>Pick a project and tick the hours you want to bill. Each entry becomes a line with its date, hours and amount.</p>
+      <li class="flow-step">
+        <div class="flow-art tint-peach grain" aria-hidden="true">
+          <div class="mini mini-invoice">
+            <div class="row"><span>Homepage copy</span><b>$171.25</b></div>
+            <div class="row"><span>Pricing page</span><b>$131.25</b></div>
+            <div class="row total"><span>Total</span><b>$302.50</b></div>
+          </div>
+        </div>
+        <span class="flow-num">02</span>
+        <h3>Invoice</h3>
+        <p>Tick the hours. Each one becomes a line.</p>
       </li>
-      <li class="step tint-sky grain">
-        <span class="num">3</span>
+      <li class="flow-step">
+        <div class="flow-art tint-sky grain" aria-hidden="true">
+          <div class="mini mini-paid"><span class="pill sent">Sent</span>${icon('arrow-right')}<span class="stamp">Paid</span></div>
+        </div>
+        <span class="flow-num">03</span>
         <h3>Get paid</h3>
-        <p>Download the PDF and send it yourself. Involets flags it when it is overdue, and you mark it paid when the money lands.</p>
+        <p>Send the PDF yourself and mark it paid.</p>
       </li>
     </ol>
   </div>
 </section>
 
-<section class="section paper-band" id="features">
+<section class="section-tight paper-band" id="features">
   <div class="wrap">
-    <div class="section-head center">
+    <div class="section-head center" style="margin-bottom:var(--space-8)">
       <span class="eyebrow">What is in it</span>
-      <h2 class="h2">The work, the hours and the money in one place</h2>
-      <p class="lede">Six apps cover a one-person business: time, projects, clients, invoices, reports and an overview of all of it.</p>
+      <h2 class="h2">The work, the hours and the money</h2>
     </div>
-
-    <div class="feature">
-      <div class="feature-copy">
-        <span class="eyebrow eyebrow-accent">${icon('timer', 'style="width:14px;height:14px"')} Time tracking</span>
-        <h3 class="h3">Every hour, on the day you worked it</h3>
-        <p>One timer runs at a time, so no hour is ever counted twice. Read the day by project, the week as a grid, or the month as a calendar.</p>
-        <ul class="ticks">
-          <li>${tick()}<span>Press play on yesterday's task and a fresh entry starts today</span></li>
-          <li>${tick()}<span>Type time as 1:30, 1h 30m or 1.5, whichever you think in</span></li>
-          <li>${tick()}<span>Mark any entry non-billable, or make that the default</span></li>
-          <li>${tick()}<span>Round to 15 minutes when the timer stops, if you bill that way</span></li>
-        </ul>
-        <a class="more" href="/features/time-tracking">More about time tracking ${arrow()}</a>
-      </div>
-      <div class="feature-art tint-sage grain">${shot('timesheet', 'The Timesheet window: this week by day, with entries grouped under the Website Rewrite project')}</div>
-    </div>
-
-    <div class="feature flip">
-      <div class="feature-copy">
-        <span class="eyebrow eyebrow-accent">${icon('file-text', 'style="width:14px;height:14px"')} Invoicing</span>
-        <h3 class="h3">Invoices built from the hours you tracked</h3>
-        <p>An invoice comes from a project. Tick its unbilled entries, add your tax if you charge it, and review. The PDF is a proper document with your logo, your typefaces and your payment details.</p>
-        <ul class="ticks">
-          <li>${tick()}<span>Numbers that never repeat, with your own prefix</span></li>
-          <li>${tick()}<span>Due dates from your payment terms: on receipt, 14 days or 30 days</span></li>
-          <li>${tick()}<span>Overdue invoices flagged without you checking</span></li>
-          <li>${tick()}<span>Roll an invoice back and its hours are unbilled again</span></li>
-        </ul>
-        <a class="more" href="/features/invoicing">More about invoicing ${arrow()}</a>
-      </div>
-      <div class="feature-art tint-peach grain">${shot('invoices', 'The Invoices window: outstanding, overdue and paid totals above a list of invoices with their status')}</div>
-    </div>
-
-    <div class="feature">
-      <div class="feature-copy">
-        <span class="eyebrow eyebrow-accent">${icon('folder-open', 'style="width:14px;height:14px"')} Clients and projects</span>
-        <h3 class="h3">Hourly or fixed price, project by project</h3>
-        <p>Bill an hourly project at its rate, or give a project a fixed price and invoice it in parts. Every project shows what is billed, what is not, and what is left.</p>
-        <ul class="ticks">
-          <li>${tick()}<span>Bill half a fixed-price project now and the rest later</span></li>
-          <li>${tick()}<span>Twenty folder colours to tell projects apart at a glance</span></li>
-          <li>${tick()}<span>Archive finished work without losing any of it</span></li>
-          <li>${tick()}<span>Deleted by mistake? Put it back from the Trash</span></li>
-        </ul>
-        <a class="more" href="/features/clients-and-projects">More about clients and projects ${arrow()}</a>
-      </div>
-      <div class="feature-art tint-sky grain">${shot('projects', 'The Projects window: project folders grouped by client, each with its billed and unbilled amounts')}</div>
-    </div>
-
-    <div class="feature flip">
-      <div class="feature-copy">
-        <span class="eyebrow eyebrow-accent">${icon('chart-column', 'style="width:14px;height:14px"')} Reports</span>
-        <h3 class="h3">See what the month earned</h3>
-        <p>Billed, unbilled and tracked time over the last 30 days, six months, a year or any range you choose. Your effective rate shows what you billed for each hour you tracked.</p>
-        <ul class="ticks">
-          <li>${tick()}<span>Billing month by month, on one chart</span></li>
-          <li>${tick()}<span>A table of every project: hours, billed and unbilled</span></li>
-          <li>${tick()}<span>The overview shows today, this week and what is waiting to be invoiced</span></li>
-        </ul>
-        <a class="more" href="/features/reports">More about reports ${arrow()}</a>
-      </div>
-      <div class="feature-art tint-coral grain">${shot('reports', 'The Reports window: billed, unbilled, tracked hours and effective rate for six months')}</div>
+    <div class="tiles">
+      ${FEATURES.map((f) => `<a class="tile" href="/features/${f.slug}">
+        <div class="tile-art tint-${f.tint} grain">${f.mock()}</div>
+        <div class="tile-copy">
+          <span class="eyebrow eyebrow-accent">${icon(f.icon, 'style="width:14px;height:14px"')} ${f.eyebrow}</span>
+          <h3>${f.title}</h3>
+          <p>${f.text}</p>
+          <span class="go">Learn more ${arrow()}</span>
+        </div>
+      </a>`).join('\n      ')}
     </div>
   </div>
 </section>
 
-<section class="section">
+<section class="section store-band" id="app-store">
   <div class="wrap">
-    <div class="panel tint-lavender grain" style="padding:var(--space-11) var(--space-9) 0;overflow:hidden">
-      <div class="section-head center" style="margin-bottom:var(--space-9)">
-        <span class="eyebrow">The desk</span>
-        <h2 class="h2">It looks like a desktop because it works like one</h2>
-        <p class="lede">Every screen opens in its own window. Keep the timesheet open beside an invoice, drag windows wherever suits you, and find anything with <span style="white-space:nowrap"><kbd class="kbd">⌘K</kbd>.</span> Widgets keep the running timer and today's total in view.</p>
-        <div class="btn-row center" style="margin-top:var(--space-6)"><a class="btn btn-paper" href="/features/desktop">Tour the desk ${arrow()}</a></div>
+    <div class="store-hero">
+      <div class="store-copy">
+        <span class="eyebrow">App Store</span>
+        <h2 class="h2">Thirty small apps. All free.</h2>
+        <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
+        <ul class="chips">
+          <li>Finance</li><li>Clients</li><li>Time</li><li>Productivity</li><li>Utilities</li><li>Games</li>
+        </ul>
+        <div class="btn-row" style="margin-top:var(--space-7)"><a class="btn btn-primary" href="/features/app-store">See every app ${arrow()}</a></div>
       </div>
-      <div style="max-width:980px;margin:0 auto;transform:translateY(8px)">${shot('overview', 'The Overview window: today, this week, unbilled and outstanding, with invoices that need attention')}</div>
+      <div class="store-art">${storeMock()}</div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-row">${[...STORE_APPS, ...STORE_APPS].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
+    <div class="marquee-row rev">${[...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15), ...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15)].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
+  </div>
+</section>
+
+<section class="section-tight" id="anywhere">
+  <div class="wrap">
+    <div class="section-head center" style="margin-bottom:var(--space-8)">
+      <span class="eyebrow">Beyond the browser tab</span>
+      <h2 class="h2">The timer, wherever you work</h2>
+    </div>
+    <div class="duo">
+      <div class="tint-butter grain">
+        <span class="eyebrow">${icon('chrome', 'style="width:14px;height:14px"')} Chrome extension</span>
+        <h3 class="h3">In your toolbar</h3>
+        <p>Start and stop from any tab. <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> works too.</p>
+        ${extensionMock()}
+        <div class="btn-row"><a class="btn btn-paper" href="/extension">Get the extension ${arrow()}</a></div>
+      </div>
+      <div class="tint-lavender grain">
+        <span class="eyebrow">${icon('laptop', 'style="width:14px;height:14px"')} Mac app</span>
+        <h3 class="h3">In your menu bar</h3>
+        <p>The running time sits next to your clock. One click opens the week.</p>
+        ${macMock()}
+        <div class="btn-row"><a class="btn btn-paper" href="/features/time-tracking#mac">How it works ${arrow()}</a></div>
+      </div>
     </div>
   </div>
 </section>
 
 <section class="section-tight">
   <div class="wrap">
-    <div class="duo">
-      <div class="tint-butter grain">
-        <span class="eyebrow">Chrome extension</span>
-        <h2 class="h3">The timer in your toolbar</h2>
-        <p>Start and stop the clock from any tab without opening the desk. The toolbar icon shows the running time, and <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> starts or stops it. It never reads the pages you visit.</p>
-        <div class="popup" aria-hidden="true">
-          <div class="popup-head"><img class="logo" src="/app/logo/involets-full.svg" alt="" width="80" height="16" loading="lazy"><span class="small muted">Today 3h 12m</span></div>
-          <div class="popup-timer"><div><b>1:24:08</b><small>Homepage copy rewrite</small></div><span class="popup-stop"><i></i></span></div>
-          <div class="popup-row"><span>This week</span><b>18h 38m</b></div>
-        </div>
-        <div class="btn-row"><a class="btn btn-paper" href="/extension">Get the extension ${arrow()}</a></div>
-      </div>
-      <div class="tint-sage grain">
-        <span class="eyebrow">App Store</span>
-        <h2 class="h3">Thirty small apps, when you need them</h2>
-        <p>Install an expense tracker, a mileage log, payment reminders, a tax set-aside jar, a focus timer or a world clock. Each opens in a window, and many bring a widget for the desk. They are free too.</p>
-        <div style="margin-top:var(--space-7);margin-bottom:calc(-1 * var(--space-9));max-width:520px">${shot('appstore', 'The App Store window: featured apps including Expense Tracker, Rate Calculator, Project Estimator and Calendar')}</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="section-head center">
+    <div class="section-head center" style="margin-bottom:var(--space-8)">
       <span class="eyebrow">Security and privacy</span>
-      <h2 class="h2">Your books, kept to yourself</h2>
-      <p class="lede">There is no advertising in Involets, and your data is not sold. You decide how locked down your account is.</p>
+      <h2 class="h2">Your books stay yours</h2>
     </div>
     <div class="cards four">
-      <div class="card"><span class="icon-tile tint-lavender">${icon('key-round')}</span><h3>Two-factor sign-in</h3><p>Any authenticator app, with ten recovery codes for the day you lose your phone.</p></div>
-      <div class="card"><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><h3>Every device, listed</h3><p>See where you are signed in and sign any of them out from Settings.</p></div>
-      <div class="card"><span class="icon-tile tint-butter">${icon('mail')}</span><h3>Codes, not links</h3><p>New accounts and changed email addresses are confirmed with an eight-digit code.</p></div>
-      <div class="card"><span class="icon-tile tint-sage">${icon('download')}</span><h3>Your data, as CSV</h3><p>Download your time, invoices, projects and clients whenever you want.</p></div>
+      <div class="card"><span class="icon-tile tint-lavender">${icon('key-round')}</span><h3>Two-factor sign-in</h3><p>With ten recovery codes.</p></div>
+      <div class="card"><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><h3>Every device, listed</h3><p>Sign any of them out.</p></div>
+      <div class="card"><span class="icon-tile tint-butter">${icon('mail-check')}</span><h3>Codes, not links</h3><p>Email changes are confirmed.</p></div>
+      <div class="card"><span class="icon-tile tint-sage">${icon('download')}</span><h3>Your data, as CSV</h3><p>Export it any time.</p></div>
     </div>
-    <div class="btn-row center" style="margin-top:var(--space-8)"><a class="btn btn-ghost" href="/features/security">How Involets keeps your account safe ${arrow()}</a></div>
   </div>
 </section>
 
-<section class="section paper-band" id="pricing">
+<section class="section-tight paper-band" id="pricing">
   <div class="wrap">
     <div class="price-card">
       <div class="price-top">
@@ -222,36 +192,32 @@ export function home() {
         <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a></div>
       </div>
       <ul class="price-list">
-        <li>${tick()}<span>Unlimited projects, clients and invoices</span></li>
-        <li>${tick()}<span>The timer, the timesheet and reports</span></li>
-        <li>${tick()}<span>PDF invoices with your logo and typefaces</span></li>
-        <li>${tick()}<span>The Chrome extension</span></li>
-        <li>${tick()}<span>All thirty apps in the App Store</span></li>
-        <li>${tick()}<span>Two-factor sign-in and CSV export</span></li>
+        <li>${tick()}<span>Unlimited projects and invoices</span></li>
+        <li>${tick()}<span>The timer, timesheet and reports</span></li>
+        <li>${tick()}<span>PDF invoices with your brand</span></li>
+        <li>${tick()}<span>The extension and every app</span></li>
       </ul>
-      <p class="small muted" style="margin-top:var(--space-6)">No card, no trial and no paid plan. <a href="/pricing">Read about pricing</a></p>
     </div>
   </div>
 </section>
 
-<section class="section" id="faq">
+<section class="section-tight" id="faq">
   <div class="wrap">
-    <div class="section-head center">
+    <div class="section-head center" style="margin-bottom:var(--space-7)">
       <span class="eyebrow">Questions</span>
       <h2 class="h2">What people ask first</h2>
     </div>
     ${faq(HOME_FAQ)}
-    <p class="center muted" style="margin-top:var(--space-7)">Something else? The <a href="/help">help centre</a> has the details, and <a href="/support">a person answers</a> the rest.</p>
+    <p class="center muted" style="margin-top:var(--space-7)">More in the <a href="/help">help centre</a>.</p>
   </div>
 </section>
-${closing()}
+${closing({ lede: 'No card, and nothing to upgrade to later.', secondary: false })}
 `;
 
   return { route: '/', file: 'index.html', html: page({
     route: '/',
     title: 'Involets: free time tracking and invoicing for freelancers',
     description: 'Free time tracking and invoicing for freelancers. Track hours with a timer, turn them into PDF invoices, and see what you have earned. No paid plan, no card.',
-    preloadShot: null,
     ld: [
       {
         '@type': 'SoftwareApplication',

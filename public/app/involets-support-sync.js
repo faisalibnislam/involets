@@ -85,7 +85,7 @@
   /* A write, then the ticket as the live list now has it. Convex answers the
      mutation only once the query reflects it, so find() is current. */
   function then(id) { return function () { return find(id); }; }
-  function warn(e) { if (window.console) console.warn('Involets: support —', (e && e.data && (e.data.message || e.data)) || (e && e.message)); return null; }
+  function warn(e) { if (window.console) console.warn('Involets (support):', (e && e.data && (e.data.message || e.data)) || (e && e.message)); return null; }
 
   function install() {
     SUP.all = function () {
@@ -123,7 +123,9 @@
       if (input.who) args.who = input.who;
       try {
         var r = await client.mutation('support:open', args);
-        return find(r.id);
+        /* The live list may not have the new ticket yet; its number is
+           enough for whoever asked. */
+        return find(r.id) || { id: r.id };
       } catch (e) { return warn(e); }
     };
 

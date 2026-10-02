@@ -162,7 +162,7 @@ window.IVPDF = window.IVPDF || {};
          retrying it on the next one is not worth the wait either — but it is
          a reason to SAY so. Falling back silently is how a branded invoice
          goes out in the wrong face with nothing anywhere to explain it. */
-      if (window.console) console.warn('Involets: could not embed ' + key + ', falling back —', (e && e.message) || e);
+      if (window.console) console.warn('Involets: could not embed ' + key + ', falling back:', (e && e.message) || e);
       return null;
     });
     return faces[key];

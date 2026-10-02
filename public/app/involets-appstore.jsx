@@ -140,8 +140,8 @@ Object.assign(window.IVDRAFT, {
         { icon: 'download', title: 'Installs like any other app', body: 'It appears in Installed, on the dock and in the app drawer.' },
         { icon: 'clock', title: 'Build pending', body: 'The window shows the brief until a build is attached to it.' },
       ],
-      uses: [{ title: 'The brief it was published with', body: e.brief || '—' }],
-      integration: ['Installs, opens and uninstalls like the rest of the catalog.', 'Reads none of your data yet — the build is still to come.'],
+      uses: [{ title: 'The brief it was published with', body: e.brief || 'No brief was given.' }],
+      integration: ['Installs, opens and uninstalls like the rest of the catalog.', 'Reads none of your data yet, because the build is still to come.'],
       listing: e, draft: true,
     };
   },

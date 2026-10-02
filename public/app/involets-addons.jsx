@@ -138,7 +138,7 @@ function ExpenseTracker({ data, save, ctx }) {
       ) : null}
 
       {rows.length === 0 ? (
-        <EmptyState icon="receipt-text" tint="butter" title="No expenses yet" description="Add the first one above — software, hardware, a train fare." />
+        <EmptyState icon="receipt-text" tint="butter" title="No expenses yet" description="Add the first one above: software, hardware, a train fare." />
       ) : (
         <Card padding="none" style={{ overflow: 'hidden' }}>
           {rows.map((r, i) => {
@@ -212,7 +212,7 @@ function RateCalculator({ data, save, ctx }) {
               ['Billable hours a month', billableHours.toFixed(1) + 'h'],
               ['You need to cover', ctx.currency + (v.income + v.expenses).toLocaleString('en-US')],
               ['Over a year', ctx.currency + yearly.toLocaleString('en-US')],
-              ['Your current average rate', avgRate ? ctx.currency + avgRate.toFixed(0) : '—'],
+              ['Your current average rate', avgRate ? ctx.currency + avgRate.toFixed(0) : 'Not yet'],
             ].map(([k, val]) => (
               <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '7px 0', borderTop: '1px solid var(--border-hairline)' }}>
                 <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>{k}</span>
@@ -310,7 +310,7 @@ function ProjectEstimator({ data, save, ctx }) {
                 <IconButton icon="trash-2" label="Remove phase" variant="ghost" size="sm" onClick={() => setV({ tasks: v.tasks.filter((x) => x.id !== t.id) })} />
               </div>
             ))}
-            <Field id="pe-buf" label={'Contingency — ' + v.buffer + '%'} hint="Things always take longer than the list says" style={{ marginTop: 10 }}>
+            <Field id="pe-buf" label={'Contingency: ' + v.buffer + '%'} hint="Things always take longer than the list says" style={{ marginTop: 10 }}>
               <input type="range" min="0" max="40" step="5" value={v.buffer} onChange={(e) => setV({ buffer: parseFloat(e.target.value) })} style={{ width: '100%', accentColor: 'var(--accent)' }} />
             </Field>
           </Card>
@@ -452,7 +452,7 @@ function StickyNotes({ data, save, ctx }) {
   /* Export is a plain text file, because that is what a note is. */
   const exportTxt = () => {
     const body = pages
-      .map((p, i) => (p.text.trim() ? '— Page ' + (i + 1) + ' (' + p.tint + ') —' + String.fromCharCode(10) + p.text.trim() : null))
+      .map((p, i) => (p.text.trim() ? 'Page ' + (i + 1) + ' (' + p.tint + ')' + String.fromCharCode(10) + p.text.trim() : null))
       .filter(Boolean)
       .join(String.fromCharCode(10) + String.fromCharCode(10));
     const blob = new Blob([body || 'No notes yet.'], { type: 'text/plain;charset=utf-8' });
@@ -1283,7 +1283,7 @@ function WeatherApp({ data, save, ctx }) {
         </Field>
         <Button size="sm" iconLeft="plus" onClick={add}>Add</Button>
       </div>
-      <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Sample conditions — connect a weather service to show live readings for these places.</p>
+      <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Sample conditions. Connect a weather service to show live readings for these places.</p>
     </Body>
   );
 }
@@ -1420,7 +1420,7 @@ function MileageWidget({ data, ctx }) {
 
 /* ---------- Payment Reminders ---------- */
 const STEPS = [
-  { at: 3, tone: 'sky', label: 'A nudge', body: (inv) => 'Hi — just checking ' + inv.id + ' reached you. No rush.' },
+  { at: 3, tone: 'sky', label: 'A nudge', body: (inv) => 'Hi, just checking ' + inv.id + ' reached you. No rush.' },
   { at: 14, tone: 'butter', label: 'A reminder', body: (inv) => inv.id + ' is now two weeks out. Could you let me know when it is scheduled?' },
   { at: 30, tone: 'coral', label: 'Firm', body: (inv) => inv.id + ' is a month past due. I will hold new work until it clears.' },
 ];
@@ -1727,7 +1727,7 @@ const CATALOG = [
     icon: 'receipt-text', tint: 'butter', w: 820, h: 640, view: ExpenseTracker, widget: ExpensesWidget, widgetTitle: 'Expenses', widgetIcon: 'receipt-text', widgetH: 150,
     featured: true, popular: true, version: '1.4.0', updated: '2 September 2026', size: '180 KB', publisher: 'Involets Labs',
     blurb: 'Log what you spend, sort it by category, and see the month total without opening a spreadsheet.',
-    overview: 'A freelancer\u2019s costs arrive in ones and twos — a subscription here, a train fare there — and they are invisible until tax time. Expense Tracker keeps them in one place, groups them by category, and shows what the month has actually cost you.',
+    overview: 'A freelancer\u2019s costs arrive in ones and twos (a subscription here, a train fare there) and they are invisible until tax time. Expense Tracker keeps them in one place, groups them by category, and shows what the month has actually cost you.',
     features: [
       { icon: 'plus', title: 'Add in one line', body: 'What it was, how much, which category. Enter saves it.' },
       { icon: 'chart-no-axes-column', title: 'Category breakdown', body: 'A bar per category, so the biggest drain is obvious.' },
@@ -1747,7 +1747,7 @@ const CATALOG = [
     icon: 'calculator', tint: 'sage', w: 860, h: 660, view: RateCalculator,
     featured: true, popular: true, version: '2.0.1', updated: '28 August 2026', size: '96 KB', publisher: 'Involets Labs',
     blurb: 'Work backwards from the income you want to the hourly rate that gets you there.',
-    overview: 'Most freelancers set a rate by guessing, then discover it does not cover the year. This works the other way round: state the income you want, the weeks you actually work, and the share of your hours you can really bill — and it tells you the floor.',
+    overview: 'Most freelancers set a rate by guessing, then discover it does not cover the year. This works the other way round: state the income you want, the weeks you actually work, and the share of your hours you can really bill, and it tells you the floor.',
     features: [
       { icon: 'target', title: 'Start from the income', body: 'Your monthly figure, not a number from a forum thread.' },
       { icon: 'percent', title: 'Honest billable share', body: 'Admin and pitching are not billable. The slider says so.' },
@@ -1781,13 +1781,13 @@ const CATALOG = [
       { icon: 'shield', title: 'Contingency slider', body: 'Nought to forty per cent, applied to hours before money.' },
       { icon: 'file-text', title: 'Becomes an invoice', body: 'Hand the estimate straight to the invoice builder.' },
     ],
-    uses: [{ title: 'Quote a multi-phase job', body: 'Three phases, a 15% contingency, and your standard rate — a number you can defend line by line.' }, { title: 'Compare fixed against hourly', body: 'See what the same scope earns you either way before choosing.' }],
+    uses: [{ title: 'Quote a multi-phase job', body: 'Three phases, a 15% contingency, and your standard rate: a number you can defend line by line.' }, { title: 'Compare fixed against hourly', body: 'See what the same scope earns you either way before choosing.' }],
     integration: ['Uses your existing clients', 'Uses your saved hourly rates', 'Can turn an estimate into an invoice'],
     notify: () => ({ icon: 'ruler', tint: 'peach', title: 'Your project estimate is ready', body: 'Open Estimator to send it as an invoice', when: 'today 11:15' }),
   },
   {
     demo: { events: [
-      { id: 'd1', date: '2026-09-09', at: '09:30', what: 'Call with Ivy — homepage review' },
+      { id: 'd1', date: '2026-09-09', at: '09:30', what: 'Call with Ivy: homepage review' },
       { id: 'd2', date: '2026-09-11', at: '14:00', what: 'Send Foldwell the estimate' },
       { id: 'd3', date: '2026-09-15', at: '10:00', what: 'Meridian handover' },
     ] },
@@ -1795,7 +1795,7 @@ const CATALOG = [
     icon: 'calendar-days', tint: 'lavender', w: 820, h: 620, view: CalendarApp, widget: window.IVADD2W.CalendarWidget, widgetTitle: 'Next up', widgetIcon: 'calendar-days', widgetH: 118,
     featured: true, popular: true, version: '3.2.0', updated: '7 September 2026', size: '148 KB', publisher: 'Involets Labs',
     update: { version: '3.3.0', updated: '9 September 2026', size: '151 KB', notes: ['Events can be dragged between days.', 'Week numbers in the month grid.', 'Fixes a wrong day total on the first of a month.'] },
-    blurb: 'A quiet monthly calendar with simple events — no invitations, no attendees, no sync.',
+    blurb: 'A quiet monthly calendar with simple events. No invitations, no attendees, no sync.',
     overview: 'Not a scheduling product. A month grid you can move through, a dot on the days that have something, and a short list beside it. Enough to see next week without leaving Involets.',
     features: [
       { icon: 'calendar', title: 'Any month', body: 'Step backwards and forwards; Today brings you home.' },
@@ -1823,7 +1823,7 @@ const CATALOG = [
     minW: 276,
     popular: true, version: '1.0.4', updated: '21 August 2026', size: '64 KB', publisher: 'Involets Labs',
     blurb: 'Five coloured pages you write on. Flip with the dots, keep it on top, export as text.',
-    overview: 'The digital version of the square of paper stuck to a monitor. Write on it, pick a colour, close the app — it is still there tomorrow, and the first note can sit on your desktop as a widget.',
+    overview: 'The digital version of the square of paper stuck to a monitor. Write on it, pick a colour, close the app, and it is still there tomorrow, and the first note can sit on your desktop as a widget.',
     features: [
       { icon: 'palette', title: 'Five pages', body: 'One per stationery colour, a dot each along the bottom.' },
       { icon: 'save', title: 'Kept between visits', body: 'Notes survive closing the app and closing the tab.' },
@@ -1834,7 +1834,7 @@ const CATALOG = [
   },
   {
     demo: { notes: [
-      { id: 'd1', title: 'Northgate kickoff', body: 'Ivy wants the homepage first, then the case studies. Scope is three templates, not five — confirmed on the call.', at: '2026-09-04' },
+      { id: 'd1', title: 'Northgate kickoff', body: 'Ivy wants the homepage first, then the case studies. Scope is three templates, not five. Confirmed on the call.', at: '2026-09-04' },
       { id: 'd2', title: 'Rate conversation', body: 'Going to €85 in the new year. Mention it when the retainer renews, not mid-project.', at: '2026-08-30' },
       { id: 'd3', title: 'Invoice wording', body: 'Payment terms: 14 days. Late fee stated but never charged.', at: '2026-08-22' },
     ] },
@@ -1842,7 +1842,7 @@ const CATALOG = [
     icon: 'notebook-pen', tint: 'sky', w: 880, h: 620, view: NotesApp, widget: window.IVADD2W.NotesWidget, widgetTitle: 'Latest note', widgetIcon: 'notebook-pen', widgetH: 132,
     version: '2.1.0', updated: '30 August 2026', size: '110 KB', publisher: 'Involets Labs',
     blurb: 'A plain two-pane editor: a list on the left, the note on the right, search across both.',
-    overview: 'For the writing that is longer than a sticky note — a project brief, a call summary, the wording of a difficult email. No formatting to fiddle with, which is the point.',
+    overview: 'For the writing that is longer than a sticky note: a project brief, a call summary, the wording of a difficult email. No formatting to fiddle with, which is the point.',
     features: [
       { icon: 'search', title: 'Search everything', body: 'Titles and bodies, as you type.' },
       { icon: 'notebook-pen', title: 'Distraction-free', body: 'One column of text and nothing else.' },
@@ -1860,7 +1860,7 @@ const CATALOG = [
     icon: 'contact', tint: 'peach', w: 940, h: 660, view: ClientDirectory,
     featured: true, version: '1.3.1', updated: '1 September 2026', size: '132 KB', publisher: 'Involets Labs',
     blurb: 'Your Involets clients and your wider address book in one searchable list, with CSV import.',
-    overview: 'Involets holds the clients you invoice. This holds everyone else too — the prospect, the old contact, the agency you subcontract for — and marks which ones are live in the app.',
+    overview: 'Involets holds the clients you invoice. This holds everyone else too (the prospect, the old contact, the agency you subcontract for) and marks which ones are live in the app.',
     features: [
       { icon: 'search', title: 'One search box', body: 'Name, contact or email, across both sources.' },
       { icon: 'upload', title: 'CSV import', body: 'Paste name, contact, email and they are in.' },
@@ -1879,7 +1879,7 @@ const CATALOG = [
     icon: 'calculator', tint: 'cream', w: 720, h: 520, view: CalculatorApp,
     popular: true, version: '1.0.0', updated: '12 August 2026', size: '48 KB', publisher: 'Involets Labs',
     blurb: 'A basic calculator that keeps a printed tape of everything you worked out.',
-    overview: 'The one thing every desktop needs. Four functions, percentages and sign flip — plus a tape down the side, because the number you need is usually the one you calculated two minutes ago.',
+    overview: 'The one thing every desktop needs. Four functions, percentages and sign flip, plus a tape down the side, because the number you need is usually the one you calculated two minutes ago.',
     features: [
       { icon: 'grid-2x2', title: 'Four functions', body: 'Add, subtract, multiply, divide, percent, sign.' },
       { icon: 'receipt-text', title: 'A running tape', body: 'The last twelve sums, kept for checking.' },
@@ -1907,7 +1907,7 @@ const CATALOG = [
        install button for it — unavailable is a real state, not an error. */
     id: 'mailbox', name: 'Mailbox', tagline: 'Client mail, beside the work', category: 'Clients',
     icon: 'mail', tint: 'sky', w: 900, h: 660, view: null,
-    version: '0.9.0', updated: '9 September 2026', size: '—', publisher: 'Involets Labs',
+    version: '0.9.0', updated: '9 September 2026', size: 'Not released', publisher: 'Involets Labs',
     unavailable: 'In final testing. It will appear here when it is ready.',
     blurb: 'Read and answer client mail without leaving the desk.',
     overview: 'Mailbox puts the thread that produced a project alongside the project itself, so a quote, a change of scope and an invoice all sit in one place.',
@@ -1927,14 +1927,14 @@ const CATALOG = [
     icon: 'cloud-sun', tint: 'sky', w: 780, h: 600, view: WeatherApp, widget: WeatherWidget, widgetTitle: 'Weather', widgetIcon: 'cloud-sun', widgetH: 120,
     version: '1.1.0', updated: '3 September 2026', size: '86 KB', publisher: 'Involets Labs', needsNetwork: true,
     blurb: 'Current conditions and a five-day outlook, for your location and any place you add.',
-    overview: 'A small weather panel in the app\u2019s own language — no radar, no ten-day hourly breakdown. Four places to switch between, Celsius or Fahrenheit, and a widget for the desk.',
+    overview: 'A small weather panel in the app\u2019s own language: no radar, no ten-day hourly breakdown. Four places to switch between, Celsius or Fahrenheit, and a widget for the desk.',
     features: [
       { icon: 'map-pin', title: 'Your locations', body: 'A current location, plus any place you add or remove.' },
       { icon: 'thermometer', title: 'C or F', body: 'Switch units; the widget follows.' },
       { icon: 'calendar-days', title: 'Five days ahead', body: 'Highs and lows, enough to plan a week.' },
     ],
     uses: [{ title: 'Plan a client visit', body: 'See the week before you agree to the day.' }, { title: 'Know when to work outside', body: 'The best reason to check the weather.' }],
-    integration: ['Offers a desktop widget', 'Sample conditions — connect a weather service for live data'],
+    integration: ['Offers a desktop widget', 'Sample conditions until you connect a weather service for live data'],
   },
   {
     demo: { i: 4 },
@@ -1942,7 +1942,7 @@ const CATALOG = [
     icon: 'quote', tint: 'cream', w: 720, h: 540, view: QuotesApp, widget: QuotesWidget, widgetTitle: 'Quote', widgetIcon: 'quote', widgetH: 130,
     version: '1.0.2', updated: '15 August 2026', size: '40 KB', publisher: 'Involets Labs',
     blurb: 'A quote of the day, set in the app\u2019s display serif. Shuffle it whenever you like.',
-    overview: 'Deliberately small. One quote, well set, with the attribution in the script accent — the only place in Involets where that face appears twice. Shuffle for another when the current one stops working.',
+    overview: 'Deliberately small. One quote, well set, with the attribution in the script accent, the only place in Involets where that face appears twice. Shuffle for another when the current one stops working.',
     features: [
       { icon: 'quote', title: 'Set properly', body: 'Display serif at reading size, not a caption.' },
       { icon: 'shuffle', title: 'Shuffle', body: 'A new one whenever the mood needs it.' },
@@ -1960,7 +1960,7 @@ const CATALOG = [
     icon: 'map-pin', tint: 'sage', w: 900, h: 640, view: MileageApp, widget: MileageWidget, widgetTitle: 'Mileage', widgetIcon: 'map-pin', widgetH: 122,
     version: '1.2.0', updated: '2 September 2026', size: '68 KB', publisher: 'Involets Labs',
     blurb: 'Log a trip, set your rate per kilometre, and the claimable value is worked out as you go.',
-    overview: 'Travel is the expense freelancers forget. Log where you went and how far, and Mileage keeps the running distance and what it is worth at your rate — ready for the accountant without a shoebox of receipts.',
+    overview: 'Travel is the expense freelancers forget. Log where you went and how far, and Mileage keeps the running distance and what it is worth at your rate, ready for the accountant without a shoebox of receipts.',
     features: [
       { icon: 'map-pin', title: 'Trip by trip', body: 'Where to, how far, and what it was for.' },
       { icon: 'folder', title: 'Tied to projects', body: 'A journey can belong to the project that caused it.' },
@@ -1979,7 +1979,7 @@ const CATALOG = [
     icon: 'bell-ring', tint: 'butter', w: 860, h: 660, view: RemindersApp, widget: RemindersWidget, widgetTitle: 'To chase', widgetIcon: 'bell-ring', widgetH: 118,
     version: '1.1.0', updated: '30 August 2026', size: '54 KB', publisher: 'Involets Labs',
     update: { version: '1.2.0', updated: '8 September 2026', size: '57 KB', notes: ['A fourth message for invoices over 60 days.', 'Reminders respect the invoice currency.'] },
-    blurb: 'Three escalating messages for every unpaid invoice — a nudge, a reminder, then firm.',
+    blurb: 'Three escalating messages for every unpaid invoice: a nudge, a reminder, then firm.',
     overview: 'The hard part of being owed money is finding the words. Reminders reads your unpaid invoices, works out how late each one is, and offers wording pitched at that stage: gentle at three days, plainer at two weeks, firm at a month. You send it yourself, however you normally would.',
     features: [
       { icon: 'bell-ring', title: 'Three stages', body: 'The tone follows how late the invoice actually is.' },
@@ -1998,7 +1998,7 @@ const CATALOG = [
     icon: 'piggy-bank', tint: 'butter', w: 860, h: 660, view: TaxApp, widget: TaxWidget, widgetTitle: 'Set aside', widgetIcon: 'piggy-bank', widgetH: 118,
     version: '1.0.4', updated: '26 August 2026', size: '46 KB', publisher: 'Involets Labs',
     blurb: 'Set your rate, and see what to put by from every invoice that has been paid.',
-    overview: 'A freelancer\u2019s tax bill is not a surprise, it is arithmetic done too late. Set the rate your accountant gave you and this shows what to hold back from what you have actually been paid — per invoice and in total — plus what is still missing from the pot.',
+    overview: 'A freelancer\u2019s tax bill is not a surprise, it is arithmetic done too late. Set the rate your accountant gave you and this shows what to hold back from what you have actually been paid, per invoice and in total, plus what is still missing from the pot.',
     features: [
       { icon: 'percent', title: 'Your rate', body: 'One figure, applied to everything settled.' },
       { icon: 'receipt-text', title: 'Per invoice', body: 'What to hold back from each payment.' },

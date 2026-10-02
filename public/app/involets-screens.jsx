@@ -913,7 +913,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                     key={c.iso}
                     type="button"
                     onClick={() => { setPickedDay(c.key); setRange('Day'); }}
-                    title={c.num + ' — ' + (c.mins ? Math.floor(c.mins / 60) + 'h ' + String(c.mins % 60).padStart(2, '0') + 'm' : 'nothing tracked')}
+                    title={c.num + ': ' + (c.mins ? Math.floor(c.mins / 60) + 'h ' + String(c.mins % 60).padStart(2, '0') + 'm' : 'nothing tracked')}
                     style={{
                       display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2,
                       minHeight: 48, padding: '5px 7px',
@@ -1074,7 +1074,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                             type="button"
                             onClick={(ev) => { const b = ev.currentTarget.getBoundingClientRect(); editCell(r.id, d.key, { x: b.left, y: b.bottom + 4 }); }}
                             title={n > 1
-                              ? n + ' sittings on ' + r.name + ' — pick one to edit'
+                              ? n + ' sittings on ' + r.name + '. Pick one to edit'
                               : n ? 'Edit this time' : 'Add time on ' + r.name}
                             style={{
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -1088,7 +1088,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                               cursor: 'pointer', transition: 'var(--t-tactile)',
                             }}
                           >
-                            {n ? Math.floor(r.mins[d.key] / 60) + ':' + String(r.mins[d.key] % 60).padStart(2, '0') : '—'}
+                            {n ? Math.floor(r.mins[d.key] / 60) + ':' + String(r.mins[d.key] % 60).padStart(2, '0') : '0:00'}
                           </button>
                         </td>
                         );
@@ -1803,7 +1803,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
                 <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Billing</h2>
                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textAlign: 'right' }}>
-                  {p.model === 'hourly' ? 'Hourly — tracked time becomes billable value' : 'Fixed price — bill against the project value'}
+                  {p.model === 'hourly' ? 'Hourly: tracked time becomes billable value' : 'Fixed price: bill against the project value'}
                 </span>
               </div>
               {/* BillingProgress ends its fixed-price layout with "Tracked time,
@@ -1955,7 +1955,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                 <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
                     {p.model === 'fixed'
-                      ? 'Tracked hours are for your own profitability here — the invoice follows the project value.'
+                      ? 'Tracked hours are for your own profitability here. The invoice follows the project value.'
                       : 'Tracked time becomes billable value at this rate.'}
                   </span>
                   <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => onEditProject && onEditProject(p)}>Edit project</Button>
@@ -2470,7 +2470,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
         rate: p.rate,
         amount: (e.minutes / 60) * p.rate,
       }))
-    : [{ description: p.name + ' — part payment', detail: 'Fixed-price project · ' + IV.business.currency + Number(p.price).toLocaleString('en-US') + ' total', amount: fixedSubtotal }];
+    : [{ description: p.name + ': part payment', detail: 'Fixed-price project · ' + IV.business.currency + Number(p.price).toLocaleString('en-US') + ' total', amount: fixedSubtotal }];
 
   if (!IV.projects.length) {
     return (
@@ -2604,7 +2604,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
                 <Checkbox id="ci-detail" checked={meta.detail} onChange={(v) => setMeta(Object.assign({}, meta, { detail: v }))} label="Show time entry detail on the invoice" description="Lists dates and descriptions under the line item" />
               </div>
               <Divider spacing={20} />
-              <Textarea id="ci-note" label="Note to the client" rows={2} placeholder="Optional — appears above the payment details" />
+              <Textarea id="ci-note" label="Note to the client" rows={2} placeholder="Optional. Appears above the payment details" />
             </Card>
 
             <window.IVPAY.PaymentInstructions
@@ -2923,7 +2923,7 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
             </div>
             <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
               <Button size="sm" fullWidth iconLeft="download" onClick={() => onExport && onExport(inv)}>Export PDF</Button>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Involets does not email invoices — send the PDF from wherever you already write to your clients.</div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Involets does not email invoices. Send the PDF from wherever you already write to your clients.</div>
             </div>
           </Card>
 
@@ -3179,7 +3179,7 @@ function ReportsScreen({ recentCur }) {
               })}
             </div>
             <p style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-              Every figure above this card is stated in {reportCur}. Invoices keep the currency they were issued in — changing the reporting currency never rewrites an invoice.
+              Every figure above this card is stated in {reportCur}. Invoices keep the currency they were issued in, so changing the reporting currency never rewrites an invoice.
             </p>
           </Card>
         ) : null}
@@ -3398,7 +3398,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                   <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Desktop assistant</h2>
                   <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 16, textWrap: 'pretty' }}>
-                    A small character that notices things — an invoice paid, a timer stopped, a quiet afternoon. It has nothing to ask you and nothing to sell you.
+                    A small character that notices things: an invoice paid, a timer stopped, a quiet afternoon. It has nothing to ask you and nothing to sell you.
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <Toggle id="as-on" checked={!!(assist && assist.on)} onChange={(v) => onAssist({ on: v })} label="Assistant" description="Off hides it completely until you turn it back on." />
@@ -3420,7 +3420,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                   })}
                 </div>
                 <p style={{ marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 'var(--lh-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-                  It reads your own desk for most of what it says — overdue invoices, time sitting unbilled, a draft that never went out.
+                  It reads your own desk for most of what it says: overdue invoices, time sitting unbilled, a draft that never went out.
                 </p>
               </div>
 
@@ -3461,7 +3461,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                   ['unbilled', 'Unbilled work builds up', 'When tracked time is worth invoicing.'],
                   ['timer', 'The timer is still running', 'A nudge if it has run past the end of the day.'],
                   ['apps', 'Apps and updates', 'Installs, and a newer version of something you have.'],
-                  ['fromApps', 'Notices from installed apps', 'Reminders, spend summaries, a quote — whatever each app offers.'],
+                  ['fromApps', 'Notices from installed apps', 'Reminders, spend summaries, a quote: whatever each app offers.'],
                 ].map(([k, label, desc]) => (
                   <Toggle key={k} id={'nf-' + k} disabled={notif.on === false} checked={notif[k] !== false} onChange={(v) => onNotif({ [k]: v })} label={label} description={desc} />
                 ))}
@@ -3474,7 +3474,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 {/* The account's address, not the company's: a notice about
                     your own desk goes to the person, and the address on the
                     invoices may be a shared one nobody reads. */}
-                Sent to {signInEmail || IV.business.email}. These reach you when Involets is closed — the notices above only exist while the desk is open.
+                Sent to {signInEmail || IV.business.email}. These reach you when Involets is closed. The notices above only exist while the desk is open.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <Toggle id="nf-mail-week" checked={notif.mailWeekly !== false} onChange={(v) => onNotif({ mailWeekly: v })} label="Weekly summary" description="Every Monday morning: hours tracked, what is unbilled." />
@@ -3512,7 +3512,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Who you are</h2>
                 <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>This appears at the top of every invoice you send.</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <Input id="s-name" label="Business name" value={biz.name} onChange={(e) => onBiz({ name: e.target.value })} hint="What invoices are issued by — your own name is under Profile" />
+                  <Input id="s-name" label="Business name" value={biz.name} onChange={(e) => onBiz({ name: e.target.value })} hint="What invoices are issued by (your own name is under Profile)" />
                   {/* A company is not a person. When the business name is not
                      already somebody's name, an invoice that names nobody gives
                      a client chasing it nothing to chase. Both are optional and
@@ -3629,7 +3629,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 </span>
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Chrome extension</h2>
-                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>Start and stop the timer without opening Involets. Pick a project, hit start, see today's total — a 380px popup and nothing more.</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>Start and stop the timer without opening Involets. Pick a project, hit start, see today's total. A 380px popup and nothing more.</p>
                   <Button size="md" iconLeft="download" onClick={onGetExtension}>Get Chrome extension</Button>
                 </div>
               </div>
@@ -3639,7 +3639,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Profile</h2>
-              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>Only you see this — invoices carry your business details instead.</p>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>Only you see this. Invoices carry your business details instead.</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 18 }}>
                 <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={64} />
                 <div style={{ flex: '1 1 220px' }}>
@@ -3841,14 +3841,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               </div>
             </Card>
 
-            <Alert
-              tone="danger"
-              title="Delete account"
-              actionLabel="Delete"
-              onAction={() => gate.request('Deleting your account', () => onToast({ tone: 'neutral', message: 'Deletion scheduled — check your email' }))}
-            >
-              Your time entries and invoices are removed permanently.
-            </Alert>
+            {/* The real thing now (involets-2fa.jsx): it asks for the address
+                typed back and, on a 2FA account, a code, then deletes. */}
+            {window.IV2FA && window.IV2FA.DeleteAccount
+              ? <window.IV2FA.DeleteAccount onToast={onToast} />
+              : <Alert tone="danger" title="Delete account">Open Settings again in a moment to delete your account.</Alert>}
             {gate.node}
             {emailStep && window.IV2FA.StepUp ? (
               <window.IV2FA.StepUp

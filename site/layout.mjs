@@ -86,6 +86,7 @@ function nav(route) {
             <div class="eyebrow label">Involets</div>
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
+            <a href="/features/time-tracking#mac">Mac app</a>
             <a href="/help">Help centre</a>
             <a href="${SIGNIN}" data-auth="signin">Log in</a>
             <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start free</a>
@@ -110,7 +111,7 @@ function footer() {
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
         <p class="footer-blurb">Time tracking and invoicing for freelancers. Free, with no paid tier and no card.</p>
-      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 4).map((f) => ['/features/' + f.slug, f.name])])}${col('More', [...FEATURE_NAV.slice(4).map((f) => ['/features/' + f.slug, f.name]), ['/extension', 'Chrome extension'], ['/pricing', 'Pricing']])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/contact-support', 'Contact support'], [APP, 'Open your desk']])}${col('Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']])}
+      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 4).map((f) => ['/features/' + f.slug, f.name])])}${col('More', [...FEATURE_NAV.slice(4).map((f) => ['/features/' + f.slug, f.name]), ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app'], ['/pricing', 'Pricing']])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/contact-support', 'Contact support'], [APP, 'Open your desk']])}${col('Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets</span>
@@ -158,8 +159,8 @@ export function page({ route, title, description, body, ld = [], preloadShot }) 
 <script>
 /* Somebody who is signed in came for their desk, not the brochure: hand them
    straight on, before anything paints. The same for every link that was
-   written when / was the desk — the extension's and the Mac app's
-   /?app=time, an email's /#support/T-1052, a password reset's #reset — so
+   written when / was the desk (the extension's and the Mac app's
+   /?app=time, an email's /#support/T-1052, a password reset's #reset), so
    none of them needed changing. involet.auth.v1 is the desk's own sign-in
    (involets-backend.js); it is read, never written, here. */
 (function () {
@@ -205,13 +206,13 @@ export const arrow = () => icon('arrow-right');
 const SIZES = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/site/shots/sizes.json'), 'utf8'));
 export function shot(name, alt, { cls = '', eager = false } = {}) {
   const s = SIZES[name];
-  if (!s) throw new Error('No screenshot called ' + name + ' — run scripts/site-shots.mjs');
+  if (!s) throw new Error('No screenshot called ' + name + '. Run scripts/site-shots.mjs');
   const rx = (16 / s.w * 100).toFixed(2), ry = (16 / s.h * 100).toFixed(2);
   return `<img class="shot ${cls}" src="/site/shots/${name}.webp" width="${s.w}" height="${s.h}" alt="${esc(alt)}" style="border-radius:${rx}% / ${ry}%"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
 
 /* The closing band most pages end on. */
-export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. No card, and nothing to upgrade to later.' } = {}) {
+export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. No card, and nothing to upgrade to later.', secondary = true } = {}) {
   return `
 <section class="section">
   <div class="wrap">
@@ -220,7 +221,7 @@ export function closing({ title = 'Start with the timer. The invoice follows.', 
       <p class="lede">${esc(lede)}</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
-        <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>
+        ${secondary ? '<a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>' : ''}
       </div>
       <div class="fineprint"><span>${icon('check')} Free, with every feature</span><span>${icon('check')} No card</span><span>${icon('check')} Export your data any time</span></div>
     </div>

@@ -37,7 +37,7 @@ const PAGES = [
   {
     file: 'extension.html',
     route: '/extension',
-    title: 'Chrome extension — the timer in your toolbar · Involets',
+    title: 'Chrome extension: the timer in your toolbar · Involets',
     description: 'The Involets timer, one click from any tab. Start it, stop it and see today’s total without leaving what you are doing.',
     priority: '0.8',
     changefreq: 'monthly',
@@ -62,7 +62,7 @@ const PAGES = [
     file: 'terms.html',
     route: '/terms',
     title: 'Terms of service · Involets',
-    description: 'The terms you agree to by using Involets — free invoicing and time tracking for one person.',
+    description: 'The terms you agree to by using Involets, free invoicing and time tracking for one person.',
     priority: '0.4',
     changefreq: 'yearly',
   },
@@ -76,7 +76,7 @@ const PAGES = [
   { file: 'app.html', route: '/app', title: 'Your desk · Involets', noindex: true },
   /* The assistant's rig on its own: a page for the people who build it, thin
      for anyone arriving from a search. */
-  { file: 'duck.html', route: '/duck', title: 'Baby Duck — the assistant on the desk · Involets', noindex: true },
+  { file: 'duck.html', route: '/duck', title: 'Baby Duck, the assistant on the desk · Involets', noindex: true },
   { file: 'review.html', route: '/review', title: 'Review an invoice · Involets', noindex: true },
   { file: 'connect.html', route: '/connect', title: 'Connect the extension · Involets', noindex: true },
   { file: 'confirm.html', route: '/confirm', title: 'Confirm your email · Involets', noindex: true },
@@ -107,7 +107,7 @@ function block(page) {
     `<meta property="og:image" content="${OG_IMAGE}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    '<meta property="og:image:alt" content="Involets — invoicing and time tracking for one person">',
+    '<meta property="og:image:alt" content="Involets: invoicing and time tracking for one person">',
     '<meta property="og:locale" content="en_GB">',
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${esc(page.title)}">`,

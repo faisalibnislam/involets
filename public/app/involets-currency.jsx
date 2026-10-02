@@ -103,7 +103,7 @@ const RAW = [
   ['EGP', 'Egyptian Pound', 'E£', 2, 0, 'Egypt'],
   ['ERN', 'Eritrean Nakfa', 'Nfk', 2, 0, 'Eritrea'],
   ['ETB', 'Ethiopian Birr', 'Br', 2, 0, 'Ethiopia'],
-  ['EUR', 'Euro', '€', 2, 0, 'Eurozone — 20 countries'],
+  ['EUR', 'Euro', '€', 2, 0, 'Eurozone, 20 countries'],
   ['FJD', 'Fijian Dollar', 'FJ$', 2, 0, 'Fiji'],
   ['FKP', 'Falkland Islands Pound', '£', 2, 0, 'Falkland Islands'],
   ['GBP', 'British Pound', '£', 2, 0, 'United Kingdom'],
@@ -217,12 +217,12 @@ const RAW = [
   ['ZMW', 'Zambian Kwacha', 'ZK', 2, 0, 'Zambia'],
   ['ZWG', 'Zimbabwe Gold', 'ZiG', 2, 0, 'Zimbabwe'],
   /* Withdrawn, kept so old invoices still render truthfully */
-  ['HRK', 'Croatian Kuna', 'kn', 2, 1, 'Croatia — replaced by the euro in 2023', 1],
-  ['SLL', 'Sierra Leonean Leone (old)', 'Le', 2, 0, 'Sierra Leone — redenominated as SLE', 1],
-  ['VEF', 'Venezuelan Bolívar (old)', 'Bs.', 2, 0, 'Venezuela — redenominated as VES', 1],
-  ['MRO', 'Mauritanian Ouguiya (old)', 'UM', 2, 0, 'Mauritania — redenominated as MRU', 1],
-  ['STD', 'São Tomé Dobra (old)', 'Db', 2, 0, 'São Tomé and Príncipe — redenominated as STN', 1],
-  ['BYR', 'Belarusian Ruble (old)', 'Br', 0, 0, 'Belarus — redenominated as BYN', 1],
+  ['HRK', 'Croatian Kuna', 'kn', 2, 1, 'Croatia, replaced by the euro in 2023', 1],
+  ['SLL', 'Sierra Leonean Leone (old)', 'Le', 2, 0, 'Sierra Leone, redenominated as SLE', 1],
+  ['VEF', 'Venezuelan Bolívar (old)', 'Bs.', 2, 0, 'Venezuela, redenominated as VES', 1],
+  ['MRO', 'Mauritanian Ouguiya (old)', 'UM', 2, 0, 'Mauritania, redenominated as MRU', 1],
+  ['STD', 'São Tomé Dobra (old)', 'Db', 2, 0, 'São Tomé and Príncipe, redenominated as STN', 1],
+  ['BYR', 'Belarusian Ruble (old)', 'Br', 0, 0, 'Belarus, redenominated as BYN', 1],
 ];
 
 const ALL = RAW.map((r) => ({

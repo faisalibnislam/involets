@@ -218,7 +218,7 @@ function MethodForm({ open, draft, onChange, onClose, onSave, offerSave }) {
         ) : null}
 
         {t.email ? (
-          <Field id="pm-email" label="PayPal email" hint="Optional — some clients prefer an address to a link.">
+          <Field id="pm-email" label="PayPal email" hint="Optional. Some clients prefer an address to a link.">
             <Input id="pm-email" value={draft.email || ''} onChange={(e) => set('email', e.target.value)} placeholder="hello@example.com" />
           </Field>
         ) : null}
@@ -314,7 +314,7 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault }) {
       </Card>
 
       <Alert tone="info" title="Involets doesn't process payments">
-        These are details Involets prints on your invoice. Your client pays you directly, the way they always have — nothing is connected to a payment service, and no account is linked.
+        These are details Involets prints on your invoice. Your client pays you directly, the way they always have. Nothing is connected to a payment service, and no account is linked.
       </Alert>
     </div>
   );
@@ -344,7 +344,7 @@ function PaymentInstructions({ methods, onAdd, onEdit, onRemove, onMove }) {
           </span>
           <span style={{ flex: '1 1 220px', minWidth: 0 }}>
             <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Make it easy for your client to pay</span>
-            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Optional — you can add this later too.</span>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Optional. You can add this later too.</span>
           </span>
           <Button size="sm" iconLeft="plus" onClick={onAdd}>Add payment method</Button>
         </div>
@@ -373,7 +373,7 @@ function PaymentInstructions({ methods, onAdd, onEdit, onRemove, onMove }) {
             })}
           </Card>
           <p style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-            Shown on the invoice in this order. Involets does not process payments — your client pays you directly.
+            Shown on the invoice in this order. Involets does not process payments. Your client pays you directly.
           </p>
         </React.Fragment>
       )}
@@ -448,7 +448,7 @@ function PaymentBlock({ methods, invoiceNo, nested }) {
               <span aria-hidden="true">→</span>
             </a>
           ))}
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 8.5, color: '#9C9384' }}>Opens {links.length > 1 ? 'their' : 'the'} payment page — an external service.</span>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 8.5, color: '#9C9384' }}>Opens {links.length > 1 ? 'their' : 'the'} payment page, an external service.</span>
         </div>
       ) : null}
     </section>

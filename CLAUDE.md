@@ -179,10 +179,21 @@ read mark, which is what the badges and the console bell count.
 
 **Two-factor is real.** A 20-byte base32 secret, the standard `otpauth://` URI (QR drawn by
 `qrcode-generator`, loaded in the App DC's helmet; the typed key is the fallback), and codes
-verified with HMAC-SHA1 through `crypto.subtle`, accepting the previous and next 30-second step.
-Sign-in is deliberately NOT a second step — the gate is asked at the two acts that cannot be
-undone (export everything, delete account) through `IV2FA.useGate()`. Recovery codes are ten
-single-use strings; the console can see whether 2FA is on, never the secret.
+verified on the server (`convex/twofa.ts`), accepting the previous and next 30-second step. A code
+is asked at sign-in only when it looks unusual (`convex/sessions.ts`), and before the acts that
+cannot be undone by the person they are done to: a new password, a new email address, and
+deleting the account (`requireStepUp` in `convex/account.ts`). `IV2FA.useGate()` is kept for its
+callers' shape and no longer asks anything. Recovery codes are ten single-use strings; the console
+can see whether 2FA is on, never the secret.
+
+**Deleting an account is real.** Settings → Account → Delete (`IV2FA.DeleteAccount`) asks for the
+address typed back, then `account:deleteAccount` ends every sign-in at once and `account:purge`
+removes the rest in batches, the user row last. The console's permanent owner cannot be deleted.
+
+**The support page files real tickets.** `/support` posts to `api/support.js`: signed in (the
+desk's token rides along) the ticket is opened as you; signed out it goes through
+`support:openPublic`, never joined to an account, three an hour per address and five per
+connection.
 
 ## The App Store
 
@@ -259,6 +270,7 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 | --- | --- |
 | `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `shot()`, `faq()`, `closing()`. |
 | `site/home.mjs`, `site/features.mjs`, `site/pricing.mjs`, `site/help.mjs` | The pages. `help.mjs` holds every help article. |
+| `site/mocks.mjs` | The desk drawn in HTML for the home page: windows, the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
 | `site/site.css`, `site/site.js` | The site's styles (on the design system's tokens) and the little that runs in the browser. |
 | `scripts/build-site.mjs` | Writes the pages and `public/site/site.css` (tokens + `app/theme.css` + `site.css`, one file). |
 | `scripts/build-seo.mjs` | Then robots.txt and the sitemap, which lists these pages with `lastmod` from git. |
@@ -267,7 +279,10 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 Run `node scripts/build-site.mjs && node scripts/build-seo.mjs` after any change in `site/`, and commit
 the output — nothing in the Vercel build regenerates it.
 
-Three rules hold the site together:
+Four rules hold the site together:
+
+- **No screenshots on the home page.** Every picture of the product there is HTML from
+  `site/mocks.mjs`, animated where it helps. (Feature pages still use `public/site/shots/`.)
 
 - **Every claim is something the desk does today.** The pages say nothing about budgets, emailing
   invoices, taking payments, a timer on the phone, deleting an account from Settings or the Mac app,

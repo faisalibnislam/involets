@@ -111,7 +111,7 @@ async function carry() {
      extension, on every single open, and to a third party. The same faces are
      carried in instead. */
   const remoteFont = /@import\s+url\((['"]?)https:\/\/fonts\.googleapis\.com\/[^)]+\1\);\s*/g;
-  if (!remoteFont.test(css)) throw new Error('the remote font @import is gone — check whether this rewrite is still needed');
+  if (!remoteFont.test(css)) throw new Error('the remote font @import is gone. Check whether this rewrite is still needed');
   css = css.replace(remoteFont, '');
   css = LOCAL_PUBLIC_SANS + css;
 
@@ -188,7 +188,7 @@ async function carryIcons() {
      toolbar PNGs. Every glyph would have quietly resolved to a 16px icon. */
   const before = js;
   js = js.replace(/https:\/\/unpkg\.com\/lucide-static@[\d.]+\/icons\//g, 'vendor/ds/icons/');
-  if (js === before) throw new Error('no unpkg icon urls in the bundle — check whether this rewrite is still needed');
+  if (js === before) throw new Error('no unpkg icon urls in the bundle. Check whether this rewrite is still needed');
   if (/unpkg\.com/.test(js)) throw new Error('an unpkg url survived the icon rewrite');
   await writeFile(path.join(VENDOR, 'ds', 'bundle.js'), js);
 
@@ -278,7 +278,7 @@ for (const [, rel] of Object.entries(manifest.icons || {})) {
       p += 12 + len;
     }
     if (extra > 1024) {
-      problems.push(`${rel} carries ${(extra / 1024).toFixed(1)}KB of metadata chunks — strip it before committing`);
+      problems.push(`${rel} carries ${(extra / 1024).toFixed(1)}KB of metadata chunks. Strip it before committing`);
     }
   } catch { /* the missing-file check above already reported it */ }
 }
@@ -323,7 +323,7 @@ await mkdir(path.dirname(OUT), { recursive: true });
 try {
   await run('zip', ['-qr', OUT, '.', '-x', '.*', '__MACOSX/*'], { cwd: SRC });
 } catch (e) {
-  console.warn('  zip(1) unavailable (' + (e && e.code ? e.code : 'failed') + ') — writing the archive with node');
+  console.warn('  zip(1) unavailable (' + (e && e.code ? e.code : 'failed') + '), writing the archive with node');
   await writeZip(SRC, OUT);
 }
 

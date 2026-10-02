@@ -45,7 +45,7 @@ const DS = window.DaylineDesignSystem_8d2489;
 const { Card, Button, IconButton, Input, Toggle, SegmentedControl, Icon, Logo, Badge, Divider, Money, Duration, InvoicePreview, Alert } = DS;
 
 const HEADING_FONTS = [
-  { value: 'Recoleta', label: 'Recoleta — the Involets serif', local: true },
+  { value: 'Recoleta', label: 'Recoleta, the Involets serif', local: true },
   { value: 'Playfair Display', label: 'Playfair Display' },
   { value: 'Lora', label: 'Lora' },
   { value: 'Spectral', label: 'Spectral' },
@@ -55,7 +55,7 @@ const HEADING_FONTS = [
   { value: 'Bricolage Grotesque', label: 'Bricolage Grotesque' },
 ];
 const BODY_FONTS = [
-  { value: 'Public Sans', label: 'Public Sans — the Involets sans' },
+  { value: 'Public Sans', label: 'Public Sans, the Involets sans' },
   { value: 'Work Sans', label: 'Work Sans' },
   { value: 'Manrope', label: 'Manrope' },
   { value: 'Karla', label: 'Karla' },
@@ -184,7 +184,7 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
                     ? <img src={b.logoFile} alt="" style={{ maxHeight: 32, maxWidth: 110, flex: '0 0 auto', objectFit: 'contain' }} />
                     : <Icon name="upload" size={18} color="var(--text-muted)" />}
                   <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
-                    {b.logoName ? b.logoName : 'No logo — your business name is used on its own'}
+                    {b.logoName ? b.logoName : 'No logo, so your business name is used on its own'}
                   </span>
                   <label style={{ flex: '0 0 auto' }}>
                     <input

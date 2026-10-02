@@ -201,7 +201,7 @@ function WidgetStage({ app }) {
         </div>
       </div>
       <div style={{ marginTop: 9, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-        Declared height {window.IVADD.widgetHeight(app, app.demo)}px{typeof app.widgetH === 'function' ? ', for this data — it follows the content' : ''}. The widget reads the same demo data as the app.
+        Declared height {window.IVADD.widgetHeight(app, app.demo)}px{typeof app.widgetH === 'function' ? ', for this data, since it follows the content' : ''}. The widget reads the same demo data as the app.
       </div>
     </div>
   );
@@ -315,7 +315,7 @@ function Changes({ app, meta, onAudit }) {
           id="wb-req"
           label="What should change about this app?"
           rows={5}
-          hint="Written the way you would say it. Claude Code changes THIS app — the id above is what keeps it from touching another one."
+          hint="Written the way you would say it. Claude Code changes THIS app. The id above is what keeps it from touching another one."
           placeholder={'Group the expense list by month, newest first.\nAdd a total row that follows the filter.'}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -408,7 +408,7 @@ function Publish({ app, meta, state, onState, onAudit, onDone }) {
     });
     onAudit({
       icon: 'store',
-      what: app.name + ' v' + next + ' — ' + (published ? 'published' : 'set to ' + ((B.STATUS[target] || [])[0] || target).toLowerCase()),
+      what: app.name + ' v' + next + ': ' + (published ? 'published' : 'set to ' + ((B.STATUS[target] || [])[0] || target).toLowerCase()),
       target: app.id,
     });
     setConfirm(false);
@@ -507,7 +507,7 @@ function Publish({ app, meta, state, onState, onAudit, onDone }) {
         </Button>
         <div style={{ marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
           Publishing is yours alone: a build can reach unlisted by itself and no further. The app's
-          code changes in the repository — the hand-off block carries what you have queued.
+          code changes in the repository, and the hand-off block carries what you have queued.
         </div>
       </Card>
 
@@ -557,11 +557,11 @@ function block(app, meta, state, prompt) {
   L.push('Which app');
   L.push('');
   L.push('App:        ' + app.name + '  (catalog id: ' + app.id + ')');
-  L.push('Source:     ' + (app.draft ? 'published in-product, no build yet' : sourceOf(app) + ' — catalog entry `' + app.id + '`'));
+  L.push('Source:     ' + (app.draft ? 'published in-product, no build yet' : sourceOf(app) + ', catalog entry `' + app.id + '`'));
   L.push('Spec file:  ' + SPEC_DIR + app.id + '.spec.json');
   L.push('Version:    ' + app.version + (app.beta ? '  (beta)' : ''));
   L.push('Store state: ' + ((window.IVBUILD.STATUS[state] || [])[0] || 'Unlisted'));
-  L.push('App id:     ' + meta.identOf(app.id) + '   (permanent — use this, not the name)');
+  L.push('App id:     ' + meta.identOf(app.id) + '   (permanent: use this, not the name)');
   L.push('');
   if (edits.length) {
     L.push('Listing edits made in the console that the source does not have yet:');
@@ -592,15 +592,15 @@ function block(app, meta, state, prompt) {
   L.push('  1. Edit the catalog entry and its `view` in ' + sourceOf(app) + '.');
   L.push('  2. Write ' + SPEC_DIR + app.id + '.spec.json with the JSON below, so the');
   L.push('     repository records what the store is showing.');
-  L.push('  3. Fold any listing edits above into the catalog entry itself — then the');
+  L.push('  3. Fold any listing edits above into the catalog entry itself. Then the');
   L.push('     IVMETA.spec override is redundant and I can press "Reset to published".');
   L.push('  4. Keep to the conventions in CLAUDE.md: inline styles, design-system');
   L.push('     components and tokens, no new stylesheets, no emoji.');
   L.push('');
-  L.push('  Do not publish. A build may reach `unlisted` and no further — the move to');
+  L.push('  Do not publish. A build may reach `unlisted` and no further. The move to');
   L.push('  `published` happens in the console, behind the publish dialog.');
   L.push('');
-  L.push('Spec to write — ' + SPEC_DIR + app.id + '.spec.json');
+  L.push('Spec to write: ' + SPEC_DIR + app.id + '.spec.json');
   L.push('');
   L.push(specJson(app, meta));
   return L.join('\n');
@@ -677,7 +677,7 @@ function Handoff({ app, meta, state, onAudit }) {
         <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
           {meta.queueOf(app.id).length
             ? meta.queueOf(app.id).length + ' request' + (meta.queueOf(app.id).length === 1 ? '' : 's') + ' already queued travel with it.'
-            : 'Nothing queued yet — the instruction still carries the app id, the file and the spec.'}
+            : 'Nothing queued yet. The instruction still carries the app id, the file and the spec.'}
         </span>
       </div>
 

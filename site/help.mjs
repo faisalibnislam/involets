@@ -85,7 +85,9 @@ export const ARTICLES = [
 <h2>Follow the reply</h2>
 <p>When support answers, you get an email and the ticket on your desk shows the reply. You can answer from either place: reply to the email and your answer is filed into the same ticket.</p>
 <p>Each ticket shows whose turn it is: with us, with you, or closed. If a closed problem comes back, reopen the ticket instead of starting a new one, so the history stays in one place.</p>
-<div class="note tint-butter"><b>Cannot sign in?</b>Start with <a href="/help/reset-your-password">Reset your password</a>. If you have two-factor turned on and lost your phone, use one of your recovery codes; see <a href="/help/turn-on-two-factor">Turn on two-factor sign-in</a>.</div>`,
+<h2>Cannot get into your desk?</h2>
+<p>Use the form on the <a href="/support">support page</a>. It files a ticket from the email address you give, and the reply comes back to that address.</p>
+<div class="note tint-butter"><b>Locked out?</b>Start with <a href="/help/reset-your-password">Reset your password</a>. If you have two-factor turned on and lost your phone, use one of your recovery codes; see <a href="/help/turn-on-two-factor">Turn on two-factor sign-in</a>.</div>`,
   },
 
   /* ---------------- time ---------------- */
@@ -464,6 +466,21 @@ export const ARTICLES = [
 <h2>Password</h2>
 <p>Use the password form beside it to set a new one. It must be at least eight characters long.</p>
 <p>If two-factor is on, both changes ask for a code from your authenticator app first, unless this sign-in has just passed one.</p>`,
+  },
+  {
+    slug: 'delete-your-account', topic: 'account',
+    title: 'Delete your account',
+    summary: 'Remove your account and everything in it, for good.',
+    keywords: 'delete close remove account cancel leave erase data gdpr',
+    body: `
+<p>Deleting your account removes it and everything in it: projects, clients, time entries, invoices, the trash, your settings and brand, installed apps, and your support tickets. It cannot be undone, so <a href="/help/export-your-data">export your data</a> first if you want a copy.</p>
+<ol>
+  <li>Go to ${path('Settings', 'Account')} and press ${ui('Delete')} under Delete account.</li>
+  <li>Type your email address to confirm.</li>
+  <li>If two-factor is on, enter a code from your authenticator app.</li>
+  <li>Press ${ui('Delete my account')}.</li>
+</ol>
+<p>Every sign-in ends straight away, including the Chrome extension and the Mac app, and Involets sends a last email to say it is done.</p>`,
   },
   {
     slug: 'reset-your-password', topic: 'account',

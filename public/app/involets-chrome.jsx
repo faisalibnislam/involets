@@ -2049,7 +2049,7 @@ const CURRENCIES = [
   { code: 'NGN', symbol: '₦', name: 'Nigerian naira' },
   { code: 'KES', symbol: 'KSh', name: 'Kenyan shilling' },
 ];
-const currencyOptions = CURRENCIES.map((c) => ({ value: c.code, label: c.code + ' — ' + c.name, meta: c.symbol }));
+const currencyOptions = CURRENCIES.map((c) => ({ value: c.code, label: c.code + ' · ' + c.name, meta: c.symbol }));
 
 /* ---------- dropdown, built from the design system rather than the OS ----------
    The native <select> hands its list to the operating system, which is the one
@@ -2559,7 +2559,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
   const shut = !tracks && !v.id;
   const title = shut ? 'Track time' : intent === 'save' ? 'Edit time entry' : intent === 'start' ? 'Start a timer' : 'Add time';
   const blurb = shut ? ''
-    : intent === 'save' ? 'Change any of it — the entry keeps its place in the day.'
+    : intent === 'save' ? 'Change any of it. The entry keeps its place in the day.'
     : intent === 'start' ? 'The clock starts now. Give it a length instead to log work already done.'
     : 'Work you have already done.';
   const primary = intent === 'save' ? 'Save' : intent === 'start' ? 'Start' : 'Add entry';
@@ -2619,7 +2619,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.1.01';
+const APP_VERSION = '1.1.02';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

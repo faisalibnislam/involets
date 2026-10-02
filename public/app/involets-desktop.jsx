@@ -86,7 +86,7 @@ const APPS = {
 
   projectDetail: { icon: 'folder', tint: 'sky', label: 'Project', w: 940, h: 620, title: (r) => (r ? r.name : 'Project') },
   clientDetail: { icon: 'building-2', tint: 'peach', label: 'Client', w: 940, h: 600, title: (r) => (r ? r.name : 'Client') },
-  createInvoice: { icon: 'file-plus', tint: 'butter', label: 'New invoice', w: 1000, h: 660, title: (r) => (r ? 'New invoice — ' + r.name : 'New invoice') },
+  createInvoice: { icon: 'file-plus', tint: 'butter', label: 'New invoice', w: 1000, h: 660, title: (r) => (r ? 'New invoice for ' + r.name : 'New invoice') },
   /* wide and tall enough for the sheet at Fit scale plus the 300px rail */
   invoicePreview: { icon: 'receipt-text', tint: 'cream', label: 'Invoice', w: 1180, h: 780, title: (r) => (r ? r.id : 'Invoice') },
 };
@@ -1318,13 +1318,13 @@ function Desk(props) {
        of the way — the work is local either way. */
     const up = () => {
       setOnline((was) => {
-        if (was === false) setToast({ tone: 'success', icon: 'wifi', message: 'You are back online — everything is connected again' });
+        if (was === false) setToast({ tone: 'success', icon: 'wifi', message: 'You are back online and everything is connected again' });
         return true;
       });
     };
     const down = () => {
       setOnline((was) => {
-        if (was !== false) setToast({ tone: 'neutral', icon: 'cloud-off', message: 'You are offline — your workspace is still here' });
+        if (was !== false) setToast({ tone: 'neutral', icon: 'cloud-off', message: 'You are offline, but your workspace is still here' });
         return false;
       });
     };
@@ -1565,7 +1565,7 @@ function Desk(props) {
            the catch that was here swallowed it — so nothing the desk did was
            written down for as long as that line stood, and the only symptom
            was work quietly not being there after a reload. Say so. */
-        if (window.console) console.warn('Involets: the desk could not be saved —', e);
+        if (window.console) console.warn('Involets: the desk could not be saved.', e);
       }
     };
     flushSave.current = write;
@@ -2683,7 +2683,7 @@ function Desk(props) {
       }).catch((e) => {
         /* Named, because "something went wrong" on an invoice a client is
            waiting for is not an answer. */
-        setToast({ tone: 'danger', message: 'The PDF could not be built — ' + (e && e.message ? e.message : 'unknown error') });
+        setToast({ tone: 'danger', message: 'The PDF could not be built: ' + (e && e.message ? e.message : 'unknown error') });
       }).then(() => { if (p.done) p.done(); });
       return null;
     });
@@ -3877,7 +3877,7 @@ function Desk(props) {
         <Modal
           open={newProject}
           title={editing ? 'Edit project' : 'New project'}
-          description={editing ? 'Changing how it bills does not touch invoices already made.' : 'Pick how it bills — you can change this later.'}
+          description={editing ? 'Changing how it bills does not touch invoices already made.' : 'Pick how it bills. You can change this later.'}
           onClose={() => { setNewProject(false); setEditing(null); }}
           width={480}
           style={{ zIndex: C.Z.modal }}
@@ -4009,7 +4009,7 @@ function Desk(props) {
         <Modal
           open={!!clientModal}
           title={clientModal && clientModal.mode === 'edit' ? 'Edit client' : 'New client'}
-          description={clientModal && clientModal.mode === 'edit' ? 'Changes apply to future invoices.' : 'Only the name is required — the rest can wait.'}
+          description={clientModal && clientModal.mode === 'edit' ? 'Changes apply to future invoices.' : 'Only the name is required. The rest can wait.'}
           onClose={closeClientModal}
           width={520}
           style={{ zIndex: C.Z.modal }}

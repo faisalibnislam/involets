@@ -4,6 +4,7 @@
    taken, nothing about the Mac app (it is not something people can download). */
 import { page, icon, arrow, tick, shot, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
 import { articleBySlug } from './help.mjs';
+import { extensionMock, macMock } from './mocks.mjs';
 
 const FEATURES = {
   'time-tracking': {
@@ -23,13 +24,13 @@ const FEATURES = {
     detail: [
       ['Time stays on the day you did the work', 'Every entry has a date. Add Tuesday\'s hours on Thursday and they stay on Tuesday: in the timesheet, in the week\'s totals and on the invoice line.'],
       ['Built around hourly billing', 'The timer tracks against hourly projects, because those are the ones billed by the hour. A fixed-price project is invoiced by amount, so it stays out of the timer\'s list and never collects hours it cannot bill.'],
-      ['Always in view', 'The timer widget sits on the desk with the running clock and a stop button. The Overview shows today and this week, and how this week compares with the last one up to the same day. In Chrome, the toolbar icon shows the running time.'],
+      ['Always in view', 'The timer widget sits on the desk with the running clock and a stop button. The Overview shows today and this week, and how this week compares with the last one up to the same day. In Chrome the toolbar icon shows the running time, and on a Mac the menu bar does.'],
     ],
     help: ['start-and-stop-the-timer', 'add-time-by-hand', 'edit-or-delete-time', 'billable-time-and-rounding', 'timesheet-views'],
     faq: [
       { q: 'Can I run two timers at once?', a: '<p>No. One timer runs at a time across your account. Starting a new one stops the old one and keeps its time.</p>' },
       { q: 'What if I forget to start the timer?', a: '<p>Add the time afterwards. Open <span class="ui">Add time</span>, type how long you worked, pick the date and the project, and the entry is filed as if you had timed it.</p>' },
-      { q: 'Can I track time without opening the desk?', a: '<p>Yes. The <a href="/extension">Chrome extension</a> starts and stops the same timer from your toolbar, and <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> toggles it from any tab.</p>' },
+      { q: 'Can I track time without opening the desk?', a: '<p>Yes. The <a href="/extension">Chrome extension</a> runs the same timer from your toolbar, and the Mac app runs it from your menu bar.</p>' },
     ],
   },
 
@@ -193,7 +194,7 @@ const FEATURES = {
       ['You are told when it matters', 'Turning two-factor on or off sends an email to your address, so a change you did not make does not go unnoticed.'],
       ['Signed in for as long as you use it', 'A sign-in lasts up to a year and ends after 90 days without use, so the desk, the extension and your phone do not ask for your password every week.'],
     ],
-    help: ['turn-on-two-factor', 'devices-and-signing-out', 'change-your-email-or-password', 'export-your-data', 'reset-your-password'],
+    help: ['turn-on-two-factor', 'devices-and-signing-out', 'change-your-email-or-password', 'export-your-data', 'delete-your-account', 'reset-your-password'],
     faq: [
       { q: 'What if I lose my phone?', a: '<p>Sign in with one of your ten recovery codes instead of a code from the app. Each works once. Make a new set in Settings when you are back in.</p>' },
       { q: 'Does Involets ask for a code every time I sign in?', a: '<p>No. With two-factor on, it asks when a device has not passed a code in 30 days or the sign-in comes from a new country, and when you change your password or email.</p>' },
@@ -227,6 +228,30 @@ function featurePage(slug) {
     </div>
   </div>
 </section>` : '';
+
+  /* Time tracking reaches past the browser tab: the extension and the Mac
+     app run the same timer as the desk. */
+  const beyond = slug !== 'time-tracking' ? '' : `
+<section class="section-tight" id="mac">
+  <div class="wrap">
+    <div class="section-head"><span class="eyebrow">Beyond the browser tab</span><h2 class="h3">The same timer in Chrome and on your Mac</h2></div>
+    <div class="duo">
+      <div class="tint-butter grain">
+        <span class="eyebrow">${icon('chrome', 'style="width:14px;height:14px"')} Chrome extension</span>
+        <h3 class="h3">In your toolbar</h3>
+        <p>Start, stop and add time from any tab. The icon shows the running time, and <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> toggles the timer. It works in Chrome, Edge and Brave.</p>
+        ${extensionMock()}
+        <div class="btn-row"><a class="btn btn-paper" href="/extension">Get the extension ${arrow()}</a></div>
+      </div>
+      <div class="tint-lavender grain">
+        <span class="eyebrow">${icon('laptop', 'style="width:14px;height:14px"')} Mac app</span>
+        <h3 class="h3">In your menu bar</h3>
+        <p>The running time sits next to your clock. Click it for the week, start or stop, and add time. Right-click lists today's projects. It connects from your desk with one click, no password.</p>
+        ${macMock()}
+      </div>
+    </div>
+  </div>
+</section>`;
 
   const detail = `
 <section class="section-tight">
@@ -271,6 +296,7 @@ function featurePage(slug) {
   </div>
 </header>
 ${blocks}
+${beyond}
 ${catalog}
 ${detail}
 ${help}
@@ -299,12 +325,12 @@ ${closing()}`;
 
 /* Everything, in one list: the page a comparison shopper reads top to bottom. */
 const EVERYTHING = [
-  ['time-tracking', ['One-click timer, one running at a time', 'Resume an entry, or start it fresh today', 'Add time by hand as 1:30, 1h 30m or 1.5', 'Day, week and month timesheet views', 'Filter the timesheet by project', 'Billable and non-billable time', 'Optional rounding to 15 minutes', 'Timer widget on the desk']],
+  ['time-tracking', ['One-click timer, one running at a time', 'Resume an entry, or start it fresh today', 'Add time by hand as 1:30, 1h 30m or 1.5', 'Day, week and month timesheet views', 'Filter the timesheet by project', 'Billable and non-billable time', 'Optional rounding to 15 minutes', 'Timer widget on the desk', 'Chrome extension timer', 'Mac menu bar app']],
   ['invoicing', ['Invoices from tracked entries, one line each', 'Fixed-price invoices in parts', 'Your tax name and rate', 'Your own number prefix, never reused', 'Payment terms and due dates', 'Overdue invoices flagged by themselves', 'Draft, sent and paid, each undoable', 'Roll back an invoice to unbill its hours', 'Vector PDF with your logo and typefaces', 'Six kinds of payment instructions']],
   ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colours', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
   ['reports', ['Billed, unbilled, tracked and effective rate', '30 days, 6 months, a year or custom dates', 'Billing by month', 'A table of every project', 'Overview of today, this week and what is outstanding']],
   ['desktop', ['Draggable, resizable windows', 'A dock you can reorder', 'Widgets', '⌘K search', 'Seven wallpapers', 'Sixteen avatars, or your photo', 'Keyboard shortcuts', 'A phone layout of tiles']],
-  ['security', ['Two-factor sign-in with recovery codes', 'A code for unusual sign-ins', 'Signed-in devices, with sign out', 'Email changes confirmed by code', 'CSV export of your data', 'No advertising']],
+  ['security', ['Two-factor sign-in with recovery codes', 'A code for unusual sign-ins', 'Signed-in devices, with sign out', 'Email changes confirmed by code', 'CSV export of your data', 'Delete your account from Settings', 'No advertising']],
 ];
 
 function overview() {
@@ -330,6 +356,7 @@ function overview() {
     <div class="cards">
       ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3 class="serif-title">${esc(o.name)}</h3><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
       <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h3 class="serif-title">Chrome extension</h3><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
+      <a class="card" href="/features/time-tracking#mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
       <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Free</h3><p>No paid plan, no trial and no card.</p><span class="go">See pricing ${arrow()}</span></a>
     </div>
   </div>

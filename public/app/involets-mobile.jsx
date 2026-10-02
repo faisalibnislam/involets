@@ -606,7 +606,7 @@ function MobileApp(props) {
   };
   const unbilledFor = (id) => IV.entries.filter((e) => e.project === id && e.billable && !e.billed);
   const startInvoice = (pid) => {
-    if (!IV.projects.length) { say('An invoice bills a project — start one first'); return; }
+    if (!IV.projects.length) { say('An invoice bills a project, so start one first'); return; }
     const id = pid || billableFirst();
     const pr = IV.projectById(id) || {};
     setBill({
@@ -642,7 +642,7 @@ function MobileApp(props) {
           rate: pr.rate,
           amount: (e.minutes / 60) * pr.rate,
         }))
-      : [{ description: pr.name + ' — part payment', detail: 'Fixed-price project · ' + IV.business.currency + Number(pr.price || 0).toLocaleString('en-US') + ' total', amount: fixed }];
+      : [{ description: pr.name + ': part payment', detail: 'Fixed-price project · ' + IV.business.currency + Number(pr.price || 0).toLocaleString('en-US') + ' total', amount: fixed }];
     return { pr, rows, minutes, remaining, subtotal, tax, total: subtotal + tax, lines, over: pr.model === 'fixed' && fixed > remaining };
   })();
   const saveInvoice = () => {
@@ -1025,7 +1025,7 @@ function MobileApp(props) {
       <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
         This appears at the top of every invoice you send.
       </p>
-      <Field id="sb-name" label="Business name" hint="What invoices are issued by — your own name is separate">
+      <Field id="sb-name" label="Business name" hint="What invoices are issued by (your own name is separate)">
         <Input id="sb-name" value={biz.name || ''} onChange={(e) => patchBiz({ name: e.target.value })} />
       </Field>
       {/* A company is not a person: when the business name is not already
@@ -1362,7 +1362,7 @@ function MobileApp(props) {
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px 34px' }}>
             {tiles.every((t) => !onHome(t.id)) ? (
               <div style={{ marginBottom: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textAlign: 'center', textWrap: 'pretty' }}>
-                Nothing is on the Home Screen. Everything you have is in All apps — hold one there to put it back.
+                Nothing is on the Home Screen. Everything you have is in All apps. Hold one there to put it back.
               </div>
             ) : null}
 
@@ -1594,7 +1594,7 @@ function MobileApp(props) {
               </Field>
               {/* The desk's form says it out loud and this one should too:
                   only the name is needed to start. */}
-              <Field id="nc-contact" label="Contact person" hint="Only the name above is required — the rest can wait">
+              <Field id="nc-contact" label="Contact person" hint="Only the name above is required, and the rest can wait">
                 <Input id="nc-contact" placeholder="Ivy Chen" value={cli.contact} onChange={(e) => setCli(Object.assign({}, cli, { contact: e.target.value }))} />
               </Field>
               <Field id="nc-email" label="Email">

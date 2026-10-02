@@ -7,10 +7,11 @@
  *   endpoint uses only this; the server holds nothing that could read
  *   another person's desk on their behalf.
  *
- *   asServer() — the deployment's key, for the two internal jobs a browser
+ *   asServer() — the deployment's key, for the three internal jobs a browser
  *   must never be able to do for itself: recording the country Vercel's edge
- *   read for a sign-in (a browser could name any country), and filing an
- *   emailed reply after its signature has been checked.
+ *   read for a sign-in (a browser could name any country), filing an emailed
+ *   reply after its signature has been checked, and filing a message from
+ *   the support page for somebody who is not signed in (rate-limited there).
  */
 import { ConvexHttpClient } from 'convex/browser';
 

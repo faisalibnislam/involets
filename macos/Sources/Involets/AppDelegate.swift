@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
      * down with them; that is how this was found. */
     if let other = Self.alreadyRunning() {
       if Self.isDiagnostic {
-        FileHandle.standardError.write(Data("Involets is already running (pid \(other.processIdentifier)). Quit it first — two copies share one session and sign each other out.\n".utf8))
+        FileHandle.standardError.write(Data("Involets is already running (pid \(other.processIdentifier)). Quit it first, because two copies share one session and sign each other out.\n".utf8))
         exit(2)
       }
       other.activate(options: [.activateAllWindows])
@@ -229,10 +229,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
   }
 
   private func runSelfTest() {
-    print("Involets — self test")
+    print("Involets self test")
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
       guard let self = self, let button = self.statusItem.button else {
-        print("  ✗ no status item — the menu bar item was never created")
+        print("  ✗ no status item: the menu bar item was never created")
         exit(1)
       }
       self.open(from: button)
@@ -272,7 +272,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         var failed: [String] = []
         func line(_ ok: Bool, _ label: String, _ detail: String = "") {
           if !ok { failed.append(label) }
-          print("  \(ok ? "✓" : "✗") \(label)\(detail.isEmpty ? "" : " — " + detail)")
+          print("  \(ok ? "✓" : "✗") \(label)\(detail.isEmpty ? "" : ": " + detail)")
         }
 
         line(workerAlive, "worker", "background.js ran and reached storage")
@@ -284,9 +284,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let anchored = self.statusItem.button?.window != nil
         let visible = (self.statusItem.button?.window?.frame.width ?? 0) > 0 && self.statusItem.isVisible
         line(shown, "popover", shown
-             ? (secondTry ? "opened on the second attempt — the first was refused, which a fresh copy does" : "opened by the same path a click takes")
+             ? (secondTry ? "opened on the second attempt (the first was refused, which a fresh copy does)" : "opened by the same path a click takes")
              : (!anchored ? "the menu bar item has no window to open from"
-                : (!visible ? "the menu bar item is not on screen — the bar may be full" : "refused twice — the popover will not open")))
+                : (!visible ? "the menu bar item is not on screen (the bar may be full)" : "refused twice, so the popover will not open")))
         line(connectOK, "connect", rewritten.replacingOccurrences(of: "https://www.involets.com", with: ""))
 
         /* Both states of the bar, driven the way the worker drives them. */
@@ -302,7 +302,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         /* Not a tick: whether you have connected this Mac yet is a fact about
            you, not a verdict on the build, and a ✓ beside "not yet" reads as
            a pass for something that has not happened. */
-        print("  · session — " + (connected ? "connected" : "not yet; use “Connect this Mac…” in the menu bar item"))
+        print("  · session: " + (connected ? "connected" : "not yet; use “Connect this Mac…” in the menu bar item"))
 
         /* Written down as well as printed: the file is still what a script
            reads, and the connect URL minted above is the one it reports. */
@@ -325,7 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         if connected {
           line(!self.panel.isOffline, "reaches the account",
-               self.panel.isOffline ? "NO — the panel is showing Offline" : "yes, the week came back from the API")
+               self.panel.isOffline ? "NO, the panel is showing Offline" : "yes, the week came back from the API")
 
           /* ONE CLOCK: with something running, the bar must say exactly
              what the panel says -- same minutes, same moment. */
@@ -337,7 +337,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                    ? "menu bar and panel both say " + panelSays
                    : "menu bar says \(self.badgeText.isEmpty ? "nothing" : self.badgeText), panel says " + panelSays)
           } else {
-            print("  · one clock — nothing running to compare")
+            print("  · one clock: nothing running to compare")
           }
         }
 
@@ -359,7 +359,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let painted = self.panel.model.paintedIn ?? 99999
         if connected {
           line(painted < 400, "opens in", String(format: "%.0f ms", painted)
-               + (painted < 400 ? " — painted from the cache, not the network" : " — WAITING ON THE NETWORK"))
+               + (painted < 400 ? ", painted from the cache, not the network" : ", WAITING ON THE NETWORK"))
         }
 
         /* THE PANEL MUST NOT MOVE WHEN THE BAR ITEM GROWS. Starting a timer
@@ -395,7 +395,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let wanted = connected ? 3 : 2
         line(controls.count >= wanted, "controls",
              controls.isEmpty ? "nothing a screen reader could find"
-               : "\(controls.count) — " + controls.prefix(3).joined(separator: ", "))
+               : "\(controls.count): " + controls.prefix(3).joined(separator: ", "))
 
         /* What the menu bar item offers without the panel being opened at
            all. It is read out of the cached snapshot, so an empty list is
@@ -403,7 +403,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let recents = self.recentProjects()
         if connected {
           line(!recents.isEmpty, "menu bar list",
-               recents.isEmpty ? "no projects — the snapshot's shape may have changed"
+               recents.isEmpty ? "no projects (the snapshot's shape may have changed)"
                  : String(recents.count) + " to start from, newest first: " + recents.prefix(2).map { $0.name }.joined(separator: ", "))
         }
 
@@ -436,7 +436,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let instant = home == here && onToday
             line(instant, "and back", instant
                  ? String(format: "today again in %.0f ms, from memory", Date().timeIntervalSince(jump) * 1000)
-                 : "pressing Today left the panel on \(home) — it is waiting on the account")
+                 : "pressing Today left the panel on \(home). It is waiting on the account")
             finish(moved && instant)
           }
         } else {

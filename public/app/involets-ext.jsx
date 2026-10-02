@@ -888,8 +888,8 @@ function Extension() {
               </h1>
               <p style={{ margin: '14px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
                 Start and stop the clock without leaving what you are doing, and see what today
-                comes to. It is the same timer as the one on your desk — the same projects, the
-                same figures — so there is nothing new to learn and nowhere for a second set of
+                comes to. It is the same timer as the one on your desk, with the same projects and the
+                same figures, so there is nothing new to learn and nowhere for a second set of
                 numbers to appear.
               </p>
 
@@ -956,13 +956,13 @@ function Extension() {
             </h2>
             <p style={{ margin: '8px 0 4px', maxWidth: 620, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
               Involets is not on the Chrome Web Store yet, so it installs the way developers install
-              extensions — from a folder on your computer. Chrome calls this <strong>unpacked</strong>.
+              extensions: from a folder on your computer. Chrome calls this <strong>unpacked</strong>.
               It is a normal, supported thing to do; it just takes four steps instead of one.
             </p>
 
             <ol style={{ margin: '14px 0 0', padding: 0, listStyle: 'none' }}>
               <Step n={1} title="Download and unzip it">
-                Put the folder somewhere you will not delete by accident — Chrome reads the
+                Put the folder somewhere you will not delete by accident. Chrome reads the
                 extension from that folder every time it starts, so it has to stay put.
               </Step>
               <Step n={2} title="Open Chrome's extensions page">
@@ -971,10 +971,10 @@ function Extension() {
               </Step>
               <Step n={3} title="Load unpacked">
                 Press <strong>Load unpacked</strong>, then choose the folder you just unzipped.
-                Involets appears in your toolbar — pin it if it is hiding under the puzzle piece.
+                Involets appears in your toolbar. Pin it if it is hiding under the puzzle piece.
               </Step>
               <Step n={4} title="Sign in">
-                Open the popup and sign in with your Involets email and password — or press
+                Open the popup and sign in with your Involets email and password, or press
                 <strong> Connect to your desk</strong> to take the session from the desk you are
                 already signed in to, with no password at all.
               </Step>
@@ -982,7 +982,7 @@ function Extension() {
 
             <p style={{ margin: '4px 0 18px', paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-muted)', textWrap: 'pretty' }}>
               Chrome may remind you about developer-mode extensions each time it opens. That notice
-              is about where the extension came from, not about what it does — and it will go once
+              is about where the extension came from, not about what it does, and it will go once
               Involets is on the Web Store.
             </p>
           </div>
@@ -999,7 +999,7 @@ function Extension() {
             <Note icon="badge-check" title="The toolbar wears the clock" body="While something is running the button carries the elapsed time, so whatever tab you are on is enough to see it." />
             <Note icon="cloud-off" title="Offline is normal" body="The clock keeps going. An entry made offline lands on the desk when the connection comes back." />
             <Note icon="folder" title="It never invents a project" body="You start from work already on your desk. There is no way to make a project, a client or an invoice from here." />
-            <Note icon="user" title="It says whose desk it is" body="Your name, your address and your picture sit in the head, so two accounts are never mistaken for one. Press them to open the desk, or to log out — which leaves nothing of yours in the browser." />
+            <Note icon="user" title="It says whose desk it is" body="Your name, your address and your picture sit in the head, so two accounts are never mistaken for one. Press them to open the desk, or to log out. Logging out leaves nothing of yours in the browser." />
             <Note icon="bell-off" title="It does not interrupt" body="No notifications, no nudges, no prompts about idle time. The one thing it will do is keep counting." />
           </div>
 

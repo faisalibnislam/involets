@@ -237,7 +237,7 @@ private struct Away: View {
           .font(.system(size: 13))
           .foregroundStyle(.secondary)
           .padding(.top, 1)
-        Text("The clock kept going while \(locked ? "your Mac was locked" : "you were away") — about \(hm(minutes)).")
+        Text("The clock kept going while \(locked ? "your Mac was locked" : "you were away") for about \(hm(minutes)).")
           .font(Face.sans(12))
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -324,7 +324,7 @@ private struct Rows: View {
           }
           if rows.count > cap {
             Button(action: { onOpen("time") }) {
-              Text("\(rows.count - cap) more — open the timesheet")
+              Text("\(rows.count - cap) more in the timesheet")
                 .font(Face.sans(11)).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -527,7 +527,7 @@ private struct AddTime: View {
         .padding(.bottom, 2)
       } else {
       PopMenu(items: model.snapshot.trackable.map { project in
-        .init(title: project.client.isEmpty ? project.name : "\(project.name) — \(project.client)") {
+        .init(title: project.client.isEmpty ? project.name : "\(project.name) · \(project.client)") {
           draft.project = project.id
         }
       }) {
@@ -874,7 +874,7 @@ private struct Welcome: View {
       Wordmark()
         .padding(.bottom, 16)
       Text("Connect this Mac").font(Face.figure(19))
-      Text("It tracks against the projects on your desk, so it needs to know whose desk it is. There is no password to type — connecting picks up the session you already have.")
+      Text("It tracks against the projects on your desk, so it needs to know whose desk it is. There is no password to type. Connecting picks up the session you already have.")
         .font(Face.sans(12))
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
