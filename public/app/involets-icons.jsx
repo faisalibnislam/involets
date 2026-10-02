@@ -72,58 +72,62 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
    gloss, no photographic light. */
 (function () {
 const W = '#FFFFFF';
-const INK = '#241F19';
+const INK = '#14171C';
 
 /* The palette: the Involets stationery hues taken up to app-icon saturation.
    Periwinkle stays the house colour, so it leads. */
 /* Every ground is a folder colour from the stationery set, taken one step
    darker for the foot of the tile. Nothing here is invented: an icon and the
    project folder it stands beside are the same hue. */
+/* The grounds, retuned for the October 2026 look: brighter and more
+   saturated, lit from the top, so the drawn icons sit beside the supplied
+   artwork of the seven core apps. Whites are white and blacks are cool;
+   nothing is cream or brown-ink any more. */
 const GROUNDS = {
-  indigo: ['#5A65D6', '#4E59C8'],
-  sky: ['#4C9EE8', '#3F90DA'],
-  green: ['#4CAE74', '#40A167'],
-  gold: ['#E2B03C', '#D4A22F'],
-  coral: ['#E86D5C', '#DA604F'],
-  violet: ['#A063C4', '#9256B6'],
-  teal: ['#33A9A0', '#2A9C93'],
-  ink: ['#5A5346', '#4C463A'],
-  slate: ['#6C7A8C', '#5F6D7F'],
-  paper: ['#FFFDF9', '#F7F2E8'],
-  clay: ['#B4785A', '#A66B4E'],
-  amber: ['#D98A2B', '#CB7D20'],
-  orange: ['#E8925A', '#DA854D'],
-  red: ['#E05E52', '#D25146'],
-  purple: ['#A063C4', '#9256B6'],
-  pink: ['#DE6E92', '#D06185'],
-  grey: ['#6C7A8C', '#5F6D7F'],
-  blue: ['#4C9EE8', '#3F90DA'],
-  emerald: ['#4CAE74', '#40A167'],
-  sea: ['#33A9A0', '#2A9C93'],
-  periwinkle: ['#7C86E0', '#6F79D2'],
-  moss: ['#7A9E4B', '#6D913E'],
-  ocean: ['#2F7EB5', '#2571A8'],
-  wine: ['#A9506B', '#9B435E'],
-  mist: ['#E6E3DC', '#DBD7CE'],
-  cream: ['#EFE3C8', '#E5D7B7'],
-  mint: ['#A6D9BE', '#95CDB0'],
-  blush: ['#F1D5DB', '#E8C6CD'],
+  indigo: ['#5B6CFF', '#2F45EA'],
+  sky: ['#55AEFF', '#2A7CF2'],
+  green: ['#34D484', '#11A65C'],
+  gold: ['#FFD54F', '#F6A91C'],
+  coral: ['#FF806C', '#F0503A'],
+  violet: ['#9473FF', '#6A45F2'],
+  teal: ['#33D7E6', '#10AEC6'],
+  ink: ['#3B3F47', '#15171C'],
+  slate: ['#8E99A8', '#5D697A'],
+  paper: ['#FFFFFF', '#EBF0F5'],
+  clay: ['#DD9268', '#B8653C'],
+  amber: ['#FFB84D', '#F4861C'],
+  orange: ['#FFA057', '#F2702A'],
+  red: ['#FF6352', '#E6362A'],
+  purple: ['#9473FF', '#6A45F2'],
+  pink: ['#FF80AC', '#EB4D86'],
+  grey: ['#8E99A8', '#5D697A'],
+  blue: ['#55AEFF', '#2A7CF2'],
+  emerald: ['#34D484', '#11A65C'],
+  sea: ['#33D7E6', '#10AEC6'],
+  periwinkle: ['#95A2FF', '#6474F4'],
+  moss: ['#93D057', '#5EA230'],
+  ocean: ['#42A2EE', '#1C6CC6'],
+  wine: ['#D05A82', '#9E2E57'],
+  mist: ['#F1F4F8', '#DCE3EA'],
+  cream: ['#FFF4D8', '#FCE1A2'],
+  mint: ['#BDF2D7', '#8EE0B6'],
+  blush: ['#FFE3E8', '#FFC6D2'],
 };
 
 /* Supporting colours, used inside compositions rather than as grounds. */
 const C = {
-  ink: '#2C2620',
-  inkSoft: '#4A423A',
-  paper: '#FFFDF9',
-  paperEdge: '#E4DCCB',
-  gold: '#E2B03C',
-  coral: '#E86D5C',
-  sky: '#4C9EE8',
-  green: '#4CAE74',
-  violet: '#A063C4',
-  indigo: '#5A65D6',
-  rose: '#DE6E92',
-  clay: '#B4785A',
+  ink: '#1A1C21',
+  inkSoft: '#3E434B',
+  paper: '#FFFFFF',
+  paperEdge: '#DCE3EA',
+  gold: '#FDCA41',
+  coral: '#FF6B57',
+  sky: '#4FA3F5',
+  green: '#1DCB78',
+  violet: '#7C5CFF',
+  indigo: '#4A5CF5',
+  rose: '#F25C8E',
+  clay: '#C9774E',
 };
 
 /* A gradient, always upper-left to lower-right so the family shares one light. */
@@ -796,7 +800,7 @@ function ReminderIcon() {
       <path d="M32 12a13 13 0 0 1 13 13v10l4 6H15l4-6V25a13 13 0 0 1 13-13z" fill="#FFFFFF" />
       <path d="M26 45a6 6 0 0 0 12 0z" fill="#FFFFFF" />
       <circle cx="32" cy="10" r="3.2" fill="#8A6A18" />
-      <path d="M22 27a10 10 0 0 1 8-9" stroke="#F6EBC8" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity=".8" />
+      <path d="M22 27a10 10 0 0 1 8-9" stroke="#FFF1C9" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity=".8" />
     </g>
   );
 }
@@ -895,7 +899,7 @@ function GSolitaire({ id }) {
   return (
     <g>
       <defs>
-        <Grad id={id + '-face'} from={W} to="#EDE7DA" />
+        <Grad id={id + '-face'} from={W} to="#E3E9EF" />
         <Grad id={id + '-back'} from="#8E98EE" to="#4F5CB2" />
       </defs>
       <Drop><rect x="11" y="21" width="25" height="33" rx="4" transform="rotate(-16 23.5 37.5)" /></Drop>
@@ -937,8 +941,8 @@ function GRush({ id }) {
       <defs>
         <Grad id={id + '-paper'} from={W} to="#E9E1D0" />
       </defs>
-      <rect x="7" y="28" width="19" height="26" rx="2.5" fill="#FFFDF9" opacity=".42" transform="rotate(-19 16.5 41)" />
-      <rect x="18" y="19" width="19" height="26" rx="2.5" fill="#FFFDF9" opacity=".7" transform="rotate(-8 27.5 32)" />
+      <rect x="7" y="28" width="19" height="26" rx="2.5" fill="#FFFFFF" opacity=".42" transform="rotate(-19 16.5 41)" />
+      <rect x="18" y="19" width="19" height="26" rx="2.5" fill="#FFFFFF" opacity=".7" transform="rotate(-8 27.5 32)" />
       <g transform="rotate(7 38 33)">
         <Drop><path d="M27 13h23v34l-3.8-2.7L42.4 47l-3.8-2.7L34.8 47 31 44.3 27.2 47z" /></Drop>
         <path d="M27 13h23v34l-3.8-2.7L42.4 47l-3.8-2.7L34.8 47 31 44.3 27.2 47z" fill={'url(#' + id + '-paper)'} />
@@ -984,7 +988,7 @@ function Widgets({ id }) {
    body, a tinted shape behind or beside it, and at most one accent. Depth is
    the family's own — a soft drop under the body and a lit top edge — never a
    render. Everything sits in the same 64x64 box as the ground beneath it. */
-const P = '#FFFDF9';
+const P = '#FFFFFF';
 const A = {};
 const lit = (d, o) => <path d={d} fill={W} opacity={o == null ? 0.5 : o} />;
 
