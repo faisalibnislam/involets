@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -49,10 +48,10 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
 const DS = window.DaylineDesignSystem_8d2489;
 const { Icon, Logo, Avatar, Button, Toast } = DS;
 
-const SECTIONS = ['overview', 'users', 'support', 'apps', 'wallpapers', 'assistant', 'currencies', 'flags', 'announce', 'emails', 'audit'];
+const SECTIONS = ['overview', 'users', 'support', 'apps', 'wallpapers', 'currencies', 'flags', 'announce', 'emails', 'audit'];
 const TITLES = {
   overview: 'Overview', users: 'People', support: 'Support', apps: 'App Store',
-  wallpapers: 'Wallpapers', assistant: 'Assistant', currencies: 'Currencies',
+  wallpapers: 'Wallpapers', currencies: 'Currencies',
   flags: 'Feature flags', announce: 'Announcements', emails: 'Emails',
   audit: 'Audit log',
 };

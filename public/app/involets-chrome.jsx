@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -65,7 +64,6 @@ const Z = {
   windowTop: 260,
   widgetPinned: 300,
   widgetActive: 500, /* a widget with an open popover, so it clears its pinned siblings */
-  assistant: 510,    /* desk furniture: above the widgets it stands beside, below every menu */
   dock: 520,
   toast: 600,
   overview: 700,
@@ -2887,7 +2885,7 @@ function liftDsMenus() {
     el.style.zIndex = String(Z.menu);
 
     /* and lift the whole window with it, since that is what the dock and the
-       assistant are actually competing against */
+       widgets are actually competing against */
     const win = holderOf(el);
     if (win && !raised.has(win)) {
       raised.set(win, win.style.zIndex || '');

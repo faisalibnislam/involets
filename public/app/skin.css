@@ -287,11 +287,14 @@ section[data-part="window"] > header[data-part="titlebar"] {
 
 /* The App Store's and Settings' sidebars: app.html paints them with the
    selection colour, which is too strong for a whole column. The palest sky
-   instead, with a sky rule against the content. */
+   instead. A sidebar never draws a line at its edge: its own ground is the
+   edge, here and in every other rail on the desk. */
 nav[aria-label="Settings sections"],
-nav[aria-label="App Store sections"] {
+nav[aria-label="App Store sections"],
+nav[aria-label="Admin sections"] {
   background: var(--surface-tint) !important;
-  border-right-color: var(--p-sky) !important;
+  border-left: none !important;
+  border-right: none !important;
 }
 
 /* ---- legibility ----

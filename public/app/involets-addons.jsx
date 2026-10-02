@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -1070,7 +1069,7 @@ function CalculatorApp({ data, save }) {
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(230px,290px) 1fr', height: '100%', minHeight: 0 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', padding: 18, borderRight: '1px solid var(--border-hairline)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', padding: 18, background: 'var(--surface-sunken)' }}>
         <div style={{ padding: '18px 16px', marginBottom: 14, borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)', boxShadow: 'var(--shadow-press)', textAlign: 'right' }}>
           <div style={{ minHeight: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{acc !== null ? acc + ' ' + (op || '') : ' '}</div>
           <div style={{ fontFamily: 'var(--font-serif)', fontSize: 34, lineHeight: 1.2, color: 'var(--text-title)', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur}</div>

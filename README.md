@@ -70,7 +70,7 @@ somebody else's secret are each refused by a policy.
 
 `cleanUrls` serves each document without its extension, so the desk is `/`, the
 staff console is `/admin`, and the static pages are `/terms`, `/privacy`,
-`/support`, `/review`, `/duck`, `/extension`.
+`/support`, `/review`, `/extension`.
 
 `/app` and `/console` are **redirects** to the first two rather than rewrites:
 under `cleanUrls` a rewrite to `/admin.html` resolves against nothing and 404s,

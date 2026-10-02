@@ -21,7 +21,6 @@ features, pricing and a help centre — built from `site/` (see "The marketing s
 | `Involets Admin.dc.html` | The staff console (dark scope). |
 | `Involets Terms.dc.html`, `Involets Privacy.dc.html`, `Involets Support.dc.html` | Static pages. |
 | `Involets Extension.dc.html` | The browser extension: a popup that mounts the desk's own `IVC.TimerPanel`. |
-| `Baby Duck.dc.html` | The assistant, on its own. |
 
 Each `.dc.html` is a Design Component: a template, a logic class, and a `data-props` JSON block.
 It opens directly in a browser. The design system is bound at
@@ -39,7 +38,6 @@ restyling raw HTML, and style against its tokens (`var(--*)`), never raw hex.
 | `app/involets-screens.jsx` | The seven core screens, the shell they share, and Settings. Publishes into `window.IVS`. |
 | `app/involets-icons.jsx` | `window.IVICONS` (the drawn app icons) and `window.IVAV` (the sixteen avatars). |
 | `app/involets-boot.jsx` | `window.IVBOOT` and `window.IVDELIGHT`. |
-| `app/involets-assistant.jsx` | `window.IVASSIST` — the assistant on the desk. |
 | `app/involets-games.jsx` | `window.IVGAMES` — the three games in the store. |
 | `app/involets-widgets.jsx` | `window.IVWIDGETS` — the widget gallery. |
 | `app/involets-payments.jsx` | `window.IVPAY` — how a client is told to pay. |
@@ -58,7 +56,7 @@ restyling raw HTML, and style against its tokens (`var(--*)`), never raw hex.
 | `app/involets-auth.jsx` | Landing desk, marketing bands, login/sign-up/reset, landing widgets. |
 | `app/involets-store-meta.js` | `window.IVMETA` — the store's editable layer (see below). |
 | `app/data.9.js` | `window.IV` — the data layer and its seed: 8 projects across 5 clients, 23 entries over two working weeks. Deliberately small and dense; see the note at the top of the file before adding records. |
-| `app/involets-pages.8.jsx`, `app/duck.jsx`, `app/involets-mobile.jsx` | Static pages, the assistant, the phone build. |
+| `app/involets-pages.8.jsx`, `app/involets-mobile.jsx` | Static pages, the phone build. |
 
 ## The backend
 
@@ -114,9 +112,9 @@ the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
 - **Globals, not modules.** These files are plain scripts loaded in order; each IIFE reads what
   it needs off `window` (`IVS`, `IVC`, `IVADD`, `IVMETA`, `IVICONS`, `IVADMIN`, `IVSTORE`,
   `IVDRAFT`, `IVGAMES`). No imports, no bundler.
-- **Every shared namespace is pre-created and then filled IN PLACE.** Each of the seventeen files
+- **Every shared namespace is pre-created and then filled IN PLACE.** Each of the sixteen files
   opens with a block of `window.IVC = window.IVC || {};` lines, and every defining file uses
-  `Object.assign(window.IVC, {…})` rather than `window.IVC = {…}`. That is what makes seventeen
+  `Object.assign(window.IVC, {…})` rather than `window.IVC = {…}`. That is what makes sixteen
   parallel loads safe: a file that captures `window.IVC` at evaluation time holds the same object
   the chrome file fills a moment later. Replacing one of those with a wholesale assignment
   reintroduces a race that shows up as an intermittent white screen. `IVADD.CATALOG` is a getter,
@@ -143,8 +141,8 @@ the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
 - **Dates** are formatted through the store helper (`shortDate`), not per screen.
 - Copy is sentence case, second person, present tense. No emoji anywhere.
 - **One arrow, everywhere.** No hand of any kind in Involets — not the pointing hand on a
-  button, a link, a menu row, a tab or a dock tile, and not the grab hand on a title bar,
-  a widget or the duck. Each document's override block sets `cursor: default !important`
+  button, a link, a menu row, a tab or a dock tile, and not the grab hand on a title bar
+  or a widget. Each document's override block sets `cursor: default !important`
   on the affordance selectors and on `[style*="cursor: pointer"]` and `[style*="cursor:
   grab"]` (which catches `grabbing` too), so a new inline `cursor: 'pointer'` or `'grab'`
   is harmless — but do not add one, and note the design system reaches for `grab` itself,
@@ -299,7 +297,7 @@ Four rules hold the site together:
 ## Verifying a change
 
 Open the DC in a browser. The console should be silent — the Babel 500 KB note is gone with the
-split, so a new warning means something you just did. The App DC loads all seventeen modules
+split, so a new warning means something you just did. The App DC loads all sixteen modules
 through 0×0 `IVS.Loader` mounts; adding a module means adding one of those (and to the console
 and extension documents too, if they need it).
 

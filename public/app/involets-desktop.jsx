@@ -18,7 +18,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -44,19 +43,7 @@ const { Wallpaper, Duration, Money, Button, IconButton, TimerButton, Icon, Logo,
 const C = window.IVC;
 const S = window.IVS;
 const D = window.IVDELIGHT;
-const AS = window.IVASSIST;
 
-/* The assistant is OFF on a desk nobody has set up yet.
- *
- * It used to arrive on, on the reasoning that a thing you can dismiss costs
- * nothing to offer. But the first thing a new freelancer sees should be their
- * own work, and a character that has to be dismissed before that is a cost
- * however small the button is. Settings turns it on, and the console's
- * "On for new workspaces" says the same thing in the same words.
- *
- * Only new desks. A saved desk carries its own `assist` and that wins over
- * this, so anybody who has the duck keeps the duck. */
-const ASSIST_DEFAULT = { on: false, who: 'duck', onTop: false, hideUntil: 0 };
 const APPS = {
   dashboard: { solo: true, label: 'Overview', icon: 'layout-dashboard', tint: 'lavender', w: 980, h: 620 },
   time: { solo: true, label: 'Timesheet', icon: 'clock', tint: 'sky', w: 940, h: 600 },
@@ -599,7 +586,7 @@ const isBundled = (id) => {
 /* The desk cannot draw without these, and they arrive as separate files. */
 const NEEDS = [
   ['IVC', 'WindowFrame2'], ['IVS', 'DashboardScreen'], ['IVICONS', 'AppIcon'],
-  ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'], ['IVASSIST', 'Assistant'],
+  ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'],
   ['IVDELIGHT', 'Printer'], ['IVWIDGETS', 'WidgetManager'], ['IVPAY', 'titleOf'],
   ['IVADD', 'byId'], ['IVSTORE', 'AppStoreScreen'], ['IVGAMES', 'CATALOG'],
   /* The store: the first render hands it the deleted-project list. */
@@ -1027,7 +1014,7 @@ function Desk(props) {
   /* Events are the half of the centre that cannot be derived from data: an
      install happened, and nothing in the catalog remembers when. */
   const [events, setEvents] = React.useState((saved && saved.events) || []);
-  const [notif, setNotif] = React.useState(Object.assign({ on: true, overdue: true, unbilled: true, timer: true, apps: true, fromApps: true, badge: true, toast: true, assistant: true, keep: 150, mailWeekly: true, mailOverdue: true, mailPaid: true, mailNews: false }, (saved && saved.notif) || {}));
+  const [notif, setNotif] = React.useState(Object.assign({ on: true, overdue: true, unbilled: true, timer: true, apps: true, fromApps: true, badge: true, toast: true, keep: 150, mailWeekly: true, mailOverdue: true, mailPaid: true, mailNews: false }, (saved && saved.notif) || {}));
   const logEvent = (e) => setEvents((prev) => [Object.assign({ id: 'ev' + Date.now() + Math.round(Math.random() * 999), when: 'just now' }, e)].concat(prev).slice(0, 60));
   /* Rebuild the action from the stored reference, since a function cannot be
      serialised — this is what makes a restored install notice still open its
@@ -1066,14 +1053,6 @@ function Desk(props) {
   const [milestones, setMilestones] = React.useState((saved && saved.milestones) || {});
   /* a counter, so a shredded invoice re-renders every screen that lists them */
   const [deletedTick, setDeletedTick] = React.useState(0);
-  const [assist, setAssist] = React.useState(() => {
-    const was = (saved && saved.assist) || {};
-    /* one-time: the character used to default to always-on-top and nobody
-       opted into it, so a session that still says so forgets it */
-    const fixed = was.v2 ? was : Object.assign({}, was, { onTop: false, v2: 1 });
-    return Object.assign({}, ASSIST_DEFAULT, fixed);
-  });
-  const [bubble, setBubble] = React.useState(null);
   const [online, setOnline] = React.useState(typeof navigator === 'undefined' || navigator.onLine !== false);
   const [shortcuts, setShortcuts] = React.useState(false);
   /* aboutApp, not about: `about` is already taken a few lines down by the
@@ -1480,7 +1459,7 @@ function Desk(props) {
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, dockOrder: DOCK_ORDER, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
-          milestones: milestones, assist: assist, docPageSize: docPageSize,
+          milestones: milestones, docPageSize: docPageSize,
           installed: installed, seeded: seeded, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
       } catch (e) {
@@ -1496,7 +1475,7 @@ function Desk(props) {
     flushSave.current = write;
     const t = setTimeout(write, 320);
     return () => clearTimeout(t);
-  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole, docPageSize]);
+  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, installed, addonData, addonWidgets, sizes, staffRole, docPageSize]);
 
   /* pagehide rather than beforeunload: it fires on a reload, on a close, and
      on the back/forward cache, which beforeunload does not reliably do. The
@@ -2424,7 +2403,6 @@ function Desk(props) {
           setInstalling(null);
           setToast({ tone: 'success', message: app.name + ' installed · added to your App Drawer' });
           logEvent({ icon: app.icon, tint: app.tint, title: app.name + ' installed', body: 'Added to your App Drawer · click to open', opens: 'addon:' + app.id });
-          say('installed', { name: app.name });
         }
       }
     }, 220);
@@ -2543,7 +2521,6 @@ function Desk(props) {
     IV.markInvoicePaid(inv.id);
     setToast({ tone: 'success', message: inv.id + ' marked paid' });
     setChaching({ amount: inv.total, at: Date.now() });
-    say('paid');
 
     /* the ledger clearing is its own quiet note, in handwriting */
     if (wasOutstanding.length <= 1) setSettled(true);
@@ -2623,7 +2600,6 @@ function Desk(props) {
         IV.trashAdd('invoice', inv);
         IV.invoices = IV.invoices.filter((i) => i.id !== inv.id);
         if (IV.bump) IV.bump();
-        say('deleted');
         wins.filter((w) => w.record && w.record.id === inv.id).forEach((w) => close(w.key));
       }
       return null;
@@ -2633,7 +2609,6 @@ function Desk(props) {
 
   /* Creating an invoice: the first one is a moment worth marking. */
   const noteInvoiceCreated = () => {
-    say('created');
     if (milestones.firstInvoice) return;
     setMilestones((m) => Object.assign({}, m, { firstInvoice: true }));
     setCelebration({
@@ -2643,35 +2618,6 @@ function Desk(props) {
     });
   };
 
-  /* One entry point for everything the assistant might mention. It is a
-     no-op when the assistant is off or hidden, so callers never have to ask. */
-  const assistantHidden = () => {
-    if (!assist.on) return true;
-    if (assist.hideUntil === 'today') {
-      const today = new Date().toDateString();
-      return assist.hiddenDay === today;
-    }
-    return !!(assist.hideUntil && Date.now() < assist.hideUntil);
-  };
-  const say = (kind, ctx) => {
-    if (assistantHidden()) return;
-    const text = AS.lineFor(kind, ctx);
-    if (!text) return;
-    setBubble({ text: text, at: Date.now(), kind: kind });
-  };
-  React.useEffect(() => {
-    if (!bubble) return undefined;
-    const t = setTimeout(() => setBubble(null), 5400);
-    return () => clearTimeout(t);
-  }, [bubble]);
-
-  const patchAssist = (next) => setAssist((cur) => {
-    const merged = Object.assign({}, cur, next);
-    if (next.hideUntil === 'today') merged.hiddenDay = new Date().toDateString();
-    if (next.hideUntil && next.hideUntil !== 'today') merged.hiddenDay = null;
-    if (next.on) { merged.hideUntil = 0; merged.hiddenDay = null; }
-    return merged;
-  });
 
 
   const toggleTimer = () => {
@@ -2695,12 +2641,9 @@ function Desk(props) {
          exactly as you typed it. */
       const kept = track.round ? Math.max(15, Math.round(minutes / 15) * 15) : minutes;
       IV.commitTimer(pid, kept, timerWhat);
-      const dur = Math.floor(kept / 60) + 'h ' + String(kept % 60).padStart(2, '0') + 'm';
-      say('timerStop', { dur: dur });
     } else {
       IV.startTimer(pid, timerWhat);
       startClock(0);
-      say('timerStart');
     }
   };
 
@@ -2980,8 +2923,6 @@ function Desk(props) {
         onBiz={(patch) => setBiz((cur) => Object.assign({}, cur, patch))}
         brand={brand}
         onBrand={setBrand}
-        assist={assist}
-        onAssist={patchAssist}
         track={track}
         onTrack={patchTrack}
         avatar={avatar}
@@ -3614,17 +3555,6 @@ function Desk(props) {
         {printing ? <D.Printer invoiceId={printing.id} onDone={finishPrinting} /> : null}
         {chaching ? <D.ChaChing key={chaching.at} amount={chaching.amount} currency={IV.business.currency} onDone={() => setChaching(null)} /> : null}
         {shredding ? <D.Shredder invoice={shredding} onCancel={() => setShredding(null)} onShred={confirmShred} /> : null}
-        {/* the companions: the assistant on the desk, the screensaver over
-            everything */}
-        {!phone && assist.on && !assistantHidden() ? (
-          <AS.Assistant
-            settings={assist}
-            bubble={bubble}
-            bounds={{ w: deskW, h: deskH }}
-            onSettings={patchAssist}
-            onDismissBubble={() => setBubble(null)}
-          />
-        ) : null}
 
 
         {celebration ? <D.Celebration icon={celebration.icon} tint={celebration.tint} title={celebration.title} body={celebration.body} onDone={() => setCelebration(null)} /> : null}

@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -683,7 +682,7 @@ function StoreRail({ cat, setCat, counts, installedCount, q, setQ }) {
     </button>
   );
   return (
-    <nav aria-label="App Store sections" style={{ flex: '0 0 auto', width: 196, borderRight: '1px solid var(--border-hairline)', background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
+    <nav aria-label="App Store sections" style={{ flex: '0 0 auto', width: 196, background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 14px' }}>
         <window.IVICONS.AppIcon app="appstore" size={34} />
         <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>App Store</span>
