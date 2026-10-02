@@ -1781,7 +1781,8 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
               ]}
             />
             {tracksTime ? <Button size="sm" variant="secondary" iconLeft="play" onClick={() => onOpenSheet && onOpenSheet({ mode: 'start', project: p.id })}>Start timer</Button> : null}
-            <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>
+            {/* Create invoice lives once on this page, on the Remaining / Unbilled
+                card beside the figure it bills, not here as well. */}
           </React.Fragment>
         }
       >
@@ -1933,7 +1934,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
                   ))}
                 </Card>
               ) : (
-                <EmptyState icon="file-text" tint="sky" title="Nothing invoiced yet" description={p.model === 'hourly' ? 'Pick unbilled time and turn it into an invoice.' : 'Bill part or all of the project value.'} action={<Button iconLeft="file-text" onClick={() => onCreateInvoice(p)}>Create invoice</Button>} />
+                <EmptyState icon="file-text" tint="sky" title="Nothing invoiced yet" description={p.model === 'hourly' ? 'Pick unbilled time and turn it into an invoice.' : 'Bill part or all of the project value.'} />
               )
             ) : (
               <Card padding="lg" style={{ maxWidth: 460 }}>
