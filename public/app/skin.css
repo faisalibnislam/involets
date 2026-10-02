@@ -44,6 +44,16 @@
   --p-sky: #CAE6FF;
   --p-red: #E5372B;
 
+  /* The text shades. The palette's colours are fills: green, yellow and the
+     blue are too light to be words on white, and the red is just short of
+     4.5:1. Where a colour has to BE text (a link, an overdue sum, a warning)
+     it takes its own colour darkened toward black, which keeps the hue and
+     clears 4.5:1 on white and on that colour's own pale tint. */
+  --p-yellow-ink: color-mix(in srgb, var(--p-yellow) 42%, var(--p-black));
+  --p-green-ink: color-mix(in srgb, var(--p-green) 50%, var(--p-black));
+  --p-blue-ink: color-mix(in srgb, var(--p-blue) 66%, var(--p-black));
+  --p-red-ink: color-mix(in srgb, var(--p-red) 70%, var(--p-black));
+
   /* ---- neutrals: the two greys, then black mixed in ---- */
   --warm-25: var(--p-white);
   --warm-50: color-mix(in srgb, var(--p-grey-1) 50%, var(--p-white));
@@ -67,12 +77,12 @@
   --sky-100: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
   --sky-200: var(--p-sky);
   --sky-350: var(--p-blue);
-  --sky-600: var(--p-blue);
+  --sky-600: var(--p-blue-ink);
   --sky-800: var(--p-black);
   --lav-100: color-mix(in srgb, var(--p-blue) 14%, var(--p-white));
   --lav-200: color-mix(in srgb, var(--p-blue) 32%, var(--p-white));
   --lav-350: var(--p-blue);
-  --lav-600: var(--p-blue);
+  --lav-600: var(--p-blue-ink);
   --lav-800: var(--p-black);
   --but-100: color-mix(in srgb, var(--p-yellow) 22%, var(--p-white));
   --but-200: color-mix(in srgb, var(--p-yellow) 50%, var(--p-white));
@@ -87,13 +97,13 @@
   --sag-100: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
   --sag-200: color-mix(in srgb, var(--p-green) 38%, var(--p-white));
   --sag-350: var(--p-green);
-  --sag-600: var(--p-green);
+  --sag-600: var(--p-green-ink);
   --sag-800: var(--p-black);
   --cor-100: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
   --cor-200: color-mix(in srgb, var(--p-red) 28%, var(--p-white));
   --cor-350: color-mix(in srgb, var(--p-red) 70%, var(--p-white));
-  --cor-600: var(--p-red);
-  --cor-800: var(--p-red);
+  --cor-600: var(--p-red-ink);
+  --cor-800: var(--p-red-ink);
   --cre-100: var(--p-grey-1);
   --cre-200: var(--p-grey-2);
   --cre-350: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2));
@@ -117,10 +127,10 @@
   --text-title: var(--p-black);
   --text-body: var(--p-black);
   --text-secondary: color-mix(in srgb, var(--p-black) 72%, var(--p-white));
-  --text-muted: color-mix(in srgb, var(--p-black) 58%, var(--p-white));
+  --text-muted: color-mix(in srgb, var(--p-black) 62%, var(--p-white));
   --text-faint: color-mix(in srgb, var(--p-black) 32%, var(--p-white));
   --text-inverse: var(--p-white);
-  --text-link: var(--p-blue);
+  --text-link: var(--p-blue-ink);
   --text-link-hover: var(--p-black);
 
   --border-hairline: var(--p-grey-1);
@@ -142,8 +152,8 @@
   --accent-ink: var(--p-black);
 
   --money-positive: var(--p-black);
-  --money-owed: var(--p-red);
-  --money-muted: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --money-owed: var(--p-red-ink);
+  --money-muted: var(--text-muted);
   --bar-track: var(--p-grey-1);
   --bar-billed: var(--p-green);
   --bar-unbilled: var(--p-yellow);
@@ -160,7 +170,7 @@
   --status-paid: var(--p-green);
   --status-paid-surface: color-mix(in srgb, var(--p-green) 22%, var(--p-white));
   --status-paid-edge: color-mix(in srgb, var(--p-green) 40%, var(--p-white));
-  --status-overdue: var(--p-red);
+  --status-overdue: var(--p-red-ink);
   --status-overdue-surface: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
   --status-overdue-edge: color-mix(in srgb, var(--p-red) 28%, var(--p-white));
   --status-unbilled: var(--p-yellow);
@@ -171,10 +181,10 @@
   --status-running-edge: color-mix(in srgb, var(--p-green) 38%, var(--p-white));
   --status-archived: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
   --status-archived-surface: var(--p-grey-1); --status-archived-edge: var(--p-grey-2);
-  --success: var(--p-green);  --success-surface: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
-  --warning: var(--p-yellow); --warning-surface: color-mix(in srgb, var(--p-yellow) 22%, var(--p-white));
-  --danger: var(--p-red);     --danger-surface: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
-  --info: var(--p-blue);      --info-surface: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
+  --success: var(--p-green-ink);  --success-surface: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
+  --warning: var(--p-yellow-ink); --warning-surface: color-mix(in srgb, var(--p-yellow) 22%, var(--p-white));
+  --danger: var(--p-red-ink);     --danger-surface: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
+  --info: var(--p-blue-ink);      --info-surface: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
 
   /* ---- buttons: black pills, flat ---- */
   --btn-primary-bg: var(--p-black);
@@ -215,8 +225,8 @@
 }
 
 /* app.html steps --text-muted darker on #dc-root, which beats :root, so the
-   palette's value is restated there: black at 58%, 5:1 on the light grey. */
-#dc-root { --text-muted: color-mix(in srgb, var(--p-black) 58%, var(--p-white)); }
+   palette's value is restated there: black at 62%, 5:1 on the light grey. */
+#dc-root { --text-muted: color-mix(in srgb, var(--p-black) 62%, var(--p-white)); }
 
 /* Headings. Everything that used to ask for the serif now gets Inter Tight
    at medium weight with tight tracking, whether it asked through a type class
@@ -254,6 +264,11 @@ section[data-part="window"] > header[data-part="titlebar"] {
   border-bottom-color: rgb(0 0 0 / .06) !important;
 }
 
+/* the close control is a pill, like every other small control on the desk */
+[data-part="titlebar"] button[aria-label="Close"] {
+  border-radius: 999px !important;
+}
+
 /* The dock is solid white with a light shadow, and the menu bar nearly so, as
    in the reference's top navigation, rather than frosted glass that takes on
    the wallpaper's green. */
@@ -278,6 +293,40 @@ nav[aria-label="App Store sections"] {
   background: var(--surface-tint) !important;
   border-right-color: var(--p-sky) !important;
 }
+
+/* ---- legibility ----
+   Measured, not judged: every line of text on every screen was checked
+   against the ground it sits on (4.5:1, or 3:1 at 24px and over). What
+   failed, and the fix for each:
+
+   1. Words set in a colour meant as a fill. The accent and the states are
+      the palette's light colours; where a screen writes words in one of
+      them, they take that colour's text shade instead. The match is on the
+      `color` property alone ("; color:" or the start of the attribute), so a
+      border-color or a background is left as it is. */
+#dc-root [style^="color: var(--accent)"], #dc-root [style*="; color: var(--accent)"] { color: var(--p-blue-ink) !important; }
+#dc-root [style^="color: var(--status-sent)"], #dc-root [style*="; color: var(--status-sent)"] { color: var(--p-blue-ink) !important; }
+#dc-root [style^="color: var(--status-running)"], #dc-root [style*="; color: var(--status-running)"],
+#dc-root [style^="color: var(--status-paid)"], #dc-root [style*="; color: var(--status-paid)"] { color: var(--p-green-ink) !important; }
+#dc-root [style^="color: var(--status-unbilled)"], #dc-root [style*="; color: var(--status-unbilled)"] { color: var(--p-yellow-ink) !important; }
+#dc-root [style^="color: var(--status-draft)"], #dc-root [style*="; color: var(--status-draft)"],
+#dc-root [style^="color: var(--status-archived)"], #dc-root [style*="; color: var(--status-archived)"] { color: var(--text-muted) !important; }
+
+/*    Words ON the accent: the palette's blue is a mid tone, 3.2:1 under
+      white and 6.6:1 under black, so text on a blue fill is black. */
+#dc-root [style*="background: var(--accent)"] { color: var(--p-black) !important; }
+
+/* 2. Parts of a figure faded with opacity: the currency symbol at .7 and the
+      cents at .55. On a coloured or muted figure that fade is what fails.
+      They are drawn at full strength; their smaller size still sets them
+      apart from the whole units. */
+#dc-root [class*="iv-money"] span[style*="opacity"] { opacity: 1 !important; }
+
+/* 3. Labels faded on a tinted card (the stat cards' "Outstanding",
+      "1 overdue"): full strength on a tint. */
+#dc-root [style*="background: var(--paper-"] span[style*="opacity: 0.7"],
+#dc-root [style*="background: var(--paper-"] span[style*="opacity: 0.72"],
+#dc-root [style*="background: var(--paper-"] span[style*="opacity: 0.78"] { opacity: 1 !important; }
 
 /* A status badge writes its words in the state's colour. The palette's
    colours are fills, not inks, so on a badge the words are black and the

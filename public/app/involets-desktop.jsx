@@ -2330,7 +2330,7 @@ function Desk(props) {
       { id: 'set:tracking', kind: 'Settings', label: 'Time tracking', meta: 'Billable default, rounding, formats', icon: 'clock', tint: 'cream', action: () => open('settings') },
       { id: 'set:account', kind: 'Settings', label: 'Account and security', meta: 'Password, two-step, devices', icon: 'user', tint: 'cream', action: () => open('settings') },
       { id: 'set:brand', kind: 'Settings', label: 'Brand and appearance', meta: 'Logo, colours, fonts', icon: 'palette', tint: 'peach', action: () => open('brand') },
-      { id: 'set:wall', kind: 'Settings', label: 'Change wallpaper', meta: 'Six grounds to choose from', icon: 'image', tint: 'lavender', action: () => { setSettingsTab('wallpaper'); open('settings'); } },
+      { id: 'set:wall', kind: 'Settings', label: 'Change wallpaper', meta: 'The picture behind your desk', icon: 'image', tint: 'lavender', action: () => { setSettingsTab('wallpaper'); open('settings'); } },
     ]);
 
   /* The host contract every app receives: real data, and the actions that

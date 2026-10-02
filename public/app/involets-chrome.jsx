@@ -926,7 +926,7 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
       onPointerDown={(e) => e.stopPropagation()}
       style={{
         display: 'flex', alignItems: 'stretch', gap: 2, flex: '0 0 auto',
-        height: 34, padding: '0 8px 0 6px',
+        height: 41, padding: '0 8px 0 6px',
         background: 'var(--bg-page)',
         borderBottom: '1px solid var(--border-hairline)',
       }}
@@ -954,7 +954,7 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
                    inside already truncates, so a narrow window shortens every
                    tab evenly instead of pushing the last one out of sight. */
                 flex: '1 1 0', minWidth: 0,
-                margin: '4px 0 0', padding: '0 4px 0 9px', height: 30,
+                margin: '5px 0 0', padding: '0 4px 0 10px', height: 36,
                 borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
                 background: on ? 'var(--surface-paper)' : 'transparent',
                 border: '1px solid ' + (on ? 'var(--border-hairline)' : 'transparent'),
