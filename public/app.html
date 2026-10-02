@@ -40,10 +40,177 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   });
 }
 </script>
+<!-- THE POWER-ON SCREEN. Plain HTML and CSS in the page itself, so it is
+     the first thing painted, before a single module has loaded or compiled
+     (that takes a few seconds, and used to be a blank page). Its bar is
+     driven by the real thing: each step lights when the module it names has
+     actually arrived. When the desk mounts, the black opens as an iris from
+     the centre onto the meadow, and the desk assembles itself behind it.
+     The script below the markup owns it; nothing in the app needs to know. -->
+<link rel="preload" href="app/fonts/circular-std-book.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="app/fonts/circular-std-medium.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Circular Std"; src: url("app/fonts/circular-std-book.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("app/fonts/circular-std-medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@property --iv-iris { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+#iv-boot {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #000; color: #fff;
+  font-family: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  cursor: default; user-select: none;
+  /* the iris: a hole at the centre, 0 until the desk is ready */
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--iv-iris), #000 calc(var(--iv-iris) + 1px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--iv-iris), #000 calc(var(--iv-iris) + 1px));
+}
+#iv-boot.is-open { transition: --iv-iris 900ms cubic-bezier(.7, 0, .2, 1); --iv-iris: 150vmax; }
+#iv-boot.is-gone { display: none; }
+/* the light behind the mark: the brand's four colours, slowly breathing */
+#iv-boot .glow {
+  position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -330px 0 0 -280px;
+  border-radius: 50%; filter: blur(70px); opacity: .0;
+  background: conic-gradient(from 0deg, #5094D4, #1DCB78, #FDCA41, #CAE6FF, #5094D4);
+  animation: iv-glow-in 1.4s .2s ease-out forwards, iv-glow-turn 9s linear infinite;
+}
+@keyframes iv-glow-in { to { opacity: .22; } }
+@keyframes iv-glow-turn { to { transform: rotate(360deg); } }
+#iv-boot .mark {
+  position: relative; width: 196px; height: 40px; background: #fff;
+  -webkit-mask: url("app/logo/involets-full.svg") center / contain no-repeat;
+  mask: url("app/logo/involets-full.svg") center / contain no-repeat;
+  opacity: 0; transform: scale(.96); filter: blur(6px);
+  animation: iv-mark-in 900ms 120ms cubic-bezier(.2, .7, .2, 1) forwards;
+}
+@keyframes iv-mark-in { to { opacity: 1; transform: none; filter: none; } }
+/* the bar: the reference's segmented green pill, filling as modules land */
+#iv-boot .bar {
+  position: relative; width: 248px; height: 14px; margin-top: 44px; padding: 3px; box-sizing: border-box;
+  border-radius: 999px; background: rgb(255 255 255 / .1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
+  opacity: 0; animation: iv-fade 600ms 500ms ease-out forwards;
+}
+#iv-boot .fill {
+  display: block; height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #1DCB78, #4CE59A);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E") 0 0 / 8px 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E") 0 0 / 8px 100% repeat-x;
+  transition: width 260ms cubic-bezier(.2, .7, .2, 1);
+  box-shadow: 0 0 12px rgb(29 203 120 / .55);
+}
+#iv-boot .line {
+  position: relative; height: 20px; margin-top: 18px; min-width: 260px; text-align: center;
+  font-size: 13px; line-height: 20px; letter-spacing: .01em; color: rgb(255 255 255 / .62);
+  opacity: 0; animation: iv-fade 600ms 650ms ease-out forwards;
+}
+#iv-boot .line span { position: absolute; left: 0; right: 0; transition: opacity 240ms ease, transform 240ms ease; }
+#iv-boot .line span.out { opacity: 0; transform: translateY(-6px); }
+#iv-boot .line span.in { opacity: 0; transform: translateY(6px); }
+#iv-boot .foot {
+  position: absolute; bottom: 28px; left: 0; right: 0; text-align: center;
+  font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .34);
+  opacity: 0; animation: iv-fade 600ms 900ms ease-out forwards;
+}
+@keyframes iv-fade { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #iv-boot .glow { animation: iv-glow-in 1ms forwards; }
+  #iv-boot .mark, #iv-boot .bar, #iv-boot .line, #iv-boot .foot { animation-duration: 1ms; animation-delay: 0ms; }
+  #iv-boot.is-open { -webkit-mask-image: none; mask-image: none; transition: opacity 300ms ease; opacity: 0; }
+}
+/* The desk's own centred caption ("Waking up your workspace…") said what
+   this screen now says, just after it; the desk still assembles, silently. */
+[data-part="boot-caption"] { display: none !important; }
+</style>
 <script src="./support.js"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
 <body>
+<div id="iv-boot" role="progressbar" aria-label="Starting Involets" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="mark" role="img" aria-label="Involets"></div>
+  <div class="bar" aria-hidden="true"><i class="fill"></i></div>
+  <div class="line" aria-live="polite"><span>Powering on</span></div>
+  <div class="foot" aria-hidden="true">Time tracking and invoicing</div>
+</div>
+<script>
+/* Drives the power-on screen above. It always plays in full: every step is
+   shown, one at a time, at least STEP_MS apart, however fast the app loads,
+   and a step only lights once the module it names has really arrived (each
+   check is a fact about the window, read every 60ms), so it never claims
+   something that is not there. When the last step is lit (the desk itself
+   is on screen) the bar is full, it holds a beat, and the black opens.
+   A failsafe opens it regardless. */
+(function () {
+  var boot = document.getElementById('iv-boot');
+  if (!boot) return;
+  var fill = boot.querySelector('.fill');
+  var line = boot.querySelector('.line');
+  var w = window;
+  var has = function (ns, key) { return !!(w[ns] && w[ns][key]); };
+  /* A face is only fetched once something asks for it, so ask: the step
+     lights when Book and Medium are in, or after 2.5s, since a slow font is
+     no reason to keep the desk waiting (it swaps in when it lands). */
+  var started = Date.now(), typeLoaded = !document.fonts;
+  if (document.fonts && document.fonts.load) {
+    Promise.all([document.fonts.load('400 16px "Circular Std"'), document.fonts.load('500 16px "Circular Std"')])
+      .then(function () { typeLoaded = true; }, function () { typeLoaded = true; });
+  }
+  var STEPS = [
+    ['Starting the design system', function () { return !!w.DaylineDesignSystem_8d2489; }],
+    ['Reading your data', function () { return !!(w.IV && w.IV.invoices); }],
+    ['Setting the type', function () { return typeLoaded || Date.now() - started > 2500; }],
+    ['Starting the window manager', function () { return has('IVC', 'WindowFrame2'); }],
+    ['Drawing the icons', function () { return has('IVICONS', 'AppIcon'); }],
+    ['Opening your projects', function () { return has('IVS', 'DashboardScreen'); }],
+    ['Laying out the widgets', function () { return has('IVWIDGETS', 'WidgetManager'); }],
+    ['Unpacking the App Store', function () { return has('IVSTORE', 'AppStoreScreen') && has('IVADD', 'byId'); }],
+    ['Counting your hours', function () { return has('IVBOOT', 'useBootStage') && has('IVPAY', 'titleOf'); }],
+    ['Arranging your desk', function () { return !!document.querySelector('[data-part="menubar"], [data-part="dock"], [data-phone-app]'); }],
+  ];
+  var STEP_MS = 320, FIRST_MS = 700, FAILSAFE = 20000;
+  var lit = 0, last = Date.now() + (FIRST_MS - STEP_MS), label = 'Powering on', finished = false;
+  var say = function (text) {
+    if (text === label) return;
+    label = text;
+    var old = line.querySelector('span:not(.out)');
+    var next = document.createElement('span');
+    next.className = 'in'; next.textContent = text;
+    line.appendChild(next);
+    if (old) { old.className = 'out'; setTimeout(function () { old.remove(); }, 260); }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { next.className = ''; }); });
+  };
+  var show = function (pct) {
+    fill.style.width = pct.toFixed(1) + '%';
+    boot.setAttribute('aria-valuenow', String(Math.round(pct)));
+  };
+  var open = function () {
+    if (finished) return;
+    finished = true;
+    clearInterval(tick);
+    show(100);
+    say('Ready');
+    setTimeout(function () {
+      boot.classList.add('is-open');
+      setTimeout(function () { boot.classList.add('is-gone'); }, 1000);
+    }, 520);
+  };
+  var tick = setInterval(function () {
+    var now = Date.now();
+    if (lit < STEPS.length) {
+      var ok = false;
+      try { ok = STEPS[lit][1](); } catch (e) { ok = false; }
+      say(STEPS[lit][0] + '…');
+      if (ok && now - last >= STEP_MS) { lit += 1; last = now; }
+      /* the bar sits at the steps lit, and leans a little into the one in hand */
+      var lean = Math.min(1, (now - last) / STEP_MS) * .6;
+      show((lit + (lit < STEPS.length ? lean : 0)) / STEPS.length * 100);
+    } else if (now - last >= STEP_MS) {
+      open();
+    }
+  }, 60);
+  setTimeout(open, FAILSAFE);
+})();
+</script>
 <!-- The desk is drawn entirely in JavaScript, so with it switched off this
      page is a blank cream rectangle and nothing else — no heading, no link,
      no clue what the site is. Google renders JS and will see the desk; plenty
