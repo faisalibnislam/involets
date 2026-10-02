@@ -598,7 +598,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* The App Store, inside What is in it on the home page: below the four
    feature tiles, with its own heading, the live store and the marquee. */
-.store-in { margin-top: var(--space-11); padding-top: var(--space-10); border-top: 1px solid var(--border-hairline); }
+.store-in { margin-top: var(--space-10); }
 .store-hero { max-width: 46rem; }
 /* The real App Store (/app?store) in a window, straight and at its own size:
    it is the thing itself, so a visitor can browse it and install apps (kept
