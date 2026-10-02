@@ -625,7 +625,7 @@ function Home({ stateOf, ctx, onOpenDetails, onInstall, onOpen, onUninstall, ins
         </Shelf>
       ) : null}
 
-      <Shelf title="Featured" sub="Hand-picked for a one-person business">
+      <Shelf title="Featured" sub="Hand-picked for freelancers and small teams">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(264px,1fr))', gap: 16 }}>
           {featured.map((a) => <AppCard key={a.id} app={a} state={stateOf(a.id)} onOpenDetails={onOpenDetails} onInstall={onInstall} onOpen={onOpen} onUpdate={onUpdate} onRetry={onRetry} wide />)}
         </div>

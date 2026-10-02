@@ -107,7 +107,7 @@
       subject: 'Confirm your email address',
       lines: [
         'Welcome to Involets. One step left: confirm this address is yours.',
-        'The link below works once. Nothing is charged and no card is held.',
+        'The link below works once. Nothing is charged and no card is asked for.',
       ],
       action: { label: 'Verify my email', kind: 'verify', ref: 'sam@northgate.co' },
     });

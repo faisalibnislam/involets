@@ -39,6 +39,46 @@ export function icon(name, extra = '') {
   return iconCache.get(name).replace('<svg', '<svg aria-hidden="true" focusable="false"' + (extra ? ' ' + extra : ''));
 }
 
+/* The two plans (October 2026). Every price on the site is read from here,
+   and so is the structured data, so the page and the rich result cannot
+   disagree. Team is priced per team, not per person. */
+export const PLANS = {
+  personal: { name: 'Personal', price: 0, blurb: 'Everything Involets does, for you on your own.' },
+  team: { name: 'Team', month: 6, year: 60, max: 30, blurb: 'A shared space for up to 30 people. One price for the whole team.' },
+};
+
+/* The product, as structured data, on every page: help articles and feature
+   pages point at it by @id, so it has to exist wherever they are read. */
+export const APP_LD = {
+  '@type': 'SoftwareApplication',
+  '@id': 'https://www.involets.com/#app',
+  name: 'Involets',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web browser',
+  url: 'https://www.involets.com/',
+  offers: [
+    { '@type': 'Offer', name: 'Personal', price: '0', priceCurrency: 'USD', description: 'Free for personal use, with every feature.' },
+    {
+      '@type': 'Offer', name: 'Team, monthly', price: '6', priceCurrency: 'USD',
+      description: 'A shared team space for up to 30 people. One price for the whole team.',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: '6', priceCurrency: 'USD', billingDuration: 'P1M', unitText: 'team' },
+    },
+    {
+      '@type': 'Offer', name: 'Team, yearly', price: '60', priceCurrency: 'USD',
+      description: 'A shared team space for up to 30 people, billed yearly.',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: '60', priceCurrency: 'USD', billingDuration: 'P1Y', unitText: 'team' },
+    },
+  ],
+};
+
+/* Who it is for: the use-case pages (site/usecases.mjs), linked from the
+   footer and from each other. */
+export const FOR_NAV = [
+  { slug: 'freelancers', name: 'Freelancers' },
+  { slug: 'agencies', name: 'Small agencies and studios' },
+  { slug: 'consultants', name: 'Consultants' },
+];
+
 /* The feature pages, in the order the menu and the footer list them. The
    page bodies live in features.mjs; this is only what the chrome needs. */
 export const FEATURE_NAV = [
@@ -46,6 +86,7 @@ export const FEATURE_NAV = [
   { slug: 'invoicing', name: 'Invoicing', blurb: 'Tracked hours into a PDF your client can pay', icon: 'file-text', tint: 'peach' },
   { slug: 'clients-and-projects', name: 'Clients and projects', blurb: 'Rates, fixed prices and who owes what', icon: 'folder-open', tint: 'sky' },
   { slug: 'reports', name: 'Reports', blurb: 'Billed, unbilled and your real hourly rate', icon: 'chart-column', tint: 'coral' },
+  { slug: 'teams', name: 'Teams', blurb: 'One shared space for up to 30 people', icon: 'users', tint: 'sky' },
   { slug: 'desktop', name: 'The desk', blurb: 'Windows, a dock and widgets you arrange', icon: 'app-window', tint: 'lavender' },
   { slug: 'app-store', name: 'App Store', blurb: 'Small add-on apps, installed in a click', icon: 'store', tint: 'butter' },
   { slug: 'security', name: 'Security and privacy', blurb: 'Two-factor, devices, export and delete', icon: 'shield-check', tint: 'cream' },
@@ -72,6 +113,7 @@ function nav(route) {
             </div>
           </details>
         </li>
+        <li><a href="/features/teams"${here('/features/teams')}>Teams</a></li>
         <li><a href="/pricing"${here('/pricing')}>Pricing</a></li>
         <li><a href="/extension"${here('/extension')}>Extension</a></li>
         <li><a href="/help"${here('/help')}>Help</a></li>
@@ -85,6 +127,7 @@ function nav(route) {
             <div class="eyebrow label">Features</div>
             ${FEATURE_NAV.map((f) => `<a href="/features/${f.slug}">${esc(f.name)}</a>`).join('\n            ')}
             <div class="eyebrow label">Involets</div>
+            <a href="/features/teams">Teams</a>
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
             <a href="/features/time-tracking#mac">Mac app</a>
@@ -102,7 +145,7 @@ function nav(route) {
 function footer() {
   const col = (title, links) => `
       <div>
-        <h2>${title}</h2>
+        <p class="footer-h">${title}</p>
         <ul>${links.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('')}</ul>
       </div>`;
   return `
@@ -111,8 +154,8 @@ function footer() {
     <div class="footer-grid">
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
-        <p class="footer-blurb">Time tracking and invoicing for freelancers. Free, with no paid tier and no card.</p>
-      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 4).map((f) => ['/features/' + f.slug, f.name])])}${col('More', [...FEATURE_NAV.slice(4).map((f) => ['/features/' + f.slug, f.name]), ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app'], ['/pricing', 'Pricing']])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/contact-support', 'Contact support'], [APP, 'Open your desk']])}${col('Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']])}
+        <p class="footer-blurb">Time tracking and invoicing for freelancers and small teams. Free for personal use; Team is $6 a month for the whole team.</p>
+      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/help/contact-support', 'Contact support'], [APP, 'Open your desk']])}${col('Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets</span>
@@ -125,15 +168,17 @@ function footer() {
 /* The head. `ld` is extra structured data for this page; Organization and
    WebSite ride on every page so any of them can be the one a search engine
    reads first. */
-export function page({ route, title, description, body, ld = [], preloadShot }) {
+export function page({ route, title, description, body, ld = [], preloadShot, type = 'website', modified }) {
   const url = SITE + (route === '/' ? '/' : route);
+  const hasApp = ld.some((n) => n && n['@id'] === APP_LD['@id']);
   const graph = [
     { '@type': 'Organization', '@id': SITE + '/#org', name: 'Involets', url: SITE + '/', logo: SITE + '/icons/icon-512.png', email: 'support@involets.com' },
     { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'Involets', inLanguage: 'en-GB', publisher: { '@id': SITE + '/#org' } },
+    ...(hasApp ? [] : [APP_LD]),
     ...ld,
   ];
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -142,7 +187,8 @@ export function page({ route, title, description, body, ld = [], preloadShot }) 
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${type}">${modified ? `
+<meta property="article:modified_time" content="${modified}">` : ''}
 <meta property="og:site_name" content="Involets">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -150,7 +196,7 @@ export function page({ route, title, description, body, ld = [], preloadShot }) 
 <meta property="og:image" content="${OG_IMAGE}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers">
+<meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small teams">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
@@ -211,7 +257,7 @@ export function shot(name, alt, { cls = '', eager = false } = {}) {
 }
 
 /* The closing band most pages end on. */
-export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. No card, and nothing to upgrade to later.', secondary = true } = {}) {
+export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. Free for personal use; bring your team in when you are ready.', secondary = true } = {}) {
   return `
 <section class="section">
   <div class="wrap">
@@ -222,7 +268,7 @@ export function closing({ title = 'Start with the timer. The invoice follows.', 
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
         ${secondary ? '<a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>' : ''}
       </div>
-      <div class="fineprint"><span>${icon('check')} Free, with every feature</span><span>${icon('check')} No card</span><span>${icon('check')} Export your data any time</span></div>
+      <div class="fineprint"><span>${icon('check')} Free for personal use</span><span>${icon('check')} Team: $6 a month for up to 30 people</span><span>${icon('check')} Export your data any time</span></div>
     </div>
   </div>
 </section>`;

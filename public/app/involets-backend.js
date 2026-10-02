@@ -1767,7 +1767,7 @@ window.IVDB = window.IVDB || {};
   async function billing(path, body) {
     var tok = session ? await fetchToken() : null;
     if (!tok) throw new Error('Sign in first');
-    var r = await fetch('/api/billing/' + path, {
+    var r = await fetch('/api/billing?action=' + path, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok },
       body: JSON.stringify(body || {}),

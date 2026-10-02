@@ -6,7 +6,7 @@ rewriting of files you were not asked to touch.
 
 ## What this is
 
-Involets is invoicing and time tracking for one person, drawn as a **desktop environment**:
+Involets is invoicing and time tracking for freelancers and small teams, drawn as a **desktop environment**:
 wallpaper, menu bar, dock, widgets, draggable windows. Every screen opens in a window. There is
 a signed-out landing desk, a live desk, a staff console and an in-app App Store of add-on apps.
 
@@ -51,6 +51,7 @@ restyling raw HTML, and style against its tokens (`var(--*)`), never raw hex.
 | `app/involets-support-store.js` | `window.IVSUP` — support tickets: threads, statuses, notes, per-side unread marks. |
 | `app/involets-support.jsx` | `window.IVSUPUI` — the Support app on the desk, the console's queue and thread, and the console bell. |
 | `app/involets-2fa.jsx` | `window.IV2FA` — real TOTP (base32 + HMAC-SHA1 via Web Crypto), enrolment, recovery codes, and the gate. |
+| `app/involets-team.jsx` | `window.IVTEAM` — teams on the desk: the menu-bar space switcher, Settings → Team (plan, billing, members, invitations), the project owner picker and badges. |
 | `app/involets-workbench.jsx` | `window.IVWB` — the console's app workbench (see below). |
 | `app/involets-appbuild.jsx` | `window.IVBUILD` — the Add-new-app workflow: the prompt, the build plan, the generation progress, the status vocabulary, the publish confirmation and the version history. |
 | `app/involets-auth.jsx` | Landing desk, marketing bands, login/sign-up/reset, landing widgets. |
@@ -73,6 +74,7 @@ behind it:
 | `convex/twofa.ts`, `convex/sessions.ts`, `convex/account.ts` | Two-factor (the secret never leaves the server), the device list and the unusual-sign-in rule, password and email changes. |
 | `convex/timer.ts` | The timer, entries and week snapshot behind `/api/timer*`, `/api/entries`, `/api/extension`. |
 | `convex/support.ts`, `convex/mail.ts`, `convex/admin.ts` | Tickets, the outbox (sent by the server, never a free relay), the staff console. |
+| `convex/teams.ts`, `convex/billing.ts` | Teams: membership, invitations, roles, the 30-person limit; and the Team plan as Stripe reports it (see "Teams and the Team plan"). |
 | `convex/migrate.ts`, `scripts/move-from-supabase.mjs` | The one-off move, idempotent on Supabase's ids. |
 | `api/_lib/convex.js` | The endpoints under `/api` call Convex with the CALLER's token; only recording a sign-in's country and filing an emailed reply use the deployment key. |
 
@@ -112,9 +114,9 @@ the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
 - **Globals, not modules.** These files are plain scripts loaded in order; each IIFE reads what
   it needs off `window` (`IVS`, `IVC`, `IVADD`, `IVMETA`, `IVICONS`, `IVADMIN`, `IVSTORE`,
   `IVDRAFT`, `IVGAMES`). No imports, no bundler.
-- **Every shared namespace is pre-created and then filled IN PLACE.** Each of the sixteen files
+- **Every shared namespace is pre-created and then filled IN PLACE.** Each of the seventeen files
   opens with a block of `window.IVC = window.IVC || {};` lines, and every defining file uses
-  `Object.assign(window.IVC, {…})` rather than `window.IVC = {…}`. That is what makes sixteen
+  `Object.assign(window.IVC, {…})` rather than `window.IVC = {…}`. That is what makes seventeen
   parallel loads safe: a file that captures `window.IVC` at evaluation time holds the same object
   the chrome file fills a moment later. Replacing one of those with a wholesale assignment
   reintroduces a race that shows up as an intermittent white screen. `IVADD.CATALOG` is a getter,
@@ -150,9 +152,12 @@ the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
   differ — text, the resize edges, not-allowed on a disabled control — stay. `app.html`
   carries the reasoning; the other documents and `extension/popup.css` repeat the rule
   because none of them see that CSS.
-- **Involets is free.** No subscription, no card, no paid tier, and no donation ask — the Coffee app and
-  the console's Donations pane were removed deliberately. The legal pages in `app/involets-pages.8.jsx`
-  say so; keep them true if the commercial model ever changes.
+- **Personal is free; Team is paid.** Personal is everything Involets does for one person, free, with
+  no card, and nothing in it is held back to sell Team. Team is $6 a month or $60 a year for a whole
+  team of up to 30 people, never per seat (prices live once, in `PLANS` in `site/layout.mjs`, and in
+  `api/_lib/stripe.js`). No donation ask — the Coffee app and the console's Donations pane were
+  removed deliberately. The legal pages in `app/involets-pages.8.jsx` describe both plans, billing and
+  cancellation; keep them true when either changes.
 
 ## The look (October 2026)
 
@@ -198,6 +203,36 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   in (`window.IVPowerOn.play()`, called by the sign-in screen); signed out there is no sequence,
   only the wallpaper until the sign-in card is there. A step's check is a fact about `window`; add
   one when a new module becomes part of the desk's first render.
+
+## Teams and the Team plan
+
+**A space is personal or a team's.** The desk shows one space at a time (`IVDB.setSpace`, the
+menu-bar switcher in `involets-team.jsx`; remembered in `involet.space.v1`). `desk:load` and
+`desk:save` take an optional `team`: absent, they read and write the caller's own rows exactly as
+before; named, the team's rows, after `requireMember` in `convex/teams.ts`. **Personal rows are the
+owned rows with no `teamId`** — so every query on `clients`, `projects`, `entries`, `invoices`,
+`trash` or `businessSettings` by `by_user` must filter `teamId === undefined`, or a member's team work
+leaks into their own desk (`timer.ts`, `account.ts` and `desk.ts` all do). In a team's rows `userId` is
+who wrote the row, kept when a teammate edits it; the desk reads it as `by`. Projects carry `owner`
+(a member's user id). A team has its own `businessSettings` row (`by_team`): letterhead and numbering.
+
+**Who pays.** The plan is on the person (`users.plan`, `planSource` "stripe" or "gift"); holding it
+lets them own one team. Members join free. A team whose owner no longer holds the plan is read-only
+(`desk:save` refuses with `team-inactive`), never deleted. Deleting an owner's account hands the team
+to its longest-standing admin or member; a team with nobody else in it goes with the account.
+
+**Billing is Stripe's.** `api/billing.js` (`?action=checkout` and `?action=portal`) sends the person to Stripe's own
+pages; its `?action=webhook` checks Stripe's signature and hands subscription events to
+`billing:apply` (idempotent on the event id). It needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
+in the Production environment, and a Stripe webhook at
+`https://www.involets.com/api/billing?action=webhook` for `checkout.session.completed` and
+`customer.subscription.*`. Without the key every billing endpoint answers 503 `billing-off` and the
+desk says card payments are not open yet. A given plan (`admin:setPlan`, Users → a person → Account
+actions, owner and admin only, written to the audit log in the same transaction) outlives a
+cancelled subscription; only staff end it.
+
+**What the extension and the Mac app see** is still the personal space: `timer:snapshot` and the
+timer endpoints filter to rows with no `teamId`. Say so wherever the site describes them.
 
 ## Accounts, support and two-factor
 
@@ -313,6 +348,8 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 | --- | --- |
 | `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `shot()`, `faq()`, `closing()`. |
 | `site/home.mjs`, `site/features.mjs`, `site/pricing.mjs`, `site/help.mjs` | The pages. `help.mjs` holds every help article. |
+| `site/plans.mjs` | The two plans drawn once — `planCards()` and the comparison `compareTable()` — for the home page and `/pricing`. |
+| `site/usecases.mjs` | `/for/freelancers`, `/for/agencies`, `/for/consultants`: one page per audience, from `FOR_NAV` in `layout.mjs`. |
 | `site/mocks.mjs` | The desk drawn in HTML for the home page: windows, the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
 | `site/site.css`, `site/site.js` | The site's styles (on the design system's tokens) and the little that runs in the browser. |
 | `scripts/build-site.mjs` | Writes the pages and `public/site/site.css` (tokens + `app/theme.css` + `site.css`, one file). |
@@ -351,7 +388,7 @@ Four rules hold the site together:
 ## Verifying a change
 
 Open the DC in a browser. The console should be silent — the Babel 500 KB note is gone with the
-split, so a new warning means something you just did. The App DC loads all sixteen modules
+split, so a new warning means something you just did. The App DC loads all seventeen modules
 through 0×0 `IVS.Loader` mounts; adding a module means adding one of those (and to the console
 and extension documents too, if they need it).
 

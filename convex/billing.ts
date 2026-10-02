@@ -1,7 +1,7 @@
 /* The Team plan's billing, as Stripe reports it.
  *
- * Nothing here talks to Stripe. api/billing/checkout.js sends a person to
- * Stripe's own checkout page, and api/billing/webhook.js — after checking
+ * Nothing here talks to Stripe. api/billing.js (?action=checkout) sends a person to
+ * Stripe's own checkout page, and its ?action=webhook — after checking
  * Stripe's signature — hands each subscription event to `apply` below on the
  * server's own key. A card never comes near Involets.
  *

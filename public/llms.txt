@@ -1,8 +1,14 @@
 # Involets
 
-> Free time tracking and invoicing for freelancers: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, and reports. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. There is no paid plan and no card.
+> Time tracking and invoicing for freelancers and small teams: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, reports, and shared team spaces. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. Personal use is free with every feature and no card; the Team plan is $6 a month or $60 a year for a whole team of up to 30 people, not per seat.
 
-Involets is built for one person who bills by the hour or by the project. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar, and a Mac app puts it in the menu bar.
+Involets is built for people who bill by the hour or by the project, alone or in a small team. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar, and a Mac app puts it in the menu bar.
+
+## Plans
+
+- [Pricing](https://www.involets.com/pricing): Personal is free; Team is $6 a month or $60 a year for up to 30 people, with a feature-by-feature comparison
+- [Teams](https://www.involets.com/features/teams): a shared space for a team's clients, projects, time and invoices, project owners, and owner, admin and member roles
+- [Personal and Team plans](https://www.involets.com/help/plans-and-pricing)
 
 ## Product
 
@@ -13,10 +19,15 @@ Involets is built for one person who bills by the hour or by the project. It doe
 - [Clients and projects](https://www.involets.com/features/clients-and-projects): hourly and fixed-price projects, archive, trash
 - [Reports](https://www.involets.com/features/reports): billed, unbilled, tracked and effective rate over any range
 - [The desk](https://www.involets.com/features/desktop): windows, dock, widgets, wallpapers, search
-- [App Store](https://www.involets.com/features/app-store): thirty free add-on apps
+- [App Store](https://www.involets.com/features/app-store): thirty add-on apps, included in both plans
 - [Security and privacy](https://www.involets.com/features/security): two-factor sign-in, devices, CSV export
 - [Chrome extension](https://www.involets.com/extension)
-- [Pricing](https://www.involets.com/pricing): free, no paid plan
+
+## Who it is for
+
+- [Freelancers](https://www.involets.com/for/freelancers)
+- [Small agencies and studios](https://www.involets.com/for/agencies)
+- [Consultants](https://www.involets.com/for/consultants)
 
 ## Help
 
@@ -24,7 +35,9 @@ Involets is built for one person who bills by the hour or by the project. It doe
 - [Create your account and send your first invoice](https://www.involets.com/help/getting-started)
 - [Start and stop the timer](https://www.involets.com/help/start-and-stop-the-timer)
 - [Create an invoice](https://www.involets.com/help/create-an-invoice)
-- [Send an invoice and mark it paid](https://www.involets.com/help/send-an-invoice-and-get-paid)
+- [Start a team](https://www.involets.com/help/start-a-team)
+- [Invite people to your team](https://www.involets.com/help/invite-people-to-your-team)
+- [Change or cancel the Team plan](https://www.involets.com/help/manage-or-cancel-your-team-plan)
 - [Export your data](https://www.involets.com/help/export-your-data)
 
 ## Legal

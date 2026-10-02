@@ -63,9 +63,10 @@ function SiteHeader({ page }) {
 }
 
 const FOOTER_COLUMNS = [
-  ['Product', [['/features', 'All features'], ['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/clients-and-projects', 'Clients and projects'], ['/features/reports', 'Reports']]],
-  ['More', [['/features/desktop', 'The desk'], ['/features/app-store', 'App Store'], ['/features/security', 'Security and privacy'], ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app'], ['/pricing', 'Pricing']]],
-  ['Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/contact-support', 'Contact support'], ['/app', 'Open your desk']]],
+  ['Product', [['/features', 'All features'], ['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/clients-and-projects', 'Clients and projects'], ['/features/reports', 'Reports'], ['/features/teams', 'Teams'], ['/pricing', 'Pricing']]],
+  ['More', [['/features/desktop', 'The desk'], ['/features/app-store', 'App Store'], ['/features/security', 'Security and privacy'], ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app']]],
+  ['Who it is for', [['/for/freelancers', 'Freelancers'], ['/for/agencies', 'Small agencies and studios'], ['/for/consultants', 'Consultants']]],
+  ['Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/help/contact-support', 'Contact support'], ['/app', 'Open your desk']]],
   ['Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']]],
 ];
 
@@ -90,12 +91,12 @@ function SiteFooter() {
               <img src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" style={{ height: 22, width: 'auto', display: 'block' }} />
             </a>
             <p style={{ margin: '16px 0 0', maxWidth: '18rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-              Time tracking and invoicing for freelancers. Free, with no paid tier and no card.
+              Time tracking and invoicing for freelancers and small teams. Free for personal use; Team is $6 a month for the whole team.
             </p>
           </div>
           {FOOTER_COLUMNS.map(([title, links]) => (
-            <div key={title} style={{ flex: '1 1 130px', minWidth: 0 }}>
-              <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{title}</h2>
+            <div key={title} style={{ flex: '1 1 120px', minWidth: 0 }}>
+              <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{title}</p>
               <ul style={{ listStyle: 'none', margin: '16px 0 0', padding: 0, display: 'grid', gap: 10 }}>
                 {links.map(([href, label]) => <li key={href}><a href={href} style={link}>{label}</a></li>)}
               </ul>
@@ -199,7 +200,7 @@ function Privacy({ embedded, onOpen }) {
   return (
     <Doc embedded={embedded} page="privacy">
         <article>
-          <Stamp>Last updated 17 September 2026</Stamp>
+          <Stamp>Last updated 2 October 2026</Stamp>
           <H1>Privacy policy</H1>
           <Lede>
             Involets holds the record of your work and what you billed for it. That is
@@ -214,12 +215,20 @@ function Privacy({ embedded, onOpen }) {
             'Your working record: projects, clients, time entries, invoices, expenses, and the business details that print on a document.',
             'Your desk: which apps are on the dock, which widgets you keep, the wallpaper, your picture. This lives in your browser, not on our servers.',
             'Basic technical logs: the time of a request, the error it produced, the browser that made it.',
+            'If you pay for the Team plan: your plan, whether it is monthly or yearly, when it renews, and the customer and subscription references Stripe gives us. Your card details are held by Stripe, never by us.',
           ]}
           />
 
           <H2>What we do not do</H2>
-          <P>We do not sell your data, we do not share it with advertisers, and we do not train anything on the contents of your invoices. Involets is free, so you are not the product either.</P>
+          <P>We do not sell your data, we do not share it with advertisers, and we do not train anything on the contents of your invoices. Personal use is free and the Team plan is paid for by subscription, which is how Involets makes its money. You are not the product.</P>
           <P>Involets staff cannot read your working record as a matter of course. Support can see counts, dates and account state: that you have 24 projects, not what they are called. Opening a workspace requires your explicit permission, expires on its own, and is written to a log you can ask for.</P>
+
+          <H2>Teams</H2>
+          <P>A team has its own space. Everyone in a team can see and change the team's clients, projects, time entries and invoices, and can see who tracked which time and who owns which project, because working on them together is what a team is for. They also see each other's names, email addresses and pictures.</P>
+          <P>Your personal space stays yours. Nobody in a team you belong to can see it, and nothing moves between the two unless you put it there. If you leave a team, or are removed from it, what you wrote in the team's space stays with the team.</P>
+
+          <H2>Payments</H2>
+          <P>The Team plan is paid through Stripe, which processes the payment and keeps the card. Stripe tells us whether a subscription is active and when it renews, and we keep that. Stripe's own privacy policy covers what it holds.</P>
 
           <H2>Confirming your email address</H2>
           <P>We ask you to confirm your address before your desk opens, because that address is how we would reach you about your own account. Until it is confirmed the account exists but cannot sign in.</P>
@@ -260,7 +269,7 @@ function Privacy({ embedded, onOpen }) {
           <P>If this policy changes in a way that affects you, we will say so in the app before it takes effect, not quietly on this page.</P>
 
           <H2>Asking us something</H2>
-          <P>Write to privacy@involet.app, or open a ticket in the Support app. A person will answer.</P>
+          <P>Write to support@involets.com, or open a ticket in the Support app. A person will answer.</P>
         </article>
 
       <Divider />
@@ -277,33 +286,39 @@ function Terms({ embedded, onOpen }) {
   return (
     <Doc embedded={embedded} page="terms">
         <article>
-          <Stamp>Last updated 17 September 2026</Stamp>
+          <Stamp>Last updated 2 October 2026</Stamp>
           <H1>Terms of service</H1>
           <Lede>
-            The agreement between you and Involets. It is short on purpose: the service
-            is free, you own what you put in it, and either of us can walk away.
+            The agreement between you and Involets. It is short on purpose: personal use
+            is free, the Team plan is a subscription you can cancel, you own what you put
+            in it, and either of us can walk away.
           </Lede>
 
           <H2>The service</H2>
-          <P>Involets is time tracking and invoicing for one person. We provide it as it is described on involet.app, and we try to keep it available and working.</P>
+          <P>Involets is time tracking and invoicing for freelancers and small teams. We provide it as it is described on involets.com, and we try to keep it available and working.</P>
 
           <H2>What it costs</H2>
-          <P>Nothing. There is no subscription, no trial that ends, no card held on file, and no feature kept behind a payment. If that ever changes, you will hear it from us before it applies to you, and an export of everything you have entered will still be one click away.</P>
+          <P>Personal use is free: every feature, for you on your own, with no card and no trial that ends.</P>
+          <P>The Team plan costs $6 a month or $60 a year, for the whole team of up to 30 people rather than for each person in it. It is paid in advance through Stripe and renews at the end of each period until it is cancelled. The team's owner can cancel at any time from Settings, Team, Manage billing; the team stays open until the end of the period already paid for, and its space then becomes read-only rather than being deleted. A period already started is not refunded, except where the law says it must be.</P>
+          <P>If a price changes, the team's owner will hear it from us at least 30 days before it applies, and an export of everything entered will still be one click away.</P>
 
           <H2>Your account</H2>
           <List items={[
-            'One account is for one person. Sharing a login with a colleague is not what it is for.',
+            'One account is for one person. To work with colleagues, invite them to a team rather than sharing a login.',
             'Confirm your email address before your desk opens. It is the only way we can reach you about your own account.',
             'Keep your password to yourself; you are responsible for what happens under your account. An authenticator app is available in Settings, and we recommend it.',
             'You must be old enough to enter a contract where you live.',
           ]}
           />
 
+          <H2>Teams</H2>
+          <P>The person who starts a team holds its plan and is its owner. The owner and any admins they choose can invite people and remove them; joining a team is free. Everything in a team's space is the team's: members can see and change it, and when somebody leaves, what they wrote stays with the team. The owner is responsible for who they invite.</P>
+
           <H2>What you own</H2>
           <P>Everything you enter is yours. We claim no rights over your projects, your clients, your time or your invoices, and we will hand it all back as an export whenever you ask.</P>
 
           <H2>Apps from the App Store</H2>
-          <P>Add-on apps are part of Involets and free like the rest of it. An app marked Beta is still being worked on: it may change, it may be withdrawn, and it is offered as it is. Your working record is not at risk either way. An app writes through the same rules every other screen uses, and removing an app does not remove what you entered with it.</P>
+          <P>Add-on apps are part of Involets and cost nothing extra, in Personal and in Team. An app marked Beta is still being worked on: it may change, it may be withdrawn, and it is offered as it is. Your working record is not at risk either way. An app writes through the same rules every other screen uses, and removing an app does not remove what you entered with it.</P>
 
           <H2>Invoices you send</H2>
           <P>Involets helps you make an invoice. It is not an accountant and it is not tax advice. What the document says, and whether it satisfies the rules where you work, is yours to check.</P>
@@ -312,7 +327,7 @@ function Terms({ embedded, onOpen }) {
           <P>Write in from the Support app and one person will answer, usually the same day. We do not promise a response time we cannot keep, and we do not charge for help.</P>
 
           <H2>Availability</H2>
-          <P>We do not guarantee uptime on a free service. We do keep backups, we do give notice before planned work, and if we ever have to withdraw Involets we will give you at least 90 days and a working export.</P>
+          <P>We do not promise a particular uptime. We do keep backups, we do give notice before planned work, and if we ever have to withdraw Involets we will give you at least 90 days and a working export.</P>
 
           <H2>Ending it</H2>
           <P>You can close your account at any time from Settings; with two-factor on, we ask for a code first, because it cannot be undone. We can close an account that is used to break the law or to attack the service, and we will say why.</P>
@@ -321,7 +336,7 @@ function Terms({ embedded, onOpen }) {
           <P>We are not liable for lost profits or lost business. Nothing here limits liability we cannot limit by law.</P>
 
           <H2>Questions</H2>
-          <P>Write to hello@involet.app, or open a ticket in the Support app.</P>
+          <P>Write to support@involets.com, or open a ticket in the Support app.</P>
         </article>
 
       <Divider />
@@ -341,8 +356,9 @@ const FAQ = [
   { q: 'Can I change an invoice after making it?', a: 'Roll it back from its menu in Invoices. The hours go back to unbilled, and you can make a corrected invoice from them.' },
   { q: 'Does the timer keep running if I close the tab?', a: 'Yes. The timer belongs to your account, not to the browser window, and the time is still there when you come back.' },
   { q: 'How do I export everything?', a: 'Settings, then Account, then Export, then Everything. You get CSV files of your time entries, invoices, invoice lines, projects and clients.' },
-  { q: 'Who can see my work?', a: 'Only you. Support staff see counts and account state, not what your projects or invoices say.' },
-  { q: 'What does Involets cost?', a: 'Nothing. There is no subscription and no card on file, and everything in the App Store is free as well.' },
+  { q: 'Who can see my work?', a: 'In your personal space, only you. In a team\'s space, the people in that team. Support staff see counts and account state, not what your projects or invoices say.' },
+  { q: 'What does Involets cost?', a: 'Personal use is free, with every feature and no card. The Team plan is $6 a month or $60 a year for a whole team of up to 30 people, not per person. Everything in the App Store is included in both.' },
+  { q: 'How do I invite my team?', a: 'Start the Team plan in Settings, then Team, name your team and invite people by email. They join free, and the team appears in the space menu at the top of their desk.' },
   { q: 'What if I lose my authenticator app?', a: 'Use one of the ten recovery codes you were given when you turned two-factor on. Each works once, and you can make a new set in Settings at any time.' },
 ];
 

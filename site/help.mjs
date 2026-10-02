@@ -16,6 +16,7 @@ export const TOPICS = [
   { id: 'data', name: 'Reports and your data', icon: 'chart-column', tint: 'coral', blurb: 'Reading reports and exporting everything' },
   { id: 'apps', name: 'Apps and the extension', icon: 'store', tint: 'butter', blurb: 'The App Store and the Chrome extension' },
   { id: 'account', name: 'Account and security', icon: 'shield-check', tint: 'cream', blurb: 'Two-factor, devices, email and password' },
+  { id: 'teams', name: 'Teams and billing', icon: 'users', tint: 'sky', blurb: 'The Team plan, inviting people and billing' },
 ];
 
 const ui = (s) => `<span class="ui">${s}</span>`;
@@ -371,6 +372,159 @@ export const ARTICLES = [
 <p>The files are UTF-8 CSV and open in Excel, Numbers and Google Sheets with names and accents intact.</p>`,
   },
 
+  /* ---------------- teams and billing ---------------- */
+  {
+    slug: 'plans-and-pricing', topic: 'teams',
+    title: 'Personal and Team plans',
+    summary: 'What is free, what the Team plan adds, and what it costs.',
+    keywords: 'price pricing plan plans free paid team cost how much subscription billing seats per seat personal upgrade',
+    body: `
+<p>Involets has two plans. Your plan is shown in ${path('Settings', 'Team')}.</p>
+<h2>Personal: free</h2>
+<p>Personal is everything Involets does, for you on your own: the timer and timesheet, unlimited projects, clients and invoices, branded PDF invoices, reports, the Chrome extension and the Mac app, and all thirty App Store apps. It costs nothing and never asks for a card.</p>
+<h2>Team: $6 a month, or $60 a year</h2>
+<p>Team adds a shared team space for up to 30 people. The team's clients, projects, time and invoices live there, every project can have an owner from the team, and you can see who tracked which time.</p>
+<ul>
+  <li><strong>One price for the whole team.</strong> It is not per seat: two people or thirty pay the same.</li>
+  <li><strong>The owner pays.</strong> The person who starts the team holds the plan. Everybody they invite joins free.</li>
+  <li><strong>Yearly saves two months.</strong> $60 a year instead of $72.</li>
+  <li><strong>Your personal space stays.</strong> The team's space sits beside it; nothing is merged.</li>
+</ul>
+<p>Payment is by card through Stripe, on Stripe's own page. See <a href="/help/start-a-team">Start a team</a> to begin, or the <a href="/pricing">pricing page</a> for the two plans side by side.</p>`,
+  },
+  {
+    slug: 'start-a-team', topic: 'teams',
+    title: 'Start a team',
+    summary: 'Take the Team plan, name your team, and the desk opens on its new space.',
+    keywords: 'start create make new team upgrade subscribe buy team plan checkout stripe workspace',
+    body: `
+<ol>
+  <li>Open ${path('Settings', 'Team')}. You can also choose ${ui('Start a team…')} from the space menu at the top left of the desk.</li>
+  <li>Press ${ui('Upgrade: $6 a month')}, or ${ui('$60 a year (2 months free)')} to pay yearly.</li>
+  <li>Stripe's checkout page opens. Enter your card there and confirm.</li>
+  <li>You come back to the desk, on ${path('Settings', 'Team')}. The plan switches on a moment later, when Stripe confirms it.</li>
+  <li>Under ${ui('Create your team')}, type the team's name and press ${ui('Create team')}.</li>
+</ol>
+<p>The desk switches to the new team's space straight away. It starts empty, with its own company details and invoice numbering, copied from your own to begin with. Change them in ${path('Settings', 'Company')} while you are in the team's space.</p>
+<div class="note tint-sky"><b>One team per plan</b>A Team plan pays for one team of your own. You can still be a member of other people's teams; that costs you nothing.</div>
+<p>Next: <a href="/help/invite-people-to-your-team">invite your people</a>.</p>`,
+  },
+  {
+    slug: 'invite-people-to-your-team', topic: 'teams',
+    title: 'Invite people to your team',
+    summary: 'Send an invitation by email, see who has not answered yet, and cancel one.',
+    keywords: 'invite add member people colleague email invitation team join seats limit 30 cancel invite',
+    body: `
+<p>The team's owner and its admins can invite people.</p>
+<ol>
+  <li>Open ${path('Settings', 'Team')}.</li>
+  <li>In your team's card, type an email address under ${ui('Invite by email')}.</li>
+  <li>Press ${ui('Send invite')}.</li>
+</ol>
+<p>Involets emails the invitation, and it waits on their desk under the space menu. If they do not have an account yet, they make a free one with that address and the invitation is there when they sign in.</p>
+<h2>How many people</h2>
+<p>A team can have up to 30 people, including you and any invitation still open. The card shows how many places are left.</p>
+<h2>Cancel an invitation</h2>
+<p>Invitations still waiting are listed under the team's members with ${ui('Invited')} beside them. Press ${ui('Cancel invite')} to withdraw one.</p>`,
+  },
+  {
+    slug: 'join-a-team', topic: 'teams',
+    title: 'Join a team you were invited to',
+    summary: 'Accept an invitation from the space menu or from Settings, free.',
+    keywords: 'join accept invitation invite team member decline space red dot',
+    body: `
+<p>Joining a team is free. When an invitation is waiting for you, a red dot appears on the space name at the top left of the desk.</p>
+<ol>
+  <li>Click the space name (it says ${ui('Personal')} until you are in a team).</li>
+  <li>Under ${ui('Invitations')}, point at ${ui('Join')} and the team's name.</li>
+  <li>Choose ${ui('Accept and open')}. The desk opens on the team's space.</li>
+</ol>
+<p>You can also answer in ${path('Settings', 'Team')}, under ${ui('Invitations')}. ${ui('Decline')} turns an invitation down; the team can send another later.</p>
+<p>The invitation is for the address it was sent to. If you have an account with another address, sign in with the invited one, or ask for an invitation to the address you use.</p>`,
+  },
+  {
+    slug: 'switch-between-spaces', topic: 'teams',
+    title: 'Switch between your personal space and a team',
+    summary: 'The space menu, and what changes when you switch.',
+    keywords: 'switch space personal team change workspace menu top left separate',
+    body: `
+<p>The space menu is the name at the top left of the desk, beside the Involets logo. Click it and choose ${ui('Personal')} or a team.</p>
+<h2>What changes with the space</h2>
+<ul>
+  <li>Clients, projects, time entries and invoices.</li>
+  <li>The company details and invoice numbering in ${path('Settings', 'Company')} and ${path('Settings', 'Invoicing')}.</li>
+  <li>Reports, which add up the space you are in.</li>
+</ul>
+<h2>What stays the same</h2>
+<ul>
+  <li>Your desk: windows, dock, widgets, wallpaper and installed apps.</li>
+  <li>Your profile, your sign-in and your security settings.</li>
+</ul>
+<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app track time in your personal space.</p>`,
+  },
+  {
+    slug: 'team-roles', topic: 'teams',
+    title: 'Team roles: owner, admin and member',
+    summary: 'Who can invite, remove and change what in a team.',
+    keywords: 'roles role owner admin member permissions who can invite remove promote change',
+    body: `
+<p>Everyone in a team can see and change the team's clients, projects, time and invoices. The roles decide who manages the team itself.</p>
+<ul>
+  <li><strong>Owner.</strong> The person who started the team and holds its plan. Invites and removes anyone, renames the team, decides who is an admin, and manages billing.</li>
+  <li><strong>Admin.</strong> Invites people, removes members, renames the team.</li>
+  <li><strong>Member.</strong> Works in the team's space, and can leave it.</li>
+</ul>
+<h2>Change someone's role</h2>
+<p>The owner opens ${path('Settings', 'Team')} and picks ${ui('Admin')} or ${ui('Member')} from the menu beside the person.</p>`,
+  },
+  {
+    slug: 'give-a-project-an-owner', topic: 'teams',
+    title: 'Give a project an owner',
+    summary: 'Choose the team member a project belongs to, and see who tracked the time.',
+    keywords: 'project owner assign assignee responsible member team who tracked author',
+    body: `
+<p>In a team's space, every project can have an owner: the member it belongs to. It does not limit who can work on it; everyone in the team can still track time against it.</p>
+<ol>
+  <li>Press ${ui('New project')}, or choose ${ui('Edit project')} from a project's menu.</li>
+  <li>Pick the member under ${ui('Owner')}. A new project starts as yours.</li>
+  <li>Press ${ui('Create project')} or ${ui('Save changes')}.</li>
+</ol>
+<p>The owner's face and name show on the project's own page, beside its client.</p>
+<h2>Who tracked the time</h2>
+<p>In a team's timesheet, each entry carries the face of the person who tracked it. Point at it to see their name.</p>`,
+  },
+  {
+    slug: 'manage-or-cancel-your-team-plan', topic: 'teams',
+    title: 'Change or cancel the Team plan',
+    summary: 'Switch between monthly and yearly, update your card, see receipts, or cancel.',
+    keywords: 'cancel billing manage subscription card update yearly monthly switch receipt invoice refund stop downgrade read-only',
+    body: `
+<p>The team's owner manages the plan from ${path('Settings', 'Team', 'Manage billing')}, which opens Stripe's billing page.</p>
+<ul>
+  <li>Switch between monthly and yearly.</li>
+  <li>Update your card.</li>
+  <li>See and download receipts.</li>
+  <li>Cancel the plan.</li>
+</ul>
+<h2>If you cancel</h2>
+<p>The team stays open until the end of the period you have paid for. After that its space becomes read-only: everybody can still open it, read everything in it and export it, but nothing can be added or changed. Nothing is deleted, and the team opens again as soon as the plan is renewed.</p>
+<h2>If a payment fails</h2>
+<p>${path('Settings', 'Team')} says so, and Stripe tries again. Update your card in ${ui('Manage billing')} to keep the team open.</p>`,
+  },
+  {
+    slug: 'leave-or-remove-team-members', topic: 'teams',
+    title: 'Leave a team, or remove someone from it',
+    summary: 'What happens to their work, and who can remove whom.',
+    keywords: 'leave team remove member kick out delete member quit exit',
+    body: `
+<h2>Leave a team</h2>
+<p>Open ${path('Settings', 'Team')} and press ${ui('Leave team')} in the team's card. The desk goes back to your personal space. The owner cannot leave their own team.</p>
+<h2>Remove someone</h2>
+<p>In ${path('Settings', 'Team')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
+<h2>What happens to their work</h2>
+<p>Everything they tracked and wrote in the team's space stays with the team, so nothing the team relies on disappears with them. Their personal space is not touched.</p>`,
+  },
+
   /* ---------------- apps ---------------- */
   {
     slug: 'install-apps', topic: 'apps',
@@ -385,7 +539,7 @@ export const ARTICLES = [
   <li>If it has a widget, the widget is ready for the desk too.</li>
 </ol>
 <p>To remove an app, press the bin beside it in the App Store. Currency Converter comes with every desk and stays.</p>
-<p>Every app is free. Apps are installed from the desk; the phone layout does not install them.</p>`,
+<p>Every app is included, in Personal and in Team. Apps are installed from the desk; the phone layout does not install them.</p>`,
   },
   {
     slug: 'use-the-chrome-extension', topic: 'apps',
@@ -522,7 +676,7 @@ ${searchIndex()}`;
 function index() {
   const route = '/help';
   const trail = [['/', 'Home'], [route, 'Help centre']];
-  const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'send-an-invoice-and-get-paid', 'turn-on-two-factor', 'use-the-chrome-extension'].map(articleBySlug);
+  const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'plans-and-pricing', 'start-a-team', 'use-the-chrome-extension'].map(articleBySlug);
   const body = `
 <header class="page-head center">
   <div class="wrap">
@@ -556,8 +710,8 @@ function index() {
     file: 'help.html',
     html: page({
       route,
-      title: 'Help centre · Involets',
-      description: 'Step-by-step help for Involets: tracking time, creating and sending invoices, projects and clients, reports, the Chrome extension, two-factor sign-in and exporting your data.',
+      title: 'Help centre: time tracking, invoicing and teams · Involets',
+      description: 'Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, teams and billing, the Chrome extension and two-factor.',
       ld: [crumbsLd(trail)],
       body,
     }),
@@ -574,7 +728,7 @@ function article(a) {
   const body = `
 <header class="page-head" style="padding-bottom:var(--space-8)">
   <div class="wrap">
-    ${crumbs([['/', 'Home'], ['/help', 'Help centre'], [route, t.name]])}
+    ${crumbs(trail)}
     <div style="max-width:46rem">
       <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon(t.icon, 'style="width:14px;height:14px"')} ${esc(t.name)}</span>
       <h1 class="display">${esc(a.title)}</h1>
@@ -586,8 +740,8 @@ function article(a) {
   <div class="wrap">
     <div class="article-grid">
       <nav class="toc" aria-label="Help topics">
-        <div class="group"><h2>${esc(t.name)}</h2><ul>${ARTICLES.filter((x) => x.topic === a.topic).map((x) => `<li><a href="/help/${x.slug}"${x.slug === a.slug ? ' aria-current="page"' : ''}>${esc(x.title)}</a></li>`).join('')}</ul></div>
-        <div class="group others"><h2>Other topics</h2><ul>${TOPICS.filter((tp) => tp.id !== a.topic).map((tp) => `<li><a href="/help/${ARTICLES.find((x) => x.topic === tp.id).slug}">${esc(tp.name)}</a></li>`).join('')}<li><a href="/help">All of the help centre</a></li></ul></div>
+        <div class="group"><p class="toc-h">${esc(t.name)}</p><ul>${ARTICLES.filter((x) => x.topic === a.topic).map((x) => `<li><a href="/help/${x.slug}"${x.slug === a.slug ? ' aria-current="page"' : ''}>${esc(x.title)}</a></li>`).join('')}</ul></div>
+        <div class="group others"><p class="toc-h">Other topics</p><ul>${TOPICS.filter((tp) => tp.id !== a.topic).map((tp) => `<li><a href="/help/${ARTICLES.find((x) => x.topic === tp.id).slug}">${esc(tp.name)}</a></li>`).join('')}<li><a href="/help">All of the help centre</a></li></ul></div>
       </nav>
       <article>
         <div class="prose">${a.body}</div>
@@ -610,7 +764,8 @@ function article(a) {
     html: page({
       route,
       title: `${a.title} · Involets help`,
-      description: a.summary,
+      description: a.summary.length < 110 ? `${a.summary} Step-by-step help from the Involets help centre.` : a.summary,
+      type: 'article',
       ld: [crumbsLd(trail), {
         '@type': 'TechArticle',
         headline: a.title,

@@ -4,12 +4,12 @@
    taken, nothing about the Mac app (it is not something people can download). */
 import { page, icon, arrow, tick, shot, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
 import { articleBySlug } from './help.mjs';
-import { extensionMock, macMock } from './mocks.mjs';
+import { extensionMock, macMock, teamMock } from './mocks.mjs';
 
 const FEATURES = {
   'time-tracking': {
     title: 'Free time tracker for freelancers · Involets',
-    description: 'Track freelance hours with a one-click timer or type them in afterwards. See every day, week and month, mark time billable or not, and bill it on an invoice. Free.',
+    description: 'Track hours with a one-click timer or type them in afterwards. See every day, week and month, mark time billable, and bill it on an invoice. Free.',
     h1: 'A time tracker that turns into invoices',
     lede: 'Start the timer when you begin and stop it when you finish. The hours wait under the right project until you bill them, and there is nothing to set up first.',
     shot: ['timesheet', 'The Timesheet window showing a week, with the day grouped by project'],
@@ -36,7 +36,7 @@ const FEATURES = {
 
   invoicing: {
     title: 'Free invoicing software for freelancers · Involets',
-    description: 'Create invoices from your tracked hours or a fixed price, add your tax, and download a branded PDF. Numbering, due dates and overdue invoices are handled for you. Free.',
+    description: 'Make invoices from tracked hours or a fixed price, add your tax and download a branded PDF. Numbering, due dates and overdue invoices are handled.',
     h1: 'Invoices made from the work you did',
     lede: 'Pick a project, tick the hours you want to bill and review. Involets numbers the invoice, dates it, works out the tax and gives you a PDF to send.',
     shot: ['invoices', 'The Invoices window with outstanding, overdue and paid totals and a list of invoices'],
@@ -65,7 +65,7 @@ const FEATURES = {
 
   'clients-and-projects': {
     title: 'Client and project tracking for freelancers · Involets',
-    description: 'Keep every client and project in one place: hourly rates or fixed prices, what is billed and unbilled, archive and trash. Free project tracking for freelancers.',
+    description: 'Every client and project in one place: hourly rates or fixed prices, billed and unbilled, archive and trash. Free project tracking for freelancers.',
     h1: 'Clients and projects, with the money attached',
     lede: 'Every project knows its client, how it bills and how much of it you have invoiced. Every client holds the details an invoice needs.',
     shot: ['projects', 'The Projects window with folders grouped by client'],
@@ -91,7 +91,7 @@ const FEATURES = {
 
   reports: {
     title: 'Freelance income and time reports · Involets',
-    description: 'See what you billed, what is still unbilled, the hours you tracked and your effective hourly rate, for any date range. Free income and time reports for freelancers.',
+    description: 'See what you billed, what is unbilled, the hours you tracked and your effective hourly rate, for any dates. Free income and time reports.',
     h1: 'Know what you earned and where the hours went',
     lede: 'Reports puts the business on one screen: what you billed, what is still waiting to be billed, the hours behind it and what each hour earned you.',
     shot: ['reports', 'The Reports window showing billed, unbilled, tracked time and effective rate'],
@@ -116,7 +116,7 @@ const FEATURES = {
 
   desktop: {
     title: 'A desktop for your freelance business · Involets',
-    description: 'Involets is drawn as a desktop: windows you can drag and keep side by side, a dock, widgets, wallpapers and ⌘K search. Time tracking and invoicing in your browser.',
+    description: 'Involets is drawn as a desktop: windows you drag and keep side by side, a dock, widgets and ⌘K search. Time tracking and invoicing in your browser.',
     h1: 'Your business, laid out like a desktop',
     lede: 'Windows, a dock and widgets, the way your computer already works. Open the timesheet beside an invoice and leave them there: the desk remembers where you put things.',
     shot: ['desk', 'The Involets desk with widgets, a window and the dock'],
@@ -140,9 +140,9 @@ const FEATURES = {
 
   'app-store': {
     title: 'Free add-on apps for freelancers · Involets App Store',
-    description: 'Thirty free apps for the Involets desk: expense tracker, rate calculator, mileage log, payment reminders, tax set-aside, focus timer, world clock, Solitaire and more.',
-    h1: 'Thirty small apps for a one-person business',
-    lede: 'The core of Involets stays small. The App Store holds the rest: install what you would use and leave the others on the shelf. Every app is free.',
+    description: 'Thirty apps for the Involets desk, all included: expenses, rate calculator, mileage log, payment reminders, tax set-aside, focus timer and more.',
+    h1: 'Thirty small apps for freelancers and small teams',
+    lede: 'The core of Involets stays small. The App Store holds the rest: install what you would use and leave the others on the shelf. Every app is included, in Personal and in Team.',
     shot: ['appstore', 'The App Store window with featured apps'],
     catalog: [
       ['Finance', [
@@ -171,14 +171,43 @@ const FEATURES = {
     ],
     help: ['install-apps'],
     faq: [
-      { q: 'Do the apps cost anything?', a: '<p>No. Every app in the store is free, the same as the rest of Involets.</p>' },
+      { q: 'Do the apps cost anything?', a: '<p>No. Every app in the store is included in Personal and in Team.</p>' },
       { q: 'Can I install apps on my phone?', a: '<p>Not yet. Apps are installed from the App Store on the desk.</p>' },
+    ],
+  },
+
+  teams: {
+    title: 'Team time tracking and invoicing for small teams · Involets',
+    description: 'A shared space for up to 30 people to track time, run projects and invoice together. Owners on projects, simple roles, $6 a month for the whole team.',
+    h1: 'One desk for the whole team',
+    lede: 'A team space holds the team\'s clients, projects, time and invoices. Everyone in it works from the same record, every project has an owner, and $6 a month covers up to 30 people.',
+    art: 'team',
+    blocks: [
+      ['users', 'A shared space', 'The team\'s clients, projects, time entries and invoices live in their own space. Everyone in the team sees the same work, live.'],
+      ['user-plus', 'Invite by email', 'Type an address and Involets sends the invitation. People join free with their own account, and the team shows up at the top of their desk.'],
+      ['crown', 'An owner on every project', 'Pick the member a project belongs to when you make it, and change it later. Everyone can still track time on it.'],
+      ['clock', 'Who tracked what', 'Every entry in the team\'s timesheet carries the face of the person who tracked it, so a week\'s hours read at a glance.'],
+      ['file-text', 'Invoices from everyone\'s time', 'Make an invoice from the team\'s tracked hours, on the team\'s own letterhead and numbering, and download the PDF.'],
+      ['shield-check', 'Owner, admin and member', 'The owner holds the plan and decides who are admins. Admins invite and remove members. Members do the work.'],
+    ],
+    detail: [
+      ['Your own space stays yours', 'Joining a team does not touch your personal space. The two sit side by side and you switch between them from the top of the desk. Nobody in the team sees your personal work, and nothing moves between them unless you put it there.'],
+      ['One price for up to 30 people', 'The Team plan is $6 a month, or $60 a year, for the whole team. Not per seat: two people or thirty pay the same, and the people you invite join free.'],
+      ['If the plan ends, nothing is lost', 'Cancel and the team stays open until the end of the period paid for. Then its space becomes read-only: everything in it can still be read and exported, and it opens again when the plan is renewed.'],
+    ],
+    help: ['plans-and-pricing', 'start-a-team', 'invite-people-to-your-team', 'team-roles', 'give-a-project-an-owner', 'switch-between-spaces'],
+    faq: [
+      { q: 'Is it priced per person?', a: '<p>No. $6 a month or $60 a year covers the whole team, up to 30 people. The people you invite join free.</p>' },
+      { q: 'Can my team see my personal projects?', a: '<p>No. Your personal space is yours alone. A team only sees what is in the team\'s space.</p>' },
+      { q: 'Can I be in more than one team?', a: '<p>Yes. You can be a member of as many teams as invite you. Each Team plan pays for one team of its own.</p>' },
+      { q: 'Does the Chrome extension track team time?', a: '<p>Not yet. The extension and the Mac app track time in your personal space. In a team\'s space, use the timer on the desk.</p>' },
+      { q: 'What happens to my work if I leave a team?', a: '<p>What you tracked and wrote in the team\'s space stays with the team. Your personal space is not affected.</p>' },
     ],
   },
 
   security: {
     title: 'Security and privacy · Involets',
-    description: 'Two-factor sign-in with recovery codes, a list of every signed-in device, verified email changes and CSV export. How Involets protects your account and your data.',
+    description: 'Two-factor sign-in with recovery codes, every signed-in device listed, verified email changes and CSV export. How Involets protects your data.',
     h1: 'Security you can see and switch on',
     lede: 'Your account holds your clients, your rates and what you earn. Involets gives you the tools to keep it yours, and shows you what is signed in.',
     blocks: [
@@ -293,6 +322,7 @@ function featurePage(slug) {
       </div>
     </div>
     ${f.shot ? `<div class="hero-shot tint-${nav.tint} grain">${shot(f.shot[0], f.shot[1], { eager: true })}</div>` : ''}
+    ${f.art === 'team' ? `<div class="hero-shot tint-${nav.tint} grain team-hero">${teamMock()}</div>` : ''}
   </div>
 </header>
 ${blocks}
@@ -329,6 +359,7 @@ const EVERYTHING = [
   ['invoicing', ['Invoices from tracked entries, one line each', 'Fixed-price invoices in parts', 'Your tax name and rate', 'Your own number prefix, never reused', 'Payment terms and due dates', 'Overdue invoices flagged by themselves', 'Draft, sent and paid, each undoable', 'Roll back an invoice to unbill its hours', 'Vector PDF with your logo and typefaces', 'Six kinds of payment instructions']],
   ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colours', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
   ['reports', ['Billed, unbilled, tracked and effective rate', '30 days, 6 months, a year or custom dates', 'Billing by month', 'A table of every project', 'Overview of today, this week and what is outstanding']],
+  ['teams', ['A shared space for up to 30 people', 'Invite by email; joining is free', 'Owner, admin and member roles', 'An owner on every project', 'Who tracked which time', 'The team\'s own letterhead and numbering', 'Your personal space kept separate', 'One price: $6 a month or $60 a year']],
   ['desktop', ['Draggable, resizable windows', 'A dock you can reorder', 'Widgets', '⌘K search', 'A photo wallpaper', 'Sixteen avatars, or your photo', 'Keyboard shortcuts', 'A phone layout of tiles']],
   ['security', ['Two-factor sign-in with recovery codes', 'A code for unusual sign-ins', 'Signed-in devices, with sign out', 'Email changes confirmed by code', 'CSV export of your data', 'Delete your account from Settings', 'No advertising']],
 ];
@@ -342,8 +373,8 @@ function overview() {
     ${crumbs(trail)}
     <div style="max-width:52rem">
       <span class="eyebrow" style="margin-top:var(--space-6)">Features</span>
-      <h1 class="display">Everything a one-person business bills with</h1>
-      <p class="lede">Track the time, keep the clients and projects straight, invoice them and see how it adds up. All of it is in the free account.</p>
+      <h1 class="display">Everything a freelancer or a small team bills with</h1>
+      <p class="lede">Track the time, keep the clients and projects straight, invoice them and see how it adds up. All of it is free for personal use, and Team adds a shared space for up to 30 people.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
         <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>
@@ -357,7 +388,7 @@ function overview() {
       ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3 class="serif-title">${esc(o.name)}</h3><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
       <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h3 class="serif-title">Chrome extension</h3><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
       <a class="card" href="/features/time-tracking#mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
-      <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Free</h3><p>No paid plan, no trial and no card.</p><span class="go">See pricing ${arrow()}</span></a>
+      <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Pricing</h3><p>Free for personal use. $6 a month for a whole team.</p><span class="go">See pricing ${arrow()}</span></a>
     </div>
   </div>
 </section>
@@ -376,7 +407,7 @@ ${closing()}`;
     html: page({
       route,
       title: 'Features: time tracking, invoicing and reports · Involets',
-      description: 'Everything in Involets: a timer and timesheet, invoices from tracked hours, hourly and fixed-price projects, reports, a desktop of windows and widgets, and two-factor sign-in. All free.',
+      description: 'Everything in Involets: a timer and timesheet, invoices from tracked hours, projects, reports, shared team spaces and two-factor sign-in.',
       ld: [crumbsLd(trail)],
       body,
     }),
