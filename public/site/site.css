@@ -1,4 +1,4 @@
-/* Built by scripts/build-site.mjs from the design system tokens, app/theme.css and site/site.css. Do not edit. */
+/* Built by scripts/build-site.mjs from the design system tokens, app/theme.css, app/skin.css and site/site.css. Do not edit. */
 
 /* ---- tokens/fonts.css ---- */
 /* Involet webfonts.
@@ -701,6 +701,670 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
   --mount-ink: #5A5346;
 }
 
+/* ---- app/skin.css ---- */
+/* The October 2026 look, for the app only.
+ *
+ * Sky-blue ground, white cards, black pill buttons, green and yellow as the
+ * two live colours, cool greys for everything else. One typeface, Circular
+ * Std, for words and figures alike.
+ *
+ * Linked by app.html alone, after the design system's tokens, theme.css and
+ * the long override block, so it wins on equal terms; the marketing site and
+ * the other documents keep the paper look until they are moved on purpose.
+ * Nearly everything here is a token: the screens draw from tokens, so
+ * changing the token changes every window, menu, widget and sheet together.
+ * The few rules at the foot restyle the desk's own chrome, which has its
+ * shape set inline.
+ */
+
+/* Circular Std, from app/fonts (converted to WOFF2 from the OTF files).
+   Book is the body, Medium the headings, labels and buttons, Bold the large
+   figures; Light and Black are declared but only downloaded if something
+   asks for them. A glyph Circular lacks (₹, say) falls through to the
+   system face, one character at a time. */
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-book.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-bookitalic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-mediumitalic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("/app/fonts/circular-std-black.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
+
+:root {
+  /* ---- type: one family ----
+     Circular Std for everything. The design system's serif slot points at
+     it too, so a heading set "in the serif" is simply a heading. */
+  --font-serif: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* the handwritten accent goes too: one family, everywhere */
+  --font-script: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --fw-script: 500;
+  /* Circular has no 600: semibold is its Bold, said outright rather than
+     left to the browser's nearest-weight rule */
+  --fw-semibold: 700;
+  --ls-display-xl: -.035em;
+  --ls-display-lg: -.033em;
+  --ls-display-md: -.03em;
+  --ls-display-sm: -.028em;
+  --ls-title-lg: -.025em;
+  --ls-title-md: -.02em;
+  --ls-money-xl: -.04em;
+  --ls-money-lg: -.035em;
+
+  /* ---- THE PALETTE ----
+     Eight colours, and every colour in the app is one of them or a tint of
+     one (mixed toward white, or toward black for the greys). Nothing below
+     introduces a hue of its own, with one exception: red, which the palette
+     does not have, is kept for overdue money and for destructive actions,
+     because nothing else says "this is wrong". */
+  --p-yellow: #FDCA41;
+  --p-green: #1DCB78;
+  --p-grey-1: #EDF1F3;
+  --p-grey-2: #DDE1E3;
+  --p-white: #FFFFFF;
+  --p-black: #000000;
+  --p-blue: #5094D4;
+  --p-sky: #CAE6FF;
+  --p-red: #E5372B;
+
+  /* Words in a brand colour. Yellow, green and the blue are fills: none of
+     them reads as text (the blue is 3.2:1 on white). So where a colour has
+     to be words (a link, a warning, a state), the words are black and the
+     colour moves to something beside them: the link's arrow, the badge's
+     fill, the state's dot. The one exception is red, which the palette does
+     not have: it is kept, darkened to clear 4.5:1, for overdue money and
+     destructive actions only, because nothing else says "this is wrong". */
+  --p-yellow-ink: var(--p-black);
+  --p-green-ink: var(--p-black);
+  --p-blue-ink: var(--p-black);
+  --p-red-ink: color-mix(in srgb, var(--p-red) 70%, var(--p-black));
+
+  /* ---- neutrals: the two greys, then black mixed in ---- */
+  --warm-25: var(--p-white);
+  --warm-50: color-mix(in srgb, var(--p-grey-1) 50%, var(--p-white));
+  --warm-100: var(--p-grey-1);
+  --warm-150: color-mix(in srgb, var(--p-grey-1) 50%, var(--p-grey-2));
+  --warm-200: var(--p-grey-2);
+  --warm-300: color-mix(in srgb, var(--p-black) 12%, var(--p-grey-2));
+  --warm-400: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2));
+  --warm-500: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --warm-600: color-mix(in srgb, var(--p-black) 56%, var(--p-grey-2));
+  --warm-700: color-mix(in srgb, var(--p-black) 70%, var(--p-grey-2));
+  --warm-800: color-mix(in srgb, var(--p-black) 84%, var(--p-grey-2));
+  --warm-900: color-mix(in srgb, var(--p-black) 92%, var(--p-grey-2));
+  --warm-950: var(--p-black);
+
+  /* ---- the stationery ramps, folded onto the palette ----
+     100 is a surface, 200 an edge or folder tab, 350 the colour itself, and
+     600/800 the ink that sits on it. The palette's colours are too light to
+     be text, so the inks are black. Sky and lavender become the blues,
+     butter and peach the yellow, sage the green, cream the greys. */
+  --sky-100: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
+  --sky-200: var(--p-sky);
+  --sky-350: var(--p-blue);
+  --sky-600: var(--p-blue-ink);
+  --sky-800: var(--p-black);
+  --lav-100: color-mix(in srgb, var(--p-blue) 14%, var(--p-white));
+  --lav-200: color-mix(in srgb, var(--p-blue) 32%, var(--p-white));
+  --lav-350: var(--p-blue);
+  --lav-600: var(--p-blue-ink);
+  --lav-800: var(--p-black);
+  --but-100: color-mix(in srgb, var(--p-yellow) 22%, var(--p-white));
+  --but-200: color-mix(in srgb, var(--p-yellow) 50%, var(--p-white));
+  --but-350: var(--p-yellow);
+  --but-600: var(--p-black);
+  --but-800: var(--p-black);
+  --pea-100: color-mix(in srgb, var(--p-yellow) 34%, var(--p-white));
+  --pea-200: color-mix(in srgb, var(--p-yellow) 66%, var(--p-white));
+  --pea-350: var(--p-yellow);
+  --pea-600: var(--p-black);
+  --pea-800: var(--p-black);
+  --sag-100: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
+  --sag-200: color-mix(in srgb, var(--p-green) 38%, var(--p-white));
+  --sag-350: var(--p-green);
+  --sag-600: var(--p-green-ink);
+  --sag-800: var(--p-black);
+  --cor-100: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
+  --cor-200: color-mix(in srgb, var(--p-red) 28%, var(--p-white));
+  --cor-350: color-mix(in srgb, var(--p-red) 70%, var(--p-white));
+  --cor-600: var(--p-red-ink);
+  --cor-800: var(--p-red-ink);
+  --cre-100: var(--p-grey-1);
+  --cre-200: var(--p-grey-2);
+  --cre-350: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2));
+
+  --shadow-ink: 0 0 0;
+  --highlight-ink: 255 255 255;
+  --grain-opacity: 0;
+
+  /* ---- surfaces and text ---- */
+  --bg-page: var(--p-grey-1);
+  --bg-page-deep: var(--p-sky);
+  --surface-paper: var(--p-white);
+  --surface-card: var(--p-white);
+  --surface-raised: var(--p-white);
+  --surface-sunken: var(--p-grey-1);
+  --surface-glass: rgb(255 255 255 / .72);
+  --surface-glass-strong: rgb(255 255 255 / .9);
+  --surface-inverse: var(--p-black);
+  --field-bg: var(--p-grey-1);
+
+  --text-title: var(--p-black);
+  --text-body: var(--p-black);
+  --text-secondary: color-mix(in srgb, var(--p-black) 72%, var(--p-white));
+  --text-muted: color-mix(in srgb, var(--p-black) 62%, var(--p-white));
+  --text-faint: color-mix(in srgb, var(--p-black) 50%, var(--p-white));  /* marks and arrows: 3:1 on the light grey */
+  --text-inverse: var(--p-white);
+  --text-link: var(--p-blue-ink);
+  --text-link-hover: var(--p-black);
+
+  /* Lines are black at a low opacity, not a grey: a solid light grey reads
+     as a WHITE line on anything tinted (a frosted widget, a coloured card),
+     while black at 8% is darker than whatever it sits on. */
+  --border-hairline: rgb(0 0 0 / .08);
+  --border-subtle: rgb(0 0 0 / .13);
+  --border-strong: color-mix(in srgb, var(--p-black) 18%, var(--p-grey-2));
+  --border-glass: rgb(255 255 255 / .8);
+  --border-focus: var(--p-blue);
+  --border-selected: color-mix(in srgb, var(--p-blue) 45%, var(--p-sky));
+
+  /* the desk's accent is the palette's blue, whatever the wallpaper.
+     Large areas take the sky at a fraction: full sky is right for a chip,
+     too heavy for a selected row, and far too heavy for a whole sidebar. */
+  --accent: var(--p-blue);
+  --accent-rgb: 80 148 212;
+  --accent-surface: color-mix(in srgb, var(--p-sky) 50%, var(--p-white));
+  --accent-edge: var(--p-sky);
+  --accent-wash: color-mix(in srgb, var(--p-sky) 20%, var(--p-white));
+  --surface-tint: color-mix(in srgb, var(--p-sky) 26%, var(--p-white));
+  --accent-ink: var(--p-black);
+
+  --money-positive: var(--p-black);
+  --money-owed: var(--p-red-ink);
+  --money-muted: var(--text-muted);
+  --bar-track: var(--p-grey-1);
+  --bar-billed: var(--p-green);
+  --bar-unbilled: var(--p-yellow);
+  --bar-remaining: var(--p-grey-2);
+
+  /* ---- one colour per state ----
+     The state's colour marks dots, bars and the badge's fill; the badge's
+     words are black (see the rule at the foot), because green, yellow and the
+     blue are not dark enough to read as small text. */
+  --status-draft: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --status-draft-surface: var(--p-grey-1);   --status-draft-edge: var(--p-grey-2);
+  --status-sent: var(--p-blue);
+  --status-sent-surface: var(--p-sky);       --status-sent-edge: var(--p-sky);
+  --status-paid: var(--p-green);
+  --status-paid-surface: color-mix(in srgb, var(--p-green) 22%, var(--p-white));
+  --status-paid-edge: color-mix(in srgb, var(--p-green) 40%, var(--p-white));
+  --status-overdue: var(--p-red-ink);
+  --status-overdue-surface: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
+  --status-overdue-edge: color-mix(in srgb, var(--p-red) 28%, var(--p-white));
+  --status-unbilled: var(--p-yellow);
+  --status-unbilled-surface: color-mix(in srgb, var(--p-yellow) 26%, var(--p-white));
+  --status-unbilled-edge: color-mix(in srgb, var(--p-yellow) 55%, var(--p-white));
+  --status-running: var(--p-green);
+  --status-running-surface: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
+  --status-running-edge: color-mix(in srgb, var(--p-green) 38%, var(--p-white));
+  --status-archived: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --status-archived-surface: var(--p-grey-1); --status-archived-edge: var(--p-grey-2);
+  --success: var(--p-green-ink);  --success-surface: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
+  --warning: var(--p-yellow-ink); --warning-surface: color-mix(in srgb, var(--p-yellow) 22%, var(--p-white));
+  --danger: var(--p-red-ink);     --danger-surface: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
+  --info: var(--p-blue-ink);      --info-surface: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
+
+  /* ---- buttons: black pills, flat ---- */
+  --btn-primary-bg: var(--p-black);
+  --btn-primary-bg-hover: color-mix(in srgb, var(--p-black) 82%, var(--p-white));
+  --btn-primary-text: var(--p-white);
+  --btn-sheen: linear-gradient(transparent, transparent);
+  --btn-sheen-paper: linear-gradient(transparent, transparent);
+  --btn-depth-sm: 0 1px 2px rgb(0 0 0 / .14);
+  --btn-depth-md: 0 1px 2px rgb(0 0 0 / .12), 0 4px 10px -4px rgb(0 0 0 / .22);
+  --btn-depth-lg: 0 2px 4px rgb(0 0 0 / .12), 0 10px 22px -10px rgb(0 0 0 / .32);
+  --btn-depth-lg-hover: 0 2px 4px rgb(0 0 0 / .14), 0 14px 28px -12px rgb(0 0 0 / .36);
+  --btn-depth-paper-sm: inset 0 0 0 1px rgb(0 0 0 / .10);
+  --btn-depth-paper-md: inset 0 0 0 1px rgb(0 0 0 / .10), 0 1px 2px rgb(0 0 0 / .05);
+  --btn-depth-paper-lg: inset 0 0 0 1px rgb(0 0 0 / .10), 0 4px 12px -6px rgb(0 0 0 / .14);
+  --btn-depth-press: inset 0 1px 2px rgb(0 0 0 / .18);
+  --btn-depth-paper-press: inset 0 1px 2px rgb(0 0 0 / .12);
+
+  /* ---- corners: one hierarchy ----
+     pill    every control: buttons, fields, chips, tabs, the menu bar
+     4 / 8   small marks: initials, icon tiles, swatches
+     10      panels inside a card
+     14      cards and text boxes
+     18      windows, sheets, the dock */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 18px;
+  --radius-3xl: 18px;
+  --radius-card: 14px;
+  --radius-photo: 8px;
+  --radius-sheet: 18px;
+  --radius-input: 999px;  /* every single-line field is a pill; see the textarea rule */
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-ink) / .05);
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-ink) / .04), 0 6px 18px -10px rgb(var(--shadow-ink) / .14);
+  --shadow-md: 0 2px 4px rgb(var(--shadow-ink) / .04), 0 12px 28px -12px rgb(var(--shadow-ink) / .18);
+  --shadow-float: 0 2px 6px rgb(var(--shadow-ink) / .05), 0 24px 56px -20px rgb(var(--shadow-ink) / .28);
+  --highlight-soft: inset 0 0 0 0 transparent;
+  --highlight-top: inset 0 0 0 0 transparent;
+  --ring: 0 0 0 3px rgb(80 148 212 / .3);
+  --focus-ring: 0 0 0 2px var(--p-white), 0 0 0 5px rgb(80 148 212 / .35);
+}
+
+/* app.html steps --text-muted darker on #dc-root, which beats :root, so the
+   palette's value is restated there: black at 62%, 5:1 on the light grey. */
+#dc-root { --text-muted: color-mix(in srgb, var(--p-black) 62%, var(--p-white)); }
+
+/* Headings. Everything that used to ask for the serif now gets Circular at
+   Medium with slightly tight tracking, whether it asked through a type class
+   or inline: the screens set many titles with fontFamily var(--font-serif)
+   in their own style attribute, which is what the attribute selector finds. */
+.iv-display-xl, .iv-display-lg, .iv-display-md, .iv-display-sm, .iv-title-lg, .iv-title-md, .iv-quote,
+[style*="font-serif"] {
+  font-weight: 500 !important;
+  letter-spacing: -.02em !important;
+}
+
+/* Figures: big and tight, the way the reference sets "85%" and "26h". */
+.iv-money-xl, .iv-money-lg, .iv-money-md {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
+}
+.iv-timer, .iv-duration-lg {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.025em !important;
+}
+
+/* ---- the desk's chrome ----
+   Windows are white cards with a white title bar; the controls in it sit on
+   the same white rather than a tinted strip. */
+section[data-part="window"] {
+  border-radius: 18px !important;
+  border-color: rgb(0 0 0 / .08) !important;
+  /* a hairline lift close in, and a soft spread that shows on every side */
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 18px 44px -14px rgb(0 0 0 / .22) !important;
+}
+section[data-part="window"] > header[data-part="titlebar"] {
+  background: var(--p-white) !important;
+  border-bottom-color: rgb(0 0 0 / .06) !important;
+}
+
+/* the close control is a pill, like every other small control on the desk */
+[data-part="titlebar"] button[aria-label="Close"] {
+  border-radius: 999px !important;
+}
+
+/* The dock is solid white with a light shadow, and the menu bar nearly so, as
+   in the reference's top navigation, rather than frosted glass that takes on
+   the wallpaper's green. */
+[data-part="dock-tray"] {
+  background: var(--p-white) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: rgb(0 0 0 / .05) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
+}
+/* The menu bar floats: inset from the top and sides, a pill, solid white,
+   with the dock's shadow, so the two read as a pair of bars resting on the
+   wallpaper rather than one stuck to the edge of the screen. */
+[data-part="menubar"] {
+  margin: 10px 12px 0;
+  border-radius: 999px;
+  background: var(--p-white) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgb(0 0 0 / .05) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
+}
+
+/* The App Store's and Settings' sidebars: app.html paints them with the
+   selection colour, which is too strong for a whole column. The palest sky
+   instead. A sidebar never draws a line at its edge: its own ground is the
+   edge, here and in every other rail on the desk. */
+nav[aria-label="Settings sections"],
+nav[aria-label="App Store sections"],
+nav[aria-label="Admin sections"] {
+  background: var(--surface-tint) !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+/* ---- legibility ----
+   Measured, not judged: every line of text on every screen was checked
+   against the ground it sits on (4.5:1, or 3:1 at 24px and over). What
+   failed, and the fix for each:
+
+   1. Words set in a colour meant as a fill. The accent and the states are
+      the palette's light colours; where a screen writes words in one of
+      them, they take that colour's text shade instead. The match is on the
+      `color` property alone ("; color:" or the start of the attribute), so a
+      border-color or a background is left as it is. */
+#dc-root [style^="color: var(--accent)"], #dc-root [style*="; color: var(--accent)"] { color: var(--p-blue-ink) !important; }
+#dc-root [style^="color: var(--status-sent)"], #dc-root [style*="; color: var(--status-sent)"] { color: var(--p-blue-ink) !important; }
+#dc-root [style^="color: var(--status-running)"], #dc-root [style*="; color: var(--status-running)"],
+#dc-root [style^="color: var(--status-paid)"], #dc-root [style*="; color: var(--status-paid)"] { color: var(--p-green-ink) !important; }
+#dc-root [style^="color: var(--status-unbilled)"], #dc-root [style*="; color: var(--status-unbilled)"] { color: var(--p-yellow-ink) !important; }
+#dc-root [style^="color: var(--status-draft)"], #dc-root [style*="; color: var(--status-draft)"],
+#dc-root [style^="color: var(--status-archived)"], #dc-root [style*="; color: var(--status-archived)"] { color: var(--text-muted) !important; }
+
+/*    Words ON the accent: the palette's blue is a mid tone, 3.2:1 under
+      white and 6.6:1 under black, so text on a blue fill is black. */
+#dc-root [style*="background: var(--accent)"] { color: var(--p-black) !important; }
+
+/* 2. Parts of a figure faded with opacity: the currency symbol at .7 and the
+      cents at .55. On a coloured or muted figure that fade is what fails.
+      They are drawn at full strength; their smaller size still sets them
+      apart from the whole units. */
+#dc-root [class*="iv-money"] span[style*="opacity"] { opacity: 1 !important; }
+
+/* 3. Labels faded on a tinted card (the stat cards' "Outstanding",
+      "1 overdue"): full strength on a tint. */
+#dc-root [style*="background: var(--paper-"] span[style*="opacity: 0.7"],
+#dc-root [style*="background: var(--paper-"] span[style*="opacity: 0.72"],
+#dc-root [style*="background: var(--paper-"] span[style*="opacity: 0.78"] { opacity: 1 !important; }
+
+/* A status badge writes its words in the state's colour. The palette's
+   colours are fills, not inks, so on a badge the words are black and the
+   colour is the fill behind them. Overdue keeps its red words. */
+[style*="background: var(--status-draft-surface)"],
+[style*="background: var(--status-sent-surface)"],
+[style*="background: var(--status-paid-surface)"],
+[style*="background: var(--status-unbilled-surface)"],
+[style*="background: var(--status-running-surface)"],
+[style*="background: var(--status-archived-surface)"] {
+  color: var(--p-black) !important;
+}
+
+/* ---- folder colours ----
+   The ten a project can be (IVC.FOLDER_COLOURS in involets-chrome.jsx): the
+   palette's sky, blue, green, yellow, grey and black, and four shades of
+   them so a busy desk can still tell its projects apart. Each gives a paper
+   (the card), an edge (the folder tab), a mount (the mark beside a project's
+   name) and an ink (words on the paper, always black). A deep shade's paper
+   and edge are its palette colour, a step stronger than the plain one's:
+   a shade mixed toward white turns muddy, so only its mark is the shade. This also restates
+   the lavender family theme.css pins to the old house blue, and the colours
+   app.html derives for the thirteen older ids. */
+:root {
+  --f-sky: var(--p-sky);
+  --f-lavender: var(--p-blue);
+  --f-ocean: color-mix(in srgb, var(--p-blue) 70%, var(--p-black));
+  --f-mint: color-mix(in srgb, var(--p-green) 35%, var(--p-white));
+  --f-sage: var(--p-green);
+  --f-moss: color-mix(in srgb, var(--p-green) 70%, var(--p-black));
+  --f-butter: var(--p-yellow);
+  --f-amber: color-mix(in srgb, var(--p-yellow) 80%, var(--p-black));
+  --f-cream: var(--p-grey-2);
+  --f-ink: var(--p-black);
+  --paper-sky: color-mix(in srgb, var(--p-sky) 55%, var(--p-white)); --edge-sky: var(--p-sky);
+  --mount-sky: color-mix(in srgb, var(--p-sky) 50%, var(--p-blue)); --ink-sky: var(--p-black);
+  --paper-lavender: color-mix(in srgb, var(--f-lavender) 18%, var(--p-white)); --edge-lavender: color-mix(in srgb, var(--f-lavender) 40%, var(--p-white));
+  --mount-lavender: var(--f-lavender); --ink-lavender: var(--p-black);
+  --paper-ocean: color-mix(in srgb, var(--p-blue) 28%, var(--p-white)); --edge-ocean: color-mix(in srgb, var(--p-blue) 60%, var(--p-white));
+  --mount-ocean: var(--f-ocean); --ink-ocean: var(--p-black);
+  --paper-mint: color-mix(in srgb, var(--f-mint) 45%, var(--p-white)); --edge-mint: var(--f-mint);
+  --mount-mint: color-mix(in srgb, var(--f-mint) 50%, var(--p-green)); --ink-mint: var(--p-black);
+  --paper-sage: color-mix(in srgb, var(--f-sage) 18%, var(--p-white)); --edge-sage: color-mix(in srgb, var(--f-sage) 40%, var(--p-white));
+  --mount-sage: var(--f-sage); --ink-sage: var(--p-black);
+  --paper-moss: color-mix(in srgb, var(--p-green) 30%, var(--p-white)); --edge-moss: color-mix(in srgb, var(--p-green) 62%, var(--p-white));
+  --mount-moss: var(--f-moss); --ink-moss: var(--p-black);
+  --paper-butter: color-mix(in srgb, var(--f-butter) 22%, var(--p-white)); --edge-butter: color-mix(in srgb, var(--f-butter) 50%, var(--p-white));
+  --mount-butter: var(--f-butter); --ink-butter: var(--p-black);
+  --paper-amber: color-mix(in srgb, var(--p-yellow) 40%, var(--p-white)); --edge-amber: color-mix(in srgb, var(--p-yellow) 78%, var(--p-white));
+  --mount-amber: var(--f-amber); --ink-amber: var(--p-black);
+  --paper-cream: var(--p-grey-1); --edge-cream: var(--p-grey-2);
+  --mount-cream: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2)); --ink-cream: var(--p-black);
+  --paper-ink: var(--p-grey-1); --edge-ink: color-mix(in srgb, var(--p-black) 20%, var(--p-white));
+  --mount-ink: var(--p-black); --ink-ink: var(--p-black);
+  /* older ids, onto the nearest of the ten; coral stays red, it is the danger colour */
+  --paper-peach: var(--paper-amber); --edge-peach: var(--edge-amber); --mount-peach: var(--mount-amber); --ink-peach: var(--ink-amber);
+  --paper-clay: var(--paper-amber); --edge-clay: var(--edge-amber); --mount-clay: var(--mount-amber); --ink-clay: var(--ink-amber);
+  --paper-rose: var(--paper-butter); --edge-rose: var(--edge-butter); --mount-rose: var(--mount-butter); --ink-rose: var(--ink-butter);
+  --paper-teal: var(--paper-mint); --edge-teal: var(--edge-mint); --mount-teal: var(--mount-mint); --ink-teal: var(--ink-mint);
+  --paper-indigo: var(--paper-ocean); --edge-indigo: var(--edge-ocean); --mount-indigo: var(--mount-ocean); --ink-indigo: var(--ink-ocean);
+  --paper-plum: var(--paper-ocean); --edge-plum: var(--edge-ocean); --mount-plum: var(--mount-ocean); --ink-plum: var(--ink-ocean);
+  --paper-olive: var(--paper-moss); --edge-olive: var(--edge-moss); --mount-olive: var(--mount-moss); --ink-olive: var(--ink-moss);
+  --paper-slate: var(--paper-cream); --edge-slate: var(--edge-cream); --mount-slate: var(--mount-cream); --ink-slate: var(--ink-cream);
+  --paper-wine: var(--paper-ink); --edge-wine: var(--edge-ink); --mount-wine: var(--mount-ink); --ink-wine: var(--ink-ink);
+}
+
+/* ---- controls, after the second reference sheet ----
+   Pill buttons; a black pill whose icon sits in a yellow circle; a white
+   pill track with a black pill for the chosen segment; yellow badges with
+   black words; and progress drawn as a row of small rounded segments in a
+   white track. All of these are design-system components with a stable
+   inline signature, which is what the selectors read. */
+
+/* Buttons are pills: the design system's, and every compact control the
+   screens draw themselves (a set height under 40px), icon buttons included,
+   which come out round. What is a button only in markup keeps its shape:
+   tabs, menu and list rows, anything full-width, and the desk's furniture
+   (dock tiles and the like carry a data-part). */
+#dc-root button[style*="background-image: var(--btn-sheen"],
+#dc-root button[style*="background-image: none"][style*="min-height:"],
+#dc-root button:is([style*="height: 1"], [style*="height: 2"], [style*="height: 3"]):not([role="tab"]):not([role="menuitem"]):not([role="option"]):not([style*="width: 100%"]):not([style*="height: 100%"]):not([data-part]) {
+  border-radius: 999px !important;
+}
+/* The primary button's icon sits in a yellow circle, the way the
+   reference's "Get started" carries its arrow, with the same space on
+   every side of the circle at any button height (32, 42, 44 ...) and in
+   any alignment (a full-width button centres its content).
+
+   No height is written down. The button becomes a one-row grid: the
+   circle (its ::before) and the icon share the first cell, the label
+   takes the next. Both are stretched to the row less 3px top and bottom
+   and kept square, so with the 1px border and 3px of padding the circle
+   sits 4px from the top, bottom and left; the icon's glyph is drawn at
+   half its box, centred on the circle. Icon-only buttons (they carry an
+   aria-label) keep their plain icon. */
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child) {
+  display: inline-grid !important;
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  justify-content: center;
+  align-items: center;
+  column-gap: 10px !important;
+  padding-left: 3px !important;
+}
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child)[style*="display: flex"] { display: grid !important; }
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child)::before,
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child) > span[data-icon]:first-child {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  margin: 3px 0;
+  aspect-ratio: 1;
+}
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child)::before {
+  content: '';
+  border-radius: 50%;
+  background: var(--p-yellow);
+}
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child) > span[data-icon]:first-child {
+  position: relative;
+  width: auto !important;
+  height: auto !important;
+  -webkit-mask-size: 50% !important;
+  mask-size: 50% !important;
+  background: var(--p-black) !important;
+}
+
+/* Segmented controls: a white pill track, the chosen segment a black pill. */
+#dc-root [role="tablist"][style*="grid-auto-flow: column"] {
+  height: auto !important;
+  padding: 3px !important;
+  background: var(--p-white) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .07) !important;
+}
+#dc-root [role="tablist"][style*="grid-auto-flow: column"] > [role="tab"] {
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-secondary) !important;
+}
+#dc-root [role="tablist"][style*="grid-auto-flow: column"] > [role="tab"][aria-selected="true"] {
+  background: var(--p-black) !important;
+  color: var(--p-white) !important;
+}
+#dc-root [role="tablist"][style*="grid-auto-flow: column"] > [role="tab"] * { color: inherit !important; }
+/* one weight for every segment, so a label does not widen when chosen */
+#dc-root [role="tablist"][style*="grid-auto-flow: column"] > [role="tab"] { font-weight: 500 !important; }
+
+/* Sidebar rows are pills like every other control; the chosen one is the
+   white pill. */
+nav[aria-label="Settings sections"] button,
+nav[aria-label="App Store sections"] button,
+nav[aria-label="Admin sections"] button {
+  border-radius: 999px !important;
+}
+/* The console's rail marked its row with a 3px blue edge, edge to edge;
+   as a pill it is inset like the other rails, and the white pill is the mark. */
+nav[aria-label="Admin sections"] button {
+  border-left: none !important;
+  width: calc(100% - 20px) !important;
+  margin: 1px 10px;
+  padding-left: 14px !important;
+}
+
+/* Badges: the warning tone (Beta, and its kind) is a yellow pill with black
+   words; every state badge is a pill. */
+#dc-root span[style*="background: var(--warning-surface)"] {
+  background: var(--p-yellow) !important;
+  color: var(--p-black) !important;
+  border-color: transparent !important;
+}
+#dc-root [style*="background: var(--status-"][style*="-surface)"] {
+  border-radius: 999px !important;
+}
+/* The outline badge ("Fixed $2,400", "$75/hour") sits on white, so it reads
+   as a chip on a tinted card instead of a ring drawn on the tint. */
+#dc-root span[style*="background: transparent"][style*="border: 1px solid var(--border-subtle)"][style*="var(--radius-pill)"] {
+  background: var(--p-white) !important;
+}
+
+/* Progress: a white track, and the filled part cut into small rounded
+   segments. The unfilled part is the white of the track itself. */
+#dc-root [style*="background: var(--bar-track)"] {
+  box-sizing: border-box;
+  height: 12px !important;
+  padding: 2px;
+  background: var(--p-white) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .07) !important;
+}
+#dc-root [style*="background: var(--bar-track)"] > [style*="background: var(--bar-remaining)"] {
+  background: transparent !important;
+}
+#dc-root [style*="background: var(--bar-track)"] > :not([style*="background: var(--bar-remaining)"]) {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E");
+  -webkit-mask-size: 8px 100%;
+  mask-size: 8px 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+/* Fields are pills (--radius-input above). A box that holds several lines
+   cannot be: its corners would eat the text. Textareas, and the field
+   wrappers that hold one, keep an ordinary corner. */
+#dc-root textarea,
+#dc-root [style*="--radius-input"]:has(> textarea) {
+  border-radius: var(--radius-card) !important;
+}
+
+/* A card with an edit control laid over its corner (the Clients grid): the
+   card's header row stops short of it. */
+#dc-root [data-edit-host] > :first-child > :first-child {
+  padding-right: 40px;
+}
+
+/* A link's words are black (see the text shades); its arrow or icon carries
+   the brand blue, which is enough contrast for a shape (3:1), not for text. */
+#dc-root a [data-icon] {
+  background: var(--p-blue) !important;
+}
+
+/* ---- window tabs ----
+   Pills in a strip: the open tab is a white pill with a soft lift, the rest
+   sit on the strip's grey, and a hover gives a faint pill. The strip is
+   46px so each tab keeps its 36px with 5px above and below. */
+[data-part="tabstrip"] {
+  height: 46px !important;
+  align-items: center !important;
+  border-bottom: none !important;
+}
+[data-part="tabstrip"] > div { align-items: center !important; gap: 4px !important; }
+[data-part="tabstrip"] [role="tab"] {
+  height: 36px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 0 2px 0 12px !important;   /* + the tab's 6px gap and 4px end spacer = 12 each side */
+}
+[data-part="tabstrip"] [role="tab"][aria-selected="true"] {
+  background: var(--p-white) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 2px 8px -2px rgb(0 0 0 / .1) !important;
+}
+[data-part="tabstrip"] [role="tab"][aria-selected="false"]:hover {
+  background: rgb(0 0 0 / .05) !important;
+}
+
+/* ---- the menu bar's items ----
+   Every item answers the pointer with a light grey pill. They were 22px
+   tall, which made a hover read as a sliver; 28px fits the 38px bar with
+   5px either side. */
+[data-part="menubar"] button {
+  height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  transition: background var(--dur-fast) var(--ease-standard) !important;
+}
+[data-part="menubar"] button:hover,
+[data-part="menubar"] button[aria-expanded="true"] {
+  background: var(--p-grey-1) !important;
+}
+
+/* ---- figures ----
+   Circular's tabular figures are very wide, and so are its tabular colon
+   and comma: "0:00" read as "0 : 00", "2,400" as "2 , 400". Natural widths
+   everywhere; a sum still lines up in a column because columns are
+   right-aligned. */
+#dc-root, #dc-root * {
+  font-variant-numeric: proportional-nums !important;
+  font-feature-settings: normal !important;   /* the kit also asks for "tnum" directly */
+}
+
+/* Small uppercase labels ("THIS WEEK", "OUTSTANDING") stay on one line:
+   Circular sets wider than the old face, and a label broken over two
+   lines throws its card's rows out of line with its neighbours'. */
+#dc-root [style*="text-transform: uppercase"] { white-space: nowrap; }
+
+/* A borderless field set inside a larger control (Search's bar, the App
+   Store's search pill, a stepper) takes no ring of its own: app.html rings
+   every :focus-visible, which drew a rectangle INSIDE the pill. The design
+   system's fields show focus on their own wrapper. */
+#dc-root input[style*="background: transparent"]:focus-visible,
+#dc-root textarea[style*="background: transparent"]:focus-visible {
+  box-shadow: none !important;
+}
+
+/* --text-faint is for marks (arrows, dots, rules), never for words: words
+   asked for in it get --text-muted. app.html says this for the desk; this
+   says it for every document the skin reaches (the console, the pages). */
+[style*="color: var(--text-faint)"] { color: var(--text-muted) !important; }
+
 /* ---- site/site.css ---- */
 /* The marketing site: home, features, pricing and the help centre.
  *
@@ -724,14 +1388,14 @@ body {
   font-size: var(--fs-body-lg);
   line-height: var(--lh-body-lg);
   color: var(--text-body);
-  background: var(--accent-surface);
+  background: var(--bg-page);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 img, svg { display: block; max-width: 100%; }
 img { height: auto; }
-h1, h2, h3, h4 { margin: 0; font-family: var(--font-serif); font-weight: var(--fw-regular); color: var(--text-title); text-wrap: balance; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-serif); font-weight: var(--fw-medium); color: var(--text-title); text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
 ul, ol { margin: 0; padding: 0; }
 a { color: var(--text-link); text-decoration: none; }
@@ -872,19 +1536,17 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 /* ---------- hero ---------- */
 .hero { position: relative; padding: var(--space-11) 0 0; overflow: hidden; }
 @media (max-width: 720px) { .hero { padding-top: var(--space-9); } }
-/* The Meridian wallpaper from the desk (involets-desktop.jsx, WALLPAPERS):
-   butter at the top running into the desk's blue, with its two glows. The
-   most colourful of the seven, and the copy sits on its pale top. */
+/* The desk's wallpaper (involets-desktop.jsx, WALLPAPERS): the meadow
+   photograph, sky at the top where the copy sits and hills at the foot. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
   background:
-    radial-gradient(64% 26% at 24% 12%, rgb(255 246 196 / .62) 0%, rgb(255 246 196 / 0) 74%),
-    radial-gradient(58% 30% at 78% 84%, rgb(70 120 208 / .42) 0%, rgb(70 120 208 / 0) 72%),
-    linear-gradient(178deg, #FDF0C0 0%, #F7E08C 22%, #EFE3B4 44%, #B9C9E4 62%, #6F93D6 84%, #A8BEE2 100%);
+    url("/app/wallpapers/meadow.webp") center bottom / cover no-repeat,
+    linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%);
 }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, rgb(238 238 239 / 0), var(--accent-surface));
+  background: linear-gradient(180deg, rgb(237 241 243 / 0), var(--bg-page));
 }
 .hero { padding-bottom: var(--space-10); }
 .hero .demo-caption { color: var(--text-title); }
@@ -921,7 +1583,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .demo-url svg { width: 12px; height: 12px; }
 .demo-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: var(--fw-semibold); color: var(--status-running); letter-spacing: .02em; }
 .demo-live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: iv-pulse 2s var(--ease-standard) infinite; }
-.demo-stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: var(--accent-surface); }
+.demo-stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: url("/app/wallpapers/meadow.webp") center bottom / cover no-repeat, #A2D4FD; }
 .demo-stage > img, .demo-stage > iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
 .demo-stage > iframe { opacity: 0; transition: opacity var(--dur-slow) var(--ease-standard); }
 .demo-stage.live > iframe { opacity: 1; }
@@ -968,7 +1630,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .stat:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: var(--highlight-soft), var(--shadow-md); }
 .stat-icon { grid-row: 1 / 3; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background: var(--surface-raised); box-shadow: var(--highlight-top), var(--shadow-sm); color: inherit; }
 .stat-icon svg { width: 22px; height: 22px; }
-.stat b { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: clamp(2.2rem, 3.6vw, 3rem); line-height: 1; letter-spacing: -.02em; color: var(--text-title); }
+.stat b { font-family: var(--font-serif); font-weight: 700; font-size: clamp(2.2rem, 3.6vw, 3rem); line-height: 1; letter-spacing: -.02em; color: var(--text-title); }
 .stat > span:last-child { margin-top: 6px; font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); line-height: 1.3; }
 @media (max-width: 900px) { .stats { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 460px) { .stat { padding: var(--space-5); column-gap: var(--space-3); } .stat-icon { width: 40px; height: 40px; } }
@@ -1000,16 +1662,16 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .mini { background: var(--surface-paper); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: var(--highlight-soft), var(--shadow-md); color: var(--text-body); font-size: 13px; }
 .mini-timer { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 .mini-timer .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--status-running); animation: iv-pulse 2s var(--ease-standard) infinite; }
-.mini-timer b { display: block; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 28px; line-height: 1; color: var(--text-title); font-variant-numeric: tabular-nums; }
+.mini-timer b { display: block; font-family: var(--font-serif); font-weight: 700; font-size: 28px; line-height: 1; color: var(--text-title);  }
 .mini-timer small { display: block; margin-top: 4px; color: var(--text-muted); }
 .mini-stop { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface-raised); box-shadow: var(--btn-depth-paper-sm); color: var(--status-running); margin-left: 6px; }
 .mini-stop i { width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
 .mini-invoice { width: min(240px, 80%); padding: 10px 14px; }
-.mini-invoice .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border-hairline); font-variant-numeric: tabular-nums; }
+.mini-invoice .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border-hairline);  }
 .mini-invoice .row:first-child { border-top: 0; }
 .mini-invoice .row b { font-weight: var(--fw-semibold); color: var(--text-title); }
 .mini-invoice .total { border-top: 1px solid var(--border-strong); font-weight: var(--fw-semibold); }
-.mini-invoice .total b { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 18px; }
+.mini-invoice .total b { font-family: var(--font-serif); font-weight: 700; font-size: 18px; }
 .mini-paid { display: flex; align-items: center; gap: 12px; padding: 16px 18px; color: var(--text-muted); }
 .mini-paid svg { width: 18px; height: 18px; }
 .mini-paid .pill { padding: 4px 10px; border-radius: var(--radius-xs); font-size: 11px; font-weight: var(--fw-semibold); letter-spacing: .08em; text-transform: uppercase; }
@@ -1066,7 +1728,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .mw-more { position: absolute; right: 12px; font-style: normal; color: var(--text-muted); letter-spacing: 1px; }
 .mw-body { padding: 14px 16px 16px; }
 .mw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.mw h4 { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 22px; line-height: 1.1; color: var(--text-title); margin: 0; }
+.mw h4 { font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 22px; line-height: 1.1; color: var(--text-title); margin: 0; }
 .mw h4 small { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); margin-left: 6px; }
 .mw-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 8px; background: var(--btn-primary-bg); color: #fff; font-size: 11px; font-weight: var(--fw-semibold); box-shadow: var(--btn-depth-sm); }
 .mw-btn svg { width: 12px; height: 12px; }
@@ -1081,7 +1743,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--status-running); animation: iv-pulse 2s var(--ease-standard) infinite; flex: 0 0 auto; }
 
 .ts-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0; }
-.ts-day { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ts-day { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted);  }
 .ts-day small { font-size: 10px; font-weight: var(--fw-semibold); }
 .ts-day i { display: block; width: 100%; height: 44px; border-radius: 6px; background: var(--bar-track); position: relative; overflow: hidden; }
 .ts-day i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--mount-sky); border-radius: 6px; transition: height .9s var(--ease-out-soft); }
@@ -1093,13 +1755,13 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .ts-group { border: 1px solid var(--border-hairline); border-radius: 10px; overflow: hidden; }
 .ts-proj { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--paper-sky); color: var(--ink-sky); }
 .ts-proj svg { width: 13px; height: 13px; }
-.ts-proj b { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 14px; color: var(--text-title); }
+.ts-proj b { font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 14px; color: var(--text-title); }
 .ts-proj small { color: var(--text-muted); }
-.ts-proj span { margin-left: auto; font-weight: var(--fw-semibold); color: var(--text-title); font-variant-numeric: tabular-nums; }
+.ts-proj span { margin-left: auto; font-weight: var(--fw-semibold); color: var(--text-title);  }
 .ts-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border-hairline); }
 .ts-row svg { width: 12px; height: 12px; color: var(--text-muted); }
 .ts-row span { flex: 1; }
-.ts-row b { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 15px; color: var(--text-title); font-variant-numeric: tabular-nums; }
+.ts-row b { font-family: var(--font-serif); font-weight: 700; font-size: 15px; color: var(--text-title);  }
 .ts-row.running { background: var(--status-running-surface); }
 .ts-row.running b { color: var(--status-running); }
 
@@ -1108,14 +1770,14 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .rp-kpis { grid-template-columns: repeat(4, 1fr); }
 .k { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border-hairline); background: var(--surface-card); box-shadow: var(--shadow-xs); min-width: 0; }
 .k small { display: block; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.k b { display: block; margin-top: 4px; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 17px; color: var(--text-title); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.k b { display: block; margin-top: 4px; font-family: var(--font-serif); font-weight: 700; font-size: 17px; color: var(--text-title); white-space: nowrap;  }
 .k.late { background: var(--paper-coral); } .k.paid { background: var(--paper-sage); } .k.un { background: var(--paper-butter); }
 .iv-list { border: 1px solid var(--border-hairline); border-radius: 10px; overflow: hidden; }
 .iv-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border-hairline); }
 .iv-row:first-child { border-top: 0; }
 .iv-row b { font-weight: var(--fw-semibold); color: var(--text-title); font-size: 11px; letter-spacing: .02em; }
 .iv-row span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.iv-row em { font-style: normal; font-weight: var(--fw-semibold); color: var(--text-title); font-variant-numeric: tabular-nums; }
+.iv-row em { font-style: normal; font-weight: var(--fw-semibold); color: var(--text-title);  }
 .iv-row em.owed { color: var(--money-owed); }
 [data-cycle="paid"] .pill.paid { display: none; }
 [data-cycle="paid"].on .pill.sent { display: none; }
@@ -1125,7 +1787,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .pj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pj { position: relative; padding: 14px 12px 10px; border-radius: 10px; background: var(--surface-card); border: 1px solid var(--border-hairline); box-shadow: var(--shadow-xs); }
 .pj-tab { position: absolute; left: 10px; top: -1px; width: 42px; height: 5px; border-radius: 0 0 4px 4px; }
-.pj b { display: block; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 14px; color: var(--text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pj b { display: block; font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 14px; color: var(--text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pj small { display: block; color: var(--text-muted); font-size: 10.5px; }
 .pj-bar { display: flex; height: 6px; margin: 8px 0 6px; border-radius: 3px; background: var(--bar-track); overflow: hidden; }
 .pj-bar i { display: block; height: 100%; width: 0; transition: width 1s var(--ease-out-soft); }
@@ -1170,7 +1832,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
 /* The hero's stand-in: the desk at its own 1440 by 900, scaled by site.js
    exactly as the live frame is. */
-.desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; background: var(--accent-surface); font-size: 14px; }
+.desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; background: url("/app/wallpapers/meadow.webp") center bottom / cover no-repeat, #A2D4FD; font-size: 14px; }
 .desk-mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30% 24% at 88% 22%, rgb(58 126 224 / .5), transparent 74%), radial-gradient(26% 24% at 14% 76%, rgb(132 180 238 / .4), transparent 74%), linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%); }
 .dm-bar { position: absolute; left: 0; right: 0; top: 0; height: 38px; display: flex; align-items: center; gap: 26px; padding: 0 22px; background: rgb(255 255 255 / .7); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border-hairline); font-size: 14px; color: var(--text-secondary); }
 .dm-bar img { height: 19px; width: auto; margin-right: 8px; }
@@ -1179,7 +1841,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .dm-widget > small { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--accent-ink); }
 .dm-widget > small svg { width: 13px; height: 13px; }
 .dm-timer { left: 24px; top: 62px; width: 216px; height: 160px; }
-.dm-timer b { display: block; margin-top: 12px; font-size: 38px; font-weight: var(--fw-regular); color: var(--text-title); font-variant-numeric: tabular-nums; }
+.dm-timer b { display: block; margin-top: 12px; font-size: 38px; font-weight: var(--fw-regular); color: var(--text-title);  }
 .dm-timer > span { color: var(--text-secondary); }
 .dm-timer .stop { position: absolute; right: 18px; top: 66px; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface-raised); box-shadow: var(--btn-depth-paper-md); }
 .dm-timer .stop i { width: 13px; height: 13px; border: 2px solid var(--accent); border-radius: 3px; }
@@ -1188,7 +1850,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .dm-week .bars i { flex: 1; border-radius: 4px 4px 2px 2px; background: var(--mount-sky); }
 .dm-widget .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-hairline); }
 .dm-widget .row small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); font-weight: var(--fw-semibold); }
-.dm-widget .row b { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 24px; color: var(--text-title); }
+.dm-widget .row b { font-family: var(--font-serif); font-weight: 700; font-size: 24px; color: var(--text-title); }
 .dm-wait { right: 24px; top: 62px; width: 216px; display: flex; flex-direction: column; gap: 12px; }
 .dm-wait .row { border: 0; padding: 0; font-size: 13px; }
 .dm-wait .row span { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--text-title); }
@@ -1205,10 +1867,10 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .dm-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .dm-kpis > div { padding: 16px 18px; border-radius: 14px; background: var(--surface-card); border: 1px solid var(--border-hairline); box-shadow: var(--shadow-sm); }
 .dm-kpis small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); font-weight: var(--fw-semibold); }
-.dm-kpis b { display: block; margin: 10px 0 6px; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 30px; color: var(--text-title); font-variant-numeric: tabular-nums; }
+.dm-kpis b { display: block; margin: 10px 0 6px; font-family: var(--font-serif); font-weight: 700; font-size: 30px; color: var(--text-title);  }
 .dm-kpis span { font-size: 13px; color: var(--text-secondary); }
 .dm-kpis .un { background: var(--paper-butter); } .dm-kpis .late { background: var(--paper-coral); }
-.dm-overview h5 { margin: 24px 0 10px; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 22px; color: var(--text-title); }
+.dm-overview h5 { margin: 24px 0 10px; font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 22px; color: var(--text-title); }
 .dm-overview .iv-row { padding: 12px 14px; border: 1px solid var(--border-hairline); border-radius: 0; font-size: 14px; }
 .dm-overview .iv-row + .iv-row { border-top: 0; }
 .dm-overview .iv-row b { font-size: 14px; }
@@ -1224,11 +1886,11 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .mac-item svg { width: 14px; height: 14px; }
 .mac-item.on { background: rgb(var(--shadow-ink) / .12); }
 .mac-item img { width: 14px; height: 14px; }
-.mac-item b { font-variant-numeric: tabular-nums; }
+.mac-item b {  }
 .mac-panel { margin: 6px 0 0 auto; padding: 12px; border-radius: 14px; background: var(--surface-paper); border: 1px solid var(--border-hairline); box-shadow: var(--highlight-soft), var(--shadow-float); color: var(--text-body); font-size: 12px; }
 .mac-run { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--status-running-surface); border: 1px solid var(--status-running-edge); }
 .mac-run > div { flex: 1; } .mac-run small { display: block; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--status-running); font-weight: var(--fw-semibold); }
-.mac-run b { display: block; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 24px; color: var(--text-title); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.mac-run b { display: block; font-family: var(--font-serif); font-weight: 700; font-size: 24px; color: var(--text-title);  line-height: 1.1; }
 .mac-run span { color: var(--text-secondary); }
 .mac-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 12px 0 6px; }
 .mac-week span { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-muted); font-size: 9.5px; font-weight: var(--fw-semibold); }
@@ -1238,7 +1900,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .mac-week .today { color: var(--accent-ink); } .mac-week .today i::after { background: var(--accent); }
 .mac-row { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-top: 1px solid var(--border-hairline); }
 .mac-row svg { width: 12px; height: 12px; color: var(--text-muted); } .mac-row span { flex: 1; }
-.mac-row b { font-variant-numeric: tabular-nums; color: var(--text-title); }
+.mac-row b {  color: var(--text-title); }
 .mac-foot { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--border-hairline); color: var(--text-secondary); }
 .mac-foot span { display: inline-flex; align-items: center; gap: 4px; } .mac-foot svg { width: 12px; height: 12px; }
 .mac-foot b { color: var(--text-title); }
@@ -1276,7 +1938,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: var(--space-11); border-top: 1px solid var(--border-subtle); }
 .facts > div { padding: var(--space-6) var(--space-5) 0; border-left: 1px solid var(--border-subtle); }
 .facts > div:first-child { border-left: 0; padding-left: 0; }
-.facts b { display: block; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: var(--fs-money-lg); line-height: var(--lh-money-lg); letter-spacing: var(--ls-money-lg); color: var(--text-title); }
+.facts b { display: block; font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-money-lg); line-height: var(--lh-money-lg); letter-spacing: var(--ls-money-lg); color: var(--text-title); }
 .facts span { display: block; margin-top: 8px; font-size: var(--fs-body-sm); color: var(--text-muted); line-height: 1.45; }
 @media (max-width: 820px) {
   .facts { grid-template-columns: 1fr 1fr; row-gap: var(--space-6); }
@@ -1342,7 +2004,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 }
 a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), var(--shadow-md); text-decoration: none; color: var(--text-body); }
 .card h3 { font-size: var(--fs-title-sm); line-height: var(--lh-title-sm); font-family: var(--font-sans); font-weight: var(--fw-semibold); }
-.card .serif-title { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: var(--fs-title-md); line-height: var(--lh-title-md); }
+.card .serif-title { font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: var(--fs-title-md); line-height: var(--lh-title-md); }
 .card p { margin-top: 6px; font-size: var(--fs-body-md); line-height: var(--lh-body-md); color: var(--text-secondary); }
 .card .go { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--space-4); font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); color: var(--text-link); }
 .card .go svg { width: 15px; height: 15px; }
@@ -1369,12 +2031,12 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 .popup-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-title); }
 .popup-head .logo { height: 16px; width: auto; }
 .popup-timer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 14px; border-radius: var(--radius-md); background: var(--status-running-surface); border: 1px solid var(--status-running-edge); }
-.popup-timer b { display: block; font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 30px; line-height: 1; color: var(--text-title); font-variant-numeric: tabular-nums; }
+.popup-timer b { display: block; font-family: var(--font-serif); font-weight: 700; font-size: 30px; line-height: 1; color: var(--text-title);  }
 .popup-timer small { display: block; margin-top: 6px; color: var(--text-secondary); }
 .popup-stop { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface-raised); box-shadow: var(--btn-depth-paper-md); color: var(--status-running); }
 .popup-stop i { width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
 .popup-row { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-hairline); color: var(--text-muted); }
-.popup-row b { color: var(--text-title); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.popup-row b { color: var(--text-title); font-weight: var(--fw-semibold);  }
 
 .kbd { display: inline-block; padding: 1px 7px; border-radius: 6px; background: var(--surface-raised); border: 1px solid var(--border-subtle); box-shadow: 0 1px 0 var(--border-subtle); font: var(--fw-semibold) .82em/1.5 var(--font-sans); color: var(--text-title); }
 
@@ -1518,3 +2180,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* store icons drawn inline from the desk's icon table */
+.app-ic-flat { display: inline-flex; flex: 0 0 auto; }
+.app-ic-flat svg { display: block; }

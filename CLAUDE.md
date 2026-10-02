@@ -154,6 +154,32 @@ the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
   the console's Donations pane were removed deliberately. The legal pages in `app/involets-pages.8.jsx`
   say so; keep them true if the commercial model ever changes.
 
+## The look (October 2026)
+
+`public/app/skin.css` is the whole visual layer, and every document links it last: the desk
+(`app.html`), the console, the static pages, `connect`/`confirm`, the extension popup (carried
+in by `scripts/build-extension.mjs`) and the marketing site (folded into `public/site/site.css`
+by `scripts/build-site.mjs`). Change the look there, not per document.
+
+- **Palette.** Eight colours (`--p-yellow`, `--p-green`, `--p-grey-1`, `--p-grey-2`, `--p-white`,
+  `--p-black`, `--p-blue`, `--p-sky`) and tints of them. Red is the one exception, kept for
+  overdue money and destructive actions. The brand colours are fills, not inks: where a colour
+  would be words, the words are black and the colour moves to the dot, fill or arrow beside them.
+  Every line of text clears 4.5:1; check new screens against that.
+- **Type.** Circular Std from `public/app/fonts` (WOFF2): Book for text, Medium for headings and
+  controls, Bold for figures. Natural-width digits everywhere (its tabular ones are very wide).
+  Circular is a commercial face: the web licence has to cover involets.com.
+- **Shape.** Every control is a pill (buttons, fields, chips, tabs, the menu bar). Corners
+  otherwise: 4/8 small marks, 10 inner panels, 14 cards and textareas, 18 windows, sheets and
+  the dock. Sidebars never draw a line at their edge.
+- **Icons.** `FLAT` in `involets-icons.jsx`: one design for every app (a tile from twelve `FC`
+  colours, a Phosphor duotone glyph in white, black on yellow). The site draws the same table
+  inline through `site/icons.mjs`.
+- **Project colours** are the ten in `IVC.FOLDER_COLOURS`; older ids resolve through
+  `FOLDER_ALIAS` as projects load.
+- The wallpaper is one photograph (`app/wallpapers/meadow.webp`); the interface's colours no
+  longer follow the wallpaper.
+
 ## Accounts, support and two-factor
 
 **One theme.** The console is not dark any more — staff and freelancers read the same paper. The

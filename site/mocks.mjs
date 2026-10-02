@@ -9,9 +9,11 @@
  * few things cycle on their own ([data-cycle]).
  */
 import { icon } from './layout.mjs';
+import { iconSvg } from './icons.mjs';
 
-/* The core apps wear the desk's own icons (public/app/icons, the same
-   files AppIcon draws), so the drawn desk and the live one have one dock. */
+/* The core apps wear the desk's own icons, drawn inline from the same
+   table AppIcon uses (site/icons.mjs reads involets-icons.jsx), so the drawn
+   desk and the live one have one dock. */
 const APP = {
   overview: { label: 'Overview', file: 'dashboard' },
   time: { label: 'Timesheet', file: 'time' },
@@ -23,8 +25,7 @@ const APP = {
 };
 
 export function appIcon(key, size = 18) {
-  const a = APP[key];
-  return `<img class="app-img" src="/app/icons/${a.file}.webp?v=8" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">`;
+  return iconSvg(APP[key].file, size);
 }
 
 function win(key, body, cls = '') {
@@ -140,8 +141,20 @@ export const STORE_APPS = [
   ['Minesweeper', 'Ten mines, nine by nine', 'bomb', 'pea'],
 ];
 
+/* Each store app wears its icon from the desk's own table (site/icons.mjs). */
+const STORE_KEY = {
+  'Expense Tracker': 'expenses', 'Rate Calculator': 'rate', 'Mileage Log': 'mileage', 'Payment Reminders': 'reminders',
+  'Tax Set-aside': 'tax', 'Focus Timer': 'focus', 'Project Estimator': 'estimator', 'World Clock': 'worldclock',
+  'Calendar': 'calendar', 'Sticky Notes': 'sticky', 'Notes': 'notes', 'Client Directory': 'directory',
+  'Calculator': 'calculator', 'Desktop Clock': 'clock', 'Quotes': 'quotes', 'Terminal': 'terminal',
+  'Late Fee Calculator': 'latefee', 'Income Goal': 'goal', 'Tax Calculator': 'taxcalc', 'Reminder': 'reminder',
+  'Stopwatch': 'stopwatch', 'Checklist': 'checklist', 'Bookmarks': 'bookmarks', 'Time Zone Converter': 'timezone',
+  'Unit Converter': 'units', 'Currency Converter': 'currency', 'Client Revenue Ranking': 'revenue', 'Weather': 'weather',
+  'Solitaire': 'solitaire', 'Minesweeper': 'mines',
+};
+
 export function storeIcon(name, ic, ramp, size = 40) {
-  return `<span class="app-ic" style="--from:var(--${ramp}-350);--to:var(--${ramp}-600);--s:${size}px" title="${name}">${icon(ic)}</span>`;
+  return `<span class="app-ic-flat" title="${name}">${iconSvg(STORE_KEY[name], size)}</span>`;
 }
 
 export function storeMock() {

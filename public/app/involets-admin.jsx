@@ -206,6 +206,9 @@ const ROLE_SECTIONS = {
   owner: SECTION_IDS,
   admin: SECTION_IDS.filter((id) => id !== 'administrative'),
   support: ['overview', 'users', 'support', 'audit'],
+  /* `staff` is a role the schema allows and STAFF in convex/lib/access.ts
+     admits; with no entry here a staff account opened onto an empty rail. */
+  staff: ['overview', 'users', 'support', 'audit'],
 };
 /* The permanent owner sees everything, always, whatever any list says. */
 const sectionsFor = (person) => {

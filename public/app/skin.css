@@ -33,6 +33,9 @@
      it too, so a heading set "in the serif" is simply a heading. */
   --font-serif: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* the handwritten accent goes too: one family, everywhere */
+  --font-script: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --fw-script: 500;
   /* Circular has no 600: semibold is its Bold, said outright rather than
      left to the browser's nearest-weight rule */
   --fw-semibold: 700;
@@ -224,17 +227,22 @@
   --btn-depth-press: inset 0 1px 2px rgb(0 0 0 / .18);
   --btn-depth-paper-press: inset 0 1px 2px rgb(0 0 0 / .12);
 
-  /* ---- corners: 30% tighter than the reference, softer depth ---- */
-  --radius-xs: 3.5px;
-  --radius-sm: 7px;
+  /* ---- corners: one hierarchy ----
+     pill    every control: buttons, fields, chips, tabs, the menu bar
+     4 / 8   small marks: initials, icon tiles, swatches
+     10      panels inside a card
+     14      cards and text boxes
+     18      windows, sheets, the dock */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 17px;
-  --radius-2xl: 20px;
-  --radius-3xl: 28px;
-  --radius-card: 15px;
-  --radius-photo: 7px;
-  --radius-sheet: 20px;
+  --radius-xl: 18px;
+  --radius-2xl: 18px;
+  --radius-3xl: 18px;
+  --radius-card: 14px;
+  --radius-photo: 8px;
+  --radius-sheet: 18px;
   --radius-input: 999px;  /* every single-line field is a pill; see the textarea rule */
   --shadow-xs: 0 1px 2px rgb(var(--shadow-ink) / .05);
   --shadow-sm: 0 1px 2px rgb(var(--shadow-ink) / .04), 0 6px 18px -10px rgb(var(--shadow-ink) / .14);
@@ -276,7 +284,7 @@
    Windows are white cards with a white title bar; the controls in it sit on
    the same white rather than a tinted strip. */
 section[data-part="window"] {
-  border-radius: 17px !important;
+  border-radius: 18px !important;
   border-color: rgb(0 0 0 / .08) !important;
   /* a hairline lift close in, and a soft spread that shows on every side */
   box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 18px 44px -14px rgb(0 0 0 / .22) !important;
@@ -507,6 +515,24 @@ nav[aria-label="Admin sections"] {
   color: var(--p-white) !important;
 }
 #dc-root [role="tablist"][style*="grid-auto-flow: column"] > [role="tab"] * { color: inherit !important; }
+/* one weight for every segment, so a label does not widen when chosen */
+#dc-root [role="tablist"][style*="grid-auto-flow: column"] > [role="tab"] { font-weight: 500 !important; }
+
+/* Sidebar rows are pills like every other control; the chosen one is the
+   white pill. */
+nav[aria-label="Settings sections"] button,
+nav[aria-label="App Store sections"] button,
+nav[aria-label="Admin sections"] button {
+  border-radius: 999px !important;
+}
+/* The console's rail marked its row with a 3px blue edge, edge to edge;
+   as a pill it is inset like the other rails, and the white pill is the mark. */
+nav[aria-label="Admin sections"] button {
+  border-left: none !important;
+  width: calc(100% - 20px) !important;
+  margin: 1px 10px;
+  padding-left: 14px !important;
+}
 
 /* Badges: the warning tone (Beta, and its kind) is a yellow pill with black
    words; every state badge is a pill. */
@@ -551,7 +577,7 @@ nav[aria-label="Admin sections"] {
    wrappers that hold one, keep an ordinary corner. */
 #dc-root textarea,
 #dc-root [style*="--radius-input"]:has(> textarea) {
-  border-radius: 14px !important;
+  border-radius: var(--radius-card) !important;
 }
 
 /* A card with an edit control laid over its corner (the Clients grid): the
@@ -613,4 +639,24 @@ nav[aria-label="Admin sections"] {
    right-aligned. */
 #dc-root, #dc-root * {
   font-variant-numeric: proportional-nums !important;
+  font-feature-settings: normal !important;   /* the kit also asks for "tnum" directly */
 }
+
+/* Small uppercase labels ("THIS WEEK", "OUTSTANDING") stay on one line:
+   Circular sets wider than the old face, and a label broken over two
+   lines throws its card's rows out of line with its neighbours'. */
+#dc-root [style*="text-transform: uppercase"] { white-space: nowrap; }
+
+/* A borderless field set inside a larger control (Search's bar, the App
+   Store's search pill, a stepper) takes no ring of its own: app.html rings
+   every :focus-visible, which drew a rectangle INSIDE the pill. The design
+   system's fields show focus on their own wrapper. */
+#dc-root input[style*="background: transparent"]:focus-visible,
+#dc-root textarea[style*="background: transparent"]:focus-visible {
+  box-shadow: none !important;
+}
+
+/* --text-faint is for marks (arrows, dots, rules), never for words: words
+   asked for in it get --text-muted. app.html says this for the desk; this
+   says it for every document the skin reaches (the console, the pages). */
+[style*="color: var(--text-faint)"] { color: var(--text-muted) !important; }

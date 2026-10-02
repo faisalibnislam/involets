@@ -65,7 +65,7 @@ export const ARTICLES = [
 <h2>Search</h2>
 <p>Press <kbd>⌘</kbd> <kbd>K</kbd> on a Mac, or <kbd>Ctrl</kbd> <kbd>K</kbd> elsewhere, to search projects, clients, invoices and apps from anywhere on the desk.</p>
 <h2>Widgets and the desk</h2>
-<p>Widgets sit on the desk itself: the running timer, today's total and what is unbilled, plus any that come with apps you install. Drag a project folder onto the desk to keep it there, and right-click the desk for its own menu. Change the wallpaper in ${path('Settings', 'Wallpaper')}; the desk takes its accent colour from the one you choose.</p>
+<p>Widgets sit on the desk itself: the running timer, today's total and what is unbilled, plus any that come with apps you install. Drag a project folder onto the desk to keep it there, and right-click the desk for its own menu. The wallpaper is in ${path('Settings', 'Wallpaper')}.</p>
 <h2>Keyboard shortcuts</h2>
 <p>Press <kbd>?</kbd> anywhere on the desk (except while typing) to see every shortcut, and <kbd>Esc</kbd> to close it.</p>`,
   },

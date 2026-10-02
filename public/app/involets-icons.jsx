@@ -1656,87 +1656,82 @@ const SUPPLIED = {
   projectDetail: 'projects', clientDetail: 'clients', invoicePreview: 'invoices', createInvoice: 'invoices',
 };
 
-/* THE FLAT SET (October 2026). Every app icon is a flat tile and a Phosphor
-   glyph (MIT, copied in as paths so nothing loads from outside), drawn in one
-   of three ways so the dock does not read as one stamp repeated:
-
-     solid  a strong tile and the filled glyph in one colour
-     duo    a strong tile, the glyph's line in one colour and its body in a
-            second, so the icon carries two colours on its ground
-     soft   a pale tile, the glyph's line in a strong colour and its body in a
-            lighter one of the same family
-
-   The icon colours are their own set, wider than the interface palette: the
-   palette keeps the screens calm, and the icons are where the desk is
-   allowed to be colourful. A key here wins over the drawn art and the
-   supplied files below, which stay as the way back. */
+/* THE ICON SET (October 2026). One design for every app: a flat tile in
+   one of twelve colours, and a Phosphor duotone glyph (MIT, copied in as
+   paths so nothing loads from outside) whose line is white and whose body
+   is the same white at 35%, so each icon reads as one object with a little
+   depth and the whole set reads as one family. On the yellow tile the
+   glyph is black, the one colour that reads there. Variety comes from the
+   tile alone; the twelve are tuned to sit beside the brand palette, and
+   the dock's seven core apps never repeat a neighbour. A key here wins
+   over the drawn art and the supplied files below, which stay as the way
+   back. */
 const FC = {
-  green: '#1DCB78', emerald: '#0B8F57', mint: '#C8F4DE', lime: '#B6E64B', teal: '#14A3A0', cyan: '#22B8E0',
-  blue: '#3B7BF6', navy: '#1F3B8C', sky: '#D2EAFF', skymid: '#9CCBFA', violet: '#7357F6', lilac: '#E7E0FF',
-  violetsoft: '#B9A8FF', pink: '#F2559A', blush: '#FFE1EC', pinksoft: '#FF9EC4', red: '#EE4A3D', orange: '#FF7A1F',
-  peach: '#FFE6D2', peachmid: '#FFB98A', yellow: '#FDCA41', cream: '#FFF3C9', ink: '#111216', black: '#000000',
-  white: '#FFFFFF', slate: '#5B6672', grey: '#EDF1F3', silver: '#C9D0D6',
+  blue: '#3E7FE6', sky: '#45AEF2', teal: '#15B3A4', green: '#1DBF73', yellow: '#FDCA41', orange: '#FF8740',
+  red: '#F05454', pink: '#EE6AA7', violet: '#7C63F2', indigo: '#4B5BD6', graphite: '#2A2E35', slate: '#7D8996',
 };
-/* [design, tile, line colour, body colour, glyph] */
+/* the tiles a white glyph cannot read on */
+const FC_LIGHT = { yellow: true };
+/* [tile, glyph] */
 const FLAT = {
-  /* the seven core apps, in dock order: no two neighbours alike */
-  dashboard: ['duo', 'blue', 'white', 'yellow', 'squares-four'],
-  clients: ['solid', 'pink', 'white', null, 'users'],
-  projects: ['duo', 'yellow', 'black', 'white', 'folder-simple'],
-  time: ['soft', 'mint', 'emerald', 'green', 'clock'],
-  invoices: ['duo', 'green', 'black', 'mint', 'receipt'],
-  reports: ['solid', 'violet', 'white', null, 'chart-bar'],
-  appstore: ['duo', 'black', 'white', 'green', 'storefront'],
+  /* the seven core apps, in dock order */
+  dashboard: ['blue', 'squares-four'],
+  clients: ['violet', 'users'],
+  projects: ['yellow', 'folder-simple'],
+  time: ['green', 'clock'],
+  invoices: ['teal', 'receipt'],
+  reports: ['orange', 'chart-bar'],
+  appstore: ['indigo', 'storefront'],
   /* the desk's own */
-  drawer: ['solid', 'ink', 'white', null, 'dots-nine'],
-  search: ['soft', 'sky', 'navy', 'blue', 'magnifying-glass'],
-  mission: ['duo', 'orange', 'white', 'peach', 'browsers'],
-  trash: ['soft', 'grey', 'slate', 'silver', 'trash'],
-  settings: ['duo', 'slate', 'white', 'silver', 'gear-six'],
-  brand: ['duo', 'pink', 'white', 'yellow', 'paint-brush'],
-  wallpaper: ['duo', 'cyan', 'white', 'lime', 'image'],
-  widgets: ['soft', 'lilac', 'violet', 'violetsoft', 'layout'],
-  support: ['duo', 'red', 'white', 'blush', 'lifebuoy'],
-  privacy: ['solid', 'navy', 'white', null, 'lock-simple'],
-  terms: ['soft', 'grey', 'ink', 'silver', 'file-text'],
-  document: ['soft', 'grey', 'ink', 'silver', 'file-text'],
-  admin: ['duo', 'ink', 'white', 'green', 'shield-check'],
-  signin: ['solid', 'blue', 'white', null, 'sign-in'],
-  pricing: ['duo', 'yellow', 'black', 'orange', 'coins'],
-  welcome: ['duo', 'violet', 'white', 'pinksoft', 'sparkle'],
+  drawer: ['graphite', 'dots-nine'],
+  search: ['sky', 'magnifying-glass'],
+  mission: ['indigo', 'browsers'],
+  trash: ['slate', 'trash'],
+  settings: ['slate', 'gear-six'],
+  brand: ['pink', 'paint-brush'],
+  wallpaper: ['sky', 'image'],
+  widgets: ['violet', 'layout'],
+  support: ['red', 'lifebuoy'],
+  privacy: ['graphite', 'lock-simple'],
+  terms: ['slate', 'file-text'],
+  document: ['slate', 'file-text'],
+  admin: ['graphite', 'shield-check'],
+  signin: ['blue', 'sign-in'],
+  pricing: ['yellow', 'coins'],
+  welcome: ['violet', 'sparkle'],
   /* the store */
-  expenses: ['duo', 'orange', 'white', 'yellow', 'wallet'],
-  rate: ['soft', 'blush', 'pink', 'pinksoft', 'tag'],
-  revenue: ['duo', 'navy', 'yellow', 'blue', 'trophy'],
-  estimator: ['soft', 'cream', 'orange', 'yellow', 'clipboard-text'],
-  calendar: ['duo', 'red', 'white', 'blush', 'calendar-blank'],
-  sticky: ['solid', 'yellow', 'black', null, 'note'],
-  notes: ['soft', 'peach', 'orange', 'peachmid', 'notebook'],
-  directory: ['duo', 'teal', 'white', 'mint', 'address-book'],
-  calculator: ['solid', 'ink', 'orange', null, 'calculator'],
-  clock: ['soft', 'sky', 'blue', 'skymid', 'watch'],
-  mailbox: ['duo', 'blue', 'white', 'sky', 'envelope-simple'],
-  weather: ['duo', 'sky', 'navy', 'yellow', 'cloud-sun'],
-  quotes: ['solid', 'violet', 'white', null, 'quotes'],
-  mileage: ['duo', 'teal', 'white', 'yellow', 'car-simple'],
-  reminders: ['duo', 'yellow', 'black', 'orange', 'bell-ringing'],
-  tax: ['soft', 'blush', 'pink', 'pinksoft', 'piggy-bank'],
-  focus: ['duo', 'red', 'white', 'pinksoft', 'target'],
-  terminal: ['solid', 'ink', 'green', null, 'terminal-window'],
-  latefee: ['soft', 'peach', 'red', 'peachmid', 'hourglass-medium'],
-  goal: ['duo', 'green', 'white', 'yellow', 'flag'],
-  taxcalc: ['soft', 'lilac', 'violet', 'violetsoft', 'percent'],
-  reminder: ['duo', 'orange', 'white', 'yellow', 'alarm'],
-  stopwatch: ['solid', 'cyan', 'white', null, 'timer'],
-  checklist: ['duo', 'green', 'white', 'emerald', 'list-checks'],
-  bookmarks: ['solid', 'pink', 'white', null, 'bookmark-simple'],
-  timezone: ['duo', 'navy', 'white', 'cyan', 'globe-hemisphere-west'],
-  units: ['soft', 'cream', 'ink', 'yellow', 'ruler'],
-  currency: ['duo', 'emerald', 'white', 'lime', 'currency-circle-dollar'],
-  worldclock: ['duo', 'blue', 'white', 'cyan', 'globe'],
-  solitaire: ['soft', 'grey', 'red', 'silver', 'club'],
-  mines: ['solid', 'ink', 'yellow', null, 'bomb'],
-  rush: ['duo', 'violet', 'yellow', 'pink', 'lightning'],
+  expenses: ['orange', 'wallet'],
+  rate: ['pink', 'tag'],
+  revenue: ['yellow', 'trophy'],
+  estimator: ['blue', 'clipboard-text'],
+  calendar: ['red', 'calendar-blank'],
+  sticky: ['yellow', 'note'],
+  notes: ['orange', 'notebook'],
+  directory: ['teal', 'address-book'],
+  calculator: ['graphite', 'calculator'],
+  clock: ['sky', 'watch'],
+  mailbox: ['blue', 'envelope-simple'],
+  weather: ['sky', 'cloud-sun'],
+  quotes: ['violet', 'quotes'],
+  mileage: ['teal', 'car-simple'],
+  reminders: ['orange', 'bell-ringing'],
+  tax: ['pink', 'piggy-bank'],
+  focus: ['red', 'target'],
+  terminal: ['graphite', 'terminal-window'],
+  latefee: ['orange', 'hourglass-medium'],
+  goal: ['green', 'flag'],
+  taxcalc: ['indigo', 'percent'],
+  reminder: ['red', 'alarm'],
+  stopwatch: ['green', 'timer'],
+  checklist: ['green', 'list-checks'],
+  bookmarks: ['pink', 'bookmark-simple'],
+  timezone: ['indigo', 'globe-hemisphere-west'],
+  units: ['slate', 'ruler'],
+  currency: ['green', 'currency-circle-dollar'],
+  worldclock: ['blue', 'globe'],
+  solitaire: ['red', 'club'],
+  mines: ['graphite', 'bomb'],
+  rush: ['yellow', 'lightning'],
 };
 /* detail windows wear their parent's icon */
 const FLAT_ALIAS = { projectDetail: 'projects', clientDetail: 'clients', invoicePreview: 'invoices', createInvoice: 'invoices' };
@@ -1868,16 +1863,15 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
   const flat = flatOf(app);
   if (flat) {
     const sf = size || 40;
-    const design = flat[0];
-    const tile = FC[flat[1]];
-    const line = FC[flat[2]];
-    const body = flat[3] ? FC[flat[3]] : line;
-    /* pale tiles need an edge to hold their shape on a white card */
-    const light = design === 'soft' || flat[1] === 'grey' || flat[1] === 'sky' || flat[1] === 'cream';
-    /* bare (no tile): the glyph alone, in whichever colour reads on white */
-    const bareInk = light || flat[2] === 'white' ? (flat[2] === 'white' ? tile : line) : line;
-    const at = bare ? 'translate(6 6) scale(0.203125)' : 'translate(15 15) scale(0.1328125)';
-    const duo = DUO_GLYPH[flat[4]];
+    const tile = FC[flat[0]];
+    const ink = FC_LIGHT[flat[0]] ? '#111216' : '#FFFFFF';
+    const duo = DUO_GLYPH[flat[1]];
+    /* bare (no tile): the glyph alone, in its tile's colour, for small marks
+       on white (a window tab, a list row) */
+    const lineFill = bare ? (FC_LIGHT[flat[0]] ? '#8A6A00' : tile) : ink;
+    /* the glyph fills 36 of the tile's 64 units, a touch larger than the
+       usual 34, which reads better at dock size */
+    const at = bare ? 'translate(4 4) scale(0.21875)' : 'translate(14 14) scale(0.140625)';
     return (
       <svg
         width={sf}
@@ -1887,19 +1881,18 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
         aria-hidden="true"
         style={Object.assign(
           { display: 'block', flex: '0 0 auto' },
-          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(sf * 0.04)) + 'px ' + Math.max(2, Math.round(sf * 0.07)) + 'px rgb(0 0 0 / .12))' } : null,
+          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(sf * 0.04)) + 'px ' + Math.max(2, Math.round(sf * 0.07)) + 'px rgb(0 0 0 / .14))' } : null,
           style
         )}
       >
         {bare ? null : <path d={SQUIRCLE} fill={tile} />}
-        {!bare && light ? <path d={SQUIRCLE} fill="none" stroke="#000000" strokeOpacity=".07" strokeWidth="1" /> : null}
-        {design === 'solid' || !duo ? (
-          <path d={FLAT_GLYPH[flat[4]]} fill={bare ? bareInk : line} transform={at} />
-        ) : (
+        {duo ? (
           <g transform={at}>
-            <path d={duo[0]} fill={bare ? bareInk : body} fillOpacity={bare ? 0.3 : 1} />
-            <path d={duo[1]} fill={bare ? bareInk : line} />
+            <path d={duo[0]} fill={lineFill} fillOpacity=".35" />
+            <path d={duo[1]} fill={lineFill} />
           </g>
+        ) : (
+          <path d={FLAT_GLYPH[flat[1]]} fill={lineFill} transform={at} />
         )}
       </svg>
     );

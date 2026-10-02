@@ -29,13 +29,19 @@ const DS = '/_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d';
    Public Sans is dropped (the page links it directly, which starts it sooner)
    and its relative font URLs are made absolute, since the file moves. */
 const TOKENS = ['fonts', 'colors', 'typography', 'spacing', 'radius', 'shadows', 'motion', 'materials', 'base'];
-let css = '/* Built by scripts/build-site.mjs from the design system tokens, app/theme.css and site/site.css. Do not edit. */\n';
+let css = '/* Built by scripts/build-site.mjs from the design system tokens, app/theme.css, app/skin.css and site/site.css. Do not edit. */\n';
 for (const t of TOKENS) {
   let text = fs.readFileSync(path.join(PUBLIC, DS.slice(1), 'tokens', t + '.css'), 'utf8');
   text = text.replace(/@import url\([^)]*\);?\s*/g, '').replace(/url\("\.\.\/assets\//g, `url("${DS}/assets/`);
   css += `\n/* ---- tokens/${t}.css ---- */\n` + text;
 }
 css += '\n/* ---- app/theme.css ---- */\n' + fs.readFileSync(path.join(PUBLIC, 'app/theme.css'), 'utf8');
+/* The desk's skin (the October 2026 look: Circular Std, the brand palette,
+   pill controls) applies to the site too, so the brochure and the product
+   are one thing. Its font URLs are relative to app/, so they are made
+   absolute here. Its #dc-root and [data-part] rules find nothing on the
+   site and cost nothing. */
+css += '\n/* ---- app/skin.css ---- */\n' + fs.readFileSync(path.join(PUBLIC, 'app/skin.css'), 'utf8').replace(/url\("fonts\//g, 'url("/app/fonts/');
 css += '\n/* ---- site/site.css ---- */\n' + fs.readFileSync(path.join(ROOT, 'site/site.css'), 'utf8');
 const js = fs.readFileSync(path.join(ROOT, 'site/site.js'), 'utf8');
 
