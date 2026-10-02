@@ -1713,8 +1713,14 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
   const art = IVICONS && IVICONS.hasIcon(key);
   const d = drag || {};
   const px = (n) => Math.round(n * s);
+  /* The name is not printed under the tile; it appears above it on hover, as
+     a small dark tag. It is portalled to the body because the tray scrolls
+     sideways when it is full, and a scrolling box clips anything outside it. */
+  const tileRef = React.useRef(null);
+  const tagAt = on && !d.dragging && tileRef.current && typeof document !== 'undefined' ? tileRef.current.getBoundingClientRect() : null;
   return (
     <span
+      ref={tileRef}
       draggable={!!d.onDragStart}
       onDragStart={d.onDragStart}
       onDragOver={d.onDragOver}
@@ -1758,7 +1764,10 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
       <span style={{ height: 5, marginTop: 4, display: 'flex', alignItems: 'center' }}>
         {running ? <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--text-secondary)' }} /> : null}
       </span>
-      <span style={{ fontFamily: 'var(--font-sans)', fontSize: s < 0.86 ? 10 : 11, lineHeight: 1.2, color: 'var(--text-secondary)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: px(58) }}>{it.label}</span>
+      {tagAt ? ReactDOM.createPortal(
+        <span role="tooltip" style={{ position: 'fixed', left: tagAt.left + tagAt.width / 2, top: tagAt.top - 12, transform: 'translate(-50%, -100%)', zIndex: Z.modal + 80, pointerEvents: 'none', padding: '5px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-inverse)', color: 'var(--text-inverse)', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 'var(--fw-medium)', lineHeight: 1.2, whiteSpace: 'nowrap', boxShadow: 'var(--shadow-md)' }}>{it.label}</span>,
+        document.body
+      ) : null}
     </span>
   );
 }
