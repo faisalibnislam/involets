@@ -208,6 +208,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero .demo-caption { color: var(--text-title); }
 .hero .demo-caption svg { color: var(--text-title); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
+.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
+/* One line where there is room for it; it wraps on narrower screens. */
+@media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
 /* The headline's last word turns over: invoices, reports, profits, a second
    each, sliding up. The list repeats its first word at the end so the jump
    back to the start lands on the word already showing. Read whole by screen
