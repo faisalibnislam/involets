@@ -1356,7 +1356,7 @@ function Bar({ onNav, onDemo, onLogin, onSignup }) {
 /* ---------------------------------------------------------------- dock ----
    The desk's own dock: it names its apps, compresses rather than clipping,
    reorders by drag and carries a menu per tile. */
-function DeskDock({ open, onItemMenu, activeId, order, onReorder, hidden }) {
+function DeskDock({ open, onItemMenu, activeId, order, onReorder, hidden, pages = true }) {
   const C = window.IVC;
   const APPS = (window.IVS && window.IVS.APPS) || {};
   if (!C || !C.Dock2) return null;
@@ -1366,9 +1366,9 @@ function DeskDock({ open, onItemMenu, activeId, order, onReorder, hidden }) {
     icon: (APPS[id] && APPS[id].icon) || 'square',
     tint: (APPS[id] && APPS[id].tint) || 'sky',
     running: activeId === id,
-  })).concat([{ divider: true }], PUBLIC_PAGES.filter((p) => p.dock !== false).map((p) => ({
+  })).concat(pages ? [{ divider: true }].concat(PUBLIC_PAGES.filter((p) => p.dock !== false).map((p) => ({
     id: p.id, label: p.label, icon: p.icon, tint: p.tint, fixed: true,
-  })));
+  }))) : []);
   return (
     <div
       data-part="dock"
@@ -1468,9 +1468,19 @@ function LandingDesk({ onDone, start }) {
     return { x: x, y: Math.min(22 + (((nth || 0) % 3) * 14), Math.max(12, deskH - h - DOCK_RESERVE)), w: w, h: h };
   };
 
-  /* One window on arrival: the page itself. */
-  const [wins, setWins] = React.useState([{ id: 'welcome', kind: 'welcome', nth: 0, z: 100 }]);
-  const [focus, setFocus] = React.useState('welcome');
+  /* One window on arrival: the page itself — except inside the home page's
+     hero (/app?demo, see site/site.js), where the page around the frame has
+     already said everything the welcome window says, so the desk opens on
+     the Overview instead, and the dock keeps to the apps (the home page
+     links Privacy and Terms itself). Read once: the parameter only names
+     the first window. */
+  const first = React.useRef((function () {
+    try { return /[?&]demo(=|&|$)/.test(window.location.search) ? 'demo:dashboard' : 'welcome'; } catch (e) { return 'welcome'; }
+  }())).current;
+  const [wins, setWins] = React.useState(first === 'welcome'
+    ? [{ id: 'welcome', kind: 'welcome', nth: 0, z: 100 }]
+    : [{ id: first, kind: 'demo', app: 'dashboard', nth: 0, z: 100 }]);
+  const [focus, setFocus] = React.useState(first);
   /* Only what the visitor has moved or resized. Everything else is derived. */
   const [geoms, setGeoms] = React.useState({});
   /* The page is one document, so Pricing scrolls to its foot rather than
@@ -1658,6 +1668,7 @@ function LandingDesk({ onDone, start }) {
         }) : null}
 
         <DeskDock
+          pages={first === 'welcome'}
           hidden={wins.some((w) => w.kind === 'auth')}
           open={(a) => (PUBLIC_PAGES.some((p) => p.id === a) ? openPage(a) : openWin('demo', a))}
           activeId={focus && focus.indexOf('demo:') === 0 ? focus.slice(5) : null}

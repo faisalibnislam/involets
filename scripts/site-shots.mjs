@@ -32,7 +32,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* What to photograph. `open` is the dock button's label; `win` the window's
    data-win key once it is open; `then` runs in the page before the shutter. */
 const SHOTS = [
-  { name: 'desk', full: true },
+  /* The hero's stand-in, so it shows what the live frame will: /app?demo
+     opens on the Overview rather than the welcome window. */
+  { name: 'desk', full: true, query: '?demo' },
   { name: 'timesheet', open: 'Timesheet', win: 'demo:time' },
   { name: 'invoices', open: 'Invoices', win: 'demo:invoices' },
   { name: 'projects', open: 'Projects', win: 'demo:projects' },
@@ -79,7 +81,7 @@ async function main() {
     for (const shot of SHOTS) {
       /* A fresh desk for every picture, so one window never sits behind the
          next. The storage is cleared because the desk remembers its layout. */
-      await cdp('Page.navigate', { url: SITE });
+      await cdp('Page.navigate', { url: SITE + (shot.query || '') });
       await until(cdp, `!!document.querySelector('[aria-label="Timesheet"]')`, 30000);
       await sleep(2500);
 

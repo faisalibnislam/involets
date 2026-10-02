@@ -23,7 +23,7 @@
      The real /app, signed out, in a frame. It is the heaviest thing on the
      site (the desk compiles its modules in the page), so it is not asked for
      until the page itself has finished: the picture of the same desk stands
-     in until then, and on a phone it is never loaded at all — a 1440px desk
+     in until then, and on a phone it is never loaded at all: a 1440px desk
      scaled to 360px is a picture, so the button opens the desk instead. */
   var stage = document.querySelector('[data-demo]');
   if (stage) {
@@ -41,7 +41,7 @@
       if (frame || small()) return;
       frame = document.createElement('iframe');
       frame.title = 'The Involets desk, live, with sample data';
-      frame.src = '/app';
+      frame.src = '/app?demo';
       frame.setAttribute('loading', 'eager');
       frame.tabIndex = -1;
       frame.addEventListener('load', function () {
@@ -78,7 +78,7 @@
       });
     }
 
-    /* Signing up inside the frame works — it is the real desk — but the
+    /* Signing up inside the frame works (it is the real desk), but the
        desk then belongs in the whole window, not a box on a brochure. The
        frame shares this origin, so its sign-in lands in this page's storage
        and announces itself here. */
