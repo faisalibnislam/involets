@@ -107,7 +107,7 @@ export function render({ subject, name, lines = [], action = null, appUrl, footn
     <tr><td style="padding:24px 32px 28px;">
       <hr style="border:none;border-top:1px solid ${T.rule};margin:0 0 14px;">
       <p style="margin:0;font:400 13px/1.55 ${SANS};color:${T.quiet};">
-        Involets is invoicing and time tracking for one person. It is free — there is no
+        Involets is invoicing and time tracking for one person. It is free. There is no
         subscription, no card and no paid tier.
       </p>
       <p style="margin:10px 0 0;font:400 12px/1.5 ${SANS};color:${T.faint};">
@@ -144,6 +144,6 @@ export function plain({ subject, name, lines = [], action = null, appUrl, code =
   lines.forEach((l) => out.push(l, ''));
   if (action) out.push(`${action.label}: ${actionUrl(action, appUrl)}`, '');
   if (code) out.push(`Or type this code instead: ${code}`, '');
-  out.push('—', 'Involets — invoicing and time tracking for one person. Free, with no paid tier.');
+  out.push('Involets is invoicing and time tracking for one person. Free, with no paid tier.');
   return out.join('\n');
 }

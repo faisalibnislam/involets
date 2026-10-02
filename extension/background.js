@@ -408,7 +408,7 @@ async function signIn(email, password) {
   }
   /* The right password on an account that never confirmed its address: a
      code has just gone to it. The one failure worth naming. */
-  if (!value || !value.tokens) return { ok: false, error: 'Confirm your email address first — we have sent you a code. Then sign in again.' };
+  if (!value || !value.tokens) return { ok: false, error: 'Confirm your email address first: we have sent you a code. Then sign in again.' };
   await adoptTokens(value.tokens, where, address);
   /* The server may want a code for this sign-in — a new device, or a
      country the account has not been seen in. */

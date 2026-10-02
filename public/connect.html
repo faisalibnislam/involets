@@ -118,7 +118,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
   }
   if (!toMac && (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage)) {
     return fail('This browser cannot talk to extensions.',
-      'Chrome, Edge or Brave — the extension is a Chrome extension.');
+      'Use Chrome, Edge or Brave, because the extension is a Chrome extension.');
   }
 
   var cfg;
@@ -162,7 +162,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
   title.textContent = toMac ? 'Connect this Mac' : 'Connect the extension';
   body.textContent = 'This gives Involets ' + (toMac ? 'in your menu bar' : 'in your toolbar')
-    + ' access to your timer — starting it, stopping it, and reading what is running. Nothing else.';
+    + ' access to your timer: starting it, stopping it, and reading what is running. Nothing else.';
   go.hidden = false;
 
   go.addEventListener('click', async function () {
@@ -175,7 +175,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     } catch (e) {
       var code = e && e.data && e.data.code;
       go.disabled = false; go.textContent = 'Connect';
-      if (code === 'needs2fa') return fail('Finish signing in on the desk first — it is waiting for a code from your authenticator.', 'Open <a href="/app">your desk</a>, then press Connect again.');
+      if (code === 'needs2fa') return fail('Finish signing in on the desk first. It is waiting for a code from your authenticator.', 'Open <a href="/app">your desk</a>, then press Connect again.');
       return fail('That did not work. Try again in a moment.', null);
     }
 

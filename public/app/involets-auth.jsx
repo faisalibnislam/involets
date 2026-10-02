@@ -66,7 +66,7 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  ['clock', 'Track it once', 'One timer, one project. Stop thinking about time tracking — the widget on your desk is the whole interface.'],
+  ['clock', 'Track it once', 'One timer, one project. Stop thinking about time tracking. The widget on your desk is the whole interface.'],
   ['file-text', 'Bill what you tracked', 'Pick the unbilled hours and they become the invoice lines, at the project\u2019s own rate. Fixed-price work bills against what is left.'],
   ['landmark', 'Tell them how to pay', 'Your bank details or your own payment link, printed on the invoice. Involets never touches the money.'],
   ['circle-check', 'Mark it paid', 'The figure moves out of unbilled and into your reports, in the currency it was issued in.'],
@@ -324,7 +324,7 @@ function AuthCard({ start, onDone, onHeight }) {
         taxLabel: String(taxName).trim() || 'Tax',
         taxRate: rate,
       }).catch((e) => {
-        if (window.console) console.warn('Involets: setup was not saved —', e.message);
+        if (window.console) console.warn('Involets: setup was not saved.', e.message);
       }).then(done);
       return;
     }
@@ -601,7 +601,7 @@ function AuthCard({ start, onDone, onHeight }) {
     body = (
       <React.Fragment>
         <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 3 of 4</div>
-        <AuthHead title="Pick a picture" sub="Only you see it — it sits on your desk, not on your invoices." />
+        <AuthHead title="Pick a picture" sub="Only you see it. It sits on your desk, not on your invoices." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             {AV ? <AV.UserAvatar round id={avatar} photo={avatarPhoto} size={64} /> : null}

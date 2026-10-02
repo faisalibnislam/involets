@@ -176,7 +176,7 @@ final class PanelController: NSHostingController<PanelRoot> {
         let box = (element.accessibilityFrame?()) ?? .zero
         if box.width > 0 {
           found.append(String(
-            format: "%@%@ — %.0f×%.0f at x%.0f",
+            format: "%@%@: %.0f×%.0f at x%.0f",
             role.replacingOccurrences(of: "AX", with: ""),
             label.isEmpty ? "" : " “\(label)”",
             box.width, box.height, box.minX - (view.window?.frame.minX ?? 0)

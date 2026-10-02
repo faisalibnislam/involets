@@ -27,7 +27,7 @@ const CHROME = [
 ].find((p) => fs.existsSync(p));
 
 if (!CHROME) {
-  console.error('No Chrome or Chromium found — install one, or edit the list in this file.');
+  console.error('No Chrome or Chromium found. Install one, or edit the list in this file.');
   process.exit(1);
 }
 

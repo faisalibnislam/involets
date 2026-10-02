@@ -254,7 +254,7 @@ function Solitaire({ data, onSave }) {
         right={
           <span style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
             <Stat k="Moves" v={g.moves} tint="cream" />
-            <Stat k="Best" v={best || '—'} tint="sage" />
+            <Stat k="Best" v={best || 'None'} tint="sage" />
             <Button size="sm" variant="secondary" iconLeft="rotate-ccw" onClick={restart}>New deal</Button>
           </span>
         }
@@ -478,7 +478,7 @@ function Minesweeper({ data, onSave }) {
           <span style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
             <Stat k="Flags" v={flags + '/' + b.mines} tint="butter" />
             <Stat k="Time" v={secs + 's'} tint="cream" />
-            <Stat k="Best" v={bests[level] ? bests[level] + 's' : '—'} tint="sage" />
+            <Stat k="Best" v={bests[level] ? bests[level] + 's' : 'None'} tint="sage" />
           </span>
         }
       />
@@ -505,7 +505,7 @@ function MinesweeperWidget({ data }) {
     <div>
       <div style={label}>Minesweeper</div>
       <div style={{ marginTop: 4, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)', fontVariantNumeric: 'tabular-nums' }}>
-        {has.length ? bests[has[0]] + 's' : '—'}
+        {has.length ? bests[has[0]] + 's' : 'None'}
       </div>
       <div style={{ marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{has.length ? 'Best on ' + has[0].toLowerCase() : 'No board cleared yet'}</div>
     </div>
@@ -597,7 +597,7 @@ function RushApp({ data, onSave }) {
           <span style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
             <Stat k="Score" v={score} tint="lavender" />
             <Stat k="Left" v={left + 's'} tint="cream" />
-            <Stat k="Best" v={best || '—'} tint="sage" />
+            <Stat k="Best" v={best || 'None'} tint="sage" />
           </span>
         }
       />
@@ -658,7 +658,7 @@ function RushWidget({ data }) {
   return (
     <div>
       <div style={label}>Receipt Rush</div>
-      <div style={{ marginTop: 4, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)', fontVariantNumeric: 'tabular-nums' }}>{best || '—'}</div>
+      <div style={{ marginTop: 4, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)', fontVariantNumeric: 'tabular-nums' }}>{best || 'None'}</div>
       <div style={{ marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{best ? 'Best score' : 'Not played yet'}</div>
     </div>
   );
@@ -806,7 +806,7 @@ Object.assign(window.IVGAMES, {
       icon: 'spade', tint: 'sage', w: 900, h: 700, view: Solitaire, widget: SolitaireWidget, widgetTitle: 'Solitaire', widgetIcon: 'spade', widgetH: 112,
       featured: true, version: '1.0.0', updated: '9 September 2026', size: '92 KB', publisher: 'Involets Labs',
       blurb: 'Klondike with one card turned and unlimited passes. Click a card, then click where it goes.',
-      overview: 'The game every desk computer has had since they had colour screens. Deals honestly, moves honestly, and tells you how many moves it took — which is the only score solitaire needs.',
+      overview: 'The game every desk computer has had since they had colour screens. Deals honestly, moves honestly, and tells you how many moves it took, which is the only score solitaire needs.',
       features: [
         { icon: 'layers', title: 'Real Klondike', body: 'Seven piles, four foundations, one card turned at a time.' },
         { icon: 'mouse-pointer-click', title: 'Two clicks, no dragging', body: 'Pick a card, pick a destination. Kinder on a small window.' },

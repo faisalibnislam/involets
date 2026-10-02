@@ -36,7 +36,7 @@ const raw = JSON.parse(fs.readFileSync(file, "utf8"));
 const first = Array.isArray(raw) ? raw[0] : raw;
 const x = (first && first.json_build_object) || first || {};
 if (!Array.isArray(x.users) || x.users.length === 0) {
-  console.error("That export has no accounts in it — is it the right file?");
+  console.error("That export has no accounts in it. Is it the right file?");
   process.exit(2);
 }
 
@@ -211,5 +211,5 @@ const total = (k) => Object.values(sent).reduce((s, r) => s + (typeof r[k] === "
 console.log(`accounts ${users.length} · clients ${total("clients")} · projects ${total("projects")} · entries ${total("entries")} · invoices ${total("invoices")} · trash ${total("trash")}`);
 console.log(`authenticators carried ${total("factor")}${factorless ? ` · ${factorless} unreadable, asked to set up again` : ""} · recovery codes ${total("recoveryCodes")}`);
 console.log(`tickets ${(x.support_tickets || []).length} · messages ${(x.support_messages || []).length} · mail ${mail.length}`);
-console.log(bad ? `${bad} account(s) did not match — see above.` : "Every account matches what was sent.");
+console.log(bad ? `${bad} account(s) did not match. See above.` : "Every account matches what was sent.");
 process.exit(bad ? 1 : 0);

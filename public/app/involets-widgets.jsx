@@ -172,7 +172,7 @@ function WidgetManager({ groups, onDesk, onAdd, onRemove, onClose, onStore, full
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, marginBottom: 24, borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)', color: 'var(--ink-butter)', border: '1px solid var(--edge-butter)' }}>
               <Icon name="triangle-alert" size={17} />
               <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', textWrap: 'pretty' }}>
-                The desk is too narrow for widgets at the moment. You can still arrange them here — they will appear when there is room.
+                The desk is too narrow for widgets at the moment. You can still arrange them here, and they will appear when there is room.
               </span>
             </div>
           ) : null}

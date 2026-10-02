@@ -139,7 +139,7 @@ function QR({ text, size }) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: box, height: box, flex: '0 0 auto', background: 'var(--surface-sunken)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', textAlign: 'center', padding: 12 }}>
         <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-          Type the key instead — every authenticator app takes one.
+          Type the key instead. Every authenticator app takes one.
         </span>
       </div>
     );
@@ -368,7 +368,7 @@ function Enrol({ onClose, onDone }) {
       open
       width={520}
       title="Keep these somewhere safe"
-      description="Ten codes, each good once. They are the way back in if you lose your phone — and this is the only time they are shown."
+      description="Ten codes, each good once. They are the way back in if you lose your phone, and this is the only time they are shown."
       onClose={() => { onDone(); onClose(); }}
       footer={(
         <React.Fragment>
@@ -444,7 +444,7 @@ function SecurityPanel({ onToast }) {
     <React.Fragment>
       {st.resetPending ? (
         <Alert tone="warning" title="Set up your authenticator again" style={{ marginBottom: 16 }}>
-          Two-factor now runs on the server, so the code you added before no longer works. Scan a new one — it takes half a minute.
+          Two-factor now runs on the server, so the code you added before no longer works. Scan a new one. It takes half a minute.
         </Alert>
       ) : null}
 
@@ -473,14 +473,14 @@ function SecurityPanel({ onToast }) {
             <Icon name="key-round" size={16} color="currentColor" />
             <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
               {st.left === 0
-                ? 'Every recovery code is spent. Make a new set now — without one, a lost phone means a lost account.'
+                ? 'Every recovery code is spent. Make a new set now. Without one, a lost phone means a lost account.'
                 : st.left + ' of 10 recovery codes unspent.'}
             </span>
             <Button size="sm" variant={st.left <= 2 ? 'primary' : 'secondary'} onClick={regenerate}>New codes</Button>
           </div>
           {fresh ? (
             <div style={{ marginTop: 12 }}>
-              <div style={Object.assign({}, label, { marginBottom: 8 })}>Your new codes — shown once</div>
+              <div style={Object.assign({}, label, { marginBottom: 8 })}>Your new codes, shown once</div>
               <CodeGrid codes={fresh} />
               <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                 <Button size="sm" variant="secondary" iconLeft="download" onClick={() => download('involets-recovery-codes.txt', fresh.join('\n') + '\n')}>Download</Button>

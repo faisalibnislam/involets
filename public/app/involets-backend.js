@@ -358,7 +358,7 @@ window.IVDB = window.IVDB || {};
     try {
       var bar = document.createElement('div');
       bar.setAttribute('role', 'status');
-      bar.textContent = 'STAGING — this is the live database. Email goes to a test address, not to anybody.';
+      bar.textContent = 'STAGING: this is the live database. Email goes to a test address, not to anybody.';
       bar.style.cssText = [
         'position:fixed', 'inset:0 0 auto 0', 'z-index:2147483647',
         'padding:5px 12px', 'text-align:center',
@@ -734,7 +734,7 @@ window.IVDB = window.IVDB || {};
     } catch (e) {
       /* A failed save must not take the desk down with it. The arrays in
          memory are still right; the next write tries again. */
-      if (window.console) console.warn('Involets: could not sync this change —', said(e, e && e.message));
+      if (window.console) console.warn('Involets: could not sync this change.', said(e, e && e.message));
     } finally {
       pushing = false;
       if (dirty) {
@@ -895,7 +895,7 @@ window.IVDB = window.IVDB || {};
             }
           });
         }).catch(function (e) {
-          if (window.console) console.warn('Involets: could not save the desk —', said(e, e && e.message));
+          if (window.console) console.warn('Involets: could not save the desk.', said(e, e && e.message));
         });
       }, 800);
     };
@@ -1039,7 +1039,7 @@ window.IVDB = window.IVDB || {};
         bump();
       }).catch(function (e) {
         local.status = 'failed';
-        if (window.console) console.warn('Involets: the message was not sent —', said(e, e && e.message));
+        if (window.console) console.warn('Involets: the message was not sent.', said(e, e && e.message));
         bump();
       });
       return local;

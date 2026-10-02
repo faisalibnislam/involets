@@ -16,7 +16,7 @@ export async function sendMail(m: { to: string; subject: string; lines: string[]
   if (!key) {
     const local = /^http:\/\/(127\.0\.0\.1|localhost)/.test(process.env.CONVEX_CLOUD_URL || "");
     if (!local) throw new ConvexError("Email is not configured on this deployment.");
-    console.log(`[local] mail to ${m.to}: ${m.subject}${m.code ? " — code " + m.code : ""}`);
+    console.log(`[local] mail to ${m.to}: ${m.subject}${m.code ? " (code " + m.code + ")" : ""}`);
     return;
   }
   const res = await fetch("https://api.resend.com/emails", {

@@ -234,7 +234,7 @@ function NewApp({ onClose, onDone, onAudit }) {
         open
         width={620}
         title="Add a new app"
-        description="Describe the app you want. One paragraph is enough — purpose, what it should do, how it should behave. Claude Code reads this and comes back with a plan before it builds anything."
+        description="Describe the app you want. One paragraph is enough: purpose, what it should do, how it should behave. Claude Code reads this and comes back with a plan before it builds anything."
         onClose={onClose}
         footer={(
           <React.Fragment>

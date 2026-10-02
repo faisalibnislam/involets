@@ -276,7 +276,7 @@ function ConsoleRefused({ email, name, onSignOut }) {
         <p style={{ margin: '0 0 8px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
           {who ? <React.Fragment>You are signed in as <strong style={{ fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{who}</strong>, which does not have console access.</React.Fragment>
                : 'This account does not have console access.'}
-          {' '}Nothing is wrong with it — this page is for the people who answer support.
+          {' '}Nothing is wrong with it. This page is for the people who answer support.
         </p>
         <p style={{ margin: '0 0 18px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
           Your own desk is at <a href="/" style={{ color: 'var(--ink-lavender)' }}>involets.com</a>.

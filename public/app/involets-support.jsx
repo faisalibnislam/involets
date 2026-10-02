@@ -183,8 +183,8 @@ function ContextCard({ ticket }) {
     ['From', ticket.who.name + ' · ' + ticket.who.email],
     ['Where', c.app || 'Not recorded'],
     ['Version', c.version || 'Not recorded'],
-    ['Currency', c.currency || '—'],
-    ['Desk', c.desk || '—'],
+    ['Currency', c.currency || 'Not set'],
+    ['Desk', c.desk || 'Not set'],
   ];
   return (
     <Card padding="md">

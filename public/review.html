@@ -85,13 +85,13 @@
   <p style="margin: 0 0 16px; font-family: var(--font-sans); font-size: var(--fs-body-md); line-height: 1.68; color: var(--text-body)">
     The same class of defect Faisal caught on <em>Edit project</em> exists in four more places. A
     menu item without an <code style="font-family: var(--font-sans); background: var(--surface-sunken); padding: 1px 4px; border-radius: 3px">onSelect</code>
-    renders, highlights on hover and closes the menu — it just never does anything, so it reads as
+    renders, highlights on hover and closes the menu. It just never does anything, so it reads as
     a bug in the feature rather than a missing line.
   </p>
 
   <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px">
     <div style="padding: 14px 16px; background: var(--paper-coral); border: 1px solid var(--edge-coral); border-radius: var(--radius-md); break-inside: avoid">
-      <div style="font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-semibold); color: var(--text-title); margin-bottom: 5px">1 · Invoice preview — “Edit invoice” and “Void invoice” are dead</div>
+      <div style="font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-semibold); color: var(--text-title); margin-bottom: 5px">1 · Invoice preview: “Edit invoice” and “Void invoice” are dead</div>
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
         Both carry a label, an icon and a danger style, and neither has a handler
         (<code>involets-app.113.jsx</code>, the invoice actions menu). Voiding matters more than it
@@ -108,7 +108,7 @@
         That whole tab is a form nothing is wired to: the name uses
         <code>defaultValue</code>, and the billing radio and the tracking toggle are
         <code>onChange={() =&gt; {}}</code>. A person can change a rate there, see it change, and
-        lose it on close — worse than not offering it. The working editor is the Edit project modal,
+        lose it on close, which is worse than not offering it. The working editor is the Edit project modal,
         which the tab duplicates. I would delete the tab and point it at the modal.
       </div>
     </div>
@@ -118,7 +118,7 @@
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
         Six controls, none of them stored: billable by default, round to 15 minutes, ask about idle
         time, week starts on, duration format. Two describe behaviour the app then does not
-        have — rounding never happens, and nothing ever asks about idle time. Either wire them or
+        have: rounding never happens, and nothing ever asks about idle time. Either wire them or
         take them out; a settings screen that forgets is the one screen users test deliberately.
       </div>
     </div>
@@ -126,7 +126,7 @@
     <div style="padding: 14px 16px; background: var(--paper-butter); border: 1px solid var(--edge-butter); border-radius: var(--radius-md); break-inside: avoid">
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-semibold); color: var(--text-title); margin-bottom: 5px">4 · “Get Chrome extension” offers an Undo on nothing</div>
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
-        It raises a success toast — “Opening the Chrome Web Store listing” — with an
+        It raises a success toast (“Opening the Chrome Web Store listing”) with an
         <code>actionLabel: 'Undo'</code>, on an action that neither happened nor could be reversed.
         The extension now exists as its own document; this should open it.
       </div>
@@ -150,7 +150,7 @@
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
         Preview is specified to run the real <code>view</code> against the app's own
         <code>demo</code> data at six sizes. Only seven listings carry a <code>demo</code>, so for
-        the rest the tab shows an app with nothing in it — which is exactly the state you cannot
+        the rest the tab shows an app with nothing in it, which is exactly the state you cannot
         judge a change against. Adding a small <code>demo</code> to each app is the single highest
         return on the review workflow you just asked for.
       </div>
@@ -161,7 +161,7 @@
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
         The workbench asks Claude Code to write <code>app/apps/&lt;id&gt;.spec.json</code>. That
         directory does not exist and no spec has ever been written, so the repository has no record
-        of what any listing is showing. The first handoff creates it — worth knowing that the
+        of what any listing is showing. The first handoff creates it. It is worth knowing that the
         contract is currently one-sided.
       </div>
     </div>
@@ -173,11 +173,11 @@
     <div style="padding: 14px 16px; background: var(--paper-coral); border: 1px solid var(--edge-coral); border-radius: var(--radius-md); break-inside: avoid">
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-semibold); color: var(--text-title); margin-bottom: 5px">8 · 158 of 173 files in <code>app/</code> are dead history</div>
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
-        Fifteen files are live. The rest — <code>involets-app.27</code> through
+        Fifteen files are live. The rest (<code>involets-app.27</code> through
         <code>.112</code>, every <code>involets-landing.*</code> and
         <code>involets-marketing.*</code>, <code>data.7</code>, <code>data.8</code>,
         <code>store.js</code>, <code>store.1.js</code>, <code>involets-admin-page.1.jsx</code> and
-        <code>app/src/</code> — are unreferenced copies. Each is a near-identical 12,000-line file,
+        <code>app/src/</code>) are unreferenced copies. Each is a near-identical 12,000-line file,
         so a search for any symbol returns dozens of hits and the wrong one is easy to edit. This is
         the finding most likely to cost you real time, and it is a deletion, not a fix.
       </div>
@@ -186,7 +186,7 @@
     <div style="padding: 14px 16px; background: var(--paper-butter); border: 1px solid var(--edge-butter); border-radius: var(--radius-md); break-inside: avoid">
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-semibold); color: var(--text-title); margin-bottom: 5px">9 · The live file is 1,092 KB in one piece</div>
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
-        <code>involets-app.113.jsx</code> is 19,870 lines — more than double Babel's 500 KB budget,
+        <code>involets-app.113.jsx</code> is 19,870 lines, more than double Babel's 500 KB budget,
         which is the one console error on every page load. It already has clean seams: the screens,
         the icon set, the assistant, the add-on apps, the games and the staff console are separate
         IIFEs publishing to separate globals. Splitting it needs the load order preserved, so it is
@@ -210,10 +210,10 @@
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-semibold); color: var(--text-title); margin-bottom: 5px">11 · 29 projects, 4 clients, 9 time entries, 4 invoices</div>
       <div style="font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
         Only 5 of 29 projects have any tracked time at all, so Reports, the week strip and every
-        project folder past the first five are empty — the screens that should demonstrate the
+        project folder past the first five are empty, and the screens that should demonstrate the
         product best are the ones showing nothing. Twenty-nine live projects against four clients
-        is also not a believable one-person practice. A smaller, denser seed — say eight projects
-        across five clients, with three weeks of entries — would make every screen argue for
+        is also not a believable one-person practice. A smaller, denser seed (say eight projects
+        across five clients, with three weeks of entries) would make every screen argue for
         itself.
       </div>
     </div>
@@ -228,9 +228,9 @@
   <div style="padding: 16px 18px; background: var(--paper-sky); border: 1px solid var(--edge-sky); border-radius: var(--radius-md); break-inside: avoid; margin-bottom: 26px">
     <div style="font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-semibold); color: var(--text-title); margin-bottom: 9px">12 · Six open questions</div>
     <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-sans); font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-body)">
-      <li><strong>An invoice cannot actually leave.</strong> There is no send, no PDF and no print — only “mark as sent”. For an invoicing product that is the last mile.</li>
+      <li><strong>An invoice cannot actually leave.</strong> There is no send, no PDF and no print, only “mark as sent”. For an invoicing product that is the last mile.</li>
       <li><strong>Expenses never reach an invoice.</strong> The Expense Tracker records them; nothing bills them back to a client.</li>
-      <li><strong>Nothing recurs.</strong> There is a project called “Retainer — Editing support” and no way to invoice it monthly without redoing the work each time.</li>
+      <li><strong>Nothing recurs.</strong> There is a project called “Editing support retainer” and no way to invoice it monthly without redoing the work each time.</li>
       <li><strong>Idle detection.</strong> We discussed it and did not build it. The timer will happily run all night.</li>
       <li><strong>No payment record.</strong> An invoice is paid or not; there is no partial payment and no date money arrived, so “waiting on” cannot age properly.</li>
       <li><strong>Currency is cosmetic.</strong> Every figure takes a symbol string; there is no conversion, so a GBP client and a USD desk cannot be totalled honestly.</li>
@@ -240,7 +240,7 @@
   <h2 style="margin: 0 0 12px; font-family: var(--font-serif); font-size: var(--fs-title-md); font-weight: var(--fw-regular); color: var(--text-title)">What I would do first</h2>
   <ol style="margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 9px; font-family: var(--font-sans); font-size: var(--fs-body-md); line-height: 1.65; color: var(--text-body)">
     <li>Delete the 158 dead files. It is one commit, it removes the main way a future change goes into the wrong file, and it makes everything after it easier.</li>
-    <li>Wire or remove the dead controls — items 1 to 4. Small, and each one is currently read as a broken feature.</li>
+    <li>Wire or remove the dead controls (items 1 to 4). Small, and each one is currently read as a broken feature.</li>
     <li>Give every store app a <code>demo</code>, and either build Mailbox or take the listing out.</li>
     <li>Reseed the sample data smaller and denser.</li>
     <li>Then decide on the six questions, and split the big file once you know what is being added to it.</li>

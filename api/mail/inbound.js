@@ -82,7 +82,7 @@ export default async function handler(req, res) {
      log and nothing at all to the caller. */
   const server = asServer();
   if (!SIGNING_SECRET || !API_KEY || !server) {
-    console.warn('Involets: inbound mail is not configured —',
+    console.warn('Involets: inbound mail is not configured.',
       !API_KEY ? 'RESEND_READ_KEY is unset' : !SIGNING_SECRET ? 'RESEND_WEBHOOK_SECRET is unset' : 'the Convex deployment key is unset');
     return send(res, 503, { error: 'Inbound mail is not configured' });
   }
@@ -154,7 +154,7 @@ export default async function handler(req, res) {
     /* A 500 asks Resend to try again, which is right for a backend that was
        briefly unavailable — the delivery id means a later success files it
        exactly once. */
-    console.warn('Involets: could not file an inbound message —', e && e.message);
+    console.warn('Involets: could not file an inbound message.', e && e.message);
     return send(res, 500, { error: 'Could not file the message' });
   }
 
@@ -220,12 +220,12 @@ async function fetchMessage(id, fallback) {
          those are three different things to go and do. A 404 is the path, a
          401 or 403 is the key. */
       const detail = await r.text().catch(() => '');
-      console.warn('Involets: Resend refused the body —', r.status, detail.slice(0, 300));
+      console.warn('Involets: Resend refused the body.', r.status, detail.slice(0, 300));
       return null;
     }
     return await r.json();
   } catch (e) {
-    console.warn('Involets: could not reach Resend for the body —', String(e && e.message || e));
+    console.warn('Involets: could not reach Resend for the body.', String(e && e.message || e));
     return null;
   }
 }

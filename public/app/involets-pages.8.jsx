@@ -198,7 +198,7 @@ function Privacy({ embedded, onOpen }) {
 
           <H2>What we do not do</H2>
           <P>We do not sell your data, we do not share it with advertisers, and we do not train anything on the contents of your invoices. Involets is free, so you are not the product either.</P>
-          <P>Involets staff cannot read your working record as a matter of course. Support can see counts, dates and account state — that you have 24 projects, not what they are called. Opening a workspace requires your explicit permission, expires on its own, and is written to a log you can ask for.</P>
+          <P>Involets staff cannot read your working record as a matter of course. Support can see counts, dates and account state: that you have 24 projects, not what they are called. Opening a workspace requires your explicit permission, expires on its own, and is written to a log you can ask for.</P>
 
           <H2>Confirming your email address</H2>
           <P>We ask you to confirm your address before your desk opens, because that address is how we would reach you about your own account. Until it is confirmed the account exists but cannot sign in.</P>
@@ -207,14 +207,14 @@ function Privacy({ embedded, onOpen }) {
           <P>If you add an authenticator app we store the shared secret it needs, the date you added it, and which of your ten recovery codes have been used. Staff can see whether two-factor is on. Nobody at Involets can see the secret or your codes, and there is no way for us to sign in as you.</P>
 
           <H2>Support conversations</H2>
-          <P>A ticket is a conversation, so it is kept as one: your messages, our replies, anything you attach, and the desk details the ticket was written from — which screen, which version, which currency. That last part is there so we can see where something went wrong without asking you to describe your setup.</P>
+          <P>A ticket is a conversation, so it is kept as one: your messages, our replies, anything you attach, and the desk details the ticket was written from: which screen, which version, which currency. That last part is there so we can see where something went wrong without asking you to describe your setup.</P>
           <P>Staff can add notes to a ticket that you do not see. They are for whoever picks the ticket up next, and they are part of the record we would hand over if you asked what we hold about you.</P>
 
           <H2>Email</H2>
           <P>We email you about your own account and nothing else: confirming your address, a reply on a ticket, a change to your security settings. There is no newsletter and no marketing list to leave.</P>
 
           <H2>Apps you install</H2>
-          <P>Everything in the App Store is made by us and runs inside Involets. An installed app reads and writes your working record through the same rules the rest of the product follows — nothing is sent to a third party, and no app can reach data on somebody else's desk.</P>
+          <P>Everything in the App Store is made by us and runs inside Involets. An installed app reads and writes your working record through the same rules the rest of the product follows. Nothing is sent to a third party, and no app can reach data on somebody else's desk.</P>
 
           <H2>The browser extension</H2>
           <P>The extension shows your own projects and the day's entries, and starts and stops a timer. It reads the page you are on for nothing at all. It holds only what it needs to talk to your account.</P>
@@ -226,7 +226,7 @@ function Privacy({ embedded, onOpen }) {
           <List items={[
             'Export everything you have entered, as a file you keep, at any time. With two-factor on, we ask for a code first.',
             'Correct anything that is wrong, from inside the app.',
-            'Recover something you deleted by mistake — projects, clients and invoices sit in the Trash on your dock until you empty it.',
+            'Recover something you deleted by mistake. Projects, clients and invoices sit in the Trash on your dock until you empty it.',
             'Delete your account. Your working record goes with it within 30 days, backups included.',
             'Ask what we hold about you, and get an answer within a month.',
           ]}
@@ -282,10 +282,10 @@ function Terms({ embedded, onOpen }) {
           <P>Everything you enter is yours. We claim no rights over your projects, your clients, your time or your invoices, and we will hand it all back as an export whenever you ask.</P>
 
           <H2>Apps from the App Store</H2>
-          <P>Add-on apps are part of Involets and free like the rest of it. An app marked Beta is still being worked on: it may change, it may be withdrawn, and it is offered as it is. Your working record is not at risk either way — an app writes through the same rules every other screen uses, and removing an app does not remove what you entered with it.</P>
+          <P>Add-on apps are part of Involets and free like the rest of it. An app marked Beta is still being worked on: it may change, it may be withdrawn, and it is offered as it is. Your working record is not at risk either way. An app writes through the same rules every other screen uses, and removing an app does not remove what you entered with it.</P>
 
           <H2>Invoices you send</H2>
-          <P>Involets helps you make an invoice. It is not an accountant and it is not tax advice — what the document says, and whether it satisfies the rules where you work, is yours to check.</P>
+          <P>Involets helps you make an invoice. It is not an accountant and it is not tax advice. What the document says, and whether it satisfies the rules where you work, is yours to check.</P>
 
           <H2>Support</H2>
           <P>Write in from the Support app and one person will answer, usually the same day. We do not promise a response time we cannot keep, and we do not charge for help.</P>
@@ -315,7 +315,7 @@ function Terms({ embedded, onOpen }) {
 const TOPICS = ['Invoices', 'Time tracking', 'Projects and clients', 'Apps and widgets', 'My account', 'Something is broken', 'Something else'];
 
 const FAQ = [
-  { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash, which is on your dock. Open it and put the item back — everything is restored with it.' },
+  { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash, which is on your dock. Open it and put the item back. Everything is restored with it.' },
   { q: 'How do I bill only part of a project?', a: 'Open the project, start an invoice, and pick the time entries you want to bill. On a fixed-price project you type the amount instead, and the project keeps track of what is left.' },
   { q: 'Can I change an invoice after sending it?', a: 'A draft can be edited freely. Once it is sent, make a new invoice rather than altering the record of what the client already received.' },
   { q: 'Does the timer keep running if I close the tab?', a: 'Yes. The timer belongs to your account, not to the browser window, and the time is still there when you come back.' },
@@ -401,14 +401,14 @@ function Support({ embedded, onOpen, account }) {
       <H1>How can we help?</H1>
       <Lede>
         One person answers these, usually within a working day. Tell us what you were
-        doing and what happened instead — that is almost always enough to fix it.
+        doing and what happened instead. That is almost always enough to fix it.
       </Lede>
 
       {sent ? (
         <div style={{ marginBottom: 32 }}>
           <Alert
             tone="success"
-            title={'Sent — your ticket is ' + sent}
+            title={'Sent. Your ticket is ' + sent}
             description={'We have your message and a reply is on its way to ' + replyTo + (embedded ? '. The thread is under Tickets.' : '.')}
           />
         </div>

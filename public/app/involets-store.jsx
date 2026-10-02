@@ -165,7 +165,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
            failure, because this runs behind a 300ms debounce and a flooded
            console is a console nobody reads. */
         var msg = String((e && e.name) || 'Error') + ': ' + String((e && e.message) || e);
-        if (!said[msg] && window.console) { said[msg] = true; console.warn('Involets: could not save your work —', e); }
+        if (!said[msg] && window.console) { said[msg] = true; console.warn('Involets: could not save your work.', e); }
       }
     }, 300);
   };

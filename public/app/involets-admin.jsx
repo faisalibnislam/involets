@@ -401,7 +401,7 @@ function Overview({ audit, tickets, onTab }) {
 
       <Alert tone="info" title="What staff can see" style={{ marginTop: 18 }}>
         Counts, dates and account state only. Nobody here can open a freelancer&rsquo;s invoices,
-        clients or tracked time — that needs their explicit consent, and it is written down when
+        clients or tracked time. That needs their explicit consent, and it is written down when
         it happens.
       </Alert>
     </Pane>
@@ -1026,7 +1026,7 @@ function Administrative({ role, viewer, onToast, onAudit, onViewAs }) {
         <Card padding="lg" style={{ marginBottom: 20 }}>
           <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', marginBottom: 4 }}>Add somebody</div>
           <p style={{ marginBottom: 14, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-            They need an Involets account first — this finds it, it does not make one.
+            They need an Involets account first. This finds it and does not make one.
           </p>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ flex: '1 1 260px', minWidth: 0 }}>
@@ -1171,7 +1171,7 @@ function Wallpapers({ role, hidden, onHide, def, onDefault, onAudit }) {
         })}
       </div>
       <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-        Withdrawing one leaves it on the desks of anyone already using it — nobody&rsquo;s desk
+        Withdrawing one leaves it on the desks of anyone already using it, so nobody&rsquo;s desk
         changes under them. The default cannot be withdrawn.
       </p>
     </Pane>
@@ -1251,7 +1251,7 @@ function Currencies({ role, off, onOff, onAudit }) {
       </Card>
       {list.length > 200 ? (
         <p style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-          Showing the first 200 of {list.length.toLocaleString('en-US')} — narrow the search.
+          Showing the first 200 of {list.length.toLocaleString('en-US')}. Narrow the search.
         </p>
       ) : null}
     </Pane>
@@ -1472,7 +1472,7 @@ function Emails({ role, onAudit, templates }) {
               <Input id="em-s" defaultValue={m[2]} disabled={!can(role, 'email')} />
             </Field>
             <Field id="em-b" label="Body" hint={m[3]}>
-              <Textarea id="em-b" rows={5} disabled={!can(role, 'email')} defaultValue={'Hello {{first_name}},\n\n' + m[3] + '\n\n— Involets'} />
+              <Textarea id="em-b" rows={5} disabled={!can(role, 'email')} defaultValue={'Hello {{first_name}},\n\n' + m[3] + '\n\nInvolets'} />
             </Field>
             {can(role, 'email')
               ? <span style={{ display: 'flex', gap: 9 }}>
@@ -1721,7 +1721,7 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
       setFlags((p) => p.map((f) => (f.id === id ? Object.assign({}, f, { state: st, pct: pct }) : f)));
       if (ONLINE() && window.IVDB.auth.setFlag) {
         window.IVDB.auth.setFlag(id, { state: st, pct: pct })
-          .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'The flag was not saved — ' + err.message }); });
+          .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'The flag was not saved: ' + err.message }); });
       }
     }} onAudit={log} />;
     if (tab === 'announce') return <Announce role={role} items={posts} onPost={(a) => {
@@ -1729,7 +1729,7 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
         window.IVDB.auth.postAnnouncement(a)
           .then(() => window.IVDB.auth.announcements())
           .then(setPosts)
-          .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'Not posted — ' + err.message }); });
+          .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'Not posted: ' + err.message }); });
         return;
       }
       setPosts((p) => [Object.assign({ id: 'p' + Date.now() }, a)].concat(p));
@@ -1776,7 +1776,7 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
           >
             <Icon name="eye" size={15} />
             <span style={{ flex: 1, minWidth: 0 }}>
-              Seeing the console as <strong>{acting.name}</strong> — {acting.role}, {sectionsFor(acting).length} of {SECTION_IDS.length} sections. Nothing you do here is done as them.
+              Seeing the console as <strong>{acting.name}</strong> ({acting.role}, {sectionsFor(acting).length} of {SECTION_IDS.length} sections). Nothing you do here is done as them.
             </span>
             <Button size="sm" variant="secondary" onClick={() => setViewAs(null)}>Stop</Button>
           </div>

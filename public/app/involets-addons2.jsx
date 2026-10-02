@@ -338,7 +338,7 @@ function LateFeeApp({ data, save, ctx }) {
             </div>
           </div>
           <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            Only charge what your contract states. Most freelancers name a late fee and never apply it — having the figure makes the conversation easier either way.
+            Only charge what your contract states. Most freelancers name a late fee and never apply it. Having the figure makes the conversation easier either way.
           </p>
         </Card>
       </div>
@@ -379,7 +379,7 @@ function IncomeGoalApp({ data, save, ctx }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'currentColor' }}>
-            {met ? 'Goal met — anything now is ahead' : money(remaining, cur) + ' to go'}
+            {met ? 'Goal met. Anything now is ahead' : money(remaining, cur) + ' to go'}
           </span>
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>{Math.round(pct)}%</span>
         </div>
@@ -481,7 +481,7 @@ function TaxCalcApp({ data, save, ctx }) {
             </div>
           </div>
           <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            A rough figure to plan with. It knows nothing about your brackets, allowances or local rules — an accountant does.
+            A rough figure to plan with. It knows nothing about your brackets, allowances or local rules. An accountant does.
           </p>
         </Card>
       </div>
@@ -588,7 +588,7 @@ function StopwatchApp({ data, save }) {
 
   return (
     <Body>
-      <Head sub="Not billable — just a stopwatch" title="Stopwatch" />
+      <Head sub="Not billable, just a stopwatch" title="Stopwatch" />
       <Card padding="lg" tint={going ? 'lavender' : 'cream'} style={{ marginBottom: 16, textAlign: 'center' }}>
         <div style={{ fontFamily: 'var(--font-serif)', fontSize: 62, lineHeight: 1, letterSpacing: '-.02em', fontVariantNumeric: 'tabular-nums', color: 'currentColor' }}>{fmt(ms)}</div>
         <div style={{ display: 'flex', gap: 9, justifyContent: 'center', marginTop: 20, flexWrap: 'wrap' }}>
@@ -1433,7 +1433,7 @@ function CurrencyApp({ data, save, ctx }) {
   return (
     <Body>
       <Head
-        sub={error ? 'Rates unavailable — showing indicative figures'
+        sub={error ? 'Rates unavailable, showing indicative figures'
           : live ? 'European Central Bank · ' + rateDay(live.date)
           : busy ? 'Fetching today’s rates' : 'Indicative figures'}
         title="Currency"
@@ -1839,7 +1839,7 @@ window.IVADD2 = [
     blurb: 'A green-screen terminal that runs real commands against your own projects, clients and invoices.',
     overview: 'Every list you can see in Involets you can also ask for in one line. It is faster than clicking for anyone who already thinks in commands, and it is the only place in the app where you can start a timer, look up an invoice and search everything without moving the mouse.',
     features: [
-      { icon: 'terminal', title: 'Real commands', body: 'invoice list, client list, timer start — against live data.' },
+      { icon: 'terminal', title: 'Real commands', body: 'invoice list, client list, timer start, all against live data.' },
       { icon: 'arrow-up', title: 'History', body: 'Up and down through what you have typed.' },
       { icon: 'search', title: 'Search everything', body: 'One command across projects, clients and invoices.' },
     ],
@@ -1857,7 +1857,7 @@ window.IVADD2 = [
     overview: 'A percentage per period or a flat charge, applied to a real overdue invoice. It exists mostly to make an awkward conversation concrete: here is the amount, here is the delay, here is what the contract says.',
     features: [
       { icon: 'clock-alert', title: 'Starts from real invoices', body: 'One tap fills the amount and the days late.' },
-      { icon: 'percent', title: 'Either model', body: 'Interest per day, week, month or year — or a fixed fee.' },
+      { icon: 'percent', title: 'Either model', body: 'Interest per day, week, month or year, or a fixed fee.' },
       { icon: 'receipt-text', title: 'The new total', body: 'Original, fee and total, stated plainly.' },
     ],
     uses: [
@@ -1872,7 +1872,7 @@ window.IVADD2 = [
     widget: IncomeGoalWidget, widgetTitle: 'Goal', widgetIcon: 'target', widgetH: 128,
     featured: true, popular: true, version: '1.1.0', updated: '9 September 2026', size: '48 KB', publisher: 'Involets Labs',
     blurb: 'Set what you want to earn each month and watch it fill from your real settled invoices.',
-    overview: 'One figure, one bar, and the amount still to go. It counts what has actually been paid by default, because a goal met on paper is not a goal met — and it can include sent invoices when you want the optimistic view.',
+    overview: 'One figure, one bar, and the amount still to go. It counts what has actually been paid by default, because a goal met on paper is not a goal met. It can include sent invoices when you want the optimistic view.',
     features: [
       { icon: 'target', title: 'Your number', body: 'Set it once; the bar does the rest.' },
       { icon: 'circle-check', title: 'Paid or promised', body: 'Count settled invoices only, or include what is sent.' },
@@ -1947,7 +1947,7 @@ window.IVADD2 = [
     icon: 'list-checks', tint: 'sage', w: 900, h: 620, view: ChecklistApp,
     widget: ChecklistWidget, widgetTitle: 'Checklist', widgetIcon: 'list-checks', widgetH: 122,
     featured: true, version: '1.1.0', updated: '8 September 2026', size: '54 KB', publisher: 'Involets Labs',
-    blurb: 'Reusable checklists for the routines every job repeats — onboarding, wrapping up, month end.',
+    blurb: 'Reusable checklists for the routines every job repeats: onboarding, wrapping up, month end.',
     overview: 'Starting a client is the same five steps each time, and forgetting the deposit is expensive. Keep the list once, run it whenever, reset it for the next one.',
     features: [
       { icon: 'list-checks', title: 'Many lists', body: 'One per routine, switched from the rail.' },
@@ -1965,7 +1965,7 @@ window.IVADD2 = [
     icon: 'bookmark', tint: 'sky', w: 860, h: 620, view: BookmarksApp, widget: BookmarksWidget, widgetTitle: 'Bookmarks', widgetIcon: 'bookmark', widgetH: 140,
     version: '1.0.3', updated: '3 September 2026', size: '40 KB', publisher: 'Involets Labs',
     blurb: 'A small bookmark manager with categories, kept beside your work rather than in a browser.',
-    overview: 'The five links that matter to the business — the tax portal, the contract templates, the client’s brand guidelines — without hunting through a browser full of everything else.',
+    overview: 'The five links that matter to the business (the tax portal, the contract templates, the client’s brand guidelines) without hunting through a browser full of everything else.',
     features: [
       { icon: 'bookmark', title: 'Name and address', body: 'Grouped by a category you choose.' },
       { icon: 'pencil', title: 'Edit anything', body: 'Rename, recategorise, remove.' },
