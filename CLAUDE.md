@@ -169,7 +169,8 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
 - **Type.** Circular Std from `public/app/fonts` (WOFF2): Book for text, Medium for headings and
   controls, Bold for figures. Natural-width digits everywhere (its tabular ones are very wide).
   Circular is a commercial face: the web licence has to cover involets.com.
-- **Shape.** Every control is a pill (buttons, fields, chips, tabs, the menu bar). Corners
+- **Shape.** Every control is a pill (buttons, fields, chips, tabs). The menu bar hangs from the
+  top edge, 20px in from the sides, with only its bottom corners rounded. Corners
   otherwise: 4/8 small marks, 10 inner panels, 14 cards and textareas, 18 windows, sheets and
   the dock. Sidebars never draw a line at their edge.
 - **Icons.** `FLAT` in `involets-icons.jsx`: one design for every app (a tile from twelve `FC`

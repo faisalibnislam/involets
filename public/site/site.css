@@ -1014,16 +1014,18 @@ section[data-part="window"] > header[data-part="titlebar"] {
   border-radius: 18px !important;
   box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
 }
-/* The menu bar floats: inset from the top and sides, a pill, solid white,
-   with the dock's shadow, so the two read as a pair of bars resting on the
-   wallpaper rather than one stuck to the edge of the screen. */
+/* The menu bar hangs from the top edge: joined to it (square top corners,
+   no gap above), inset 20px from the sides, its bottom corners rounded, solid
+   white with the dock's shadow below. A tab pulled down from the screen's
+   edge rather than a pill floating free of it. */
 [data-part="menubar"] {
-  margin: 10px 12px 0;
-  border-radius: 999px;
+  margin: 0 20px;
+  border-radius: 0 0 18px 18px;
   background: var(--p-white) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   border: 1px solid rgb(0 0 0 / .05) !important;
+  border-top: none !important;
   box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
 }
 
