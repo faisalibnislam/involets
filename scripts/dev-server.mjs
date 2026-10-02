@@ -96,8 +96,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   // cleanUrls, as vercel.json asks for
+  /* / is the marketing site and /app the desk (app.html), which cleanUrls
+     reaches by the rule below even though public/app/ is also a folder. */
+  if (pathname.endsWith('/') && pathname !== '/') pathname = pathname.slice(0, -1);
   if (pathname === '/') pathname = '/index.html';
-  if (pathname === '/app') pathname = '/index.html';
   if (pathname === '/console') pathname = '/admin.html';
   if (!path.extname(pathname)) pathname += '.html';
 

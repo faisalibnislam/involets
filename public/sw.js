@@ -14,12 +14,15 @@
 /* Bumped when a precached or immutable asset changes its bytes without
    changing its name: /icons/ is served cache-first, so the old artwork would
    outlive the deploy otherwise. */
-const VERSION = 'involets-v2';
+const VERSION = 'involets-v3';
 const SHELL = `${VERSION}-shell`;
 const DOCS = `${VERSION}-docs`;
 
-/* Enough to draw something on a cold start with no network. */
+/* Enough to draw something on a cold start with no network. The desk is
+   /app; / is the marketing site, which hands a signed-in reader straight on
+   to the desk, so it is precached too for the dock icon that still opens it. */
 const PRECACHE = [
+  '/app',
   '/',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
@@ -85,6 +88,6 @@ self.addEventListener('fetch', (event) => {
         if (res.ok) { const copy = res.clone(); caches.open(DOCS).then((c) => c.put(req, copy)); }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('/')))
+      .catch(() => caches.match(req).then((hit) => hit || caches.match('/app')))
   );
 });

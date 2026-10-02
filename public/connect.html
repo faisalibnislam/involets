@@ -155,7 +155,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
   var tok = await token();
   if (!tok) {
     return fail('Sign in to Involets first, then come back to this page.',
-      'Open <a href="/">your desk</a>, sign in, and press Connect again.');
+      'Open <a href="/app">your desk</a>, sign in, and press Connect again.');
   }
   var me = new window.convex.ConvexHttpClient(cfg.convexUrl);
   me.setAuth(tok);
@@ -175,7 +175,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     } catch (e) {
       var code = e && e.data && e.data.code;
       go.disabled = false; go.textContent = 'Connect';
-      if (code === 'needs2fa') return fail('Finish signing in on the desk first — it is waiting for a code from your authenticator.', 'Open <a href="/">your desk</a>, then press Connect again.');
+      if (code === 'needs2fa') return fail('Finish signing in on the desk first — it is waiting for a code from your authenticator.', 'Open <a href="/app">your desk</a>, then press Connect again.');
       return fail('That did not work. Try again in a moment.', null);
     }
 

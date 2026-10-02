@@ -17,7 +17,8 @@ accounts and the email are real.
 public/          the desk, exactly as the design project drew it
   app/           the seventeen modules, plus the two new ones below
   _ds/           the design system bundle and tokens
-  index.html     the product          admin.html   the staff console
+  app.html       the product, at /app  admin.html   the staff console
+  index.html     the marketing site's home, generated from site/ by scripts/build-site.mjs
 api/
   config.js      the two public values the browser is allowed to know
   mail/send.js   the one place a message leaves the building

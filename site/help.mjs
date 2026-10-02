@@ -1,0 +1,613 @@
+/* The help centre: /help and one page per article.
+ *
+ * Every step names a control by the words on it in the desk, so an article
+ * can be followed with the desk open beside it. When the desk's wording
+ * changes, change it here too. Things the desk does not do yet are left out
+ * rather than described: no emailing invoices, no closing an account from
+ * Settings, no timer on the phone.
+ */
+import { page, icon, arrow, crumbs, crumbsLd, esc, SITE, SIGNUP } from './layout.mjs';
+
+export const TOPICS = [
+  { id: 'start', name: 'Getting started', icon: 'sparkles', tint: 'sky', blurb: 'Your account, the desk and where to ask' },
+  { id: 'time', name: 'Time tracking', icon: 'timer', tint: 'sage', blurb: 'The timer, the timesheet and billable time' },
+  { id: 'projects', name: 'Projects and clients', icon: 'folder-open', tint: 'lavender', blurb: 'Setting them up, archiving and the Trash' },
+  { id: 'invoices', name: 'Invoices', icon: 'file-text', tint: 'peach', blurb: 'Creating, sending, getting paid and branding' },
+  { id: 'data', name: 'Reports and your data', icon: 'chart-column', tint: 'coral', blurb: 'Reading reports and exporting everything' },
+  { id: 'apps', name: 'Apps and the extension', icon: 'store', tint: 'butter', blurb: 'The App Store and the Chrome extension' },
+  { id: 'account', name: 'Account and security', icon: 'shield-check', tint: 'cream', blurb: 'Two-factor, devices, email and password' },
+];
+
+const ui = (s) => `<span class="ui">${s}</span>`;
+const path = (...parts) => parts.map(ui).join(' → ');
+
+export const ARTICLES = [
+  /* ---------------- getting started ---------------- */
+  {
+    slug: 'getting-started', topic: 'start',
+    title: 'Create your account and send your first invoice',
+    summary: 'Sign up, confirm your email, and go from an empty desk to an invoice in three steps.',
+    keywords: 'sign up register new account start begin first setup onboarding',
+    body: `
+<p>Signing up takes four short steps, and then the desk itself shows you the way to your first invoice.</p>
+<h2>Sign up</h2>
+<ol>
+  <li>Go to <a href="/app">involets.com/app</a> and press ${ui('Sign up')}.</li>
+  <li>Enter your name, your email address and a password of at least eight characters.</li>
+  <li>Check your email for an eight-digit code and type it in. The code works for an hour; if it runs out, ask for another from the same screen.</li>
+  <li>Pick a picture: one of sixteen drawn avatars, or a photo of your own.</li>
+  <li>Choose the currency you invoice in, and the name and rate of your tax if you charge one. You can change both later in ${path('Settings', 'Invoicing')}.</li>
+</ol>
+<h2>From an empty desk to an invoice</h2>
+<p>A new account opens on the Overview, which lists three steps to your first invoice:</p>
+<ol>
+  <li><strong>Create a project.</strong> Give it a client and decide whether it bills by the hour or at a fixed price. See <a href="/help/create-a-project">Create a project</a>.</li>
+  <li><strong>Track some time.</strong> Start the timer, or add hours you have already worked. See <a href="/help/start-and-stop-the-timer">Start and stop the timer</a>.</li>
+  <li><strong>Send an invoice.</strong> Tick the hours to bill, review it and download the PDF. See <a href="/help/create-an-invoice">Create an invoice</a>.</li>
+</ol>
+<div class="note tint-sky"><b>Try it before you sign up</b>The desk at <a href="/app">involets.com/app</a> runs on sample data when you are signed out. Open any app from the dock; nothing you do there is saved.</div>`,
+  },
+  {
+    slug: 'find-your-way-around-the-desk', topic: 'start',
+    title: 'Find your way around the desk',
+    summary: 'The menu bar, the dock, windows, widgets, search and the keyboard shortcuts.',
+    keywords: 'desktop dock window widget wallpaper shortcut keyboard search spotlight cmd k ctrl k menu bar',
+    body: `
+<p>Involets is laid out like a computer's desktop. Everything opens in a window, and windows stay where you leave them.</p>
+<h2>The dock</h2>
+<p>The dock along the bottom holds the six core apps: ${ui('Overview')}, ${ui('Timesheet')}, ${ui('Projects')}, ${ui('Clients')}, ${ui('Invoices')} and ${ui('Reports')}. Apps you install from the App Store join them. Drag a tile to move it, and right-click a tile to close its window. ${ui('Trash')} sits at the end.</p>
+<h2>Windows</h2>
+<ul>
+  <li>Drag a window by its title bar, and drag any edge to resize it.</li>
+  <li>Double-click the title bar to put a window back to its usual size.</li>
+  <li>Projects, clients and invoices each open in a window of their own, so you can keep two side by side. Middle-click a project to open it in a new window.</li>
+</ul>
+<h2>Search</h2>
+<p>Press <kbd>⌘</kbd> <kbd>K</kbd> on a Mac, or <kbd>Ctrl</kbd> <kbd>K</kbd> elsewhere, to search projects, clients, invoices and apps from anywhere on the desk.</p>
+<h2>Widgets and the desk</h2>
+<p>Widgets sit on the desk itself: the running timer, today's total and what is unbilled, plus any that come with apps you install. Drag a project folder onto the desk to keep it there, and right-click the desk for its own menu. Change the wallpaper in ${path('Settings', 'Wallpaper')}; the desk takes its accent colour from the one you choose.</p>
+<h2>Keyboard shortcuts</h2>
+<p>Press <kbd>?</kbd> anywhere on the desk (except while typing) to see every shortcut, and <kbd>Esc</kbd> to close it.</p>`,
+  },
+  {
+    slug: 'contact-support', topic: 'start',
+    title: 'Get help from a person',
+    summary: 'Open a ticket from the Support app on your desk and follow the reply by email.',
+    keywords: 'support help contact ticket email question bug problem human',
+    body: `
+<p>Questions go to a person, not a bot. The quickest way to reach one is from your own desk, where your ticket and every reply stay together.</p>
+<h2>Open a ticket</h2>
+<ol>
+  <li>Open ${ui('Support')} on your desk. You can find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>.</li>
+  <li>On the ${ui('Tickets')} tab, start a new ticket, say what happened, and attach a screenshot if it helps.</li>
+  <li>Send it. You get a ticket number straight away.</li>
+</ol>
+<h2>Follow the reply</h2>
+<p>When support answers, you get an email and the ticket on your desk shows the reply. You can answer from either place: reply to the email and your answer is filed into the same ticket.</p>
+<p>Each ticket shows whose turn it is: with us, with you, or closed. If a closed problem comes back, reopen the ticket instead of starting a new one, so the history stays in one place.</p>
+<div class="note tint-butter"><b>Cannot sign in?</b>Start with <a href="/help/reset-your-password">Reset your password</a>. If you have two-factor turned on and lost your phone, use one of your recovery codes; see <a href="/help/turn-on-two-factor">Turn on two-factor sign-in</a>.</div>`,
+  },
+
+  /* ---------------- time ---------------- */
+  {
+    slug: 'start-and-stop-the-timer', topic: 'time',
+    title: 'Start and stop the timer',
+    summary: 'Where the timer lives, what happens when you start a second one, and how resuming works.',
+    keywords: 'timer start stop resume play pause running clock track',
+    body: `
+<p>One timer runs at a time across your whole account: on the desk, in the Chrome extension and on any other browser you are signed in on. Starting a new one stops the one that was running and keeps its time.</p>
+<h2>Start it</h2>
+<ul>
+  <li>Click the time in the menu bar at the top of the desk. Its panel lists the week's work: press play on a row to pick it up again, or start something new from the same panel.</li>
+  <li>In the Timesheet, press ${ui('Add time')}, choose the project, write what you are working on, and leave the duration empty. An empty duration starts the clock.</li>
+  <li>Press play on any entry in the Timesheet (see below).</li>
+  <li>From any tab in Chrome, use the <a href="/help/use-the-chrome-extension">extension</a>.</li>
+</ul>
+<p>The timer needs an hourly project to count against. Fixed-price projects are billed by amount, so they do not appear in the timer's list. If you have no projects yet, the desk asks you to make one first.</p>
+<h2>Stop it</h2>
+<p>Press stop on the timer widget, in the menu bar's timer panel or in the extension. The minutes are added to the entry, which stays under its project as unbilled time until you invoice it.</p>
+<h2>Resume an entry</h2>
+<p>Every entry in the Timesheet has a play button.</p>
+<ul>
+  <li>On an entry from <strong>today</strong>, play carries on with that same entry.</li>
+  <li>On an entry from <strong>another day</strong>, play starts a new entry today with the same description and the same billable setting. Yesterday's entry stays on yesterday.</li>
+</ul>
+<div class="note tint-sage"><b>Closing the tab does not stop it</b>The timer belongs to your account, so it keeps counting after you close the browser. Open the desk again and it is still running.</div>`,
+  },
+  {
+    slug: 'add-time-by-hand', topic: 'time',
+    title: 'Add time you did not time',
+    summary: 'Type in hours after the fact, in whichever format you think in.',
+    keywords: 'manual entry add time forgot timer hours duration format past day backdate',
+    body: `
+<p>Forgot to start the timer? Add the time afterwards and it is filed exactly as if you had timed it.</p>
+<ol>
+  <li>Open the ${ui('Timesheet')} and press ${ui('Add time')}.</li>
+  <li>Choose the ${ui('Project')}.</li>
+  <li>Under ${ui('What are you working on?')}, describe the work. This is the line your client reads on the invoice, so write it for them.</li>
+  <li>Set the ${ui('Date')} to the day you did the work.</li>
+  <li>Type the ${ui('Duration')} and choose whether it is billable.</li>
+</ol>
+<h2>Ways to write a duration</h2>
+<ul>
+  <li><code>1:30</code>, hours and minutes</li>
+  <li><code>1h 30m</code></li>
+  <li><code>1.5</code>, hours as a decimal</li>
+</ul>
+<p>A single entry can be up to 23 hours 59 minutes. Leave the duration empty and the same sheet starts the timer instead.</p>`,
+  },
+  {
+    slug: 'edit-or-delete-time', topic: 'time',
+    title: 'Edit or delete a time entry',
+    summary: 'Change an entry from its menu in the Timesheet, or from the week grid.',
+    keywords: 'edit change fix correct delete remove entry time wrong',
+    body: `
+<h2>From the day view</h2>
+<p>In the Timesheet, open the ${ui('⋯')} menu beside an entry. It has three choices:</p>
+<ul>
+  <li>${ui('Edit entry')} opens the same sheet you add time with, filled in.</li>
+  <li>${ui('Mark non-billable')} or ${ui('Mark billable')} flips the entry without opening it.</li>
+  <li>${ui('Delete')} removes it, after asking you to confirm.</li>
+</ul>
+<h2>From the week grid</h2>
+<p>In the Week view, click a cell to edit what is in it. If the cell holds more than one entry, choose the one you mean, or ${ui('Add another')}.</p>`,
+  },
+  {
+    slug: 'billable-time-and-rounding', topic: 'time',
+    title: 'Billable time and rounding',
+    summary: 'Choose what new entries start as, and whether the timer rounds to 15 minutes.',
+    keywords: 'billable non-billable rounding round 15 minutes default settings invoice',
+    body: `
+<p>Each entry is either billable or non-billable. Only billable entries are offered when you create an invoice, and the Timesheet's day view shows how much of each day was non-billable.</p>
+<h2>Set the default</h2>
+<p>In ${path('Settings', 'Time tracking')}, turn ${ui('New entries are billable by default')} on or off. You can still change any single entry from its menu.</p>
+<h2>Round to 15 minutes</h2>
+<p>Turn on ${ui('Round entries to 15 minutes')} in the same place. Rounding happens when the timer on the desk stops, and a stopped timer always records at least 15 minutes. Time you type in yourself is never rounded.</p>`,
+  },
+  {
+    slug: 'timesheet-views', topic: 'time',
+    title: 'Read the timesheet: day, week and month',
+    summary: 'Three ways to look at your hours, and how to move between weeks and months.',
+    keywords: 'timesheet day week month view calendar grid totals filter project',
+    body: `
+<p>The Timesheet has three views, switched at the top of the window. Weeks start on Monday. The arrows move a week or a month at a time, and ${ui('Return to today')} brings you back.</p>
+<h2>Day</h2>
+<p>The day's entries grouped by project, each group with its total time and what its billable time is worth. The day's non-billable time is shown on its own.</p>
+<h2>Week</h2>
+<p>A grid of projects down the side and days along the top, with totals at the end of every row and the foot of every column. Click a cell to edit what is in it.</p>
+<h2>Month</h2>
+<p>A calendar where each day is shaded by how much you worked, with the month's tracked time, billable time, its value and the number of days you worked.</p>
+<h2>Filter by project</h2>
+<p>Use the project menu above the entries to see one project at a time.</p>`,
+  },
+
+  /* ---------------- projects ---------------- */
+  {
+    slug: 'create-a-project', topic: 'projects',
+    title: 'Create a project',
+    summary: 'Hourly or fixed price, a client, a colour, and what each choice means for invoices.',
+    keywords: 'new project create hourly fixed price rate value client colour folder',
+    body: `
+<ol>
+  <li>Open ${ui('Projects')} and press ${ui('New project')}.</li>
+  <li>Give it a name and, if you know it, a client. A project can exist without one, but you will need one to invoice it.</li>
+  <li>Pick a folder colour. There are twenty.</li>
+  <li>Choose how it bills.</li>
+</ol>
+<h2>Hourly or fixed price</h2>
+<ul>
+  <li><strong>Hourly</strong> bills tracked time at a rate. Set the hourly rate, track time against the project, and invoice the hours.</li>
+  <li><strong>Fixed price</strong> bills against a total project value. You do not track time against it; you invoice amounts until the value is used up.</li>
+</ul>
+<p>A project's page shows what is unbilled on an hourly project, or what remains on a fixed-price one, with ${ui('Create invoice')} beside it.</p>
+<h2>Start from an existing project</h2>
+<p>On a project's page, ${ui('Duplicate')} makes a copy to change, which is quicker than starting again for similar work.</p>`,
+  },
+  {
+    slug: 'add-a-client', topic: 'projects',
+    title: 'Add a client',
+    summary: 'The details a client needs, and where they appear on your invoices.',
+    keywords: 'client customer new add contact email address billing',
+    body: `
+<ol>
+  <li>Open ${ui('Clients')} and press ${ui('New client')}. On a project without a client, ${ui('Add client')} does the same.</li>
+  <li>Fill in the ${ui('Client name')}, a ${ui('Contact person')}, their ${ui('Email')} and the ${ui('Billing address')}.</li>
+</ol>
+<p>The client's name and billing address are printed on every invoice you make for their projects, under the client's name.</p>`,
+  },
+  {
+    slug: 'archive-delete-and-restore', topic: 'projects',
+    title: 'Archive, delete and restore',
+    summary: 'Put finished work away, and get back something you deleted by mistake.',
+    keywords: 'archive delete restore undo trash put back recover recently deleted empty',
+    body: `
+<h2>Archive a finished project</h2>
+<p>On the project's page, press ${ui('Archive')}. It moves to the ${ui('Archived')} tab in Projects with all its time and invoices, and ${ui('Restore')} brings it back.</p>
+<h2>Delete something</h2>
+<p>Deleted projects, clients and invoices go to the ${ui('Trash')} in the dock. Deleting a project takes its time entries and invoices with it, so they stop counting in your totals.</p>
+<h2>Put it back</h2>
+<p>Open the Trash and press ${ui('Put back')}. A project returns with everything that went with it. Projects you deleted also appear under ${ui('Recently deleted')} in Projects.</p>
+<h2>Delete for good</h2>
+<p>${ui('Delete forever')} removes one item for good, and ${ui('Empty trash')} removes everything in the Trash. Neither can be undone.</p>`,
+  },
+
+  /* ---------------- invoices ---------------- */
+  {
+    slug: 'create-an-invoice', topic: 'invoices',
+    title: 'Create an invoice',
+    summary: 'Bill tracked hours or part of a fixed price, add tax, and review.',
+    keywords: 'new invoice create bill billing hours entries fixed price tax vat gst review draft',
+    body: `
+<p>An invoice bills one project. Start it from ${ui('Invoices')} with ${ui('New invoice')}, or from a project's page with ${ui('Create invoice')}.</p>
+<ol>
+  <li>Pick the project. The client comes from the project.</li>
+  <li>Choose what to bill:
+    <ul>
+      <li>On an <strong>hourly</strong> project, tick the unbilled billable entries. Each becomes one line with its description, date, hours and amount.</li>
+      <li>On a <strong>fixed-price</strong> project, type an amount, or press ${ui('Bill the rest')} or ${ui('Half')}. You cannot bill more than is left.</li>
+    </ul>
+  </li>
+  <li>If you charge tax, switch on ${ui('Add VAT at 20%')}, which shows your own tax name and rate from Settings.</li>
+  <li>Check the issue and due dates. The due date comes from your payment terms, and you can change either.</li>
+  <li>Press ${ui('Review invoice')}.</li>
+</ol>
+<p>Reviewing saves the invoice as a draft, and the entries on it count as billed from then on, so they are not offered on the next invoice. If you change your mind, <a href="/help/roll-back-an-invoice">roll the invoice back</a> and the hours are unbilled again.</p>`,
+  },
+  {
+    slug: 'invoice-numbers-and-due-dates', topic: 'invoices',
+    title: 'Invoice numbers, due dates and tax',
+    summary: 'Set your number prefix, the next number, payment terms, tax and footer.',
+    keywords: 'invoice number prefix next number numbering due date payment terms tax rate vat footer settings',
+    body: `
+<p>All of these live in ${path('Settings', 'Invoicing')} and apply to invoices you create after changing them.</p>
+<ul>
+  <li>${ui('Number prefix')} and ${ui('Next number')} make the invoice number, such as INV-0142. A number is never used twice, even if you delete the invoice that had it.</li>
+  <li>${ui('Currency')} is the one new invoices start in.</li>
+  <li>${ui('Payment terms')} set the due date: on receipt, 14 days or 30 days after the issue date.</li>
+  <li>${ui('Tax name')} and ${ui('Tax rate')} are what the tax switch on a new invoice adds.</li>
+  <li>${ui('Payment instructions')} are printed in a tinted block near the bottom of every invoice, and ${ui('Footer message')} at the foot.</li>
+</ul>
+<p>For bank details, PayPal, Wise and the rest, see <a href="/help/payment-details">Tell clients how to pay you</a>.</p>`,
+  },
+  {
+    slug: 'send-an-invoice-and-get-paid', topic: 'invoices',
+    title: 'Send an invoice and mark it paid',
+    summary: 'Download the PDF, send it yourself, and keep its status up to date.',
+    keywords: 'send invoice pdf download email client mark sent paid overdue unpaid status',
+    body: `
+<p>Involets does not email invoices or take payments. You send the PDF from your own email, and record what happened.</p>
+<h2>Download the PDF</h2>
+<p>In ${ui('Invoices')}, open the ${ui('⋯')} menu on the invoice and choose ${ui('Download PDF')}, or press ${ui('Export PDF')} while you are looking at it. The file is named after the invoice number.</p>
+<h2>Mark it sent</h2>
+<p>Once it has gone to your client, choose ${ui('Mark as sent')}. From then on Involets watches the due date. When a sent invoice passes it, the invoice shows as overdue with the number of days late, and the Overview and Invoices windows point it out.</p>
+<h2>Mark it paid</h2>
+<p>When the money arrives, choose ${ui('Mark as paid')}. A PDF downloaded after that says it was paid, and on which day.</p>
+<h2>Made a mistake?</h2>
+<ul>
+  <li>${ui('Unmark sent')} turns a sent invoice back into a draft.</li>
+  <li>${ui('Mark as unpaid')} undoes a payment.</li>
+</ul>`,
+  },
+  {
+    slug: 'roll-back-an-invoice', topic: 'invoices',
+    title: 'Roll back or delete an invoice',
+    summary: 'Undo the billing so the hours can be invoiced again, or remove just the document.',
+    keywords: 'roll back rollback undo invoice delete unbill hours mistake wrong',
+    body: `
+<p>An invoice's ${ui('⋯')} menu has two ways out, and they do different things.</p>
+<h2>Roll back invoice</h2>
+<p>${ui('Roll back invoice')} undoes the billing. The hours on it become unbilled again, and a fixed-price project gets back the amount the invoice billed, so you can make a corrected invoice from the same work.</p>
+<h2>Delete invoice</h2>
+<p>${ui('Delete invoice')} removes only the document, and leaves the hours counted as billed.</p>
+<p>Both send the invoice to the Trash, where ${ui('Put back')} restores it.</p>`,
+  },
+  {
+    slug: 'payment-details', topic: 'invoices',
+    title: 'Tell clients how to pay you',
+    summary: 'Add bank details, PayPal, Wise, Stripe, Payoneer or your own instructions.',
+    keywords: 'payment details bank transfer iban swift sort code paypal wise stripe payoneer pay link instructions',
+    body: `
+<p>Involets does not process payments: your invoice tells the client how to pay you, and the money goes straight to you. Save your methods once in ${path('Settings', 'Payment')}.</p>
+<h2>The methods</h2>
+<ul>
+  <li><strong>Bank transfer</strong>: bank name, account holder, account number, IBAN, SWIFT or BIC, routing number, sort code and branch. Fill in only what your bank uses.</li>
+  <li><strong>PayPal</strong>: a payment link or your PayPal email.</li>
+  <li><strong>Wise</strong>: a link, or your Wise bank details.</li>
+  <li><strong>Stripe</strong> and <strong>Payoneer</strong>: a payment link.</li>
+  <li><strong>Other</strong>: anything else, in your own words.</li>
+</ul>
+<p>Each invoice keeps its own copy of the instructions it was made with, so changing your bank later does not change invoices you have already sent.</p>`,
+  },
+  {
+    slug: 'brand-your-invoices', topic: 'invoices',
+    title: 'Put your brand on your invoices',
+    summary: 'Add your logo, pick an ink colour and choose typefaces in the Brand app.',
+    keywords: 'brand logo font typeface colour color design invoice look custom',
+    body: `
+<p>Open ${ui('Brand')} (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>) and switch from the Involets default to your own. A preview of an invoice changes as you go.</p>
+<ul>
+  <li><strong>Logo</strong>: PNG, JPEG, SVG or WebP, up to 1 MB.</li>
+  <li><strong>Ink colour</strong>: one of seven, or any colour by its hex code.</li>
+  <li><strong>Heading typeface</strong>: Recoleta, Playfair Display, Lora, Spectral, Libre Baskerville, DM Serif Display, Instrument Serif or Bricolage Grotesque.</li>
+  <li><strong>Body typeface</strong>: Public Sans, Work Sans, Manrope, Karla, Source Sans 3, IBM Plex Sans or Figtree.</li>
+</ul>
+<p>The fonts are built into every PDF you download, so the invoice looks the same on your client's computer as on yours. ${ui('Reset to Involets')} goes back to the default.</p>`,
+  },
+
+  /* ---------------- data ---------------- */
+  {
+    slug: 'reports-explained', topic: 'data',
+    title: 'What the reports show',
+    summary: 'Billed, unbilled, tracked, effective rate, and the charts underneath.',
+    keywords: 'reports billed unbilled tracked effective rate income earnings month project overview dashboard',
+    body: `
+<p>Open ${ui('Reports')} and choose a range: ${ui('30 days')}, ${ui('6 months')}, ${ui('Year')} or ${ui('Custom')}.</p>
+<h2>The four figures</h2>
+<ul>
+  <li><strong>Billed</strong>: what you invoiced in the range. Drafts are left out until they are sent.</li>
+  <li><strong>Unbilled</strong>: work you have done and not invoiced yet.</li>
+  <li><strong>Tracked</strong>: the hours you tracked, across all projects.</li>
+  <li><strong>Effective rate</strong>: what you billed for each hour you tracked.</li>
+</ul>
+<h2>Underneath</h2>
+<p>${ui('Billed by month')} charts the range month by month, with unbilled hourly time on the day it was tracked. ${ui('By project')} lists every project with its client, status, tracked time, billed and unbilled.</p>
+<h2>The Overview</h2>
+<p>For the day-to-day, the Overview shows time tracked today and this week (with a comparison to last week), what is ready to invoice, what is outstanding and how much of it is overdue.</p>`,
+  },
+  {
+    slug: 'export-your-data', topic: 'data',
+    title: 'Export your data',
+    summary: 'Download your time, invoices, projects and clients as CSV files.',
+    keywords: 'export download backup csv spreadsheet excel data leave move',
+    body: `
+<p>In ${path('Settings', 'Account')}, the ${ui('Export')} card has three buttons:</p>
+<ul>
+  <li>${ui('Time entries')} downloads <code>involets-time-entries.csv</code>.</li>
+  <li>${ui('Invoices')} downloads <code>involets-invoices.csv</code> and <code>involets-invoice-lines.csv</code>.</li>
+  <li>${ui('Everything')} downloads all three, plus <code>involets-projects.csv</code> and <code>involets-clients.csv</code>.</li>
+</ul>
+<p>The files are UTF-8 CSV and open in Excel, Numbers and Google Sheets with names and accents intact.</p>`,
+  },
+
+  /* ---------------- apps ---------------- */
+  {
+    slug: 'install-apps', topic: 'apps',
+    title: 'Install apps from the App Store',
+    summary: 'Find, install, open and remove the add-on apps and their widgets.',
+    keywords: 'app store install uninstall remove add-on apps widget expense mileage calculator games',
+    body: `
+<p>The App Store is in the dock. Browse ${ui('Home')}, ${ui('All apps')} or a category, or search for one by name.</p>
+<ol>
+  <li>Choose an app to read what it does.</li>
+  <li>Press ${ui('Install')}. The app joins the dock, and ${ui('Open')} starts it in a window.</li>
+  <li>If it has a widget, the widget is ready for the desk too.</li>
+</ol>
+<p>To remove an app, press the bin beside it in the App Store. Currency Converter comes with every desk and stays.</p>
+<p>Every app is free. Apps are installed from the desk; the phone layout does not install them.</p>`,
+  },
+  {
+    slug: 'use-the-chrome-extension', topic: 'apps',
+    title: 'Install and use the Chrome extension',
+    summary: 'Put the timer in your toolbar, connect it to your desk, and start it with a shortcut.',
+    keywords: 'chrome extension browser toolbar install unpacked connect edge brave shortcut alt shift t badge',
+    body: `
+<p>The extension puts the same timer in your browser toolbar. It works in Chrome, Edge and Brave, and it never reads the pages you visit.</p>
+<h2>Install it</h2>
+<p>Involets is not on the Chrome Web Store yet, so the extension installs from a folder, which Chrome calls unpacked.</p>
+<ol>
+  <li>Download it from the <a href="/extension">extension page</a> and unzip the file.</li>
+  <li>Open <code>chrome://extensions</code> and turn on ${ui('Developer mode')}.</li>
+  <li>Press ${ui('Load unpacked')} and choose the unzipped folder.</li>
+  <li>Pin Involets to the toolbar from the puzzle-piece menu.</li>
+</ol>
+<h2>Connect it</h2>
+<p>Open the extension and either sign in with your email and password, or press ${ui('Connect')} to use the desk you are already signed in to. Connecting opens a page on involets.com that hands the extension a one-time code, which works for five minutes.</p>
+<h2>Use it</h2>
+<ul>
+  <li>Start, stop, resume, edit and add time from the popup.</li>
+  <li>The toolbar icon shows the running time.</li>
+  <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
+  <li>If you lose your connection, what you do is kept and sent when it returns.</li>
+</ul>
+<p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p>`,
+  },
+
+  /* ---------------- account ---------------- */
+  {
+    slug: 'turn-on-two-factor', topic: 'account',
+    title: 'Turn on two-factor sign-in',
+    summary: 'Use an authenticator app, keep your recovery codes, and know when a code is asked for.',
+    keywords: 'two-factor 2fa mfa authenticator totp google authenticator 1password recovery codes security lost phone',
+    body: `
+<p>Two-factor sign-in asks for a code from an authenticator app, such as 1Password, Google Authenticator or Authy, as well as your password.</p>
+<h2>Set it up</h2>
+<ol>
+  <li>Go to ${path('Settings', 'Account')} and find ${ui('Authenticator app')} under Security. Press ${ui('Set it up')}.</li>
+  <li>Scan the QR code with your authenticator app. If you cannot scan, type the ${ui('Setup key')} into the app instead.</li>
+  <li>Enter the six-digit code the app shows.</li>
+  <li>Save your ten recovery codes. ${ui('Download')} keeps them as a text file. Then press ${ui('I have kept them')}.</li>
+</ol>
+<p>Involets emails you whenever two-factor is turned on or off.</p>
+<h2>When you are asked for a code</h2>
+<ul>
+  <li>Signing in on a device that has not passed a code in the last 30 days.</li>
+  <li>Signing in from a country your account has not been used in for 90 days.</li>
+  <li>Changing your password or email address.</li>
+</ul>
+<h2>Lost your phone?</h2>
+<p>Use a recovery code where the code from the app would go. Each one works once. Once you are in, ${ui('New codes')} makes a fresh set and retires the old ones.</p>
+<h2>Turn it off</h2>
+<p>Press ${ui('Turn it off')} in the same place and confirm.</p>`,
+  },
+  {
+    slug: 'devices-and-signing-out', topic: 'account',
+    title: 'See your devices and sign them out',
+    summary: 'Check where you are signed in and end any of those sign-ins.',
+    keywords: 'devices sessions signed in sign out log out everywhere browser lost stolen',
+    body: `
+<p>${path('Settings', 'Account')} lists every browser and app signed in to your account under Security, with roughly where each one is. The one you are using is marked ${ui('This device')}.</p>
+<ul>
+  <li>Press ${ui('Sign out')} beside a device to end that sign-in.</li>
+  <li>Press ${ui('Sign out everywhere else')} to end every sign-in except this one.</li>
+</ul>
+<p>A sign-in lasts up to a year, and ends by itself after 90 days without use.</p>`,
+  },
+  {
+    slug: 'change-your-email-or-password', topic: 'account',
+    title: 'Change your email address or password',
+    summary: 'Both are in Settings, and a new email address is confirmed with a code.',
+    keywords: 'change email address password update new login',
+    body: `
+<p>Both are in ${path('Settings', 'Account')}, under Sign-in.</p>
+<h2>Email address</h2>
+<p>Type the new address and save. Involets sends an eight-digit code to the new address, and nothing changes until you enter it, so a typo cannot lock you out.</p>
+<h2>Password</h2>
+<p>Use the password form beside it to set a new one. It must be at least eight characters long.</p>
+<p>If two-factor is on, both changes ask for a code from your authenticator app first, unless this sign-in has just passed one.</p>`,
+  },
+  {
+    slug: 'reset-your-password', topic: 'account',
+    title: 'Reset a forgotten password',
+    summary: 'Get a code by email and choose a new password.',
+    keywords: 'forgot password reset lost cannot sign in log in',
+    body: `
+<ol>
+  <li>Open <a href="/app">involets.com/app</a>, press ${ui('Log in')}, then ${ui('Forgot password?')}.</li>
+  <li>Enter your email address. Involets sends an eight-digit code to it.</li>
+  <li>Enter the code, then choose a new password of at least eight characters.</li>
+</ol>
+<p>No email? Check your spam folder, and that you used the address you signed up with.</p>`,
+  },
+];
+
+const BY_SLUG = new Map(ARTICLES.map((a) => [a.slug, a]));
+export function articleBySlug(slug) {
+  const a = BY_SLUG.get(slug);
+  if (!a) return null;
+  return { ...a, topicName: TOPICS.find((t) => t.id === a.topic).name };
+}
+
+function searchIndex() {
+  const data = ARTICLES.map((a) => ({ url: '/help/' + a.slug, title: a.title, summary: a.summary, keywords: a.keywords, topic: TOPICS.find((t) => t.id === a.topic).name }));
+  return `<script type="application/json" id="help-index">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+
+function searchBox(placeholder) {
+  return `
+<div class="search" role="search">
+  ${icon('search')}
+  <input type="search" placeholder="${esc(placeholder)}" aria-label="Search the help centre" data-help-search autocomplete="off">
+</div>
+<ul class="search-results" data-help-results aria-live="polite"></ul>
+${searchIndex()}`;
+}
+
+function index() {
+  const route = '/help';
+  const trail = [['/', 'Home'], [route, 'Help centre']];
+  const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'send-an-invoice-and-get-paid', 'turn-on-two-factor', 'use-the-chrome-extension'].map(articleBySlug);
+  const body = `
+<header class="page-head center">
+  <div class="wrap">
+    <div style="display:flex;justify-content:center">${crumbs(trail)}</div>
+    <h1 class="display">How can we help?</h1>
+    <p class="lede">Step-by-step answers for everything on the desk, written with the desk open beside them.</p>
+    ${searchBox('Search for "invoice", "timer" or "two-factor"')}
+  </div>
+</header>
+<section class="section-tight" style="padding-top:0">
+  <div class="wrap">
+    <div class="cards">
+      ${TOPICS.map((t) => {
+        const list = ARTICLES.filter((a) => a.topic === t.id);
+        return `<div class="card topic"><h2><span class="icon-tile tint-${t.tint}">${icon(t.icon)}</span>${esc(t.name)}</h2><ul>${list.map((a) => `<li><a href="/help/${a.slug}">${esc(a.title)}${icon('chevron-right')}</a></li>`).join('')}</ul></div>`;
+      }).join('\n      ')}
+      <div class="card tint-lavender" style="border:0"><h2 class="serif-title" style="font-family:var(--font-serif);font-size:var(--fs-title-md);color:var(--ink-lavender)">Still stuck?</h2><p style="color:var(--ink-lavender)">A person answers support tickets, usually within a working day.</p><a class="btn btn-paper btn-sm" style="margin-top:var(--space-5)" href="/help/contact-support">Get help from a person ${arrow()}</a></div>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="section-head"><span class="eyebrow">Most read</span><h2 class="h3">Start with these</h2></div>
+    <div class="cards">
+      ${popular.map((a) => `<a class="card" href="/help/${a.slug}"><span class="eyebrow">${esc(a.topicName)}</span><h3 style="margin-top:8px">${esc(a.title)}</h3><p>${esc(a.summary)}</p><span class="go">Read it ${arrow()}</span></a>`).join('\n      ')}
+    </div>
+  </div>
+</section>`;
+  return {
+    route,
+    file: 'help.html',
+    html: page({
+      route,
+      title: 'Help centre · Involets',
+      description: 'Step-by-step help for Involets: tracking time, creating and sending invoices, projects and clients, reports, the Chrome extension, two-factor sign-in and exporting your data.',
+      ld: [crumbsLd(trail)],
+      body,
+    }),
+  };
+}
+
+function article(a) {
+  const t = TOPICS.find((x) => x.id === a.topic);
+  const route = '/help/' + a.slug;
+  const trail = [['/', 'Home'], ['/help', 'Help centre'], [route, a.title]];
+  const siblings = ARTICLES.filter((x) => x.topic === a.topic && x.slug !== a.slug);
+  const i = ARTICLES.indexOf(a);
+  const next = ARTICLES[(i + 1) % ARTICLES.length];
+  const body = `
+<header class="page-head" style="padding-bottom:var(--space-8)">
+  <div class="wrap">
+    ${crumbs([['/', 'Home'], ['/help', 'Help centre'], [route, t.name]])}
+    <div style="max-width:46rem">
+      <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon(t.icon, 'style="width:14px;height:14px"')} ${esc(t.name)}</span>
+      <h1 class="display">${esc(a.title)}</h1>
+      <p class="lede">${esc(a.summary)}</p>
+    </div>
+  </div>
+</header>
+<section style="padding-bottom:var(--space-11)">
+  <div class="wrap">
+    <div class="article-grid">
+      <nav class="toc" aria-label="Help topics">
+        <div class="group"><h2>${esc(t.name)}</h2><ul>${ARTICLES.filter((x) => x.topic === a.topic).map((x) => `<li><a href="/help/${x.slug}"${x.slug === a.slug ? ' aria-current="page"' : ''}>${esc(x.title)}</a></li>`).join('')}</ul></div>
+        <div class="group others"><h2>Other topics</h2><ul>${TOPICS.filter((tp) => tp.id !== a.topic).map((tp) => `<li><a href="/help/${ARTICLES.find((x) => x.topic === tp.id).slug}">${esc(tp.name)}</a></li>`).join('')}<li><a href="/help">All of the help centre</a></li></ul></div>
+      </nav>
+      <article>
+        <div class="prose">${a.body}</div>
+        <div class="article-foot">
+          ${siblings.length ? `<span class="eyebrow">More in ${esc(t.name.toLowerCase())}</span>
+          <div class="cards two">${siblings.slice(0, 2).map((s) => `<a class="card" href="/help/${s.slug}"><h3>${esc(s.title)}</h3><p>${esc(s.summary)}</p></a>`).join('')}</div>` : ''}
+          <div class="note tint-cream" style="margin-top:var(--space-7);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4)">
+            <span><b>Did not find your answer?</b>A person answers support tickets, usually within a working day.</span>
+            <a class="btn btn-paper btn-sm" href="/help/contact-support">Ask a person ${arrow()}</a>
+          </div>
+          <p class="small muted" style="margin-top:var(--space-6)">Next: <a href="/help/${next.slug}">${esc(next.title)}</a></p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>`;
+  return {
+    route,
+    file: 'help/' + a.slug + '.html',
+    html: page({
+      route,
+      title: `${a.title} · Involets help`,
+      description: a.summary,
+      ld: [crumbsLd(trail), {
+        '@type': 'TechArticle',
+        headline: a.title,
+        description: a.summary,
+        url: SITE + route,
+        inLanguage: 'en-GB',
+        publisher: { '@id': SITE + '/#org' },
+        about: { '@id': SITE + '/#app' },
+      }],
+      body,
+    }),
+  };
+}
+
+export function helpPages() {
+  return [index(), ...ARTICLES.map(article)];
+}

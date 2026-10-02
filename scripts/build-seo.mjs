@@ -2,6 +2,9 @@
  *
  *   node scripts/build-seo.mjs
  *
+ * The marketing pages (/, /features, /pricing, /help) write their own heads
+ * in scripts/build-site.mjs; this script only lists them in the sitemap.
+ *
  * Titles and descriptions were set at RUNTIME, by React, in three of the
  * pages — and not at all in the rest. A crawler that renders JavaScript will
  * eventually see those; a link preview never will, because the thing that
@@ -13,7 +16,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { PAGES as SITE_PAGES } from '../site/pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -29,15 +34,6 @@ const CLOSE = '<!-- seo:end -->';
 /* `route` is the clean URL (vercel.json sets cleanUrls), not the filename.
    `changefreq`/`priority` are only read by the sitemap. */
 const PAGES = [
-  {
-    file: 'index.html',
-    route: '/',
-    title: 'Involets — free invoicing and time tracking for one person',
-    description: 'Invoicing and time tracking for one person, drawn as a desktop environment. Track your hours, raise invoices and get paid. Free: no subscription, no card.',
-    priority: '1.0',
-    changefreq: 'weekly',
-    schema: true,
-  },
   {
     file: 'extension.html',
     route: '/extension',
@@ -70,19 +66,17 @@ const PAGES = [
     priority: '0.4',
     changefreq: 'yearly',
   },
-  {
-    file: 'duck.html',
-    route: '/duck',
-    title: 'Baby Duck — the assistant on the desk · Involets',
-    description: 'Baby Duck, the small assistant that lives on the Involets desk and knows what you were working on.',
-    priority: '0.3',
-    changefreq: 'yearly',
-  },
-
   /* Not for the index. Each is either a private console or a page that only
      means anything when you arrive holding a token, so a crawler reaching it
      finds an error and a searcher reaching it finds somebody else's link. */
   { file: 'admin.html', route: '/admin', title: 'Staff console · Involets', noindex: true },
+  /* The desk. Signed out it is the old landing desk, which / now introduces
+     and links to; two pages describing the same product would split one
+     ranking between them, so the brochure is the one in the index. */
+  { file: 'app.html', route: '/app', title: 'Your desk · Involets', noindex: true },
+  /* The assistant's rig on its own: a page for the people who build it, thin
+     for anyone arriving from a search. */
+  { file: 'duck.html', route: '/duck', title: 'Baby Duck — the assistant on the desk · Involets', noindex: true },
   { file: 'review.html', route: '/review', title: 'Review an invoice · Involets', noindex: true },
   { file: 'connect.html', route: '/connect', title: 'Connect the extension · Involets', noindex: true },
   { file: 'confirm.html', route: '/confirm', title: 'Confirm your email · Involets', noindex: true },
@@ -120,45 +114,6 @@ function block(page) {
     `<meta name="twitter:description" content="${esc(page.description)}">`,
     `<meta name="twitter:image" content="${OG_IMAGE}">`,
   );
-
-  if (page.schema) {
-    /* Two things, because they answer two different questions: what the site
-       is called, and what the product is. The price is stated rather than
-       implied — "free" is the single most important fact about this one, and
-       a rich result that omits it is worse than no rich result. */
-    const ld = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'WebSite',
-          '@id': SITE + '/#website',
-          url: SITE + '/',
-          name: 'Involets',
-          description: page.description,
-          inLanguage: 'en-GB',
-        },
-        {
-          '@type': 'SoftwareApplication',
-          '@id': SITE + '/#app',
-          name: 'Involets',
-          url: SITE + '/',
-          applicationCategory: 'BusinessApplication',
-          operatingSystem: 'Any modern browser',
-          description: page.description,
-          image: OG_IMAGE,
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-          featureList: [
-            'Time tracking',
-            'Invoicing',
-            'Projects and clients',
-            'PDF invoices',
-            'Chrome extension timer',
-          ],
-        },
-      ],
-    };
-    lines.push('<script type="application/ld+json">' + JSON.stringify(ld) + '</script>');
-  }
 
   lines.push(CLOSE);
   return lines.join('\n');
@@ -205,21 +160,37 @@ for (const page of PAGES) {
   console.log('  ' + (page.noindex ? 'noindex ' : 'indexed ') + page.route.padEnd(12) + page.title);
 }
 
-/* robots.txt: everything is allowed except the pages that mean nothing
-   without a token. The sitemap is named here because that is the one place a
-   crawler looks for it without being told. */
-const disallow = PAGES.filter((p) => p.noindex).map((p) => 'Disallow: ' + p.route);
+/* robots.txt: everything is allowed. The private pages are NOT disallowed:
+   a disallowed page is one a crawler never reads, so it never sees the
+   noindex either, and a link to it from anywhere puts the bare address in
+   the results. Their noindex does the work instead. */
 fs.writeFileSync(path.join(PUBLIC, 'robots.txt'),
   'User-agent: *\n'
   + 'Allow: /\n'
-  + disallow.join('\n') + '\n'
   + '\n'
   + 'Sitemap: ' + SITE + '/sitemap.xml\n');
 
-const today = new Date().toISOString().slice(0, 10);
-const urls = PAGES.filter((p) => !p.noindex).map((p) => '  <url>\n'
+/* lastmod is when the page last changed, from git — not the day this script
+   ran, which told every crawler that every page changed every time. A page
+   built from several sources takes the newest of them. */
+function lastmod(files) {
+  let newest = '';
+  for (const f of files) {
+    try {
+      const d = execFileSync('git', ['log', '-1', '--format=%cs', '--', f], { cwd: ROOT, encoding: 'utf8' }).trim();
+      if (d > newest) newest = d;
+    } catch { /* not a checkout: fall through to today */ }
+  }
+  return newest || new Date().toISOString().slice(0, 10);
+}
+
+const entries = [
+  ...SITE_PAGES.map((p) => ({ route: p.route, changefreq: p.changefreq, priority: p.priority, mod: lastmod(p.sources) })),
+  ...PAGES.filter((p) => !p.noindex).map((p) => ({ route: p.route, changefreq: p.changefreq, priority: p.priority, mod: lastmod([path.join('public', p.file)]) })),
+];
+const urls = entries.map((p) => '  <url>\n'
   + '    <loc>' + SITE + p.route + '</loc>\n'
-  + '    <lastmod>' + today + '</lastmod>\n'
+  + '    <lastmod>' + p.mod + '</lastmod>\n'
   + '    <changefreq>' + p.changefreq + '</changefreq>\n'
   + '    <priority>' + p.priority + '</priority>\n'
   + '  </url>').join('\n');
@@ -229,4 +200,4 @@ fs.writeFileSync(path.join(PUBLIC, 'sitemap.xml'),
   + urls + '\n'
   + '</urlset>\n');
 
-console.log('\n  ' + changed + ' documents rewritten, robots.txt and sitemap.xml written');
+console.log('\n  ' + changed + ' documents rewritten, robots.txt and sitemap.xml (' + entries.length + ' pages) written');
