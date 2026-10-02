@@ -344,6 +344,9 @@ Four rules hold the site together:
 - **The hero's live desk is the real `/app` in an iframe**, loaded only after the page itself has
   finished and never below 720px. Signing up inside it works; the page notices the sign-in through the
   `storage` event and takes the whole window to `/app`.
+- **The App Store band is the real store**, `/app?store` (`StoreEmbed` in `involets-auth.jsx`): the
+  app's own `AppStoreScreen`, full size, put in by `site.js` when the band comes near (never on a
+  phone, where the drawn store stays). Installing works there and is kept only until the page goes.
 
 ## Verifying a change
 

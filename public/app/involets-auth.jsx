@@ -1736,7 +1736,74 @@ function SignInScreen({ onDone, start: asked }) {
 const IN_HERO = (function () {
   try { return /[?&]demo(=|&|$)/.test(window.location.search); } catch (e) { return false; }
 }());
+/* /app?store: the real App Store, alone and full size, for the home page's
+   App Store section (site/home.mjs). Everything works as it does signed in,
+   installing included, except that nothing is kept: the installs live in
+   this component and go with the page. */
+const IN_STORE = (function () {
+  try { return /[?&]store(=|&|$)/.test(window.location.search); } catch (e) { return false; }
+}());
+const STORE_STEPS = ['Preparing files\u2026', 'Setting things up\u2026', 'Making some space on your desk\u2026', 'Almost there\u2026'];
+function StoreEmbed() {
+  const [, setRev] = React.useState(0);
+  const [view, setView] = React.useState(null);
+  const [installed, setInstalled] = React.useState([]);
+  const [installing, setInstalling] = React.useState(null);
+  const S = window.IVS;
+  const ready = !!(S && S.AppStoreScreen && window.IVADD && window.IVADD.byId);
+  /* The modules arrive in parallel; wait for the two this needs. */
+  React.useEffect(() => {
+    if (ready) return undefined;
+    const t = setInterval(() => setRev((r) => r + 1), 120);
+    return () => clearInterval(t);
+  }, [ready]);
+  const stateOf = (id) => {
+    if (installing && installing.id === id) return { phase: 'installing', pct: installing.pct, message: installing.message, mode: 'install' };
+    const app = window.IVADD.byId(id);
+    if (app && app.unavailable) return { phase: 'unavailable' };
+    if (installed.indexOf(id) === -1 && !(app && app.bundled)) return { phase: 'available' };
+    return { phase: 'installed', version: app && app.version, update: null };
+  };
+  const install = (app) => {
+    if (installing || installed.indexOf(app.id) !== -1) return;
+    const started = Date.now(), total = 1600;
+    setInstalling({ id: app.id, pct: 0, message: STORE_STEPS[0] });
+    const tick = setInterval(() => {
+      const t = Math.min(1, (Date.now() - started) / total);
+      const pct = Math.round((1 - Math.pow(1 - t, 2)) * 100);
+      setInstalling({ id: app.id, pct: pct, message: STORE_STEPS[Math.min(STORE_STEPS.length - 1, Math.floor(t * STORE_STEPS.length))] });
+      if (t >= 1) {
+        clearInterval(tick);
+        setInstalled((prev) => prev.concat([app.id]));
+        setInstalling(null);
+      }
+    }, 120);
+  };
+  return (
+    <div data-part="store-embed" style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: 'var(--surface-paper)', fontFamily: 'var(--font-sans)' }}>
+      {ready ? (
+        <S.AppStoreScreen
+          view={view}
+          onView={setView}
+          stateOf={stateOf}
+          ctx={demoCtx()}
+          dataFor={() => undefined}
+          installing={installing ? { id: installing.id, phase: 'installing', pct: installing.pct, message: installing.message, mode: 'install' } : null}
+          online
+          onInstall={install}
+          onOpen={(app) => setView({ id: app.id })}
+          onUninstall={(app) => setInstalled((prev) => prev.filter((id) => id !== app.id))}
+          onUpdate={noop}
+          onRetry={noop}
+          onDismissFailure={() => setInstalling(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function AuthEntry(props) {
+  if (IN_STORE) return <StoreEmbed />;
   return IN_HERO ? <LandingDesk {...props} /> : <SignInScreen {...props} />;
 }
 

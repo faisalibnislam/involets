@@ -170,7 +170,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       .then(function () { typeLoaded = true; }, function () { typeLoaded = true; });
   }
   var DESK = '[data-part="menubar"], [data-part="dock"], [data-phone-app]';
-  var ENTRY = DESK + ', [data-part="signin-screen"], [data-part="auth-desk"]';
+  var ENTRY = DESK + ', [data-part="signin-screen"], [data-part="auth-desk"], [data-part="store-embed"]';
 
   function run(boot, arrived) {
     var fill = boot.querySelector('.fill');
@@ -244,6 +244,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     run(first, ENTRY);
   } else {
     first.classList.add('is-out');
+    /* the home page's App Store embed (/app?store) opens on white, not the meadow */
+    if (/[?&]store(=|&|$)/.test(location.search)) {
+      first.style.background = '#fff';
+      var wall = first.querySelector('.wall');
+      if (wall) wall.style.display = 'none';
+    }
     first.setAttribute('aria-label', 'Opening Involets');
     var outTick = setInterval(function () {
       if (!document.querySelector(ENTRY)) return;

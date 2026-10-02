@@ -187,7 +187,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, #A9D5FF 0%, #CAE6FF 45%, #E6F3FF 100%);
+  background: linear-gradient(180deg, #A9D5FF 0%, #CAE6FF 45%, #FFFFFF 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; /* 15% down the hero; the hero clips the rest */
@@ -202,7 +202,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @media (prefers-reduced-motion: reduce) { .hero-clouds { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, rgb(237 241 243 / 0), var(--bg-page));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0), #FFFFFF);
 }
 .hero { padding-bottom: var(--space-10); }
 .hero .demo-caption { color: var(--text-title); }
@@ -287,7 +287,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* How it works: three steps on a line, each with a small piece of the
    product drawn in markup, joined by a dashed path. */
-.how { position: relative; overflow: hidden; }
+.how { position: relative; overflow: hidden; background: var(--p-white); } /* white, so the hero's fade has nothing grey to meet */
 .how::before {
   content: ""; position: absolute; inset: 10% -10% auto; height: 70%; pointer-events: none; z-index: -1;
   background: radial-gradient(40% 60% at 20% 50%, var(--paper-sage) 0%, transparent 70%), radial-gradient(40% 60% at 80% 40%, var(--paper-sky) 0%, transparent 70%), radial-gradient(30% 50% at 50% 70%, var(--paper-peach) 0%, transparent 70%);
@@ -297,18 +297,31 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .flow::before {
   content: ""; position: absolute; left: 16%; right: 16%; top: 104px; height: 0; border-top: 2px dashed rgb(var(--shadow-ink) / .18); z-index: 0;
 }
-.flow-step { position: relative; z-index: 1; text-align: center; }
-.flow-art {
-  display: flex; align-items: center; justify-content: center; height: 208px; border-radius: var(--radius-3xl);
-  box-shadow: var(--highlight-soft), var(--shadow-sm);
+.flow-step {
+  position: relative; z-index: 1; display: flex; flex-direction: column;
+  padding: 10px 10px 26px; border-radius: 22px; background: var(--p-white);
+  border: 1px solid rgb(0 0 0 / .06);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 18px 40px -22px rgb(0 0 0 / .25);
   transition: transform var(--dur-slow) var(--ease-out-soft), box-shadow var(--dur-slow) var(--ease-standard);
 }
-.flow-step:nth-child(1) .flow-art { transform: rotate(-1.6deg); }
-.flow-step:nth-child(3) .flow-art { transform: rotate(1.4deg); }
-.flow-step:hover .flow-art { transform: translateY(-6px) rotate(0deg); box-shadow: var(--highlight-soft), var(--shadow-float); }
-.flow-num { display: inline-block; margin-top: var(--space-6); font-family: var(--font-script); font-size: var(--fs-script-md); color: var(--accent-ink); line-height: 1; }
-.flow-step h3 { margin-top: 4px; font-size: var(--fs-display-sm); line-height: var(--lh-display-sm); }
-.flow-step p { margin: var(--space-2) auto 0; max-width: 18rem; color: var(--text-secondary); font-size: var(--fs-body-md); }
+.flow-step:hover { transform: translateY(-6px); box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 28px 56px -24px rgb(0 0 0 / .3); }
+.flow-art {
+  display: flex; align-items: center; justify-content: center; height: 208px; border-radius: 14px;
+}
+/* The step: a chip in the card's own colour, then the title and the line. */
+.flow-num {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: var(--space-6) 14px 0;
+  padding: 4px 10px 4px 4px; border-radius: 999px; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); line-height: 1.2; color: var(--text-title);
+}
+.flow-num::before {
+  content: counter(flow); counter-increment: flow; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%; background: var(--p-black); color: var(--p-white); font-size: 12px;
+}
+.flow-step:nth-child(1) .flow-num { background: var(--paper-sage); }
+.flow-step:nth-child(2) .flow-num { background: var(--paper-peach); }
+.flow-step:nth-child(3) .flow-num { background: var(--paper-sky); }
+.flow-step h3 { margin: var(--space-3) 14px 0; font-size: 22px; line-height: 1.2; }
+.flow-step p { margin: var(--space-2) 14px 0; color: var(--text-secondary); font-size: var(--fs-body-md); }
 .mini { background: var(--surface-paper); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: var(--highlight-soft), var(--shadow-md); color: var(--text-body); font-size: 13px; }
 .mini-timer { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 .mini-timer .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--status-running); animation: iv-pulse 2s var(--ease-standard) infinite; }
@@ -563,12 +576,20 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
   var(--surface-paper);
   border-top: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline);
 }
-.store-hero { display: grid; grid-template-columns: .8fr 1.2fr; gap: var(--space-10); align-items: center; }
+.store-hero { max-width: 46rem; }
+/* The real App Store (/app?store) in a window, straight and at its own size:
+   it is the thing itself, so a visitor can browse it and install apps (kept
+   only until they leave). site.js puts it in once the band is near; the
+   drawn store stands in until then, and stays on a phone. */
+.store-art { margin-top: var(--space-9); }
+.store-art .mw { box-shadow: var(--highlight-soft), var(--shadow-float); }
+.store-art.live .mw-body { height: 640px; padding: 0; }
+.store-art.live .mw-body > :not(iframe) { display: none; }
+.store-art iframe { display: block; width: 100%; height: 100%; border: 0; }
 .store-copy .h2 { margin-top: var(--space-3); }
 .store-copy .lede { margin-top: var(--space-4); }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-6); }
 .chips li { padding: 6px 12px; border-radius: var(--radius-pill); background: var(--surface-raised); border: 1px solid var(--border-hairline); box-shadow: var(--shadow-xs); font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); color: var(--text-secondary); }
-.store-art { transform: rotate(.8deg); }
 .marquee { margin-top: var(--space-11); display: grid; gap: 14px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .marquee-row { display: flex; gap: 12px; width: max-content; animation: marquee 70s linear infinite; }
 .marquee-row.rev { animation-direction: reverse; animation-duration: 80s; }
@@ -576,7 +597,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .mq { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: var(--radius-pill); background: var(--surface-raised); border: 1px solid var(--border-hairline); box-shadow: var(--shadow-xs); white-space: nowrap; }
 .mq b { font-size: var(--fs-body-sm); color: var(--text-title); font-weight: var(--fw-semibold); }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (max-width: 960px) { .store-hero { grid-template-columns: 1fr; } .store-art { transform: none; } }
+
 @media (max-width: 560px) { .st { grid-template-columns: 1fr; } .st-side { display: none; } .st-grid { grid-template-columns: 1fr; } }
 
 /* Mocks inside a feature tile: the window peeks up from the bottom. */

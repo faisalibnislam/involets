@@ -68,7 +68,7 @@ export function home() {
         <div class="flow-art tint-sage grain" aria-hidden="true">
           <div class="mini mini-timer"><i class="dot"></i><div><b>1:24:08</b><small>Homepage copy</small></div><span class="mini-stop"><i></i></span></div>
         </div>
-        <span class="flow-num">01</span>
+        <span class="flow-num">Step</span>
         <h3>Track</h3>
         <p>Start the timer, or type the hours in later.</p>
       </li>
@@ -80,7 +80,7 @@ export function home() {
             <div class="row total"><span>Total</span><b>$302.50</b></div>
           </div>
         </div>
-        <span class="flow-num">02</span>
+        <span class="flow-num">Step</span>
         <h3>Invoice</h3>
         <p>Tick the hours. Each one becomes a line.</p>
       </li>
@@ -88,7 +88,7 @@ export function home() {
         <div class="flow-art tint-sky grain" aria-hidden="true">
           <div class="mini mini-paid"><span class="pill sent">Sent</span>${icon('arrow-right')}<span class="stamp">Paid</span></div>
         </div>
-        <span class="flow-num">03</span>
+        <span class="flow-num">Step</span>
         <h3>Get paid</h3>
         <p>Send the PDF yourself and mark it paid.</p>
       </li>
@@ -128,8 +128,8 @@ export function home() {
         </ul>
         <div class="btn-row" style="margin-top:var(--space-7)"><a class="btn btn-primary" href="/features/app-store">See every app ${arrow()}</a></div>
       </div>
-      <div class="store-art">${storeMock()}</div>
     </div>
+    <div class="store-art" data-store>${storeMock()}</div>
   </div>
   <div class="marquee" aria-hidden="true">
     <div class="marquee-row">${[...STORE_APPS, ...STORE_APPS].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>

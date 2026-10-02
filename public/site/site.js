@@ -90,6 +90,31 @@
     });
   }
 
+  /* ---- the real App Store ----
+     The store band's window becomes the app's own App Store (/app?store)
+     when the band comes near, on a screen wide enough to use it. */
+  var store = document.querySelector('[data-store]');
+  if (store && !window.matchMedia('(max-width: 720px)').matches) {
+    var openStore = function () {
+      if (store.classList.contains('live')) return;
+      var body = store.querySelector('.mw-body');
+      if (!body) return;
+      var f = document.createElement('iframe');
+      f.title = 'The Involets App Store, live';
+      f.src = '/app?store';
+      body.appendChild(f);
+      store.classList.add('live');
+    };
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); openStore(); }
+      }, { rootMargin: '600px 0px' });
+      io.observe(store);
+    } else {
+      window.addEventListener('load', openStore);
+    }
+  }
+
   /* ---- the drawn desk comes alive ----
      Clocks tick from their starting second ([data-tick], "h:mm:ss" or with
      data-format="hm" "1h 24m" / "1:24"), money counts up the first time it is
