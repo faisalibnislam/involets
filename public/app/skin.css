@@ -353,9 +353,11 @@ nav[aria-label="Admin sections"] {
 #dc-root [style^="color: var(--status-draft)"], #dc-root [style*="; color: var(--status-draft)"],
 #dc-root [style^="color: var(--status-archived)"], #dc-root [style*="; color: var(--status-archived)"] { color: var(--text-muted) !important; }
 
-/*    Words ON the accent: the palette's blue is a mid tone, 3.2:1 under
-      white and 6.6:1 under black, so text on a blue fill is black. */
-#dc-root [style*="background: var(--accent)"] { color: var(--p-black) !important; }
+/*    Words ON the accent (today's day in the timer's week, and its kind)
+      are white, by choice: white on the palette's blue is 3.2:1, which
+      clears the 3:1 bar for bold or large type but not 4.5:1 for small
+      text. They are kept to short bold marks for that reason. */
+#dc-root [style*="background: var(--accent)"] { color: var(--p-white) !important; }
 
 /* 2. Parts of a figure faded with opacity: the currency symbol at .7 and the
       cents at .55. On a coloured or muted figure that fade is what fails.
