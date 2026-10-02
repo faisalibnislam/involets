@@ -596,14 +596,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .mac-foot span { display: inline-flex; align-items: center; gap: 4px; } .mac-foot svg { width: 12px; height: 12px; }
 .mac-foot b { color: var(--text-title); }
 
-/* The App Store band. */
-.store-band { position: relative; overflow: hidden; background:
-  radial-gradient(50% 60% at 10% 20%, var(--paper-sage) 0%, transparent 70%),
-  radial-gradient(50% 60% at 90% 30%, var(--paper-butter) 0%, transparent 70%),
-  radial-gradient(40% 50% at 60% 90%, var(--paper-sky) 0%, transparent 70%),
-  var(--surface-paper);
-  border-top: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline);
-}
+/* The App Store, inside What is in it on the home page: below the four
+   feature tiles, with its own heading, the live store and the marquee. */
+.store-in { margin-top: var(--space-11); padding-top: var(--space-10); border-top: 1px solid var(--border-hairline); }
 .store-hero { max-width: 46rem; }
 /* The real App Store (/app?store) in a window, straight and at its own size:
    it is the thing itself, so a visitor can browse it and install apps (kept
