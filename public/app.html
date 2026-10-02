@@ -117,6 +117,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   #iv-boot .mark, #iv-boot .bar, #iv-boot .line, #iv-boot .foot { animation-duration: 1ms; animation-delay: 0ms; }
   #iv-boot.is-open { -webkit-mask-image: none; mask-image: none; transition: opacity 300ms ease; opacity: 0; }
 }
+/* Signed out: no power-on sequence. Somebody who is not signed in is on
+   their way to the sign-in screen, not to a desk, so the screen is only the
+   wallpaper the sign-in screen stands on (the same photo, placed the same
+   way), and it fades the moment the card is there. */
+#iv-boot.is-out {
+  background: url("app/wallpapers/meadow.webp") center bottom / cover no-repeat, linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%);
+  -webkit-mask-image: none; mask-image: none;
+}
+#iv-boot.is-out > * { display: none; }
+#iv-boot.is-out.is-open { transition: opacity 220ms ease; opacity: 0; }
 /* The desk's own centred caption ("Waking up your workspace…") said what
    this screen now says, just after it; the desk still assembles, silently. */
 [data-part="boot-caption"] { display: none !important; }
@@ -133,82 +143,127 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   <div class="foot" aria-hidden="true">Time tracking and invoicing</div>
 </div>
 <script>
-/* Drives the power-on screen above. It always plays in full: every step is
-   shown, one at a time, at least STEP_MS apart, however fast the app loads,
-   and a step only lights once the module it names has really arrived (each
-   check is a fact about the window, read every 60ms), so it never claims
-   something that is not there. When the last step is lit (the desk itself
-   is on screen) the bar is full, it holds a beat, and the black opens.
-   A failsafe opens it regardless. */
+/* Drives the power-on screen above. It plays in two places: on loading
+   /app while signed in (a refresh, a link), and again the moment somebody
+   signs in, through window.IVPowerOn.play(), which the sign-in screen calls.
+   Signed out, there is no sequence at all: the screen is only the wallpaper
+   the sign-in screen stands on, gone the moment the card is there.
+
+   The sequence always plays in full: every step is shown, one at a time,
+   at least STEP_MS apart, however fast the app loads, and a step only
+   lights once the module it names has really arrived (each check is a fact
+   about the window, read every 60ms), so it never claims something that is
+   not there. When the last step is lit (the desk itself is on screen) the
+   bar is full, it holds a beat, and the black opens. A failsafe opens it
+   regardless. */
 (function () {
-  var boot = document.getElementById('iv-boot');
-  if (!boot) return;
-  var fill = boot.querySelector('.fill');
-  var line = boot.querySelector('.line');
+  var first = document.getElementById('iv-boot');
+  if (!first) return;
+  var ORIGINAL = first.outerHTML;
   var w = window;
   var has = function (ns, key) { return !!(w[ns] && w[ns][key]); };
-  /* A face is only fetched once something asks for it, so ask: the step
-     lights when Book and Medium are in, or after 2.5s, since a slow font is
-     no reason to keep the desk waiting (it swaps in when it lands). */
   var started = Date.now(), typeLoaded = !document.fonts;
   if (document.fonts && document.fonts.load) {
     Promise.all([document.fonts.load('400 16px "Circular Std"'), document.fonts.load('500 16px "Circular Std"')])
       .then(function () { typeLoaded = true; }, function () { typeLoaded = true; });
   }
-  var STEPS = [
-    ['Starting the design system', function () { return !!w.DaylineDesignSystem_8d2489; }],
-    ['Reading your data', function () { return !!(w.IV && w.IV.invoices); }],
-    ['Setting the type', function () { return typeLoaded || Date.now() - started > 2500; }],
-    ['Starting the window manager', function () { return has('IVC', 'WindowFrame2'); }],
-    ['Drawing the icons', function () { return has('IVICONS', 'AppIcon'); }],
-    ['Opening your projects', function () { return has('IVS', 'DashboardScreen'); }],
-    ['Laying out the widgets', function () { return has('IVWIDGETS', 'WidgetManager'); }],
-    ['Unpacking the App Store', function () { return has('IVSTORE', 'AppStoreScreen') && has('IVADD', 'byId'); }],
-    ['Counting your hours', function () { return has('IVBOOT', 'useBootStage') && has('IVPAY', 'titleOf'); }],
-    ['Arranging your desk', function () { return !!document.querySelector('[data-part="menubar"], [data-part="dock"], [data-phone-app], [data-part="signin-screen"], [data-part="auth-desk"]'); }],
-  ];
-  var STEP_MS = 320, FIRST_MS = 700, FAILSAFE = 20000;
-  var lit = 0, last = Date.now() + (FIRST_MS - STEP_MS), label = 'Powering on', finished = false;
-  var say = function (text) {
-    if (text === label) return;
-    label = text;
-    var old = line.querySelector('span:not(.out)');
-    var next = document.createElement('span');
-    next.className = 'in'; next.textContent = text;
-    line.appendChild(next);
-    if (old) { old.className = 'out'; setTimeout(function () { old.remove(); }, 260); }
-    requestAnimationFrame(function () { requestAnimationFrame(function () { next.className = ''; }); });
+  var DESK = '[data-part="menubar"], [data-part="dock"], [data-phone-app]';
+  var ENTRY = DESK + ', [data-part="signin-screen"], [data-part="auth-desk"]';
+
+  function run(boot, arrived) {
+    var fill = boot.querySelector('.fill');
+    var line = boot.querySelector('.line');
+    var STEPS = [
+      ['Starting the design system', function () { return !!w.DaylineDesignSystem_8d2489; }],
+      ['Reading your data', function () { return !!(w.IV && w.IV.invoices); }],
+      ['Setting the type', function () { return typeLoaded || Date.now() - started > 2500; }],
+      ['Starting the window manager', function () { return has('IVC', 'WindowFrame2'); }],
+      ['Drawing the icons', function () { return has('IVICONS', 'AppIcon'); }],
+      ['Opening your projects', function () { return has('IVS', 'DashboardScreen'); }],
+      ['Laying out the widgets', function () { return has('IVWIDGETS', 'WidgetManager'); }],
+      ['Unpacking the App Store', function () { return has('IVSTORE', 'AppStoreScreen') && has('IVADD', 'byId'); }],
+      ['Counting your hours', function () { return has('IVBOOT', 'useBootStage') && has('IVPAY', 'titleOf'); }],
+      ['Arranging your desk', function () { return !!document.querySelector(arrived); }],
+    ];
+    var STEP_MS = 320, FIRST_MS = 700, FAILSAFE = 20000;
+    var lit = 0, last = Date.now() + (FIRST_MS - STEP_MS), label = 'Powering on', finished = false;
+    var say = function (text) {
+      if (text === label) return;
+      label = text;
+      var old = line.querySelector('span:not(.out)');
+      var next = document.createElement('span');
+      next.className = 'in'; next.textContent = text;
+      line.appendChild(next);
+      if (old) { old.className = 'out'; setTimeout(function () { old.remove(); }, 260); }
+      requestAnimationFrame(function () { requestAnimationFrame(function () { next.className = ''; }); });
+    };
+    var show = function (pct) {
+      fill.style.width = pct.toFixed(1) + '%';
+      boot.setAttribute('aria-valuenow', String(Math.round(pct)));
+    };
+    var open = function () {
+      if (finished) return;
+      finished = true;
+      clearInterval(tick);
+      show(100);
+      say('Ready');
+      setTimeout(function () {
+        boot.classList.add('is-open');
+        setTimeout(function () { boot.classList.add('is-gone'); }, 1000);
+      }, 520);
+    };
+    var tick = setInterval(function () {
+      var now = Date.now();
+      if (lit < STEPS.length) {
+        var ok = false;
+        try { ok = STEPS[lit][1](); } catch (e) { ok = false; }
+        say(STEPS[lit][0] + '…');
+        if (ok && now - last >= STEP_MS) { lit += 1; last = now; }
+        /* the bar sits at the steps lit, and leans a little into the one in hand */
+        var lean = Math.min(1, (now - last) / STEP_MS) * .6;
+        show((lit + (lit < STEPS.length ? lean : 0)) / STEPS.length * 100);
+      } else if (now - last >= STEP_MS) {
+        open();
+      }
+    }, 60);
+    setTimeout(open, FAILSAFE);
+  }
+
+  /* Signed out (no stored sign-in, the same test the landing page makes):
+     just the wallpaper, gone as soon as the sign-in screen (or, in the home
+     page's hero, the demo desk) is on screen. */
+  var signedIn = false;
+  try {
+    var t = JSON.parse(localStorage.getItem('involet.auth.v1') || 'null');
+    signedIn = !!(t && t.token && t.refreshToken);
+  } catch (e) {}
+  if (signedIn) {
+    run(first, ENTRY);
+  } else {
+    first.classList.add('is-out');
+    first.setAttribute('aria-label', 'Opening Involets');
+    var outTick = setInterval(function () {
+      if (!document.querySelector(ENTRY)) return;
+      clearInterval(outTick);
+      first.classList.add('is-open');
+      setTimeout(function () { first.classList.add('is-gone'); }, 260);
+    }, 50);
+    setTimeout(function () { clearInterval(outTick); first.classList.add('is-open', 'is-gone'); }, 20000);
+  }
+
+  /* Signing in plays the whole sequence again, onto the desk: a fresh copy
+     of the screen, so its fade-ins run from the start, and a last step that
+     waits for the desk rather than the sign-in screen it is leaving. */
+  w.IVPowerOn = {
+    play: function () {
+      var holder = document.createElement('div');
+      holder.innerHTML = ORIGINAL;
+      var fresh = holder.firstElementChild;
+      var old = document.getElementById('iv-boot');
+      if (old) old.replaceWith(fresh); else document.body.insertBefore(fresh, document.body.firstChild);
+      run(fresh, DESK);
+    },
   };
-  var show = function (pct) {
-    fill.style.width = pct.toFixed(1) + '%';
-    boot.setAttribute('aria-valuenow', String(Math.round(pct)));
-  };
-  var open = function () {
-    if (finished) return;
-    finished = true;
-    clearInterval(tick);
-    show(100);
-    say('Ready');
-    setTimeout(function () {
-      boot.classList.add('is-open');
-      setTimeout(function () { boot.classList.add('is-gone'); }, 1000);
-    }, 520);
-  };
-  var tick = setInterval(function () {
-    var now = Date.now();
-    if (lit < STEPS.length) {
-      var ok = false;
-      try { ok = STEPS[lit][1](); } catch (e) { ok = false; }
-      say(STEPS[lit][0] + '…');
-      if (ok && now - last >= STEP_MS) { lit += 1; last = now; }
-      /* the bar sits at the steps lit, and leans a little into the one in hand */
-      var lean = Math.min(1, (now - last) / STEP_MS) * .6;
-      show((lit + (lit < STEPS.length ? lean : 0)) / STEPS.length * 100);
-    } else if (now - last >= STEP_MS) {
-      open();
-    }
-  }, 60);
-  setTimeout(open, FAILSAFE);
 })();
 </script>
 <!-- The desk is drawn entirely in JavaScript, so with it switched off this

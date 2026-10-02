@@ -1693,7 +1693,7 @@ function Loader() { return null; }
 /* THE SIGN-IN SCREEN. The way in is: the landing page (/), then this, then
    the desk. A signed-out visit to /app used to open a second, desk-shaped
    landing page around the login window; now it is just the sign-in card on
-   the wallpaper, with the wordmark above it and the way back below. The
+   the wallpaper, with the wordmark above it (a link back to the site). The
    desk-shaped landing page lives on only inside the home page's hero
    (/app?demo), where it is the live demo. */
 function SignInScreen({ onDone, start: asked }) {
@@ -1701,6 +1701,17 @@ function SignInScreen({ onDone, start: asked }) {
   /* The site's "Start free" links to /app?signup; anything the app asks for
      (setup, the two-factor code) outranks it. */
   const start = asked || (/[?&]signup(=|&|$)/.test(window.location.search) ? 'signup' : undefined);
+  /* Getting in plays the power-on sequence onto the desk (app.html), the
+     same one a signed-in refresh plays. */
+  const enter = (r) => {
+    if (onDone) onDone(r);
+    /* only when the desk is next: an account still owing setup or a
+       two-factor code is held at this screen, and a sequence waiting for a
+       desk that is not coming would sit there until its failsafe */
+    const db = window.IVDB;
+    const held = !!(db && ((db.auth && db.auth.needsOnboarding && db.auth.needsOnboarding()) || db.needs2fa));
+    if (!held && window.IVPowerOn && window.IVPowerOn.play) window.IVPowerOn.play();
+  };
   const wall = S.defaultWall;
   return (
     <div data-part="signin-screen" style={{ position: 'relative', height: '100%', minHeight: 520, overflow: 'auto', background: 'var(--bg-page-deep)', fontFamily: 'var(--font-sans)' }}>
@@ -1714,9 +1725,8 @@ function SignInScreen({ onDone, start: asked }) {
         <div style={{ width: '100%', maxWidth: 420, boxSizing: 'border-box', background: 'var(--surface-card)', borderRadius: 'var(--radius-xl)', boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 24px 56px -18px rgb(0 0 0 / .28)', overflow: 'hidden' }}>
           {/* keyed on the step the app asks for (sign in, sign up, setup,
               the two-factor code), so a change of step reopens the card there */}
-          <AuthCard key={start || 'login'} start={start} onDone={onDone} />
+          <AuthCard key={start || 'login'} start={start} onDone={enter} />
         </div>
-        <a href="/" style={{ fontSize: 'var(--fs-body-sm)', color: 'var(--text-title)', textDecoration: 'none', padding: '6px 14px', borderRadius: 999, background: 'rgb(255 255 255 / .72)' }}>Back to the website</a>
       </div>
     </div>
   );
