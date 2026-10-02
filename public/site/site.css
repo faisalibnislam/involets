@@ -1608,8 +1608,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
   background:
-    url("/app/wallpapers/meadow.webp") center bottom / cover no-repeat,
-    linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%);
+    url("/app/wallpapers/meadow.webp?v=2") center bottom / cover no-repeat,
+    linear-gradient(180deg, #4490F2 0%, #81C0F6 65%, #67902C 100%);
 }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
@@ -1650,7 +1650,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .demo-url svg { width: 12px; height: 12px; }
 .demo-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: var(--fw-semibold); color: var(--status-running); letter-spacing: .02em; }
 .demo-live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: iv-pulse 2s var(--ease-standard) infinite; }
-.demo-stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: url("/app/wallpapers/meadow.webp") center bottom / cover no-repeat, #A2D4FD; }
+.demo-stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: url("/app/wallpapers/meadow.webp?v=2") center bottom / cover no-repeat, #4490F2; }
 .demo-stage > img, .demo-stage > iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
 .demo-stage > iframe { opacity: 0; transition: opacity var(--dur-slow) var(--ease-standard); }
 .demo-stage.live > iframe { opacity: 1; }
@@ -1899,7 +1899,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
 /* The hero's stand-in: the desk at its own 1440 by 900, scaled by site.js
    exactly as the live frame is. */
-.desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; background: url("/app/wallpapers/meadow.webp") center bottom / cover no-repeat, #A2D4FD; font-size: 14px; }
+.desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; background: url("/app/wallpapers/meadow.webp?v=2") center bottom / cover no-repeat, #4490F2; font-size: 14px; }
 .desk-mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30% 24% at 88% 22%, rgb(58 126 224 / .5), transparent 74%), radial-gradient(26% 24% at 14% 76%, rgb(132 180 238 / .4), transparent 74%), linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%); }
 .dm-bar { position: absolute; left: 0; right: 0; top: 0; height: 38px; display: flex; align-items: center; gap: 26px; padding: 0 22px; background: rgb(255 255 255 / .7); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border-hairline); font-size: 14px; color: var(--text-secondary); }
 .dm-bar img { height: 19px; width: auto; margin-right: 8px; }
