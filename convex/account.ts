@@ -115,7 +115,11 @@ export const confirmEmailChange = mutation({
       .withIndex("userIdAndProvider", (q) => q.eq("userId", who.userId).eq("provider", "password"))
       .first();
     if (account) await ctx.db.patch(account._id, { providerAccountId: pending.newEmail, emailVerified: pending.newEmail });
-    const biz = await ctx.db.query("businessSettings").withIndex("by_user", (q) => q.eq("userId", who.userId)).first();
+    const biz = await ctx.db
+      .query("businessSettings")
+      .withIndex("by_user", (q) => q.eq("userId", who.userId))
+      .filter((q) => q.eq(q.field("teamId"), undefined))
+      .first();
     if (biz && biz.email.toLowerCase() === (who.user.email ?? "").toLowerCase()) {
       await ctx.db.patch(biz._id, { email: pending.newEmail, updatedAt: now });
     }
@@ -211,13 +215,45 @@ export const purge = internalMutation({
       for (const r of rows) { await ctx.db.delete(r._id); left -= 1; }
     };
 
+    /* Teams first. A team this account owned passes to its longest-standing
+       admin, or member, and waits read-only for its new owner to take up the
+       plan; with nobody else in it, it goes, with everything in its space.
+       In other people's teams the account's memberships go and its work
+       stays: it is the team's record. */
+    for (const t of await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", userId)).take(5)) {
+      const ms = (await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", t._id)).collect())
+        .filter((m) => m.userId !== userId)
+        .sort((a, b) => (a.role === "admin" ? 0 : 1) - (b.role === "admin" ? 0 : 1) || a.joinedAt - b.joinedAt);
+      if (ms.length) {
+        await ctx.db.patch(t._id, { ownerId: ms[0].userId });
+        await ctx.db.patch(ms[0]._id, { role: "owner" });
+        continue;
+      }
+      for (const table of ["entries", "invoices", "projects", "clients", "trash", "businessSettings"] as const) {
+        if (left <= 0) break;
+        await drop(await (ctx.db.query(table) as any).withIndex("by_team", (q: any) => q.eq("teamId", t._id)).take(left));
+      }
+      if (left <= 0) break;
+      await drop(await ctx.db.query("teamInvites").withIndex("by_team", (q) => q.eq("teamId", t._id)).take(left));
+      if (left <= 0) break;
+      if (!(await ctx.db.query("entries").withIndex("by_team", (q) => q.eq("teamId", t._id)).first())) {
+        await drop(await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", t._id)).collect());
+        await ctx.db.delete(t._id); left -= 1;
+      }
+    }
+    if (left > 0) await drop(await ctx.db.query("teamMembers").withIndex("by_user", (q) => q.eq("userId", userId)).take(left));
+
+    /* The account's own rows: those with no team. */
     const byUser = [
       "entries", "invoices", "projects", "clients", "trash", "businessSettings", "desktopState", "storeMeta",
       "emailChanges", "sessionMeta", "mfaFactors", "recoveryCodes", "mailLog",
     ] as const;
+    const teamed = new Set(["entries", "invoices", "projects", "clients", "trash", "businessSettings"]);
     for (const table of byUser) {
       if (left <= 0) break;
-      await drop(await (ctx.db.query(table) as any).withIndex("by_user", (q: any) => q.eq("userId", userId)).take(left));
+      let q = (ctx.db.query(table) as any).withIndex("by_user", (q: any) => q.eq("userId", userId));
+      if (teamed.has(table)) q = q.filter((f: any) => f.eq(f.field("teamId"), undefined));
+      await drop(await q.take(left));
     }
     if (left > 0) await drop(await ctx.db.query("countrySeen").withIndex("by_user_country", (q) => q.eq("userId", userId)).take(left));
     if (left > 0) await drop(await ctx.db.query("deviceTrust").withIndex("by_user_device", (q) => q.eq("userId", userId)).take(left));

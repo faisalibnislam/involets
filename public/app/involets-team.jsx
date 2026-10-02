@@ -1,0 +1,462 @@
+/* Involets — teams, on the desk (window.IVTEAM).
+ *
+ * The Team plan (October 2026): a shared space for up to 30 people, $6 a
+ * month or $60 a year for the whole team. The data side is convex/teams.ts
+ * and convex/desk.ts; the sync side is IVDB.setSpace and IVDB.teams in
+ * involets-backend.js. This file draws it:
+ *
+ *   spaceItems()   the menu-bar switcher: your own space, each team, any
+ *                  invitation waiting, and the way to start or manage a team
+ *   TeamSettings   Settings → Team: the plan, billing, the team's people
+ *   OwnerSelect    a project's owner, picked from the team's members
+ *   OwnerBadge     who owns a project, on its card
+ *   InactiveNote   the banner on a team whose plan has ended
+ *
+ * Everything reads window.IVDB at call time: this file is evaluated while
+ * the page is still assembling, and the session arrives after it.
+ */
+(function () {
+window.IVTEAM = window.IVTEAM || {};
+window.IVS = window.IVS || {};
+
+const DS = window.DaylineDesignSystem_8d2489;
+const { Card, Button, Input, Select, Badge, Alert, Icon, Divider } = DS;
+
+const PRICE = { month: '$6 a month', year: '$60 a year' };
+const MAX = 30;
+
+const db = () => window.IVDB || {};
+const teamsApi = () => db().teams || null;
+
+/* The live answer to teams:mine — the plan, the teams, the invitations. */
+function useTeams() {
+  const [data, setData] = React.useState(null);
+  React.useEffect(() => {
+    const api = teamsApi();
+    if (!api || !api.watch) return undefined;
+    return api.watch((d) => setData(d));
+  }, [db().online]);
+  return data;
+}
+
+/* The people of one team, live. */
+function useMembers(teamId) {
+  const [data, setData] = React.useState(null);
+  React.useEffect(() => {
+    const api = teamsApi();
+    setData(null);
+    if (!api || !teamId) return undefined;
+    return api.watchMembers(teamId, (d) => setData(d));
+  }, [teamId]);
+  return data;
+}
+
+function Face({ person, size }) {
+  const AV = window.IVAV && window.IVAV.UserAvatar;
+  const s = size || 28;
+  if (AV && (person.avatar || person.avatarPhoto)) return <AV id={person.avatar} photo={person.avatarPhoto} size={s} round />;
+  const initial = String(person.name || person.email || '?').trim().charAt(0).toUpperCase();
+  return (
+    <span aria-hidden="true" style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: s, height: s, flex: '0 0 auto',
+      borderRadius: '50%', background: 'var(--paper-sky)', color: 'var(--text-title)',
+      fontFamily: 'var(--font-sans)', fontSize: Math.round(s * 0.42), fontWeight: 'var(--fw-medium)',
+    }}>{initial}</span>
+  );
+}
+
+function TeamMark({ name, size }) {
+  const s = size || 18;
+  return (
+    <span aria-hidden="true" style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: s, height: s, flex: '0 0 auto',
+      borderRadius: Math.round(s * 0.3), background: 'var(--p-black)', color: 'var(--p-white)',
+      fontFamily: 'var(--font-sans)', fontSize: Math.round(s * 0.56), fontWeight: 'var(--fw-medium)', lineHeight: 1,
+    }}>{String(name || 'T').trim().charAt(0).toUpperCase()}</span>
+  );
+}
+
+/* ------------------------------------------------------------ the menu */
+
+/* What the menu bar shows for the space: its name, and a team's mark. */
+function SpaceLabel({ waiting }) {
+  const team = db().team;
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+      {waiting ? <span aria-label="An invitation is waiting" style={{ position: 'absolute', left: -3, top: -2, width: 7, height: 7, borderRadius: '50%', background: 'var(--p-red)', boxShadow: '0 0 0 2px var(--p-white)' }} /> : null}
+      {team ? <TeamMark name={team.name} size={17} /> : <Icon name="user" size={13} />}
+      <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{team ? team.name : 'Personal'}</span>
+      {team && db().teamInactive ? (
+        <span title="This team's plan has ended. Its space is read-only until its owner renews it." style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
+          <Icon name="lock" size={12} />read-only
+        </span>
+      ) : null}
+      <Icon name="chevrons-up-down" size={12} color="var(--text-faint)" />
+    </span>
+  );
+}
+
+/* The switcher's items, in IVC.MenuItems' shape. `onManage` opens
+   Settings → Team; `onToast` reports an answered invitation. */
+function spaceItems(data, { onManage, onToast }) {
+  const D = db();
+  const here = D.space ? D.space() : '';
+  const go = (id) => { if (D.setSpace) D.setSpace(id); };
+  const items = [{ heading: 'Spaces' }];
+  items.push({ id: 'sp:me', label: 'Personal', icon: 'user', checked: !here, onSelect: () => go('') });
+  ((data && data.teams) || []).forEach((t) => {
+    items.push({
+      id: 'sp:' + t.id, label: t.name, icon: 'users', checked: here === t.id,
+      hint: t.active ? t.members + (t.members === 1 ? ' person' : ' people') : 'plan ended',
+      onSelect: () => go(t.id),
+    });
+  });
+  const invites = (data && data.invites) || [];
+  if (invites.length) {
+    items.push({ divider: true }, { heading: 'Invitations' });
+    invites.forEach((i) => {
+      items.push({
+        id: 'inv:' + i.id, label: 'Join ' + i.team, icon: 'mail',
+        items: [
+          { heading: 'From ' + i.by },
+          { id: 'acc', label: 'Accept and open', icon: 'check', onSelect: () => {
+            teamsApi().respond(i.id, true).then((teamId) => {
+              if (onToast) onToast({ tone: 'success', message: 'You joined ' + i.team });
+              if (teamId) go(teamId);
+            }, (e) => onToast && onToast({ tone: 'danger', message: e.message }));
+          } },
+          { id: 'dec', label: 'Decline', icon: 'x', onSelect: () => {
+            teamsApi().respond(i.id, false).then(() => onToast && onToast({ tone: 'neutral', message: 'Invitation declined' }),
+              (e) => onToast && onToast({ tone: 'danger', message: e.message }));
+          } },
+        ],
+      });
+    });
+  }
+  items.push({ divider: true });
+  const plan = data && data.plan;
+  if (plan === 'team' && !(data && data.owns)) items.push({ id: 'sp:new', label: 'Create your team…', icon: 'plus', onSelect: onManage });
+  else if (plan === 'team' || ((data && data.teams) || []).length) items.push({ id: 'sp:manage', label: 'Manage team…', icon: 'settings', onSelect: onManage });
+  else items.push({ id: 'sp:up', label: 'Start a team…', icon: 'users', hint: '$6/mo', onSelect: onManage });
+  return items;
+}
+
+/* The switcher itself, for the menu bar: a component of its own so the desk
+   needs no hook from this file, which may not have arrived when it first
+   draws. Signed out, or before the account answers, it draws nothing. */
+function SpaceMenu({ onManage, onToast }) {
+  const data = useTeams();
+  /* the space can change under it (a switch, an accepted invitation, a
+     team that went away), and IVDB says so */
+  const [, force] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => (db().subscribe ? db().subscribe(force) : undefined), []);
+  const C = window.IVC;
+  if (!C || !C.BarMenu || !db().online || !data) return null;
+  return (
+    <C.BarMenu
+      label={<SpaceLabel waiting={((data && data.invites) || []).length > 0} />}
+      panelWidth={264}
+      render={(dismiss) => <C.MenuItems items={spaceItems(data, { onManage, onToast })} onClose={dismiss} panelWidth={264} />}
+    />
+  );
+}
+
+/* --------------------------------------------------------- the settings */
+
+const row = { display: 'flex', alignItems: 'center', gap: 12 };
+const small = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' };
+const title = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' };
+const h2 = { margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' };
+
+function dateOf(ms) {
+  if (!ms) return '';
+  return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function PlanCard({ data, onToast }) {
+  const [busy, setBusy] = React.useState(null);
+  const team = data.plan === 'team';
+  const pay = (interval) => {
+    setBusy(interval);
+    db().billing.checkout(interval).then((url) => { window.location.href = url; }, (e) => {
+      setBusy(null);
+      onToast({ tone: e.code === 'billing-off' ? 'warning' : 'danger', message: e.code === 'billing-off'
+        ? 'Card payments are not open yet. Write to support and we will set your team up.'
+        : e.message });
+    });
+  };
+  const manage = () => {
+    setBusy('portal');
+    db().billing.portal().then((url) => { window.location.href = url; }, (e) => { setBusy(null); onToast({ tone: 'danger', message: e.message }); });
+  };
+  return (
+    <Card padding="lg">
+      <div style={{ ...row, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+          <span style={{ ...small, display: 'block', marginBottom: 6 }}>Your plan</span>
+          <div style={{ ...row, gap: 10 }}>
+            <h2 style={h2}>{team ? 'Team' : 'Personal'}</h2>
+            <Badge tone={team ? 'success' : 'neutral'}>{team ? (data.source === 'gift' ? 'Given by Involets' : (data.interval ? PRICE[data.interval] : 'Active')) : 'Free'}</Badge>
+          </div>
+          <p style={{ margin: '8px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', maxWidth: 520 }}>
+            {team
+              ? 'A shared team space for up to ' + MAX + ' people, on top of everything in Personal. One price for the whole team.'
+              : 'Everything Involets does, for you on your own, free. Team adds a shared space where up to ' + MAX + ' people track time, run projects and invoice together.'}
+          </p>
+          {team && data.status && data.status !== 'active' && data.source === 'stripe' ? (
+            <p style={{ ...small, margin: '8px 0 0', color: 'var(--ink-coral)' }}>Stripe reports this subscription as {data.status.replace('_', ' ')}. Update your card in billing to keep the team open.</p>
+          ) : null}
+          {team && data.renewsAt && data.source === 'stripe' ? <p style={{ ...small, margin: '8px 0 0' }}>Renews on {dateOf(data.renewsAt)}</p> : null}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: '0 0 auto' }}>
+          {team ? (
+            data.canManageBilling ? <Button variant="secondary" iconLeft="credit-card" disabled={!!busy} onClick={manage}>{busy === 'portal' ? 'Opening…' : 'Manage billing'}</Button> : null
+          ) : (
+            <React.Fragment>
+              <Button iconLeft="users" disabled={!!busy} onClick={() => pay('month')}>{busy === 'month' ? 'Opening checkout…' : 'Upgrade: $6 a month'}</Button>
+              <Button variant="secondary" disabled={!!busy} onClick={() => pay('year')}>{busy === 'year' ? 'Opening checkout…' : '$60 a year (2 months free)'}</Button>
+            </React.Fragment>
+          )}
+        </div>
+      </div>
+      {!team ? (
+        <ul style={{ margin: '18px 0 0', padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px 18px' }}>
+          {['A shared team space', 'Up to ' + MAX + ' people, one price', 'Projects with an owner', 'Invoices from the whole team’s time', 'Roles: owner, admin, member', 'Your personal space stays your own'].map((t) => (
+            <li key={t} style={{ ...row, gap: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-body)' }}>
+              <Icon name="check" size={15} color="var(--status-paid)" />{t}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Card>
+  );
+}
+
+function CreateTeam({ onToast }) {
+  const [name, setName] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const make = () => {
+    if (!name.trim()) return;
+    setBusy(true);
+    teamsApi().create(name.trim()).then((id) => {
+      onToast({ tone: 'success', message: name.trim() + ' is ready. Invite your people below.' });
+      if (db().setSpace) db().setSpace(id);
+    }, (e) => { setBusy(false); onToast({ tone: 'danger', message: e.message }); });
+  };
+  return (
+    <Card padding="lg">
+      <h2 style={h2}>Create your team</h2>
+      <p style={{ margin: '6px 0 16px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
+        A team gets its own space: its own clients, projects, time and invoices, and its own invoice numbering. Your personal space stays as it is.
+      </p>
+      <div style={{ ...row, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 260px' }}>
+          <Input id="tm-name" label="Team name" placeholder="Northgate Studio" value={name} onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') make(); }} />
+        </div>
+        <Button iconLeft="plus" disabled={busy || !name.trim()} onClick={make}>{busy ? 'Creating…' : 'Create team'}</Button>
+      </div>
+    </Card>
+  );
+}
+
+const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', member: 'Member' };
+
+function TeamCard({ teamId, onToast }) {
+  const data = useMembers(teamId);
+  const [email, setEmail] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [rename, setRename] = React.useState(null);
+  if (!data) return <Card padding="lg"><span style={small}>Loading the team…</span></Card>;
+  const me = data.me.role;
+  const manage = me === 'owner' || me === 'admin';
+  const used = data.members.length + data.invites.length;
+  const fail = (e) => onToast({ tone: 'danger', message: e.message });
+  const invite = () => {
+    const to = email.trim();
+    if (!to) return;
+    setBusy(true);
+    teamsApi().invite(teamId, to).then(() => {
+      setBusy(false); setEmail('');
+      onToast({ tone: 'success', message: 'Invitation sent to ' + to });
+    }, (e) => { setBusy(false); fail(e); });
+  };
+  const myId = db().auth && db().auth.userId ? db().auth.userId() : '';
+  return (
+    <Card padding="lg">
+      <div style={{ ...row, flexWrap: 'wrap' }}>
+        <TeamMark name={data.team.name} size={34} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {rename !== null ? (
+            <div style={{ ...row, gap: 8 }}>
+              <div style={{ flex: 1 }}><Input id="tm-rename" value={rename} onChange={(e) => setRename(e.target.value)} /></div>
+              <Button size="sm" onClick={() => teamsApi().rename(teamId, rename).then(() => setRename(null), fail)}>Save</Button>
+              <Button size="sm" variant="ghost" onClick={() => setRename(null)}>Cancel</Button>
+            </div>
+          ) : (
+            <React.Fragment>
+              <h2 style={h2}>{data.team.name}</h2>
+              <span style={small}>{data.members.length} of {MAX} people{data.invites.length ? ' · ' + data.invites.length + ' invited' : ''} · you are {ROLE_LABEL[me].toLowerCase()}</span>
+            </React.Fragment>
+          )}
+        </div>
+        {manage && rename === null ? <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => setRename(data.team.name)}>Rename</Button> : null}
+      </div>
+
+      {!data.team.active ? (
+        <Alert tone="warning" title="This team's plan has ended" style={{ marginTop: 16 }}>
+          Everything in the team's space is still here to read and export. It takes changes again once its owner renews the Team plan.
+        </Alert>
+      ) : null}
+
+      <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column' }}>
+        {data.members.map((m, i) => (
+          <div key={m.id} style={{ ...row, padding: '10px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+            <Face person={m} size={32} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ ...title, display: 'block' }}>{m.name}{m.id === myId ? ' (you)' : ''}</span>
+              <span style={small}>{m.email}</span>
+            </div>
+            {me === 'owner' && m.role !== 'owner' ? (
+              <Select id={'tm-role-' + m.id} size="sm" value={m.role} onChange={(e) => teamsApi().setRole(teamId, m.id, e.target.value).catch(fail)}
+                options={[{ value: 'admin', label: 'Admin' }, { value: 'member', label: 'Member' }]} />
+            ) : <Badge tone={m.role === 'owner' ? 'success' : 'neutral'}>{ROLE_LABEL[m.role]}</Badge>}
+            {manage && m.role !== 'owner' && m.id !== myId && (me === 'owner' || m.role === 'member') ? (
+              <Button size="sm" variant="ghost" iconLeft="user-minus" onClick={() => teamsApi().remove(teamId, m.id).then(() => onToast({ tone: 'neutral', message: m.name + ' removed from the team' }), fail)}>Remove</Button>
+            ) : null}
+          </div>
+        ))}
+        {data.invites.map((i) => (
+          <div key={i.id} style={{ ...row, padding: '10px 0', borderTop: '1px solid var(--border-hairline)' }}>
+            <Face person={{ email: i.email }} size={32} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ ...title, display: 'block' }}>{i.email}</span>
+              <span style={small}>Invited by {i.by} on {dateOf(i.at)}</span>
+            </div>
+            <Badge tone="warning">Invited</Badge>
+            {manage ? <Button size="sm" variant="ghost" onClick={() => teamsApi().revoke(i.id).catch(fail)}>Cancel invite</Button> : null}
+          </div>
+        ))}
+      </div>
+
+      {manage && data.team.active ? (
+        <div style={{ marginTop: 16 }}>
+          <Divider />
+          <div style={{ ...row, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 16 }}>
+            <div style={{ flex: '1 1 260px' }}>
+              <Input id="tm-invite" type="email" label="Invite by email" placeholder="name@studio.com" value={email}
+                hint={used >= MAX ? 'The team is full. Remove someone or cancel an invitation to invite another.' : (MAX - used) + ' places left. Joining is free for them.'}
+                onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') invite(); }} />
+            </div>
+            <Button iconLeft="send" disabled={busy || used >= MAX || !email.trim()} onClick={invite}>{busy ? 'Sending…' : 'Send invite'}</Button>
+          </div>
+        </div>
+      ) : null}
+
+      {me !== 'owner' ? (
+        <div style={{ marginTop: 16 }}>
+          <Button size="sm" variant="ghost" iconLeft="log-out" onClick={() => teamsApi().leave(teamId).then(() => {
+            if (db().space && db().space() === teamId && db().setSpace) db().setSpace('');
+            onToast({ tone: 'neutral', message: 'You left ' + data.team.name });
+          }, fail)}>Leave team</Button>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function Invitations({ data, onToast }) {
+  if (!data.invites.length) return null;
+  return (
+    <Card padding="lg">
+      <h2 style={h2}>Invitations</h2>
+      {data.invites.map((i) => (
+        <div key={i.id} style={{ ...row, marginTop: 14, flexWrap: 'wrap' }}>
+          <TeamMark name={i.team} size={30} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ ...title, display: 'block' }}>{i.team}</span>
+            <span style={small}>{i.by} invited you on {dateOf(i.at)}. Joining is free.</span>
+          </div>
+          <Button size="sm" onClick={() => teamsApi().respond(i.id, true).then((id) => {
+            onToast({ tone: 'success', message: 'You joined ' + i.team });
+            if (id && db().setSpace) db().setSpace(id);
+          }, (e) => onToast({ tone: 'danger', message: e.message }))}>Accept</Button>
+          <Button size="sm" variant="ghost" onClick={() => teamsApi().respond(i.id, false).catch((e) => onToast({ tone: 'danger', message: e.message }))}>Decline</Button>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+function TeamSettings({ onToast }) {
+  const data = useTeams();
+  const toast = onToast || (() => {});
+  if (!db().online) {
+    return (
+      <Card padding="lg">
+        <h2 style={h2}>Team</h2>
+        <p style={{ ...small, fontSize: 'var(--fs-body-md)', margin: '8px 0 0' }}>Teams need an account. Sign in to start one or to join one you were invited to.</p>
+      </Card>
+    );
+  }
+  if (!data) return <Card padding="lg"><span style={small}>Loading your plan…</span></Card>;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
+      <PlanCard data={data} onToast={toast} />
+      <Invitations data={data} onToast={toast} />
+      {data.plan === 'team' && !data.owns ? <CreateTeam onToast={toast} /> : null}
+      {data.teams.map((t) => <TeamCard key={t.id} teamId={t.id} onToast={toast} />)}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------- project owner */
+
+function OwnerSelect({ id, value, onChange, label }) {
+  const people = db().people || [];
+  if (!people.length) return null;
+  return (
+    <Select id={id} label={label || 'Owner'} value={value || ''} onChange={(e) => onChange(e.target.value)}
+      hint="The member this project belongs to. Everyone in the team can still track time on it."
+      options={people.map((p) => ({ value: p.id, label: p.name }))} />
+  );
+}
+
+/* A project's owner, small, for cards and rows. Nothing outside a team. */
+function OwnerBadge({ owner, size }) {
+  const people = db().people || [];
+  if (!db().team || !owner) return null;
+  const p = people.filter((m) => m.id === owner)[0];
+  if (!p) return null;
+  return (
+    <span title={'Owner: ' + p.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      <Face person={p} size={size || 18} />
+      <span style={{ ...small, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+    </span>
+  );
+}
+
+/* Who tracked an entry, in a team's space. */
+function AuthorFace({ by, size }) {
+  const people = db().people || [];
+  if (!db().team || !by) return null;
+  const p = people.filter((m) => m.id === by)[0];
+  return p ? <span title={'Tracked by ' + p.name} style={{ display: 'inline-flex' }}><Face person={p} size={size || 18} /></span> : null;
+}
+
+function InactiveNote() {
+  if (!db().team || !db().teamInactive) return null;
+  return (
+    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: 'var(--paper-butter)', borderBottom: '1px solid var(--edge-butter)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-body)' }}>
+      <Icon name="lock" size={14} />
+      <span>{db().team.name}'s plan has ended, so its space is read-only. Its owner can renew it in Settings → Team.</span>
+    </div>
+  );
+}
+
+Object.assign(window.IVTEAM, {
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, TeamSettings, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  PRICE, MAX,
+  Loader: () => null,
+});
+})();

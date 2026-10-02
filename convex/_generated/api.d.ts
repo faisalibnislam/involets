@@ -11,6 +11,7 @@
 import type * as account from "../account.js";
 import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
+import type * as billing from "../billing.js";
 import type * as desk from "../desk.js";
 import type * as devices from "../devices.js";
 import type * as http from "../http.js";
@@ -21,6 +22,7 @@ import type * as mail from "../mail.js";
 import type * as migrate from "../migrate.js";
 import type * as sessions from "../sessions.js";
 import type * as support from "../support.js";
+import type * as teams from "../teams.js";
 import type * as timer from "../timer.js";
 import type * as twofa from "../twofa.js";
 import type * as users from "../users.js";
@@ -35,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   account: typeof account;
   admin: typeof admin;
   auth: typeof auth;
+  billing: typeof billing;
   desk: typeof desk;
   devices: typeof devices;
   http: typeof http;
@@ -45,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   migrate: typeof migrate;
   sessions: typeof sessions;
   support: typeof support;
+  teams: typeof teams;
   timer: typeof timer;
   twofa: typeof twofa;
   users: typeof users;

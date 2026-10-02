@@ -1265,7 +1265,10 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                                 <span style={{ display: 'block', minWidth: 0 }}>
                                 <TimeEntryRow
                                   running={e.running && running}
-                                  description={e.description}
+                                  /* in a team's space, whose time it is */
+                                  description={window.IVDB && window.IVDB.team && e.by && window.IVTEAM && window.IVTEAM.AuthorFace
+                                    ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}><window.IVTEAM.AuthorFace by={e.by} size={18} /><span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.description}</span></span>
+                                    : e.description}
                                   tint={p.tint}
                                   minutes={m}
                                   value={p.model === 'hourly' && e.billable ? (m / 60) * p.rate : undefined}
@@ -1788,6 +1791,8 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
           <Avatar name={p.client} size="xs" />
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{p.client}</span>
           <ProjectStatus model={p.model} rate={p.rate} price={p.price} billing={(IV.billingState ? IV.billingState(p).status : p.billing)} size="sm" />
+          {/* in a team's space, the member it belongs to */}
+          {window.IVTEAM && window.IVTEAM.OwnerBadge ? <window.IVTEAM.OwnerBadge owner={p.owner} size={20} /> : null}
         </div>
       </IVS.ScreenHeader>
   );
@@ -3321,6 +3326,7 @@ const SETTINGS_SECTIONS = [
   { id: 'payments', label: 'Payment', icon: 'landmark', tint: 'sage' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', tint: 'butter' },
   { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender' },
+  { id: 'team', label: 'Team', icon: 'users', tint: 'sky' },
   { id: 'account', label: 'Account', icon: 'shield', tint: 'cream' },
 ];
 
@@ -3457,7 +3463,9 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
         wallpaper
       ) : (
       <IVS.Scroll width={780}>
-        {tab === 'payments' ? (
+        {tab === 'team' ? (
+          window.IVTEAM && window.IVTEAM.TeamSettings ? <window.IVTEAM.TeamSettings onToast={onToast} /> : null
+        ) : tab === 'payments' ? (
           <window.IVPAY.PaymentMethodsScreen
             methods={payMethods || []}
             onAdd={onPayAdd}

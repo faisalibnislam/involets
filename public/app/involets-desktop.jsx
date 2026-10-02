@@ -676,13 +676,36 @@ function Desk(props) {
   const [menu, setMenu] = React.useState(null);
   const [overview, setOverview] = React.useState(false);
   const [newProject, setNewProject] = React.useState(false);
+  /* In a team's space a project has an owner, picked from its members. Read
+     at render time: the space changes under the desk when it is switched. */
+  const inTeam = !!(window.IVDB && window.IVDB.team);
+  const myMemberId = () => (window.IVDB && window.IVDB.auth && window.IVDB.auth.userId ? window.IVDB.auth.userId() : '');
+  /* Back from Stripe's checkout (api/billing/checkout.js): ?team=welcome
+     after paying, ?team=cancelled after backing out. The plan itself is
+     switched on by Stripe's webhook, a moment later; Settings → Team shows it
+     arrive. */
+  React.useEffect(() => {
+    let back = '';
+    try { back = new URLSearchParams(window.location.search).get('team') || ''; } catch (e) { return; }
+    if (!back) return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('team');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* leave the address as it is */ }
+    setSettingsTab('team');
+    open('settings');
+    setToast(back === 'welcome'
+      ? { tone: 'success', message: 'Payment received. Your Team plan switches on in a moment.' }
+      : { tone: 'neutral', message: 'Checkout cancelled. Nothing was charged.' });
+  }, []);
   const [draft, setDraft] = React.useState({ name: '', client: noSample ? '' : 'northgate', model: 'hourly', rate: '75.00', price: '', tint: randomFolder() });
   /* Editing is the same sheet as creating, prefilled — a project has the same
      four facts whether it is new or twenty invoices old. */
   const [editing, setEditing] = React.useState(null);
   const editProject = (pr) => {
     setEditing(pr.id);
-    setDraft({ name: pr.name, client: pr.clientId, model: pr.model, rate: String(pr.rate || '75.00'), price: String(pr.price || ''), tint: pr.tint || randomFolder() });
+    setDraft({ name: pr.name, client: pr.clientId, model: pr.model, rate: String(pr.rate || '75.00'), price: String(pr.price || ''), tint: pr.tint || randomFolder(), owner: pr.owner || '' });
     setNewProject(true);
   };
   /* A copy carries the billing and the client, never the tracked time — the
@@ -3030,6 +3053,11 @@ function Desk(props) {
           render={(dismiss) => <C.MenuItems items={desktopMenuItems} onClose={dismiss} />}
         />
 
+        {/* Which space the desk is in: your own, or a team's (involets-team.jsx). */}
+        {window.IVTEAM && window.IVTEAM.SpaceMenu ? (
+          <window.IVTEAM.SpaceMenu onManage={() => { setSettingsTab('team'); open('settings'); }} onToast={setToast} />
+        ) : null}
+
         {/* the focused window, not a generic File / Edit / View row */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
           {focused ? (
@@ -3651,6 +3679,9 @@ function Desk(props) {
                   clientId: draft.client,
                   rate: draft.model === 'hourly' ? draft.rate : undefined,
                   price: draft.model === 'fixed' ? draft.price : undefined,
+                  /* in a team's space, the member it belongs to; a new
+                     project is the person's who made it until they pick */
+                  owner: inTeam ? (draft.owner || myMemberId()) : undefined,
                 };
                 if (editing) IV.updateProject(editing, patch);
                 else IV.addProject(patch);
@@ -3664,6 +3695,9 @@ function Desk(props) {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <Input id="np-name" label="Project name" placeholder="Manuscript edit" value={draft.name} onChange={(e) => setDraft(Object.assign({}, draft, { name: e.target.value }))} />
+            {inTeam && window.IVTEAM && window.IVTEAM.OwnerSelect ? (
+              <window.IVTEAM.OwnerSelect id="np-owner" value={draft.owner || myMemberId()} onChange={(v) => setDraft(Object.assign({}, draft, { owner: v }))} />
+            ) : null}
             <Combobox id="np-client" label="Client" value={draft.client} onChange={(v) => setDraft(Object.assign({}, draft, { client: v }))} allowCreate onCreate={(v) => { setNewProject(false); openClientModal({ mode: 'new', prefillName: v, returnTo: 'project' }); }}
               options={allClients.map((c) => {
                 /* counted from the same active list the Projects screen groups

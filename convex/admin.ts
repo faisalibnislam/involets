@@ -92,6 +92,9 @@ export const userList = query({
         createdAt: created, onboarded: !!u.onboardedAt, twofaOn: await hasMfa(ctx, u._id),
         projectCount: p.n, invoiceCount: i.n, entryCount: e.n,
         lastActivity: Math.max(created, e.last, i.last),
+        plan: u.plan === "team" ? "team" : "personal",
+        planSource: u.plan === "team" ? (u.planSource ?? "gift") : null,
+        planInterval: u.planInterval ?? null,
       });
     }
     return rows.sort((a, b) => b.createdAt - a.createdAt);
@@ -186,6 +189,42 @@ export const recordAudit = mutation({
     await ctx.db.insert("auditLog", {
       at: Date.now(), actor: who.user.name || who.user.email || "", actorRole: who.user.role ?? "admin",
       icon: a.icon ?? "scroll-text", what: a.what, target: a.target,
+    });
+  },
+});
+
+/* Give somebody the Team plan free, or take a given one back (October 2026).
+   A plan they pay for through Stripe is theirs to cancel, not ours: staff
+   can add a gift on top of it, which keeps the plan if the subscription
+   ends, but cannot end a paid one from here. Written to the audit log in the
+   same transaction, so the record and the change cannot part. */
+export const setPlan = mutation({
+  args: { id: v.id("users"), plan: v.union(v.literal("team"), v.literal("personal")) },
+  handler: async (ctx, { id, plan }) => {
+    const who = await requireStaff(ctx, ["owner", "admin"]);
+    const u = await ctx.db.get(id);
+    if (!u) throw new ConvexError("No such account");
+    const name = u.name || u.email || "an account";
+    if (plan === "team") {
+      await ctx.db.patch(id, {
+        plan: "team", planSource: "gift", planGiftedBy: who.user.name || who.user.email || "staff",
+        planStatus: "active", ...(u.plan === "team" ? {} : { planSince: Date.now() }),
+      });
+    } else {
+      if (u.plan !== "team") return;
+      if (u.planSource === "stripe") {
+        throw new ConvexError("This plan is paid through Stripe. The person cancels it from Settings → Team.");
+      }
+      const paying = u.stripeSubscriptionId && ["active", "trialing", "past_due"].includes(u.planStatus ?? "");
+      await ctx.db.patch(id, paying
+        ? { planSource: "stripe", planGiftedBy: undefined }
+        : { plan: "personal", planSource: undefined, planGiftedBy: undefined, planInterval: undefined, planRenewsAt: undefined });
+    }
+    await ctx.db.insert("auditLog", {
+      at: Date.now(), actor: who.user.name || who.user.email || "", actorRole: who.user.role ?? "admin",
+      icon: plan === "team" ? "gift" : "undo-2",
+      what: plan === "team" ? `Gave ${name} the Team plan free` : `Ended the free Team plan for ${name}`,
+      target: String(id),
     });
   },
 });
