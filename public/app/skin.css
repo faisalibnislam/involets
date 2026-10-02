@@ -631,8 +631,10 @@ nav[aria-label="Admin sections"] button {
 }
 
 /* A link's words are black (see the text shades); its arrow or icon carries
-   the brand blue, which is enough contrast for a shape (3:1), not for text. */
-#dc-root a [data-icon] {
+   the brand blue, which is enough contrast for a shape (3:1), not for text.
+   A button wrapped in a link is still a button: its icon keeps the
+   button's own colour. */
+#dc-root a [data-icon]:not(button [data-icon]) {
   background: var(--p-blue) !important;
 }
 
