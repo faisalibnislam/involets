@@ -2042,10 +2042,53 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .mac-foot span { display: inline-flex; align-items: center; gap: 4px; } .mac-foot svg { width: 12px; height: 12px; }
 .mac-foot b { color: var(--text-title); }
 
+/* What is in it: a tour rather than a grid. The four features are a list on
+   the left; the one that is on opens its window on a stage in its own colour
+   on the right. site.js moves the tour on every 6s while it is in view (the
+   bar under the item fills as it waits) and stops when the pointer is on it;
+   clicking an item opens it. Without the script the first one is shown. */
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-7); align-items: stretch; }
+.tour-list { display: flex; flex-direction: column; gap: 8px; }
+.tour-item { position: relative; border-radius: 18px; border: 1px solid transparent; transition: background var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard); }
+.tour-item:hover { background: rgb(255 255 255 / .6); }
+.tour-item.on { background: var(--p-white); border-color: var(--border-hairline); box-shadow: var(--highlight-soft), var(--shadow-md); }
+.tour-tab { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; width: 100%; padding: 18px 20px; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
+.tour-tab .icon-tile { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.tour-tab .icon-tile svg { width: 20px; height: 20px; }
+.tour-words b { display: block; font-size: var(--fs-title-md, 19px); line-height: 1.25; font-weight: var(--fw-medium); color: var(--text-title); }
+.tour-words small { display: block; margin-top: 4px; font-size: var(--fs-body-md); line-height: 1.45; color: var(--text-secondary); }
+.tour-item:not(.on) .tour-words small { display: none; }
+.tour-item .go { display: none; align-items: center; gap: 6px; margin: -6px 20px 18px 78px; font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); color: var(--text-title); }
+.tour-item.on .go { display: inline-flex; }
+.tour-item .go svg { width: 15px; height: 15px; transition: transform var(--dur-fast) var(--ease-standard); }
+.tour-item .go:hover svg { transform: translateX(3px); }
+.tour-bar { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 2px; overflow: hidden; opacity: 0; }
+.tour-bar i { display: block; height: 100%; width: 0; background: var(--p-black); }
+.tour.playing .tour-item.on .tour-bar { opacity: 1; }
+.tour.playing .tour-item.on .tour-bar i { animation: tour-fill 6s linear forwards; }
+.tour:hover .tour-item.on .tour-bar i { animation-play-state: paused; }
+@keyframes tour-fill { to { width: 100%; } }
+.tour-stage { position: relative; min-height: 480px; border-radius: 22px; overflow: hidden; transition: background-color .5s var(--ease-standard); }
+/* .tour-stage > so it outranks .grain > *, which would put every panel back in the flow. */
+.tour-stage > .tour-panel { position: absolute; inset: 0; padding: 44px 44px 0; opacity: 0; transform: translateY(18px) scale(.98); transition: opacity .45s var(--ease-standard), transform .6s var(--ease-out-soft); pointer-events: none; }
+.tour-panel.on { opacity: 1; transform: none; pointer-events: auto; }
+/* Every window is the same height: it fills the stage and runs off its
+   bottom edge, whatever its content. */
+.tour-panel .mw { height: calc(100% + 24px); box-shadow: var(--highlight-top), var(--shadow-float); }
+@media (max-width: 900px) {
+  .tour { grid-template-columns: minmax(0, 1fr); }
+  .tour-stage { min-height: 400px; order: -1; }
+  .tour-panel { padding: 28px 24px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-panel { transition: none; } }
+
 /* The App Store, inside What is in it on the home page: below the four
    feature tiles, with its own heading, the live store and the marquee. */
-.store-in { margin-top: var(--space-10); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-9); align-items: center; }
-@media (max-width: 960px) { .store-in { grid-template-columns: minmax(0, 1fr); } }
+.store-in { margin-top: var(--space-10); display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-9); align-items: center; }
+/* The store on the left, its words on the right (the tour above has them the
+   other way round); stacked, the words come first. */
+.store-in .store-art { order: -1; }
+@media (max-width: 960px) { .store-in { grid-template-columns: minmax(0, 1fr); } .store-in .store-art { order: 0; } }
 /* The real App Store (/app?store) in a window, straight and at its own size:
    it is the thing itself, so a visitor can browse it and install apps (kept
    only until they leave). site.js puts it in once the band is near; the
