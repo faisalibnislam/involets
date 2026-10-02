@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -2015,7 +2014,7 @@ Object.assign(window.IVS, { ProjectDetailScreen });
 (function(){
 const IVS = window.IVS;
 const C = window.IVC;
-const { ClientCard, Button, SearchField, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator } = window.DaylineDesignSystem_8d2489;
+const { ClientCard, Button, IconButton, SearchField, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator } = window.DaylineDesignSystem_8d2489;
 
 function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   const IV = window.IV;
@@ -2081,10 +2080,13 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(288px,1fr))', gap: 18 }}>
             {shown.map((c) => (
-              <div key={c.id} style={{ position: 'relative' }}>
+              /* The edit control sits over the card's corner, so the card's
+                 header keeps clear of it (data-edit-host, app/skin.css) and a
+                 long name ends in an ellipsis instead of running underneath. */
+              <div key={c.id} data-edit-host="" style={{ position: 'relative' }}>
                 <ClientCard name={c.name} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => onOpenClient(c)} />
-                <span style={{ position: 'absolute', top: 12, right: 12 }}>
-                  <Button size="sm" variant="ghost" iconLeft="pencil" onClick={() => onEditClient && onEditClient(c)}>Edit</Button>
+                <span style={{ position: 'absolute', top: 14, right: 14 }}>
+                  <IconButton icon="pencil" label={'Edit ' + c.name} variant="ghost" size="sm" onClick={() => onEditClient && onEditClient(c)} />
                 </span>
               </div>
             ))}
@@ -2921,7 +2923,7 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
           </div>
         </div>
 
-        <aside style={{ width: 300, flex: '0 0 auto', overflowY: 'auto', padding: '24px 22px 40px', background: 'var(--bg-page)', borderLeft: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <aside style={{ width: 300, flex: '0 0 auto', overflowY: 'auto', padding: '24px 22px 40px', background: 'var(--bg-page)', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {inv.status === 'overdue' ? (
             <Alert tone="warning" title={inv.daysOverdue + ' days late'}>
               Export the PDF again and follow it up however you normally would.
@@ -3317,7 +3319,6 @@ const SETTINGS_SECTIONS = [
   { id: 'invoicing', label: 'Invoicing', icon: 'file-text', tint: 'sage' },
   { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
   { id: 'wallpaper', label: 'Wallpaper', icon: 'image', tint: 'sky' },
-  { id: 'assistant', label: 'Assistant', icon: 'sparkles', tint: 'lavender' },
   { id: 'payments', label: 'Payment', icon: 'landmark', tint: 'sage' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', tint: 'butter' },
   { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender' },
@@ -3347,7 +3348,7 @@ const NOW_IN = (tz) => {
    defaultValue and no handler: it could be typed in and it saved nothing.
    These write to IV.business and bump, which is what the store turns into a
    persist — the same path every other edit on the desk takes. */
-function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: tabProp, onTab, brand, onBrand, wallpaper , assist, onAssist, track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
+function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: tabProp, onTab, brand, onBrand, wallpaper , track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
   const photoInput = React.useRef(null);
   const IV = window.IV;
   const [, bumpDefaults] = React.useReducer((n) => n + 1, 0);
@@ -3420,7 +3421,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
   return (
     <React.Fragment>
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <nav aria-label="Settings sections" style={{ flex: '0 0 auto', width: 214, borderRight: '1px solid var(--border-hairline)', background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
+        <nav aria-label="Settings sections" style={{ flex: '0 0 auto', width: 214, background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 14px' }}>
             <window.IVICONS.AppIcon app="settings" size={34} />
             <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Settings</span>
@@ -3457,57 +3458,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
         wallpaper
       ) : (
       <IVS.Scroll width={780}>
-        {tab === 'assistant' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 760 }}>
-            <Card padding="lg">
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-                <span style={{ flex: '0 0 auto', width: 88, height: 88, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', borderRadius: 'var(--radius-md)', background: 'var(--paper-lavender)', border: '1px solid rgb(var(--shadow-ink) / .08)' }}>
-                  <window.IVASSIST.Character who={(assist && assist.who) || 'duck'} size={78} />
-                </span>
-                <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-                  <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Desktop assistant</h2>
-                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 16, textWrap: 'pretty' }}>
-                    A small character that notices things: an invoice paid, a timer stopped, a quiet afternoon. It has nothing to ask you and nothing to sell you.
-                  </p>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <Toggle id="as-on" checked={!!(assist && assist.on)} onChange={(v) => onAssist({ on: v })} label="Assistant" description="Off hides it completely until you turn it back on." />
-                    <Toggle id="as-top" checked={!!(assist && assist.onTop !== false)} onChange={(v) => onAssist({ onTop: v })} label="Always on top" description="Keeps the character above your windows." />
-                  </div>
-                </div>
-              </div>
-
-              {/* There is one assistant, so there is nothing to choose: what
-                  used to be a character picker says how talkative it is. */}
-              <div style={{ marginTop: 20, paddingTop: 18, borderTop: '1px solid var(--border-hairline)' }}>
-                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>How much it says</div>
-                <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
-                  {[['quiet', 'Only reactions'], ['normal', 'Reactions and the odd remark'], ['chatty', 'Tell me what it notices']].map((o) => {
-                    const on = ((assist && assist.chat) || 'chatty') === o[0];
-                    return (
-                      <Button key={o[0]} size="sm" variant={on ? 'primary' : 'secondary'} onClick={() => onAssist({ chat: o[0] })}>{o[1]}</Button>
-                    );
-                  })}
-                </div>
-                <p style={{ marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 'var(--lh-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-                  It reads your own desk for most of what it says: overdue invoices, time sitting unbilled, a draft that never went out.
-                </p>
-              </div>
-
-              <div style={{ marginTop: 20, paddingTop: 18, borderTop: '1px solid var(--border-hairline)' }}>
-                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Hide for a while</div>
-                <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
-                  <Button size="sm" variant="secondary" onClick={() => onAssist({ hideUntil: Date.now() + 30 * 60000 })}>30 minutes</Button>
-                  <Button size="sm" variant="secondary" onClick={() => onAssist({ hideUntil: Date.now() + 60 * 60000 })}>1 hour</Button>
-                  <Button size="sm" variant="secondary" onClick={() => onAssist({ hideUntil: 'today' })}>Today</Button>
-                  {assist && (assist.hideUntil || assist.hiddenDay) ? (
-                    <Button size="sm" variant="ghost" iconLeft="eye" onClick={() => onAssist({ hideUntil: 0, hiddenDay: null })}>Bring it back</Button>
-                  ) : null}
-                </div>
-              </div>
-            </Card>
-
-          </div>
-        ) : tab === 'payments' ? (
+        {tab === 'payments' ? (
           <window.IVPAY.PaymentMethodsScreen
             methods={payMethods || []}
             onAdd={onPayAdd}
@@ -3558,7 +3509,6 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <Toggle id="nf-badge" disabled={notif.on === false} checked={notif.badge !== false} onChange={(v) => onNotif({ badge: v })} label="Count on the bell" description="The number of unread notices, in the menu bar." />
                 <Toggle id="nf-toast" disabled={notif.on === false} checked={notif.toast !== false} onChange={(v) => onNotif({ toast: v })} label="Show a passing toast" description="A short message at the corner of the desk, then gone." />
-                <Toggle id="nf-assistant" disabled={notif.on === false} checked={notif.assistant !== false} onChange={(v) => onNotif({ assistant: v })} label="Let the assistant mention it" description="The desk character says it out loud, if the assistant is on." />
                 <Divider />
                 <C.StatePicker
                   id="nf-keep"

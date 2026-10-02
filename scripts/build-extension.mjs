@@ -207,6 +207,14 @@ async function copyDir(from, to) {
 
 const carried = await carry();
 
+/* The desk's skin (Circular Std, the brand palette, pill controls) and the
+   fonts it names, so the popup and the desk's own timer panel are one
+   thing. Carried in, never fetched: nothing the popup draws with may come
+   off the network (below). */
+await mkdir(path.join(SRC, 'vendor/app'), { recursive: true });
+await copyFile(path.join(PUBLIC, 'app/skin.css'), path.join(SRC, 'vendor/app/skin.css'));
+await copyDir(path.join(PUBLIC, 'app/fonts'), path.join(SRC, 'vendor/app/fonts'));
+
 const manifest = JSON.parse(await readFile(path.join(SRC, 'manifest.json'), 'utf8'));
 const problems = [];
 
@@ -215,7 +223,7 @@ const problems = [];
    exists to end. */
 try {
   const popup = await readFile(path.join(SRC, manifest.action.default_popup), 'utf8');
-  for (const rel of carried.concat(['vendor/react.js', 'vendor/ds/bundle.js', 'vendor/ds/styles.css'])) {
+  for (const rel of carried.concat(['vendor/react.js', 'vendor/ds/bundle.js', 'vendor/ds/styles.css', 'vendor/app/skin.css'])) {
     if (!popup.includes(rel)) problems.push('popup does not load ' + rel);
   }
 } catch { /* reported by the missing-file check below */ }
@@ -233,6 +241,7 @@ if (manifest.manifest_version !== 3) problems.push('manifest_version must be 3')
 for (const [rel, allow] of [
   ['vendor/ds/styles.css', []],
   ['vendor/ds/bundle.js', []],
+  ['vendor/app/skin.css', []],
   ['popup.css', []],
   ['popup.js', ['https://www.involets.com']],
 ]) {

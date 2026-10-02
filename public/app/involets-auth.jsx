@@ -25,7 +25,7 @@ const BASE_DATE = new Date(2026, 8, 7, 14, 20, 0);
 const WIDGET_LEFT = 24;
 const WIDGET_TOP = 24;
 const WIDGET_GAP = 24;
-const DOCK = { bottom: 12, height: 88 };
+const DOCK = { bottom: 12, height: 70 };
 const DOCK_RESERVE = DOCK.bottom + DOCK.height;
 const WIDGET_ORDER = ['timer', 'week'];
 /* The right rail: a widget that belongs beside the windows rather than above

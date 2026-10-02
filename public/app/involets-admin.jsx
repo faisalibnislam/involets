@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -93,8 +92,8 @@ const mono = { fontVariantNumeric: 'tabular-nums' };
    that has been given the Wallpapers section can open it and read it; setting
    a default is still an admin act. */
 const GRANTS = {
-  owner: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'assistant', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
-  admin: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'assistant', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
+  owner: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
+  admin: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
   support: ['read', 'suspend', 'note', 'ticket', 'announce_draft'],
 };
 const can = (role, act) => (GRANTS[role] || []).indexOf(act) !== -1;
@@ -190,7 +189,6 @@ const SECTIONS = [
   ['support', 'Support queue', 'life-buoy'],
   ['apps', 'App Store', 'store'],
   ['wallpapers', 'Wallpapers', 'image'],
-  ['assistant', 'Assistant', 'sparkles'],
   ['currencies', 'Currencies', 'coins'],
   ['flags', 'Feature flags', 'toggle-right'],
   ['announce', 'Announcements', 'megaphone'],
@@ -208,6 +206,9 @@ const ROLE_SECTIONS = {
   owner: SECTION_IDS,
   admin: SECTION_IDS.filter((id) => id !== 'administrative'),
   support: ['overview', 'users', 'support', 'audit'],
+  /* `staff` is a role the schema allows and STAFF in convex/lib/access.ts
+     admits; with no entry here a staff account opened onto an empty rail. */
+  staff: ['overview', 'users', 'support', 'audit'],
 };
 /* The permanent owner sees everything, always, whatever any list says. */
 const sectionsFor = (person) => {
@@ -227,7 +228,7 @@ function Rail({ tab, onTab, role, onRole, counts, allowed, live }) {
       style={{
         width: 214, flex: '0 0 auto', display: 'flex', flexDirection: 'column',
         minHeight: 0, padding: '12px 0', background: 'var(--surface-sunken)',
-        borderRight: '1px solid var(--border-hairline)', overflow: 'hidden',
+        overflow: 'hidden',
       }}
     >
       {/* No second lockup. The page header above already carries the
@@ -373,7 +374,7 @@ function Overview({ audit, tickets, onTab }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
         <Card padding="lg">
           <div style={Object.assign({}, label, { marginBottom: 12 })}>Platform</div>
-          {[['Apps in the store', apps + ' published'], ['Wallpapers', ((S && S.WALLPAPERS) || []).length + ' available'], ['Currencies', 'every ISO 4217 code'], ['Assistant', 'off by default']].map(([k, v], i) => (
+          {[['Apps in the store', apps + ' published'], ['Wallpapers', ((S && S.WALLPAPERS) || []).length + ' available'], ['Currencies', 'every ISO 4217 code']].map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
               <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{k}</span>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{v}</span>
@@ -1178,42 +1179,6 @@ function Wallpapers({ role, hidden, onHide, def, onDefault, onAudit }) {
   );
 }
 
-/* ----------------------------------------------------------- assistant --- */
-function AssistantAdmin({ role, cfg, onCfg, onAudit }) {
-  const cast = ['duck'];
-  return (
-    <Pane width={880}>
-      <Head title="Desktop assistant" sub="The character on the desk, and what it is allowed to say." />
-      <Card padding="lg" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <Toggle id="as-on" disabled={!can(role, 'assistant')} checked={cfg.on !== false} onChange={(v) => { onCfg({ on: v }); onAudit({ icon: 'sparkles', what: 'Assistant turned ' + (v ? 'on' : 'off') + ' platform-wide', target: 'assistant' }); }} label="Available to everyone" description="Off removes it from every desk and hides its settings section." />
-          <Toggle id="as-def" disabled={!can(role, 'assistant')} checked={!!cfg.defaultOn} onChange={(v) => onCfg({ defaultOn: v })} label="On for new workspaces" description="Off means a new freelancer meets a quiet desk and opts in." />
-          <Divider />
-          <div>
-            <div style={Object.assign({}, label, { marginBottom: 10 })}>Default character</div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              {cast.map((k) => {
-                const on = (cfg.who || 'duck') === k;
-                return (
-                  <button key={k} type="button" disabled={!can(role, 'assistant')} onClick={() => { onCfg({ who: k }); onAudit({ icon: 'sparkles', what: 'Default character set to ' + k, target: 'assistant' }); }}
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: 92, padding: '12px 8px', border: '1px solid ' + (on ? 'var(--border-strong)' : 'var(--border-hairline)'), borderRadius: 'var(--radius-md)', background: on ? 'var(--surface-sunken)' : 'transparent', cursor: can(role, 'assistant') ? 'pointer' : 'default' }}>
-                    {window.IVASSIST && window.IVASSIST.Character ? <window.IVASSIST.Character who={k} size={44} /> : null}
-                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: on ? 'var(--fw-semibold)' : 'var(--fw-regular)', color: 'var(--text-title)', textTransform: 'capitalize' }}>{k}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </Card>
-      <Alert tone="info" title="It never speaks about money it cannot see">
-        The assistant reads only what is already on the freelancer&rsquo;s own desk. Nothing it
-        says leaves their workspace, and staff cannot read it.
-      </Alert>
-    </Pane>
-  );
-}
-
 /* ---------------------------------------------------------- currencies --- */
 function Currencies({ role, off, onOff, onAudit }) {
   const [q, setQ] = React.useState('');
@@ -1260,7 +1225,6 @@ function Currencies({ role, off, onOff, onAudit }) {
 
 /* --------------------------------------------------------- feature flags --- */
 const FLAGS_SEED = [
-  { id: 'three-d-assistant', name: '3D desktop assistant', blurb: 'Replaces the drawn character with a rendered model.', pct: 0, state: 'off' },
   { id: 'team-seats', name: 'Team seats', blurb: 'A second person on one workspace. Contradicts the product brief; kept for evaluation.', pct: 0, state: 'off' },
   { id: 'recurring', name: 'Recurring invoices', blurb: 'Issue the same invoice monthly without rebuilding it.', pct: 12, state: 'partial' },
   { id: 'bank-feed', name: 'Bank matching', blurb: 'Mark an invoice paid when a matching payment arrives.', pct: 3, state: 'partial' },
@@ -1640,10 +1604,6 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
   const [consent, setConsent] = React.useState({});
   const [wallHidden, setWallHidden] = React.useState([]);
   const [wallDefault, setWallDefault] = React.useState(null);
-  /* defaultOn false to match ASSIST_DEFAULT on the desk — a new workspace
-     meets a quiet one. `on` stays true: the assistant is still available to
-     everyone, it just is not switched on for them. */
-  const [assistant, setAssistant] = React.useState({ on: true, defaultOn: false, who: 'duck' });
   const [curOff, setCurOff] = React.useState([]);
   const [flags, setFlags] = React.useState(ONLINE() ? [] : FLAGS_SEED);
   const [posts, setPosts] = React.useState([]);
@@ -1714,7 +1674,6 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
     if (tab === 'support') return <Support role={role} onAudit={log} onToast={onToast} />;
     if (tab === 'apps') return <Apps role={role} onAudit={log} onToast={onToast} />;
     if (tab === 'wallpapers') return <Wallpapers role={role} hidden={wallHidden} onHide={(id) => setWallHidden((p) => (p.indexOf(id) === -1 ? p.concat([id]) : p.filter((x) => x !== id)))} def={wallDefault} onDefault={setWallDefault} onAudit={log} />;
-    if (tab === 'assistant') return <AssistantAdmin role={role} cfg={assistant} onCfg={(patch) => setAssistant((p) => Object.assign({}, p, patch))} onAudit={log} />;
     if (tab === 'currencies') return <Currencies role={role} off={curOff} onOff={(c) => setCurOff((p) => (p.indexOf(c) === -1 ? p.concat([c]) : p.filter((x) => x !== c)))} onAudit={log} />;
     if (tab === 'flags') return <Flags role={role} flags={flags} onFlag={(id, st) => {
       const pct = st === 'on' ? 100 : st === 'off' ? 0 : (flags.filter((f) => f.id === id)[0] || {}).pct || 10;

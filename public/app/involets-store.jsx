@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -182,6 +181,8 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     try { d = JSON.parse(raw); } catch (e) { return; }
     if (!d || d.v !== 2 || !Array.isArray(d.projectsAll) || !d.projectsAll.length) return;
     IV.projectsAll = d.projectsAll;
+    /* older folder colours onto the palette (IVC.paletteTint) */
+    if (window.IVC && window.IVC.paletteTint) IV.projectsAll.forEach(function (p) { if (p && p.tint) p.tint = window.IVC.paletteTint(p.tint); });
     IV.projects = d.projectsAll.slice();
     if (Array.isArray(d.entries)) IV.entries = d.entries;
     if (Array.isArray(d.clients) && d.clients.length) IV.clients = d.clients;

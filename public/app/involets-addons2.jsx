@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -681,7 +680,7 @@ function ChecklistApp({ data, save }) {
     <div style={{ height: '100%', display: 'flex', minHeight: 0 }}>
       {/* the lists themselves down the left, because switching between them is
           the whole point of reusable checklists */}
-      <div style={{ width: 190, flex: '0 0 auto', borderRight: '1px solid var(--border-hairline)', background: 'var(--surface-sunken)', overflowY: 'auto', padding: 10 }}>
+      <div style={{ width: 190, flex: '0 0 auto', background: 'var(--surface-sunken)', overflowY: 'auto', padding: 10 }}>
         <div style={Object.assign({}, label, { padding: '4px 8px 8px' })}>Checklists</div>
         {lists.map((l) => {
           const on = l.id === list.id;

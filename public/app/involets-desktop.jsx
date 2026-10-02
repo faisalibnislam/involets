@@ -18,7 +18,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -44,19 +43,7 @@ const { Wallpaper, Duration, Money, Button, IconButton, TimerButton, Icon, Logo,
 const C = window.IVC;
 const S = window.IVS;
 const D = window.IVDELIGHT;
-const AS = window.IVASSIST;
 
-/* The assistant is OFF on a desk nobody has set up yet.
- *
- * It used to arrive on, on the reasoning that a thing you can dismiss costs
- * nothing to offer. But the first thing a new freelancer sees should be their
- * own work, and a character that has to be dismissed before that is a cost
- * however small the button is. Settings turns it on, and the console's
- * "On for new workspaces" says the same thing in the same words.
- *
- * Only new desks. A saved desk carries its own `assist` and that wins over
- * this, so anybody who has the duck keeps the duck. */
-const ASSIST_DEFAULT = { on: false, who: 'duck', onTop: false, hideUntil: 0 };
 const APPS = {
   dashboard: { solo: true, label: 'Overview', icon: 'layout-dashboard', tint: 'lavender', w: 980, h: 620 },
   time: { solo: true, label: 'Timesheet', icon: 'clock', tint: 'sky', w: 940, h: 600 },
@@ -137,7 +124,7 @@ const CONTENT_FLOOR = window.MIN.invoiceRowCompact + 72 + 2;
 const PHONE_MAX = 560;
 
 const MIN_DESKTOP = SPAWN_X + CONTENT_FLOOR + PINNED_RESERVE;
-const DOCK = { bottom: 12, height: 88 };
+const DOCK = { bottom: 12, height: 70 };
 const DOCK_RESERVE = DOCK.bottom + DOCK.height;
 const WIDGET_H = [330, 221, 137];
 const WIDGET_GAP = 30;
@@ -165,10 +152,6 @@ function moodFor(hour) {
 /* Desktop icons live on their own lattice — free to drag, but they land on it. */
 const lattice = (v, step) => Math.max(8, Math.round((v - 8) / step) * step + 8);
 
-/* Retired: peach-cream, halftone, depth. A desk still set to one of them
-   falls back to the default rather than showing a blank ground. */
-const RETIRED_WALLS = ['peach-cream', 'halftone', 'depth', 'grid', 'lagoon', 'custom', 'sage-butter'];
-
 /* ---- the desk's colour reaches the controls ----
    Sampling a wallpaper's pixels would give an unpredictable hue, and the
    accent is not decoration: it is the action colour, carrying white on filled
@@ -181,9 +164,6 @@ const RETIRED_WALLS = ['peach-cream', 'halftone', 'depth', 'grid', 'lagoon', 'cu
    one of those would make a badge and a button read as the same thing. And
    the neutral papers keep the house periwinkle: a desk with no colour of its
    own should not invent one. */
-/* Twenty folder colours: the seven stationery tints plus thirteen more in the
-   same warm register, so a full grid is legible without any two reading as
-   the same folder. */
 /* an icon ground built from a project's own folder colour */
 function folderGround(tint) {
   const hex = tint && window.IVC && window.IVC.folderHex ? window.IVC.folderHex(tint) : null;
@@ -201,27 +181,28 @@ const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
 const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#4C9EE8');
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
+const PALETTE_FIXED = true;
 const WALL_ACCENT = {
-  'lavender-sky': '#4F5CB2',   /* the house colour */
-  ruled: '#4F5CB2',
-  sunrise: '#B85C22',          /* burnt orange, clear of coral-as-overdue */
-  clouds: '#2E7CC8',
-  mist: '#3A6FD8',
-  meridian: '#4166C8',         /* the cool half of the horizon */
-  seaglass: '#2E7F73',
+  meadow: '#5094D4',           /* the sky's own blue */
 };
 
 /* One base colour becomes the whole family. Every step is a mix of that hue
    toward black, white or the page — never a second hue — which is what keeps
    a derived palette from looking assembled. */
 function accentFamily(hex) {
+  /* Since the October 2026 palette (app/skin.css) the app's colours are
+     fixed: eight colours, whatever the wallpaper. The desk therefore sets
+     nothing over them. The derivation below is kept as the way back. */
+  if (PALETTE_FIXED) return {};
   const n = parseInt(String(hex).slice(1), 16);
   const base = { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
   const lum = (o) => 0.2126 * lin(o.r) + 0.7152 * lin(o.g) + 0.0722 * lin(o.b);
   const mix = (a, b, t) => ({ r: Math.round(a.r + (b.r - a.r) * t), g: Math.round(a.g + (b.g - a.g) * t), b: Math.round(a.b + (b.b - a.b) * t) });
   const rgb = (o) => 'rgb(' + o.r + ' ' + o.g + ' ' + o.b + ')';
-  const PAPER = { r: 250, g: 247, b: 241 };
+  /* Cool white since the October 2026 look (app/skin.css): the tints a
+     wallpaper gives the desk are mixed toward this rather than cream paper. */
+  const PAPER = { r: 247, g: 250, b: 253 };
   const INKY = { r: 0, g: 0, b: 0 };
 
   /* Solve the mix for a target luminance rather than a fixed ratio: equal mix
@@ -263,9 +244,13 @@ function accentFamily(hex) {
     '--text-link': ink(0.14),
     '--text-link-hover': ink(0.08),
     '--ring': '0 0 0 3px rgb(' + base.r + ' ' + base.g + ' ' + base.b + ' / .26)',
-    '--btn-primary-bg': rgb(base),
+    /* The primary button is ink, whatever the wallpaper: black pills are the
+       look (app/skin.css). The wallpaper's colour still marks selection,
+       focus and links. */
+    '--btn-primary-bg': '#0B0B0C',
     '--border-selected': at(0.6),
-    '--status-running': rgb(base),
+    /* A running clock is green, the one live colour in the look. */
+    '--status-running': '#16B86B',
 
     /* the lavender family was the house accent, so it follows the desk */
     '--paper-lavender': at(0.84),
@@ -275,98 +260,23 @@ function accentFamily(hex) {
   };
 }
 
+/* The wallpapers are photographs, in app/wallpapers. One for now; adding
+   another is a file there and a line here. `ground` is the colour behind the
+   photo while it loads, taken from the photo's own sky. A desk saved with a
+   wallpaper that is no longer offered falls back to the first. */
 const WALLPAPERS = [
-  { id: 'mist', label: 'Mist', kind: 'mist', tints: ['sky', 'cream'], isDefault: true },
-  { id: 'lavender-sky', label: 'Lavender & sky', kind: 'wash', tints: ['lavender', 'sky'] },
-  { id: 'ruled', label: 'Ruled paper', kind: 'ruled', tints: ['cream', 'cream'] },
-  { id: 'sunrise', label: 'Sunrise', kind: 'sunrise', tints: ['butter', 'peach'] },
-  { id: 'clouds', label: 'Clouds', kind: 'clouds', tints: ['sky', 'sky'] },
-  { id: 'meridian', label: 'Meridian', kind: 'meridian', tints: ['butter', 'sky'] },
-  { id: 'seaglass', label: 'Sea glass', kind: 'seaglass', tints: ['sage', 'sky'] },
+  { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)', isDefault: true },
 ];
 
-/* Every wallpaper is built from the palette — washes, ruled or graph paper, or
-   a dark ground with two glows and a vignette. The same layers render the
-   desktop and the chooser's thumbnails, so a preview cannot drift. */
+/* The photo is anchored to the foot of the desk so the hills stay in view at
+   any window shape. The same layers render the desktop and the chooser's
+   thumbnails, so a preview cannot drift. */
 function WallLayers({ w }) {
   const layer = { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' };
-  const c0 = 'var(--paper-' + w.tints[0] + ')';
-  const c1 = 'var(--paper-' + (w.tints[1] || w.tints[0]) + ')';
   return (
     <React.Fragment>
-      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.kind === 'ruled' ? 'var(--warm-50)' : 'var(--bg-page-deep)' }} />
-      {['ruled', 'sunrise', 'clouds', 'mist', 'meridian', 'seaglass'].indexOf(w.kind) !== -1 ? null : (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(80% 60% at 12% 8%, ' + c0 + ' 0%, transparent 62%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(70% 55% at 92% 88%, ' + c1 + ' 0%, transparent 60%)' }} />
-        </React.Fragment>
-      )}
-      {/* Sunrise — one hot corner bleeding into warm paper, the way light
-          actually falls across a desk rather than a top-to-bottom ramp. */}
-      {w.kind === 'sunrise' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(150deg, #FFFCF2 0%, #FFF3D0 42%, #FFE7C0 74%, #EAF6FB 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(58% 46% at 6% 62%, rgba(255,122,58,.62) 0%, rgba(255,170,80,.28) 38%, rgba(255,190,110,0) 70%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(70% 52% at 44% 44%, rgba(255,203,84,.5) 0%, rgba(255,214,120,0) 66%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(52% 40% at 96% 92%, rgba(150,222,240,.34) 0%, rgba(150,222,240,0) 70%)' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Mist — almost white, with one saturated stroke entering from the top
-          right and a second, fainter one low left. The empty middle is the
-          point: it is where the windows sit. */}
-      {w.kind === 'mist' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(30% 24% at 88% 22%, rgba(58,126,224,.72) 0%, rgba(96,152,231,.3) 44%, rgba(120,170,235,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(44% 30% at 62% 34%, rgba(120,172,235,.34) 0%, rgba(120,172,235,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(26% 24% at 14% 76%, rgba(132,180,238,.4) 0%, rgba(132,180,238,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(20% 16% at 38% 36%, rgba(238,226,196,.4) 0%, rgba(238,226,196,0) 76%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.5, mixBlendMode: 'multiply' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Meridian — one horizon across the middle, warm above and cool below.
-          A straight ramp, so the only interest is where the two meet. */}
-      {w.kind === 'meridian' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(178deg, #FDF0C0 0%, #F7E08C 22%, #EFE3B4 44%, #B9C9E4 62%, #6F93D6 84%, #A8BEE2 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(64% 26% at 24% 12%, rgba(255,246,196,.62) 0%, rgba(255,246,196,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(58% 30% at 78% 84%, rgba(70,120,208,.42) 0%, rgba(70,120,208,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.46, mixBlendMode: 'overlay' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Sea glass — three soft fields, sage and citron against a pale ground,
-          meeting near the centre without a hard edge anywhere. */}
-      {w.kind === 'seaglass' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(140deg, #F3F8F2 0%, #EAF3F6 46%, #F6F8EC 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(46% 40% at 22% 24%, rgba(150,196,224,.6) 0%, rgba(150,196,224,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(44% 36% at 84% 78%, rgba(206,222,110,.66) 0%, rgba(206,222,110,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(40% 34% at 8% 62%, rgba(196,216,124,.44) 0%, rgba(196,216,124,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(38% 30% at 56% 48%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 76%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.5, mixBlendMode: 'multiply' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Clouds — soft forms built from stacked radial gradients, banked low
-          so the desk stays clear where the windows sit. */}
-      {w.kind === 'clouds' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(180deg, #7FD6F2 0%, #A9E4F7 46%, #DFF4FB 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(30% 34% at 78% 26%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 68%), radial-gradient(24% 26% at 64% 34%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 70%), radial-gradient(20% 22% at 88% 36%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 70%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(34% 26% at 30% 74%, rgba(255,255,255,.92) 0%, rgba(255,255,255,0) 70%), radial-gradient(26% 20% at 12% 78%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 72%), radial-gradient(22% 18% at 52% 80%, rgba(255,255,255,.72) 0%, rgba(255,255,255,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(16% 12% at 16% 16%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 74%), radial-gradient(12% 9% at 34% 42%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 76%)' }} />
-        </React.Fragment>
-      ) : null}
-
-      {w.kind === 'ruled' ? (
-        <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'repeating-linear-gradient(to bottom, transparent 0 27px, rgb(var(--shadow-ink) / .07) 27px 28px)' }} />
-      ) : null}
-      {['mist', 'meridian', 'seaglass'].indexOf(w.kind) !== -1 ? null : (
-        <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '160px 160px', opacity: 'var(--grain-opacity)', mixBlendMode: 'var(--grain-blend)' }} />
-      )}
+      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.ground || 'var(--bg-page-deep)' }} />
+      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'url("' + w.src + '") center bottom / cover no-repeat' }} />
     </React.Fragment>
   );
 }
@@ -676,7 +586,7 @@ const isBundled = (id) => {
 /* The desk cannot draw without these, and they arrive as separate files. */
 const NEEDS = [
   ['IVC', 'WindowFrame2'], ['IVS', 'DashboardScreen'], ['IVICONS', 'AppIcon'],
-  ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'], ['IVASSIST', 'Assistant'],
+  ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'],
   ['IVDELIGHT', 'Printer'], ['IVWIDGETS', 'WidgetManager'], ['IVPAY', 'titleOf'],
   ['IVADD', 'byId'], ['IVSTORE', 'AppStoreScreen'], ['IVGAMES', 'CATALOG'],
   /* The store: the first render hands it the deleted-project list. */
@@ -796,8 +706,9 @@ function Desk(props) {
   const [toast, setToast] = React.useState(null);
 
   const [paper, setPaper] = React.useState(() => {
-    const p = (saved && saved.paper) || 'mist';
-    return RETIRED_WALLS.indexOf(p) === -1 ? p : 'seaglass';
+    /* a desk saved with a wallpaper no longer offered gets the first */
+    const p = saved && saved.paper;
+    return WALLPAPERS.some((w) => w.id === p) ? p : WALLPAPERS[0].id;
   });
   const [sort, setSort] = React.useState((saved && saved.sort) || 'activity');
   const [widgetPos, setWidgetPos] = React.useState((saved && saved.widgetPos) || {});
@@ -1103,7 +1014,7 @@ function Desk(props) {
   /* Events are the half of the centre that cannot be derived from data: an
      install happened, and nothing in the catalog remembers when. */
   const [events, setEvents] = React.useState((saved && saved.events) || []);
-  const [notif, setNotif] = React.useState(Object.assign({ on: true, overdue: true, unbilled: true, timer: true, apps: true, fromApps: true, badge: true, toast: true, assistant: true, keep: 150, mailWeekly: true, mailOverdue: true, mailPaid: true, mailNews: false }, (saved && saved.notif) || {}));
+  const [notif, setNotif] = React.useState(Object.assign({ on: true, overdue: true, unbilled: true, timer: true, apps: true, fromApps: true, badge: true, toast: true, keep: 150, mailWeekly: true, mailOverdue: true, mailPaid: true, mailNews: false }, (saved && saved.notif) || {}));
   const logEvent = (e) => setEvents((prev) => [Object.assign({ id: 'ev' + Date.now() + Math.round(Math.random() * 999), when: 'just now' }, e)].concat(prev).slice(0, 60));
   /* Rebuild the action from the stored reference, since a function cannot be
      serialised — this is what makes a restored install notice still open its
@@ -1142,14 +1053,6 @@ function Desk(props) {
   const [milestones, setMilestones] = React.useState((saved && saved.milestones) || {});
   /* a counter, so a shredded invoice re-renders every screen that lists them */
   const [deletedTick, setDeletedTick] = React.useState(0);
-  const [assist, setAssist] = React.useState(() => {
-    const was = (saved && saved.assist) || {};
-    /* one-time: the character used to default to always-on-top and nobody
-       opted into it, so a session that still says so forgets it */
-    const fixed = was.v2 ? was : Object.assign({}, was, { onTop: false, v2: 1 });
-    return Object.assign({}, ASSIST_DEFAULT, fixed);
-  });
-  const [bubble, setBubble] = React.useState(null);
   const [online, setOnline] = React.useState(typeof navigator === 'undefined' || navigator.onLine !== false);
   const [shortcuts, setShortcuts] = React.useState(false);
   /* aboutApp, not about: `about` is already taken a few lines down by the
@@ -1556,7 +1459,7 @@ function Desk(props) {
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, dockOrder: DOCK_ORDER, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
-          milestones: milestones, assist: assist, docPageSize: docPageSize,
+          milestones: milestones, docPageSize: docPageSize,
           installed: installed, seeded: seeded, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
       } catch (e) {
@@ -1572,7 +1475,7 @@ function Desk(props) {
     flushSave.current = write;
     const t = setTimeout(write, 320);
     return () => clearTimeout(t);
-  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole, docPageSize]);
+  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, installed, addonData, addonWidgets, sizes, staffRole, docPageSize]);
 
   /* pagehide rather than beforeunload: it fires on a reload, on a close, and
      on the back/forward cache, which beforeunload does not reliably do. The
@@ -2406,7 +2309,7 @@ function Desk(props) {
       { id: 'set:tracking', kind: 'Settings', label: 'Time tracking', meta: 'Billable default, rounding, formats', icon: 'clock', tint: 'cream', action: () => open('settings') },
       { id: 'set:account', kind: 'Settings', label: 'Account and security', meta: 'Password, two-step, devices', icon: 'user', tint: 'cream', action: () => open('settings') },
       { id: 'set:brand', kind: 'Settings', label: 'Brand and appearance', meta: 'Logo, colours, fonts', icon: 'palette', tint: 'peach', action: () => open('brand') },
-      { id: 'set:wall', kind: 'Settings', label: 'Change wallpaper', meta: 'Six grounds to choose from', icon: 'image', tint: 'lavender', action: () => { setSettingsTab('wallpaper'); open('settings'); } },
+      { id: 'set:wall', kind: 'Settings', label: 'Change wallpaper', meta: 'The picture behind your desk', icon: 'image', tint: 'lavender', action: () => { setSettingsTab('wallpaper'); open('settings'); } },
     ]);
 
   /* The host contract every app receives: real data, and the actions that
@@ -2500,7 +2403,6 @@ function Desk(props) {
           setInstalling(null);
           setToast({ tone: 'success', message: app.name + ' installed · added to your App Drawer' });
           logEvent({ icon: app.icon, tint: app.tint, title: app.name + ' installed', body: 'Added to your App Drawer · click to open', opens: 'addon:' + app.id });
-          say('installed', { name: app.name });
         }
       }
     }, 220);
@@ -2619,7 +2521,6 @@ function Desk(props) {
     IV.markInvoicePaid(inv.id);
     setToast({ tone: 'success', message: inv.id + ' marked paid' });
     setChaching({ amount: inv.total, at: Date.now() });
-    say('paid');
 
     /* the ledger clearing is its own quiet note, in handwriting */
     if (wasOutstanding.length <= 1) setSettled(true);
@@ -2699,7 +2600,6 @@ function Desk(props) {
         IV.trashAdd('invoice', inv);
         IV.invoices = IV.invoices.filter((i) => i.id !== inv.id);
         if (IV.bump) IV.bump();
-        say('deleted');
         wins.filter((w) => w.record && w.record.id === inv.id).forEach((w) => close(w.key));
       }
       return null;
@@ -2709,7 +2609,6 @@ function Desk(props) {
 
   /* Creating an invoice: the first one is a moment worth marking. */
   const noteInvoiceCreated = () => {
-    say('created');
     if (milestones.firstInvoice) return;
     setMilestones((m) => Object.assign({}, m, { firstInvoice: true }));
     setCelebration({
@@ -2719,35 +2618,6 @@ function Desk(props) {
     });
   };
 
-  /* One entry point for everything the assistant might mention. It is a
-     no-op when the assistant is off or hidden, so callers never have to ask. */
-  const assistantHidden = () => {
-    if (!assist.on) return true;
-    if (assist.hideUntil === 'today') {
-      const today = new Date().toDateString();
-      return assist.hiddenDay === today;
-    }
-    return !!(assist.hideUntil && Date.now() < assist.hideUntil);
-  };
-  const say = (kind, ctx) => {
-    if (assistantHidden()) return;
-    const text = AS.lineFor(kind, ctx);
-    if (!text) return;
-    setBubble({ text: text, at: Date.now(), kind: kind });
-  };
-  React.useEffect(() => {
-    if (!bubble) return undefined;
-    const t = setTimeout(() => setBubble(null), 5400);
-    return () => clearTimeout(t);
-  }, [bubble]);
-
-  const patchAssist = (next) => setAssist((cur) => {
-    const merged = Object.assign({}, cur, next);
-    if (next.hideUntil === 'today') merged.hiddenDay = new Date().toDateString();
-    if (next.hideUntil && next.hideUntil !== 'today') merged.hiddenDay = null;
-    if (next.on) { merged.hideUntil = 0; merged.hiddenDay = null; }
-    return merged;
-  });
 
 
   const toggleTimer = () => {
@@ -2771,12 +2641,9 @@ function Desk(props) {
          exactly as you typed it. */
       const kept = track.round ? Math.max(15, Math.round(minutes / 15) * 15) : minutes;
       IV.commitTimer(pid, kept, timerWhat);
-      const dur = Math.floor(kept / 60) + 'h ' + String(kept % 60).padStart(2, '0') + 'm';
-      say('timerStop', { dur: dur });
     } else {
       IV.startTimer(pid, timerWhat);
       startClock(0);
-      say('timerStart');
     }
   };
 
@@ -3056,8 +2923,6 @@ function Desk(props) {
         onBiz={(patch) => setBiz((cur) => Object.assign({}, cur, patch))}
         brand={brand}
         onBrand={setBrand}
-        assist={assist}
-        onAssist={patchAssist}
         track={track}
         onTrack={patchTrack}
         avatar={avatar}
@@ -3690,17 +3555,6 @@ function Desk(props) {
         {printing ? <D.Printer invoiceId={printing.id} onDone={finishPrinting} /> : null}
         {chaching ? <D.ChaChing key={chaching.at} amount={chaching.amount} currency={IV.business.currency} onDone={() => setChaching(null)} /> : null}
         {shredding ? <D.Shredder invoice={shredding} onCancel={() => setShredding(null)} onShred={confirmShred} /> : null}
-        {/* the companions: the assistant on the desk, the screensaver over
-            everything */}
-        {!phone && assist.on && !assistantHidden() ? (
-          <AS.Assistant
-            settings={assist}
-            bubble={bubble}
-            bounds={{ w: deskW, h: deskH }}
-            onSettings={patchAssist}
-            onDismissBubble={() => setBubble(null)}
-          />
-        ) : null}
 
 
         {celebration ? <D.Celebration icon={celebration.icon} tint={celebration.tint} title={celebration.title} body={celebration.body} onDone={() => setCelebration(null)} /> : null}
@@ -3918,18 +3772,19 @@ function Desk(props) {
               <span style={{ display: 'block', marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Folder colour</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 7 }}>
                 {folders().map((c) => {
-                  const on = (draft.tint || 'sky') === c.id;
+                  const on = C.folderOf(draft.tint || 'sky').id === c.id;
                   return (
                     <button
                       key={c.id}
                       type="button"
-                      aria-label={c.id}
+                      aria-label={c.label}
+                      title={c.label}
                       onClick={() => setDraft(Object.assign({}, draft, { tint: c.id }))}
                       style={{
                         width: '100%', aspectRatio: '1', padding: 0, borderRadius: 'var(--radius-sm)',
                         background: c.hex, cursor: 'pointer',
                         border: '2px solid ' + (on ? 'var(--text-title)' : 'transparent'),
-                        boxShadow: on ? 'var(--shadow-sm)' : 'inset 0 1px 0 rgb(255 255 255 / .3)',
+                        boxShadow: on ? 'var(--shadow-sm)' : 'inset 0 0 0 1px rgb(0 0 0 / .06)',
                         transition: 'var(--t-tactile)',
                       }}
                     />
@@ -4079,7 +3934,7 @@ Object.assign(window.IVS, {
   defaultWall: WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0],
   /* and so the logged-out desk derives its accent from that wallpaper exactly
      as the desk does, rather than declaring a second blue beside it */
-  wallVars: (id) => accentFamily(WALL_ACCENT[id] || WALL_ACCENT['lavender-sky']),
+  wallVars: (id) => accentFamily(WALL_ACCENT[id] || WALL_ACCENT.meadow),
   /* a 0×0 mount, so the login screen can load this module without mounting a
      desk — it needs the wallpaper, the accent and the currency table */
   Loader: () => null,

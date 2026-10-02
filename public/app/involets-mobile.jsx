@@ -1614,7 +1614,7 @@ function MobileApp(props) {
                 </Field>
               )}
               {/* A folder is recognised by its colour before its name, so the
-                  phone offers the same twenty the desk does rather than
+                  phone offers the same ten the desk does rather than
                   making every project on a phone the same blue. */}
               <div>
                 <span style={{ ...label, display: 'block', marginBottom: 8 }}>Colour</span>
@@ -1623,12 +1623,12 @@ function MobileApp(props) {
                     <button
                       key={c.id}
                       type="button"
-                      aria-label={c.id}
-                      aria-pressed={proj.tint === c.id}
+                      aria-label={c.label}
+                      aria-pressed={(window.IVC.folderOf ? window.IVC.folderOf(proj.tint).id : proj.tint) === c.id}
                       onClick={() => setProj(Object.assign({}, proj, { tint: c.id }))}
                       style={{
                         height: 26, padding: 0, borderRadius: 'var(--radius-xs)', background: c.hex, cursor: 'pointer',
-                        border: proj.tint === c.id ? '2px solid var(--text-title)' : '1px solid rgb(var(--shadow-ink) / .16)',
+                        border: (window.IVC.folderOf ? window.IVC.folderOf(proj.tint).id : proj.tint) === c.id ? '2px solid var(--text-title)' : '1px solid rgb(var(--shadow-ink) / .16)',
                       }}
                     />
                   ))}

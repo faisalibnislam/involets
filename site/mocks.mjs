@@ -9,22 +9,23 @@
  * few things cycle on their own ([data-cycle]).
  */
 import { icon } from './layout.mjs';
+import { iconSvg } from './icons.mjs';
 
-/* The dock's colours, as tokens: each core app's tile is a gradient between
-   two steps of one stationery ramp. */
+/* The core apps wear the desk's own icons, drawn inline from the same
+   table AppIcon uses (site/icons.mjs reads involets-icons.jsx), so the drawn
+   desk and the live one have one dock. */
 const APP = {
-  overview: { label: 'Overview', icon: 'house', from: '--but-350', to: '--pea-600' },
-  time: { label: 'Timesheet', icon: 'clock', from: '--sag-350', to: '--sag-600' },
-  projects: { label: 'Projects', icon: 'folder', from: '--sky-350', to: '--sky-600' },
-  clients: { label: 'Clients', icon: 'users', from: '--lav-350', to: '--lav-600' },
-  invoices: { label: 'Invoices', icon: 'file-text', from: '--pea-350', to: '--pea-600' },
-  reports: { label: 'Reports', icon: 'chart-column', from: '--cor-350', to: '--cor-600' },
-  store: { label: 'App Store', icon: 'store', from: '--sky-350', to: '--lav-600' },
+  overview: { label: 'Overview', file: 'dashboard' },
+  time: { label: 'Timesheet', file: 'time' },
+  projects: { label: 'Projects', file: 'projects' },
+  clients: { label: 'Clients', file: 'clients' },
+  invoices: { label: 'Invoices', file: 'invoices' },
+  reports: { label: 'Reports', file: 'reports' },
+  store: { label: 'App Store', file: 'appstore' },
 };
 
 export function appIcon(key, size = 18) {
-  const a = APP[key];
-  return `<span class="app-ic" style="--from:var(${a.from});--to:var(${a.to});--s:${size}px">${icon(a.icon)}</span>`;
+  return iconSvg(APP[key].file, size);
 }
 
 function win(key, body, cls = '') {
@@ -140,8 +141,20 @@ export const STORE_APPS = [
   ['Minesweeper', 'Ten mines, nine by nine', 'bomb', 'pea'],
 ];
 
+/* Each store app wears its icon from the desk's own table (site/icons.mjs). */
+const STORE_KEY = {
+  'Expense Tracker': 'expenses', 'Rate Calculator': 'rate', 'Mileage Log': 'mileage', 'Payment Reminders': 'reminders',
+  'Tax Set-aside': 'tax', 'Focus Timer': 'focus', 'Project Estimator': 'estimator', 'World Clock': 'worldclock',
+  'Calendar': 'calendar', 'Sticky Notes': 'sticky', 'Notes': 'notes', 'Client Directory': 'directory',
+  'Calculator': 'calculator', 'Desktop Clock': 'clock', 'Quotes': 'quotes', 'Terminal': 'terminal',
+  'Late Fee Calculator': 'latefee', 'Income Goal': 'goal', 'Tax Calculator': 'taxcalc', 'Reminder': 'reminder',
+  'Stopwatch': 'stopwatch', 'Checklist': 'checklist', 'Bookmarks': 'bookmarks', 'Time Zone Converter': 'timezone',
+  'Unit Converter': 'units', 'Currency Converter': 'currency', 'Client Revenue Ranking': 'revenue', 'Weather': 'weather',
+  'Solitaire': 'solitaire', 'Minesweeper': 'mines',
+};
+
 export function storeIcon(name, ic, ramp, size = 40) {
-  return `<span class="app-ic" style="--from:var(--${ramp}-350);--to:var(--${ramp}-600);--s:${size}px" title="${name}">${icon(ic)}</span>`;
+  return `<span class="app-ic-flat" title="${name}">${iconSvg(STORE_KEY[name], size)}</span>`;
 }
 
 export function storeMock() {

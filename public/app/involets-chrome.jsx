@@ -19,7 +19,6 @@ window.IVICONS = window.IVICONS || {};
 window.IVAV = window.IVAV || {};
 window.IVBOOT = window.IVBOOT || {};
 window.IVDELIGHT = window.IVDELIGHT || {};
-window.IVASSIST = window.IVASSIST || {};
 window.IVGAMES = window.IVGAMES || {};
 window.IVWIDGETS = window.IVWIDGETS || {};
 window.IVPAY = window.IVPAY || {};
@@ -65,7 +64,6 @@ const Z = {
   windowTop: 260,
   widgetPinned: 300,
   widgetActive: 500, /* a widget with an open popover, so it clears its pinned siblings */
-  assistant: 510,    /* desk furniture: above the widgets it stands beside, below every menu */
   dock: 520,
   toast: 600,
   overview: 700,
@@ -322,25 +320,49 @@ function BarMenu({ label, children, align, panelWidth, active, onOpenChange, ren
    undefined — so "auto" needs no special case anywhere downstream. Read at
    call time, because the setting arrives with the account after this file has
    evaluated. */
-/* Twenty folder colours: the seven stationery tints plus thirteen more in the
-   same warm register, so a full grid is legible without any two reading as
-   the same folder.
+/* Ten folder colours, all from the palette (app/skin.css).
+
+   Six are the palette's own colours: sky, blue, green, yellow, grey and
+   black. The other four are shades of those, there for one reason: a desk
+   with more than six projects still has to tell them apart at a glance, so
+   blue, green and yellow each get a deeper shade (mixed toward black) and
+   green a light one (mixed toward white). No new hue.
+
+   A project keeps whatever id it was saved with. The twenty older ids that
+   are not in the list resolve to the nearest of the ten through
+   FOLDER_ALIAS, here for the swatch and in skin.css for the tokens, so an
+   old project simply changes colour; nothing stored has to be rewritten.
 
    These lived in involets-desktop.jsx, which the phone does not load -- and a
-   phone that can make a project needs the same twenty to offer. One list, in
+   phone that can make a project needs the same list to offer. One list, in
    a file both read, rather than a second one that would start identical and
    not stay that way. */
 const FOLDER_COLOURS = [
-  { id: 'sky', hex: '#4C9EE8' }, { id: 'lavender', hex: '#7C86E0' }, { id: 'sage', hex: '#4CAE74' },
-  { id: 'butter', hex: '#E2B03C' }, { id: 'peach', hex: '#E8925A' }, { id: 'coral', hex: '#E86D5C' },
-  { id: 'cream', hex: '#C0B49C' }, { id: 'teal', hex: '#33A9A0' }, { id: 'indigo', hex: '#5A65D6' },
-  { id: 'plum', hex: '#A063C4' }, { id: 'rose', hex: '#DE6E92' }, { id: 'clay', hex: '#B4785A' },
-  { id: 'moss', hex: '#7A9E4B' }, { id: 'ocean', hex: '#2F7EB5' }, { id: 'amber', hex: '#D98A2B' },
-  { id: 'slate', hex: '#6C7A8C' }, { id: 'mint', hex: '#5EC29A' }, { id: 'wine', hex: '#A9506B' },
-  { id: 'olive', hex: '#95893F' }, { id: 'ink', hex: '#5A5346' },
+  { id: 'sky', label: 'Sky', hex: '#CAE6FF' }, { id: 'lavender', label: 'Blue', hex: '#5094D4' },
+  { id: 'ocean', label: 'Deep blue', hex: '#386894' }, { id: 'mint', label: 'Light green', hex: '#B0EDD0' },
+  { id: 'sage', label: 'Green', hex: '#1DCB78' }, { id: 'moss', label: 'Deep green', hex: '#148E54' },
+  { id: 'butter', label: 'Yellow', hex: '#FDCA41' }, { id: 'amber', label: 'Deep yellow', hex: '#CAA234' },
+  { id: 'cream', label: 'Grey', hex: '#DDE1E3' }, { id: 'ink', label: 'Black', hex: '#000000' },
 ];
-const folderHex = (id) => (FOLDER_COLOURS.filter((c) => c.id === id)[0] || FOLDER_COLOURS[0]).hex;
+const FOLDER_ALIAS = {
+  peach: 'amber', coral: 'amber', clay: 'amber', rose: 'butter',
+  teal: 'mint', indigo: 'ocean', plum: 'ocean', olive: 'moss',
+  slate: 'cream', wine: 'ink',
+};
+const folderOf = (id) => FOLDER_COLOURS.filter((c) => c.id === (FOLDER_ALIAS[id] || id))[0] || FOLDER_COLOURS[0];
+const folderHex = (id) => folderOf(id).hex;
 const randomFolder = () => FOLDER_COLOURS[Math.floor(Math.random() * FOLDER_COLOURS.length)].id;
+/* An old id is moved onto its palette colour as the project is read in
+   (involets-backend.js, the store's rehydrate, and here for whatever loaded
+   before this file did), so it is saved back as a palette id the next time
+   the desk saves. Coral cannot simply be aliased in CSS like the rest: its
+   tokens are also the desk's danger colour. */
+const paletteTint = (id) => (id ? folderOf(id).id : id);
+(function () {
+  const IV = window.IV;
+  if (!IV) return;
+  [IV.projectsAll, IV.projects].forEach((list) => (list || []).forEach((p) => { if (p && p.tint) p.tint = paletteTint(p.tint); }));
+})();
 
 function deskZone() {
   var tz = window.IV && window.IV.business && window.IV.business.timeZone;
@@ -902,7 +924,7 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
       onPointerDown={(e) => e.stopPropagation()}
       style={{
         display: 'flex', alignItems: 'stretch', gap: 2, flex: '0 0 auto',
-        height: 34, padding: '0 8px 0 6px',
+        height: 41, padding: '0 8px 0 6px',
         background: 'var(--bg-page)',
         borderBottom: '1px solid var(--border-hairline)',
       }}
@@ -930,7 +952,7 @@ function WindowTabs({ tabs, at, active, onSelect, onClose, onMenu }) {
                    inside already truncates, so a narrow window shortens every
                    tab evenly instead of pushing the last one out of sight. */
                 flex: '1 1 0', minWidth: 0,
-                margin: '4px 0 0', padding: '0 4px 0 9px', height: 30,
+                margin: '5px 0 0', padding: '0 4px 0 10px', height: 36,
                 borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
                 background: on ? 'var(--surface-paper)' : 'transparent',
                 border: '1px solid ' + (on ? 'var(--border-hairline)' : 'transparent'),
@@ -1713,15 +1735,21 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
   const art = IVICONS && IVICONS.hasIcon(key);
   const d = drag || {};
   const px = (n) => Math.round(n * s);
+  /* The name is not printed under the tile; it appears above it on hover, as
+     a small dark tag. It is portalled to the body because the tray scrolls
+     sideways when it is full, and a scrolling box clips anything outside it. */
+  const tileRef = React.useRef(null);
+  const tagAt = on && !d.dragging && tileRef.current && typeof document !== 'undefined' ? tileRef.current.getBoundingClientRect() : null;
   return (
     <span
+      ref={tileRef}
       draggable={!!d.onDragStart}
       onDragStart={d.onDragStart}
       onDragOver={d.onDragOver}
       onDrop={d.onDrop}
       onDragEnd={d.onDragEnd}
       style={{
-        position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', width: px(58), flex: '0 0 auto', overflow: 'visible',
+        position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', width: px(48), flex: '0 0 auto', overflow: 'visible',
         opacity: d.dragging ? 0.4 : 1,
         transform: d.over ? 'translateY(-4px)' : 'none',
         transition: 'transform var(--dur-fast) var(--ease-standard), opacity var(--dur-fast) var(--ease-standard)',
@@ -1739,7 +1767,7 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           width: px(48), height: px(48), padding: 0,
           cursor: 'pointer',
-          transform: on ? 'translateY(-6px) scale(1.05)' : 'none',
+          transform: on ? 'translateY(-3px) scale(1.07)' : 'none',
           transition: 'transform var(--dur-base) var(--ease-out-soft), box-shadow var(--dur-base) var(--ease-standard)',
         }, art ? {
           /* the object is the icon: no tile, no border, nothing behind it */
@@ -1752,13 +1780,15 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
           boxShadow: on ? 'var(--highlight-top), var(--shadow-md)' : 'var(--highlight-soft), var(--shadow-xs)',
         })}
       >
-        {art ? <IVICONS.AppIcon lift app={key} size={px(46)} ground={it.ground} /> : <Icon name={it.icon || 'circle'} size={px(24)} />}
+        {art ? <IVICONS.AppIcon lift app={key} size={px(48)} ground={it.ground} /> : <Icon name={it.icon || 'circle'} size={px(24)} />}
         {it.badge ? <span style={{ position: 'absolute', top: 2, right: 2, minWidth: 17, height: 17, padding: '0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--status-overdue)', color: 'var(--surface-paper)', fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 'var(--fw-semibold)' }}>{it.badge}</span> : null}
       </button>
-      <span style={{ height: 5, marginTop: 4, display: 'flex', alignItems: 'center' }}>
-        {running ? <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--text-secondary)' }} /> : null}
-      </span>
-      <span style={{ fontFamily: 'var(--font-sans)', fontSize: s < 0.86 ? 10 : 11, lineHeight: 1.2, color: 'var(--text-secondary)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: px(58) }}>{it.label}</span>
+      {/* the open-app dot sits in the tray's bottom padding, so it never pushes the icons off centre */}
+      {running ? <span style={{ position: 'absolute', left: '50%', bottom: -7, width: 4, height: 4, marginLeft: -2, borderRadius: '50%', background: 'var(--text-secondary)' }} /> : null}
+      {tagAt ? ReactDOM.createPortal(
+        <span role="tooltip" style={{ position: 'fixed', left: tagAt.left + tagAt.width / 2, top: tagAt.top - 12, transform: 'translate(-50%, -100%)', zIndex: Z.modal + 80, pointerEvents: 'none', padding: '5px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-inverse)', color: 'var(--text-inverse)', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 'var(--fw-medium)', lineHeight: 1.2, whiteSpace: 'nowrap', boxShadow: 'var(--shadow-md)' }}>{it.label}</span>,
+        document.body
+      ) : null}
     </span>
   );
 }
@@ -1778,7 +1808,7 @@ function Dock2({ items, onOpen, onItemMenu, activeId, onReorder, style }) {
     if (!el || !el.parentElement) return undefined;
     const measure = () => {
       const avail = el.parentElement.clientWidth * 0.96 - 26 - items.length;
-      const natural = tileCount * 58 + dividerCount * 5 + Math.max(0, items.length - 1) * 10;
+      const natural = tileCount * 48 + dividerCount * 9 + Math.max(0, items.length - 1) * 6;
       const next = avail > 0 && natural > avail ? Math.max(0.7, avail / natural) : 1;
       setScale((p) => (Math.abs(p - next) > 0.005 ? next : p));
     };
@@ -1810,7 +1840,7 @@ function Dock2({ items, onOpen, onItemMenu, activeId, onReorder, style }) {
       data-part="dock-tray"
       ref={trayRef}
       style={{
-        display: 'flex', alignItems: 'flex-end', gap: Math.round(10 * scale), padding: '9px 12px 7px',
+        display: 'flex', alignItems: 'center', gap: Math.round(6 * scale), padding: '8px 8px 11px',
         background: 'rgb(255 253 249 / .38)',
         backdropFilter: 'blur(26px) saturate(1.8)',
         WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
@@ -1823,7 +1853,7 @@ function Dock2({ items, onOpen, onItemMenu, activeId, onReorder, style }) {
       }}
     >
       {items.map((it, i) => {
-        if (it.divider) return <span key={'d' + i} style={{ width: 1, height: Math.round(46 * scale), margin: '0 2px', flex: '0 0 auto', background: 'var(--border-subtle)', alignSelf: 'center' }} />;
+        if (it.divider) return <span key={'d' + i} style={{ width: 1, height: Math.round(30 * scale), margin: '0 4px', flex: '0 0 auto', background: 'var(--border-subtle)', alignSelf: 'center' }} />;
         return (
           <DockTile
             key={it.key || it.id}
@@ -2619,7 +2649,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.1.05';
+const APP_VERSION = '1.2.00';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';
@@ -2855,7 +2885,7 @@ function liftDsMenus() {
     el.style.zIndex = String(Z.menu);
 
     /* and lift the whole window with it, since that is what the dock and the
-       assistant are actually competing against */
+       widgets are actually competing against */
     const win = holderOf(el);
     if (win && !raised.has(win)) {
       raised.set(win, win.style.zIndex || '');
@@ -2987,7 +3017,7 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
-  FOLDER_COLOURS, folderHex, randomFolder,
+  FOLDER_COLOURS, FOLDER_ALIAS, folderOf, folderHex, randomFolder, paletteTint,
   DeskModal, Wordmark, About, APP_VERSION, APP_COPYRIGHT, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, sheetIntent, canTrackTime, NoHourlyProject, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();

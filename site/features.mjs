@@ -125,7 +125,7 @@ const FEATURES = {
       ['panel-bottom', 'A dock', 'The six core apps live in the dock with the ones you install. Drag tiles to reorder them.'],
       ['layout-grid', 'Widgets', 'A timer, today\'s total and what is unbilled, on the desk. Apps from the App Store bring widgets of their own.'],
       ['search', 'Search everything', 'Press ⌘K to find a project, a client, an invoice or an app and open it.'],
-      ['image', 'Seven wallpapers', 'Mist, Lavender and sky, Ruled paper, Sunrise, Clouds, Meridian and Sea glass. The desk takes its accent colour from the one you choose.'],
+      ['image', 'A meadow under a wide sky', 'The desk sits on a photograph of rolling hills, with the sky left clear where your windows go.'],
       ['keyboard', 'Shortcuts', 'Press ? for the list: search, close, reset a window\'s size, open a project in a new window.'],
     ],
     detail: [
@@ -329,7 +329,7 @@ const EVERYTHING = [
   ['invoicing', ['Invoices from tracked entries, one line each', 'Fixed-price invoices in parts', 'Your tax name and rate', 'Your own number prefix, never reused', 'Payment terms and due dates', 'Overdue invoices flagged by themselves', 'Draft, sent and paid, each undoable', 'Roll back an invoice to unbill its hours', 'Vector PDF with your logo and typefaces', 'Six kinds of payment instructions']],
   ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colours', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
   ['reports', ['Billed, unbilled, tracked and effective rate', '30 days, 6 months, a year or custom dates', 'Billing by month', 'A table of every project', 'Overview of today, this week and what is outstanding']],
-  ['desktop', ['Draggable, resizable windows', 'A dock you can reorder', 'Widgets', '⌘K search', 'Seven wallpapers', 'Sixteen avatars, or your photo', 'Keyboard shortcuts', 'A phone layout of tiles']],
+  ['desktop', ['Draggable, resizable windows', 'A dock you can reorder', 'Widgets', '⌘K search', 'A photo wallpaper', 'Sixteen avatars, or your photo', 'Keyboard shortcuts', 'A phone layout of tiles']],
   ['security', ['Two-factor sign-in with recovery codes', 'A code for unusual sign-ins', 'Signed-in devices, with sign out', 'Email changes confirmed by code', 'CSV export of your data', 'Delete your account from Settings', 'No advertising']],
 ];
 

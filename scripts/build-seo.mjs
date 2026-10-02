@@ -74,9 +74,6 @@ const PAGES = [
      and links to; two pages describing the same product would split one
      ranking between them, so the brochure is the one in the index. */
   { file: 'app.html', route: '/app', title: 'Your desk · Involets', noindex: true },
-  /* The assistant's rig on its own: a page for the people who build it, thin
-     for anyone arriving from a search. */
-  { file: 'duck.html', route: '/duck', title: 'Baby Duck, the assistant on the desk · Involets', noindex: true },
   { file: 'review.html', route: '/review', title: 'Review an invoice · Involets', noindex: true },
   { file: 'connect.html', route: '/connect', title: 'Connect the extension · Involets', noindex: true },
   { file: 'confirm.html', route: '/confirm', title: 'Confirm your email · Involets', noindex: true },

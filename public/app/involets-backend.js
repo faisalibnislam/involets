@@ -418,7 +418,7 @@ window.IVDB = window.IVDB || {};
     var tracked = num(p.trackedMinutes);
     var billedMinutes = num(p.billedMinutes);
     return {
-      id: p.id, name: p.name, clientId: p.clientId || '', tint: p.tint, model: p.model,
+      id: p.id, name: p.name, clientId: p.clientId || '', tint: (window.IVC && window.IVC.paletteTint) ? window.IVC.paletteTint(p.tint) : p.tint, model: p.model,
       rate: num(p.rate), price: num(p.price), billed: num(p.billed),
       billedMinutes: billedMinutes, historyMinutes: num(p.historyMinutes),
       trackedMinutes: tracked,

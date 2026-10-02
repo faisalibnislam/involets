@@ -15,40 +15,11 @@ const { Icon, Logo, Button, Card, Field, Input, Textarea, Select, Divider, Alert
 const PAGES = { privacy: '/privacy', terms: '/terms', support: '/support' };
 const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
 
-/* The desk's own blue, derived from the wallpaper Involets opens on. Read live
-   from the app module when it is loaded, and otherwise from this snapshot of
-   the same derivation — a static page should not have to pull a megabyte of
-   application to know what colour the product is. */
-/* extension/popup.css carries a copy of this for the toolbar popup, which
-   does not load this module. Change both together. */
-const DESK_BLUE = {
-  '--accent': 'rgb(58 111 216)',
-  '--accent-rgb': '58 111 216',
-  '--accent-surface': 'rgb(238 238 239)',
-  '--accent-edge': 'rgb(214 221 236)',
-  '--accent-wash': 'rgb(245 244 240)',
-  '--surface-sunken': 'rgb(231 233 239)',
-  '--field-bg': 'rgb(238 239 240)',
-  '--accent-ink': 'rgb(56 107 209)',
-  '--border-focus': 'rgb(58 111 216)',
-  '--text-link': 'rgb(53 101 196)',
-  '--text-link-hover': 'rgb(40 77 151)',
-  '--ring': '0 0 0 3px rgb(58 111 216 / .26)',
-  '--btn-primary-bg': 'rgb(58 111 216)',
-  '--border-selected': 'rgb(190 204 233)',
-  '--status-running': 'rgb(58 111 216)',
-  '--paper-lavender': 'rgb(235 236 239)',
-  '--edge-lavender': 'rgb(210 218 236)',
-  '--mount-lavender': 'rgb(146 174 228)',
-  '--ink-lavender': 'rgb(58 110 215)',
-};
-const deskBlue = () => {
-  const S = window.IVS;
-  if (S && S.wallVars && S.defaultWall) {
-    try { return S.wallVars(S.defaultWall.id); } catch (e) { /* fall through */ }
-  }
-  return DESK_BLUE;
-};
+/* The product's colours come from app/skin.css, which every document links
+   (the brand palette, the same whatever the wallpaper). These pages used to
+   set a snapshot of the wallpaper-derived blue inline, which beat the skin;
+   nothing is set here now. */
+const deskBlue = () => ({});
 
 /* ---------- the signed-out frame ---------- */
 function Shell({ children, page }) {
