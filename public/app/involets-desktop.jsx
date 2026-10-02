@@ -2675,7 +2675,7 @@ function Desk(props) {
         client: IV.clients.filter((c) => c.id === inv.clientId)[0] || {},
         payMethods: payMethods,
         pageSize: docPageSize,
-        currencySymbol: (IV.business && IV.business.currency) || '$',
+        /* No currencySymbol: the invoice's own currency decides (involets-pdf.js). */
         issued: inv.issued,
         due: inv.due,
       }).then(() => {

@@ -278,6 +278,31 @@ window.IVPDF = window.IVPDF || {};
     if (!sans) sans = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
     if (!sansBold) sansBold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
 
+    /* Money in the invoice's own currency, through the app's one formatter:
+       its symbol, its decimals (none for the yen) and its side of the figure.
+       A symbol the typeface has no glyph for (a rupee or a taka in a latin
+       subset) would print as "?", so then the ISO code stands in for it. */
+    var CUR = window.IVCUR;
+    /* Asked of the face itself: pdf-lib measures a missing glyph without
+       complaint and then draws an empty box, so a width is no answer. The
+       standard fonts have no face to ask and throw on what they cannot
+       encode, which is the answer for them. */
+    function has(font, str) {
+      try {
+        var face = font.embedder && font.embedder.font;
+        for (var i = 0; i < str.length; i += 1) {
+          if (face && face.hasGlyphForCodePoint) { if (!face.hasGlyphForCodePoint(str.codePointAt(i))) return false; }
+          else font.widthOfTextAtSize(str[i], 10);
+        }
+        return true;
+      } catch (e) { return false; }
+    }
+    var drawable = has(sans, symbol) && has(serifBold, symbol);
+    function cash(n) {
+      if (o.currencySymbol || !code || !CUR || !CUR.format) return money(n, drawable ? symbol : (code ? code + ' ' : '$'));
+      return drawable ? CUR.format(n, code) : CUR.format(n, code, { codeOnly: true });
+    }
+
     var size = SIZES[o.pageSize] || SIZES.A4;
     var page = doc.addPage(size);
     var W = size[0], H = size[1];
@@ -399,8 +424,8 @@ window.IVPDF = window.IVPDF || {};
         if (i > 0) y -= 12;
       });
       if (l.quantity != null) right(String(l.quantity), colHours, y, sans, 10, QUIET);
-      if (l.rate != null) right(money(l.rate, symbol), colRate, y, sans, 10, QUIET);
-      right(money(l.amount, symbol), colAmount, y, sans, 10);
+      if (l.rate != null) right(cash(l.rate), colRate, y, sans, 10, QUIET);
+      right(cash(l.amount), colAmount, y, sans, 10);
       y -= 13;
       if (l.detail) { text(l.detail, M, y, sans, 8.5, QUIET); y -= 12; }
       if (l.note) {
@@ -417,7 +442,7 @@ window.IVPDF = window.IVPDF || {};
          and a six-figure sum in a wide grotesque runs straight through a label
          sized for Helvetica. */
       right(label, colAmount - 120, y, strong ? sansBold : sans, strong ? 10 : 9.5, strong ? INK : QUIET);
-      right(money(amount, symbol), colAmount, y, strong ? serifBold : sans, strong ? 15 : 10);
+      right(cash(amount), colAmount, y, strong ? serifBold : sans, strong ? 15 : 10);
       y -= strong ? 22 : 16;
     }
     total('Subtotal', inv.subtotal);

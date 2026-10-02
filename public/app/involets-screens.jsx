@@ -2737,6 +2737,16 @@ function when(date) {
   return (/^\d{4}-\d{2}-\d{2}$/.test(String(date)) && IV && IV.shortDate ? IV.shortDate(date) : null) || String(date);
 }
 
+/* The symbol an invoice is shown in: its own currency's, read off the ISO
+   code it was issued in. It used to be the account's, so an invoice billed
+   in euros by somebody who works in pounds showed, and printed, pound signs. */
+function invSymbol(inv) {
+  const code = inv && inv.currency;
+  if (code && window.IVCUR && window.IVCUR.symbol) return window.IVCUR.symbol(code);
+  const IV = window.IV;
+  return (IV && IV.business && IV.business.currency) || '$';
+}
+
 function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
@@ -2846,7 +2856,7 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
             {inv.sentOn ? ', sent ' + inv.sentOn : ''}
             {inv.status === 'paid' ? (inv.paidOn ? ', paid ' + inv.paidOn : ', paid') : ', due ' + when(inv.due)}
           </span>
-          <Money amount={inv.total} size="md" tone={inv.status === 'overdue' ? 'owed' : 'default'} />
+          <Money amount={inv.total} currency={invSymbol(inv)} size="md" tone={inv.status === 'overdue' ? 'owed' : 'default'} />
         </div>
       </IVS.ScreenHeader>
 
@@ -2866,10 +2876,10 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
               business={docBusiness}
               client={client}
               number={inv.id}
-              issued={inv.issued || '\u2014'}
-              due={inv.due || '\u2014'}
+              issued={inv.issued || 'Not set'}
+              due={inv.due || 'Not set'}
               status={inv.status}
-              currency={IV.business.currency}
+              currency={invSymbol(inv)}
               lines={docLines}
               subtotal={inv.subtotal}
               taxLabel={IV.business.taxLabel}
