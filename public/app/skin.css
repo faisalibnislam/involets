@@ -159,7 +159,8 @@
 section[data-part="window"] {
   border-radius: 17px !important;
   border-color: rgb(11 20 30 / .08) !important;
-  box-shadow: 0 2px 6px rgb(20 40 70 / .05), 0 30px 70px -28px rgb(20 40 70 / .32) !important;
+  /* a hairline lift close in, and a soft spread that shows on every side */
+  box-shadow: 0 1px 2px rgb(20 40 70 / .06), 0 4px 12px -2px rgb(20 40 70 / .07), 0 18px 44px -14px rgb(20 40 70 / .22) !important;
 }
 section[data-part="window"] > header[data-part="titlebar"] {
   background: #FFFFFF !important;
