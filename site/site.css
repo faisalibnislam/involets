@@ -181,14 +181,18 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero { position: relative; padding: calc(var(--space-9) + var(--nav-h)) 0 0; overflow: hidden; }
 @media (max-width: 720px) { .hero { padding-top: calc(var(--space-7) + var(--nav-h)); } }
-/* The desk's wallpaper (involets-desktop.jsx, WALLPAPERS): the meadow
-   photograph, sky at the top where the copy sits and hills at the foot. */
+/* The hero's own sky: a film of clouds drifting (public/site/hero-sky.mp4, a
+   muted ten-second loop) over its first frame as a still, which is all that
+   shows while it loads and for anybody who has asked for less motion. The
+   fade below (::after) is painted over both. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
   background:
-    url("/app/wallpapers/meadow.webp") center bottom / cover no-repeat,
-    linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%);
+    url("/site/hero-sky.jpg") center / cover no-repeat,
+    linear-gradient(180deg, #6FB8F7 0%, #A6D3FA 100%);
 }
+.hero-video { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .hero-video { display: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
   background: linear-gradient(180deg, rgb(237 241 243 / 0), var(--bg-page));
