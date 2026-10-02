@@ -1723,22 +1723,6 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / .5); } 100% { box-shadow: 0 0 0 22px rgb(var(--accent-rgb) / 0); } }
 @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 
-/* The four numbers under the hero: tinted tiles, each with its own mark. */
-.stats { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-top: var(--space-10); }
-.stat {
-  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: var(--space-4); align-items: center;
-  padding: var(--space-6); border-radius: var(--radius-2xl);
-  box-shadow: var(--highlight-soft), var(--shadow-xs);
-  transition: transform var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
-}
-.stat:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: var(--highlight-soft), var(--shadow-md); }
-.stat-icon { grid-row: 1 / 3; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background: var(--surface-raised); box-shadow: var(--highlight-top), var(--shadow-sm); color: inherit; }
-.stat-icon svg { width: 22px; height: 22px; }
-.stat b { font-family: var(--font-serif); font-weight: 700; font-size: clamp(2.2rem, 3.6vw, 3rem); line-height: 1; letter-spacing: -.02em; color: var(--text-title); }
-.stat > span:last-child { margin-top: 6px; font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); line-height: 1.3; }
-@media (max-width: 900px) { .stats { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 460px) { .stat { padding: var(--space-5); column-gap: var(--space-3); } .stat-icon { width: 40px; height: 40px; } }
-
 /* How it works: three steps on a line, each with a small piece of the
    product drawn in markup, joined by a dashed path. */
 .how { position: relative; overflow: hidden; background: var(--p-white); } /* white, so the hero's fade has nothing grey to meet */
