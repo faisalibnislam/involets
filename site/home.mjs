@@ -110,6 +110,21 @@ export function home() {
   </div>
 </section>
 
+<section class="section-tight">
+  <div class="wrap">
+    <div class="section-head center" style="margin-bottom:var(--space-8)">
+      <span class="eyebrow">Security and privacy</span>
+      <h2 class="h2">Your books stay yours</h2>
+    </div>
+    <div class="cards four">
+      <div class="card"><span class="icon-tile tint-lavender">${icon('key-round')}</span><h3>Two-factor sign-in</h3><p>With ten recovery codes.</p></div>
+      <div class="card"><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><h3>Every device, listed</h3><p>Sign any of them out.</p></div>
+      <div class="card"><span class="icon-tile tint-butter">${icon('mail-check')}</span><h3>Codes, not links</h3><p>Email changes are confirmed.</p></div>
+      <div class="card"><span class="icon-tile tint-sage">${icon('download')}</span><h3>Your data, as CSV</h3><p>Export it any time.</p></div>
+    </div>
+  </div>
+</section>
+
 <section class="section store-band" id="app-store">
   <div class="wrap">
     <div class="store-hero">
@@ -152,21 +167,6 @@ export function home() {
         ${macMock()}
         <div class="btn-row"><a class="btn btn-paper" href="/features/time-tracking#mac">How it works ${arrow()}</a></div>
       </div>
-    </div>
-  </div>
-</section>
-
-<section class="section-tight">
-  <div class="wrap">
-    <div class="section-head center" style="margin-bottom:var(--space-8)">
-      <span class="eyebrow">Security and privacy</span>
-      <h2 class="h2">Your books stay yours</h2>
-    </div>
-    <div class="cards four">
-      <div class="card"><span class="icon-tile tint-lavender">${icon('key-round')}</span><h3>Two-factor sign-in</h3><p>With ten recovery codes.</p></div>
-      <div class="card"><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><h3>Every device, listed</h3><p>Sign any of them out.</p></div>
-      <div class="card"><span class="icon-tile tint-butter">${icon('mail-check')}</span><h3>Codes, not links</h3><p>Email changes are confirmed.</p></div>
-      <div class="card"><span class="icon-tile tint-sage">${icon('download')}</span><h3>Your data, as CSV</h3><p>Export it any time.</p></div>
     </div>
   </div>
 </section>
