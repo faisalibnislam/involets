@@ -202,6 +202,7 @@ const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folde
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
 const WALL_ACCENT = {
+  meadow: '#5094D4',           /* the sky's own blue */
   'lavender-sky': '#4F5CB2',   /* the house colour */
   ruled: '#4F5CB2',
   sunrise: '#B85C22',          /* burnt orange, clear of coral-as-overdue */
@@ -221,7 +222,9 @@ function accentFamily(hex) {
   const lum = (o) => 0.2126 * lin(o.r) + 0.7152 * lin(o.g) + 0.0722 * lin(o.b);
   const mix = (a, b, t) => ({ r: Math.round(a.r + (b.r - a.r) * t), g: Math.round(a.g + (b.g - a.g) * t), b: Math.round(a.b + (b.b - a.b) * t) });
   const rgb = (o) => 'rgb(' + o.r + ' ' + o.g + ' ' + o.b + ')';
-  const PAPER = { r: 250, g: 247, b: 241 };
+  /* Cool white since the October 2026 look (app/skin.css): the tints a
+     wallpaper gives the desk are mixed toward this rather than cream paper. */
+  const PAPER = { r: 247, g: 250, b: 253 };
   const INKY = { r: 0, g: 0, b: 0 };
 
   /* Solve the mix for a target luminance rather than a fixed ratio: equal mix
@@ -263,9 +266,13 @@ function accentFamily(hex) {
     '--text-link': ink(0.14),
     '--text-link-hover': ink(0.08),
     '--ring': '0 0 0 3px rgb(' + base.r + ' ' + base.g + ' ' + base.b + ' / .26)',
-    '--btn-primary-bg': rgb(base),
+    /* The primary button is ink, whatever the wallpaper: black pills are the
+       look (app/skin.css). The wallpaper's colour still marks selection,
+       focus and links. */
+    '--btn-primary-bg': '#0B0B0C',
     '--border-selected': at(0.6),
-    '--status-running': rgb(base),
+    /* A running clock is green, the one live colour in the look. */
+    '--status-running': '#16B86B',
 
     /* the lavender family was the house accent, so it follows the desk */
     '--paper-lavender': at(0.84),
@@ -276,7 +283,8 @@ function accentFamily(hex) {
 }
 
 const WALLPAPERS = [
-  { id: 'mist', label: 'Mist', kind: 'mist', tints: ['sky', 'cream'], isDefault: true },
+  { id: 'meadow', label: 'Meadow', kind: 'meadow', tints: ['sky', 'sage'], isDefault: true },
+  { id: 'mist', label: 'Mist', kind: 'mist', tints: ['sky', 'cream'] },
   { id: 'lavender-sky', label: 'Lavender & sky', kind: 'wash', tints: ['lavender', 'sky'] },
   { id: 'ruled', label: 'Ruled paper', kind: 'ruled', tints: ['cream', 'cream'] },
   { id: 'sunrise', label: 'Sunrise', kind: 'sunrise', tints: ['butter', 'peach'] },
@@ -295,7 +303,7 @@ function WallLayers({ w }) {
   return (
     <React.Fragment>
       <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.kind === 'ruled' ? 'var(--warm-50)' : 'var(--bg-page-deep)' }} />
-      {['ruled', 'sunrise', 'clouds', 'mist', 'meridian', 'seaglass'].indexOf(w.kind) !== -1 ? null : (
+      {['ruled', 'sunrise', 'clouds', 'mist', 'meridian', 'seaglass', 'meadow'].indexOf(w.kind) !== -1 ? null : (
         <React.Fragment>
           <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(80% 60% at 12% 8%, ' + c0 + ' 0%, transparent 62%)' }} />
           <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(70% 55% at 92% 88%, ' + c1 + ' 0%, transparent 60%)' }} />
@@ -364,7 +372,16 @@ function WallLayers({ w }) {
       {w.kind === 'ruled' ? (
         <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'repeating-linear-gradient(to bottom, transparent 0 27px, rgb(var(--shadow-ink) / .07) 27px 28px)' }} />
       ) : null}
-      {['mist', 'meridian', 'seaglass'].indexOf(w.kind) !== -1 ? null : (
+      {/* Meadow: the photograph of a sky over rolling hills (app/wallpapers),
+          anchored to the foot of the desk so the hills stay in view at any
+          window shape. The sky's own blue sits underneath while it loads. */}
+      {w.kind === 'meadow' ? (
+        <React.Fragment>
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(180deg, #A3D5FA 0%, #B8DDFB 55%, #7DBA4A 100%)' }} />
+          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'url("app/wallpapers/meadow.webp") center bottom / cover no-repeat' }} />
+        </React.Fragment>
+      ) : null}
+      {['mist', 'meridian', 'seaglass', 'meadow'].indexOf(w.kind) !== -1 ? null : (
         <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '160px 160px', opacity: 'var(--grain-opacity)', mixBlendMode: 'var(--grain-blend)' }} />
       )}
     </React.Fragment>
@@ -796,7 +813,7 @@ function Desk(props) {
   const [toast, setToast] = React.useState(null);
 
   const [paper, setPaper] = React.useState(() => {
-    const p = (saved && saved.paper) || 'mist';
+    const p = (saved && saved.paper) || 'meadow';
     return RETIRED_WALLS.indexOf(p) === -1 ? p : 'seaglass';
   });
   const [sort, setSort] = React.useState((saved && saved.sort) || 'activity');

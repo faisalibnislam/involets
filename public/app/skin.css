@@ -1,0 +1,177 @@
+/* The October 2026 look, for the app only.
+ *
+ * Sky-blue ground, white cards, black pill buttons, green and yellow as the
+ * two live colours, cool greys for everything else. One typeface, Inter
+ * Tight, for words and figures alike.
+ *
+ * Linked by app.html alone, after the design system's tokens, theme.css and
+ * the long override block, so it wins on equal terms; the marketing site and
+ * the other documents keep the paper look until they are moved on purpose.
+ * Nearly everything here is a token: the screens draw from tokens, so
+ * changing the token changes every window, menu, widget and sheet together.
+ * The few rules at the foot restyle the desk's own chrome, which has its
+ * shape set inline.
+ */
+
+:root {
+  /* ---- type: one family ----
+     Inter Tight for everything. The design system's serif slot points at it
+     too, so a heading set "in the serif" is simply a heading. */
+  --font-serif: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ls-display-xl: -.035em;
+  --ls-display-lg: -.033em;
+  --ls-display-md: -.03em;
+  --ls-display-sm: -.028em;
+  --ls-title-lg: -.025em;
+  --ls-title-md: -.02em;
+  --ls-money-xl: -.04em;
+  --ls-money-lg: -.035em;
+
+  /* ---- neutrals: the warm ramp, cooled ---- */
+  --warm-25: #FFFFFF;  --warm-50: #F8FAFB;  --warm-100: #F1F4F6;
+  --warm-150: #E9EDF0; --warm-200: #DDE1E3; --warm-300: #C9CED2;
+  --warm-400: #A9B0B5; --warm-500: #8A9197; --warm-600: #656C72;
+  --warm-700: #464C52; --warm-800: #2A2E33; --warm-900: #15181B;
+  --warm-950: #0B0B0C;
+
+  /* ---- the stationery ramps, retuned to the palette ---- */
+  --sky-100: #E5F2FF;  --sky-200: #CAE6FF;  --sky-350: #8EC1EE;  --sky-600: #3F7FBF;  --sky-800: #1E4E7E;
+  --lav-100: #ECEEFF;  --lav-200: #D8DCFF;  --lav-350: #A7B0F5;  --lav-600: #5563D6;  --lav-800: #2E3A8F;
+  --but-100: #FFF6D6;  --but-200: #FFE89A;  --but-350: #FDCA41;  --but-600: #8F6A00;  --but-800: #5E4600;
+  --pea-100: #FFEBDD;  --pea-200: #FFD3B3;  --pea-350: #FF9F5A;  --pea-600: #B4561B;  --pea-800: #6B3110;
+  --sag-100: #DDF8EA;  --sag-200: #B6EFD2;  --sag-350: #1DCB78;  --sag-600: #0E9F5A;  --sag-800: #0A5C36;
+  --cor-100: #FFE4E1;  --cor-200: #FFC5BF;  --cor-350: #FF8A7E;  --cor-600: #E5372B;  --cor-800: #8C1E16;
+  --cre-100: #F4F6F8;  --cre-200: #E6EAED;  --cre-350: #BCC3C9;
+
+  --shadow-ink: 20 40 70;
+  --highlight-ink: 255 255 255;
+  --grain-opacity: 0;
+
+  /* ---- surfaces and text ---- */
+  --bg-page: #F4F8FC;
+  --bg-page-deep: #CAE6FF;
+  --surface-paper: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #EEF2F5;
+  --surface-glass: rgb(255 255 255 / .72);
+  --surface-glass-strong: rgb(255 255 255 / .9);
+  --surface-inverse: #0B0B0C;
+  --field-bg: #F1F4F6;
+
+  --text-title: #0B0B0C;
+  --text-body: #15181B;
+  --text-secondary: #464C52;
+  --text-muted: #656C72;
+  --text-faint: #A9B0B5;
+  --text-inverse: #FFFFFF;
+
+  --border-hairline: rgb(11 20 30 / .07);
+  --border-subtle: rgb(11 20 30 / .10);
+  --border-strong: rgb(11 20 30 / .18);
+  --border-glass: rgb(255 255 255 / .8);
+
+  --money-positive: #0B0B0C;
+  --money-owed: #E5372B;
+  --money-muted: #8A9197;
+  --bar-track: #EEF2F5;
+  --bar-billed: #1DCB78;
+  --bar-unbilled: #FDCA41;
+  --bar-remaining: #C9CED2;
+
+  /* ---- one colour per state ---- */
+  --status-draft: #656C72;    --status-draft-surface: #F1F4F6;   --status-draft-edge: #DDE1E3;
+  --status-sent: #3F7FBF;     --status-sent-surface: #E5F2FF;    --status-sent-edge: #CAE6FF;
+  --status-paid: #0E9F5A;     --status-paid-surface: #DDF8EA;    --status-paid-edge: #B6EFD2;
+  --status-overdue: #E5372B;  --status-overdue-surface: #FFE4E1; --status-overdue-edge: #FFC5BF;
+  --status-unbilled: #8F6A00; --status-unbilled-surface: #FFF6D6; --status-unbilled-edge: #FFE89A;
+  --status-running: #16B86B;  --status-running-surface: #DDF8EA; --status-running-edge: #B6EFD2;
+  --status-archived: #8A9197; --status-archived-surface: #F1F4F6; --status-archived-edge: #DDE1E3;
+  --success: #0E9F5A; --success-surface: #DDF8EA;
+  --warning: #8F6A00; --warning-surface: #FFF6D6;
+  --danger: #E5372B;  --danger-surface: #FFE4E1;
+  --info: #3F7FBF;    --info-surface: #E5F2FF;
+
+  /* ---- buttons: black pills, flat ---- */
+  --btn-primary-bg: #0B0B0C;
+  --btn-primary-bg-hover: #26292D;
+  --btn-primary-text: #FFFFFF;
+  --btn-sheen: linear-gradient(transparent, transparent);
+  --btn-sheen-paper: linear-gradient(transparent, transparent);
+  --btn-depth-sm: 0 1px 2px rgb(0 0 0 / .14);
+  --btn-depth-md: 0 1px 2px rgb(0 0 0 / .12), 0 4px 10px -4px rgb(0 0 0 / .22);
+  --btn-depth-lg: 0 2px 4px rgb(0 0 0 / .12), 0 10px 22px -10px rgb(0 0 0 / .32);
+  --btn-depth-lg-hover: 0 2px 4px rgb(0 0 0 / .14), 0 14px 28px -12px rgb(0 0 0 / .36);
+  --btn-depth-paper-sm: inset 0 0 0 1px rgb(11 20 30 / .10);
+  --btn-depth-paper-md: inset 0 0 0 1px rgb(11 20 30 / .10), 0 1px 2px rgb(11 20 30 / .05);
+  --btn-depth-paper-lg: inset 0 0 0 1px rgb(11 20 30 / .10), 0 4px 12px -6px rgb(11 20 30 / .14);
+  --btn-depth-press: inset 0 1px 2px rgb(0 0 0 / .18);
+  --btn-depth-paper-press: inset 0 1px 2px rgb(11 20 30 / .12);
+
+  /* ---- corners and depth: rounder, softer ---- */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-card: 22px;
+  --radius-sheet: 28px;
+  --radius-input: 14px;
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-ink) / .05);
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-ink) / .04), 0 6px 18px -10px rgb(var(--shadow-ink) / .14);
+  --shadow-md: 0 2px 4px rgb(var(--shadow-ink) / .04), 0 12px 28px -12px rgb(var(--shadow-ink) / .18);
+  --shadow-float: 0 2px 6px rgb(var(--shadow-ink) / .05), 0 24px 56px -20px rgb(var(--shadow-ink) / .28);
+  --highlight-soft: inset 0 0 0 0 transparent;
+  --highlight-top: inset 0 0 0 0 transparent;
+  --ring: 0 0 0 3px rgb(80 148 212 / .3);
+  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 5px rgb(80 148 212 / .35);
+}
+
+/* Headings. Everything that used to ask for the serif now gets Inter Tight
+   at medium weight with tight tracking, whether it asked through a type class
+   or inline: the screens set many titles with fontFamily var(--font-serif)
+   in their own style attribute, which is what the attribute selector finds. */
+.iv-display-xl, .iv-display-lg, .iv-display-md, .iv-display-sm, .iv-title-lg, .iv-title-md, .iv-quote,
+[style*="font-serif"] {
+  font-weight: 500 !important;
+  letter-spacing: -.025em !important;
+}
+
+/* Figures: big and tight, the way the reference sets "85%" and "26h". */
+.iv-money-xl, .iv-money-lg, .iv-money-md {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: -.035em !important;
+}
+.iv-timer, .iv-duration-lg {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: -.03em !important;
+}
+
+/* ---- the desk's chrome ----
+   Windows are white cards with a white title bar; the controls in it sit on
+   the same white rather than a tinted strip. */
+section[data-part="window"] {
+  border-radius: 24px !important;
+  border-color: rgb(11 20 30 / .08) !important;
+  box-shadow: 0 2px 6px rgb(20 40 70 / .05), 0 30px 70px -28px rgb(20 40 70 / .32) !important;
+}
+section[data-part="window"] > header[data-part="titlebar"] {
+  background: #FFFFFF !important;
+  border-bottom-color: rgb(11 20 30 / .06) !important;
+}
+
+/* The dock and the menu bar are solid white bars, as in the reference's top
+   navigation, rather than frosted glass that takes on the wallpaper's green. */
+[data-part="dock-tray"] {
+  background: rgb(255 255 255 / .92) !important;
+  border-color: rgb(255 255 255 / .9) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 2px 6px rgb(20 40 70 / .06), 0 18px 40px -18px rgb(20 40 70 / .3) !important;
+}
+[data-part="menubar"] {
+  background: rgb(255 255 255 / .9) !important;
+  border-bottom-color: rgb(11 20 30 / .06) !important;
+}
