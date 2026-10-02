@@ -187,7 +187,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, #A9D5FF 0%, #CAE6FF 45%, #E6F3FF 100%);
+  background: linear-gradient(180deg, #4FA6F2 0%, #7DBDF8 28%, #B5DBFD 58%, #E6F3FF 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: -1; pointer-events: none;
@@ -208,7 +208,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero .demo-caption { color: var(--text-title); }
 .hero .demo-caption svg { color: var(--text-title); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
-.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
+.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); color: rgb(0 0 0 / .78); } /* darker than elsewhere: it sits on the deep end of the sky */
 /* Compact, so the live desk below starts well above the fold. */
 .hero-copy .display { font-size: clamp(2.1rem, 4.2vw, 3.25rem); }
 .hero .demo { margin-top: var(--space-8); }
