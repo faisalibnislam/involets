@@ -138,22 +138,22 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 /* In the bar the buttons are the desk's small Button: 32px, 13px type. */
 .nav-actions .btn-sm { height: 32px; padding: 0 13px; }
 .menu-panel {
-  position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  position: absolute; top: calc(100% + 10px); left: 0;
   width: min(640px, calc(100vw - 32px)); padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
   background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-xl);
   box-shadow: var(--highlight-soft), var(--shadow-float);
   animation: fade-up var(--dur-base) var(--ease-out-soft);
 }
-/* The Features menu opens centred under the whole bar, not under its
-   button: the details holding it is not a containing block; the bar is. */
-.nav-links details { position: static; }
-.nav { position: relative; }
+/* The Features menu opens under its button, its left edge on the button's. */
+.nav-links details { position: relative; }
 .nav-links .menu-panel a { display: flex; align-items: flex-start; gap: 12px; height: auto; padding: 12px; border-radius: var(--radius-md); }
+/* the tile keeps its size beside a long line, so every title starts at the same x */
+.menu-panel .icon-tile { flex: 0 0 auto; }
 .menu-panel a:hover { background: var(--surface-sunken); }
 .menu-panel b { display: block; color: var(--text-title); font-weight: var(--fw-semibold); font-size: var(--fs-body-md); line-height: 1.3; }
 .menu-panel small { display: block; color: var(--text-muted); font-size: var(--fs-body-sm); line-height: 1.4; margin-top: 2px; font-weight: var(--fw-regular); }
 .menu-panel .all { grid-column: 1 / -1; justify-content: center; align-items: center !important; color: var(--text-link) !important; font-weight: var(--fw-semibold); border-top: 1px solid var(--border-hairline); border-radius: 0 0 var(--radius-md) var(--radius-md) !important; margin-top: 4px; }
-@keyframes fade-up { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .mobile-menu { display: none; }
 .mobile-menu > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-pill); color: var(--text-title); }
