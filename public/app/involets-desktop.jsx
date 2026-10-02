@@ -1125,8 +1125,9 @@ function Desk(props) {
      overlap — a first payment is a cha-ching AND a celebration — and because
      each clears itself on its own clock. */
   const [printing, setPrinting] = React.useState(null);
-  /* A4 unless the Document panel says otherwise. */
-  const [docPageSize, setDocPageSize] = React.useState('A4');
+  /* A4 unless the preview's Page size says otherwise, and remembered with the
+     desk, so the phone and the next session export at the same size. */
+  const [docPageSize, setDocPageSize] = React.useState((saved && saved.docPageSize === 'Letter') ? 'Letter' : 'A4');
   const [chaching, setChaching] = React.useState(null);
   const [shredding, setShredding] = React.useState(null);
   const [celebration, setCelebration] = React.useState(null);
@@ -1555,7 +1556,7 @@ function Desk(props) {
           focus: focus, widgetPos: widgetPos, onTop: onTop, paper: paper, sort: sort, drawerLayout: drawerLayout,
           running: running, minutes: minutes, startedAt: startedAt, track: track, timerProject: timerProject, timerWhat: timerWhat, whatFor: whatFor, extraClients: extraClients, readNotes: readNotes,
           projectState: projectState, brand: brand, biz: biz, dock: dock, dockSeen: DOCK_DEFAULT, dockOrder: DOCK_ORDER, staffRole: staffRole, appVersions: appVersions, notif: notif, payMethods: payMethods, recentCur: recentCur, avatar: avatar, avatarPhoto: avatarPhoto, events: events.map((e) => ({ id: e.id, icon: e.icon, tint: e.tint, title: e.title, body: e.body, when: e.when, opens: e.opens })), coreOff: coreOff,
-          milestones: milestones, assist: assist,
+          milestones: milestones, assist: assist, docPageSize: docPageSize,
           installed: installed, seeded: seeded, addonData: addonData, addonWidgets: addonWidgets, sizes: sizes,
         }));
       } catch (e) {
@@ -1571,7 +1572,7 @@ function Desk(props) {
     flushSave.current = write;
     const t = setTimeout(write, 320);
     return () => clearTimeout(t);
-  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole]);
+  }, [drawerLayout, wins, focus, widgetPos, onTop, paper, sort, running, minutes, startedAt, track, timerProject, timerWhat, whatFor, extraClients, projectState, brand, biz, readNotes, dock, appVersions, events, notif, payMethods, recentCur, avatar, avatarPhoto, coreOff, milestones, assist, installed, addonData, addonWidgets, sizes, staffRole, docPageSize]);
 
   /* pagehide rather than beforeunload: it fires on a reload, on a close, and
      on the back/forward cache, which beforeunload does not reliably do. The
@@ -3080,7 +3081,7 @@ function Desk(props) {
     if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
     if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
-    if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} />;
+    if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} pageSize={docPageSize} onPageSize={setDocPageSize} />;
     return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
   };
 

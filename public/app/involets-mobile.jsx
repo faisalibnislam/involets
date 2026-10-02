@@ -809,14 +809,14 @@ function MobileApp(props) {
     say('Building ' + inv.id + '.pdf');
     /* The desk hands over five more things than this used to. Without them a
        phone produced an unbranded invoice with no bank details on it -- the
-       same invoice, a different document. pageSize is not saved anywhere, so
-       A4 is what the desk uses on every reload too. */
+       same invoice, a different document. The page size is the desk's, as
+       its invoice preview last set it. */
     window.IVPDF.download(inv, {
       business: IV.business,
       brand: desk.brand,
       client: IV.clients.filter(function (c) { return c.id === inv.clientId; })[0] || {},
       payMethods: desk.payMethods || [],
-      pageSize: 'A4',
+      pageSize: desk.docPageSize === 'Letter' ? 'Letter' : 'A4',
       /* No currencySymbol: the invoice's own currency decides (involets-pdf.js). */
       issued: inv.issued,
       due: inv.due,

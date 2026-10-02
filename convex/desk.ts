@@ -78,6 +78,8 @@ const invoiceRow = v.object({
   sentAt: v.optional(v.number()),
   entryIds: v.array(v.string()),
   posted: v.optional(v.any()),
+  /* What the client should read with it: printed above the payment block. */
+  notes: v.optional(v.string()),
 });
 
 const trashRow = v.object({
