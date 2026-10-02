@@ -132,10 +132,12 @@
       else window.addEventListener('resize', fitStore);
     };
     if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (es) {
-        if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); openStore(); }
+      // Its own name: every var in this file shares one scope, and a second
+      // "io" once made this disconnect the reveal observer below.
+      var storeIo = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { storeIo.disconnect(); openStore(); }
       }, { rootMargin: '600px 0px' });
-      io.observe(store);
+      storeIo.observe(store);
     } else {
       window.addEventListener('load', openStore);
     }
@@ -182,13 +184,65 @@
     [].slice.call(el.querySelectorAll('[data-count]')).forEach(countUp);
     if (el.hasAttribute('data-count')) countUp(el);
   };
-  var watched = [].slice.call(document.querySelectorAll('[data-reveal]'));
+  var watched = [].slice.call(document.querySelectorAll('[data-reveal]')).filter(function (el) { return !el.closest('.tour-panel'); });
   if ('IntersectionObserver' in window && !still) {
     var io = new IntersectionObserver(function (list) {
       list.forEach(function (x) { if (x.isIntersecting) { seen(x.target); io.unobserve(x.target); } });
     }, { threshold: 0.35 });
     watched.forEach(function (el) { io.observe(el); });
   } else watched.forEach(seen);
+
+  /* ---- What is in it: the tour ----
+     One feature at a time: clicking an item opens its window on the stage,
+     in its colour, with its bars and figures playing again. While the tour
+     is in view it moves on by itself each time the item's bar fills (a CSS
+     animation, so hovering pauses it); out of view it waits. */
+  var tour = document.querySelector('[data-tour]');
+  if (tour) {
+    var items = [].slice.call(tour.querySelectorAll('.tour-item'));
+    var panels = [].slice.call(tour.querySelectorAll('.tour-panel'));
+    var tourStage = tour.querySelector('.tour-stage');
+    var current = 0;
+    var replay = function (panel) {
+      [].slice.call(panel.querySelectorAll('[data-reveal]')).forEach(function (el) {
+        if (still) { el.classList.add('in'); return; }
+        var hold = [].slice.call(el.querySelectorAll('*')).concat(el);
+        hold.forEach(function (x) { x.style.transition = 'none'; });
+        el.classList.remove('in');
+        void el.offsetWidth;
+        hold.forEach(function (x) { x.style.transition = ''; });
+        requestAnimationFrame(function () { seen(el); });
+      });
+    };
+    var show = function (i) {
+      current = (i + items.length) % items.length;
+      items.forEach(function (it, k) {
+        it.classList.toggle('on', k === current);
+        it.querySelector('.tour-tab').setAttribute('aria-selected', k === current ? 'true' : 'false');
+        // Restart the bar: a fresh element starts its animation from the beginning.
+        if (k === current) { var bar = it.querySelector('.tour-bar'); var fresh = bar.cloneNode(true); bar.parentNode.replaceChild(fresh, bar); }
+      });
+      panels.forEach(function (p, k) { p.classList.toggle('on', k === current); });
+      tourStage.className = tourStage.className.replace(/\btint-\S+/, 'tint-' + items[current].getAttribute('data-tint'));
+      replay(panels[current]);
+    };
+    items.forEach(function (it, k) {
+      it.querySelector('.tour-tab').addEventListener('click', function () { show(k); });
+    });
+    tour.addEventListener('animationend', function (e) {
+      if (e.animationName === 'tour-fill') show(current + 1);
+    });
+    if (!still && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (x) {
+          if (x.intersectionRatio >= 0.5 && !tour.classList.contains('playing')) {
+            tour.classList.add('playing');
+            show(current);
+          } else if (!x.isIntersecting) tour.classList.remove('playing');
+        });
+      }, { threshold: [0, 0.5] }).observe(tour);
+    } else panels.forEach(function (p) { if (p.classList.contains('on')) replay(p); });
+  }
 
   /* ---- How it works plays ----
      It waits for the visitor: nothing moves until most of the three steps
@@ -205,7 +259,7 @@
     var paidCard = flow.querySelector('.mini-paid');
     var hms = function (s) { return Math.floor(s / 3600) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60); };
     var run = 0, timers = [];
-    var later = function (fn, ms) { var r = run; timers.push(setTimeout(function () { if (r === run) fn(); }, ms)); };
+    var flowLater = function (fn, ms) { var r = run; timers.push(setTimeout(function () { if (r === run) fn(); }, ms)); };
     var tween = function (dur, fn, done) {
       var r = run, start = performance.now();
       var step = function (now) {
@@ -226,7 +280,7 @@
     var invoice = function () {
       amts.forEach(function (el, i) {
         var to = +el.getAttribute('data-amt');
-        later(function () {
+        flowLater(function () {
           tween(1000, function (e) { vals[i] = Math.round(to * e * 100) / 100; el.textContent = money(vals[i]); paintSum(); });
         }, i * 300);
       });
@@ -234,9 +288,9 @@
     var stamp = function () { if (paidCard) paidCard.classList.add('stamped'); };
     var cycle = function () {
       zeroInvoice();
-      later(invoice, 400);
-      later(stamp, 2100);
-      later(cycle, 7000);
+      flowLater(invoice, 400);
+      flowLater(stamp, 2100);
+      flowLater(cycle, 7000);
     };
     // First frame: zeros, a waiting stamp. Back to it whenever the steps leave.
     var reset = function () {
@@ -251,13 +305,13 @@
         var to = +clock.getAttribute('data-clock');
         tween(1500, function (e) { clock.textContent = hms(Math.round(to * e)); }, function () {
           var at = to;
-          var tick = function () { clock.textContent = hms(++at); later(tick, 1000); };
-          later(tick, 1000);
+          var tick = function () { clock.textContent = hms(++at); flowLater(tick, 1000); };
+          flowLater(tick, 1000);
         });
       }
-      later(invoice, 1100);
-      later(stamp, 2900);
-      later(cycle, 7000);
+      flowLater(invoice, 1100);
+      flowLater(stamp, 2900);
+      flowLater(cycle, 7000);
     };
     reset();
     flow.classList.add('armed');

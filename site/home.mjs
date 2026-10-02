@@ -96,16 +96,20 @@ export function home() {
       <span class="eyebrow">What is in it</span>
       <h2 class="h2">The work, the hours and the money</h2>
     </div>
-    <div class="tiles">
-      ${FEATURES.map((f) => `<a class="tile" href="/features/${f.slug}">
-        <div class="tile-art tint-${f.tint} grain">${f.mock()}</div>
-        <div class="tile-copy">
-          <span class="eyebrow eyebrow-accent">${icon(f.icon, 'style="width:14px;height:14px"')} ${f.eyebrow}</span>
-          <h3>${f.title}</h3>
-          <p>${f.text}</p>
-          <span class="go">Learn more ${arrow()}</span>
-        </div>
-      </a>`).join('\n      ')}
+    <div class="tour" data-tour>
+      <div class="tour-list" role="tablist" aria-label="What is in it">
+        ${FEATURES.map((f, i) => `<div class="tour-item${i === 0 ? ' on' : ''}" data-tint="${f.tint}">
+          <button class="tour-tab" type="button" role="tab" id="tour-tab-${f.slug}" aria-controls="tour-${f.slug}" aria-selected="${i === 0}">
+            <span class="icon-tile tint-${f.tint}">${icon(f.icon)}</span>
+            <span class="tour-words"><b>${f.title}</b><small>${f.text}</small></span>
+          </button>
+          <a class="go" href="/features/${f.slug}">Learn more about ${f.eyebrow.toLowerCase()} ${arrow()}</a>
+          <span class="tour-bar" aria-hidden="true"><i></i></span>
+        </div>`).join('\n        ')}
+      </div>
+      <div class="tour-stage tint-${FEATURES[0].tint} grain">
+        ${FEATURES.map((f, i) => `<div class="tour-panel${i === 0 ? ' on' : ''}" id="tour-${f.slug}" role="tabpanel" aria-labelledby="tour-tab-${f.slug}">${f.mock()}</div>`).join('\n        ')}
+      </div>
     </div>
     <div class="store-in" id="app-store">
     <div class="store-copy">
