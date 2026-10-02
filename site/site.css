@@ -180,21 +180,27 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero { position: relative; padding: calc(var(--space-9) + var(--nav-h)) 0 0; overflow: hidden; }
 @media (max-width: 720px) { .hero { padding-top: calc(var(--space-7) + var(--nav-h)); } }
-/* The hero's own sky: a film of clouds drifting (public/site/hero-sky.mp4, a
-   muted ten-second loop) over its first frame as a still, which is all that
-   shows while it loads and for anybody who has asked for less motion. The
-   fade below (::after) is painted over both. */
+/* The hero's own sky: a light blue gradient with clouds drifting across it
+   (public/site/hero-clouds.webp, transparent, with a margin on its right so
+   the tiles do not touch). Two rows of the same clouds at two sizes; each
+   row moves exactly one tile in the same time, so the loop has no seam and
+   the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background:
-    url("/site/hero-sky.jpg") center / cover no-repeat,
-    linear-gradient(180deg, #6FB8F7 0%, #A6D3FA 100%);
+  background: linear-gradient(180deg, #A9D5FF 0%, #CAE6FF 45%, #E6F3FF 100%);
 }
-.hero::before { top: -30%; } /* the still, raised with the film below */
-/* Raised by 30% of the hero: it starts that far above the section (which
-   clips it) and still reaches the foot, so the sky moves up without a gap. */
-.hero-video { position: absolute; left: 0; right: 0; top: -30%; bottom: 0; z-index: -1; width: 100%; height: 130%; object-fit: cover; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .hero-video { display: none; } }
+.hero-clouds {
+  position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: -1; pointer-events: none;
+  background:
+    url("/site/hero-clouds.webp") 0 18px / 1500px auto repeat-x,
+    url("/site/hero-clouds.webp") -320px 430px / 900px auto repeat-x;
+  opacity: .95;
+  animation: hero-drift 120s linear infinite;
+}
+@keyframes hero-drift {
+  to { background-position: -1500px 18px, -1220px 430px; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-clouds { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
   background: linear-gradient(180deg, rgb(237 241 243 / 0), var(--bg-page));
