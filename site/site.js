@@ -32,10 +32,13 @@
     var small = function () { return window.matchMedia('(max-width: 720px)').matches; };
     var frame = null;
 
+    var mock = stage.querySelector('.desk-mock');
     var fit = function () {
-      if (!frame) return;
-      frame.style.transform = 'scale(' + (stage.clientWidth / 1440) + ')';
+      var k = 'scale(' + (stage.clientWidth / 1440) + ')';
+      if (mock) mock.style.transform = k;
+      if (frame) frame.style.transform = k;
     };
+    fit();
 
     var load = function () {
       if (frame || small()) return;
@@ -86,6 +89,74 @@
       if (e.key === 'involet.auth.v1' && e.newValue) window.location.href = '/app';
     });
   }
+
+  /* ---- the drawn desk comes alive ----
+     Clocks tick from their starting second ([data-tick], "h:mm:ss" or with
+     data-format="hm" "1h 24m" / "1:24"), money counts up the first time it is
+     seen ([data-count]), bars grow when they scroll in ([data-reveal] gets
+     .in), and two things cycle: an invoice that gets paid and apps that
+     install themselves ([data-cycle]). With reduced motion everything is
+     simply shown in its final state. */
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var ticks = [].slice.call(document.querySelectorAll('[data-tick]'));
+  var t0 = Date.now();
+  var paint = function () {
+    var gone = Math.floor((Date.now() - t0) / 1000);
+    ticks.forEach(function (el) {
+      var s = (+el.getAttribute('data-tick') || 0) + (still ? 0 : gone);
+      var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      var f = el.getAttribute('data-format');
+      if (f === 'hm') el.textContent = /h/.test(el.textContent) ? h + 'h ' + pad(m) + 'm' : h + ':' + pad(m);
+      else el.textContent = h + ':' + pad(m) + ':' + pad(sec);
+    });
+  };
+  if (ticks.length) { paint(); if (!still) setInterval(paint, 1000); }
+
+  var money = function (n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var countUp = function (el) {
+    var to = +el.getAttribute('data-count');
+    if (still) { el.textContent = money(to); return; }
+    var start = performance.now(), dur = 1100;
+    var step = function (now) {
+      var p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = money(to * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
+  var seen = function (el) {
+    if (el.hasAttribute('data-reveal')) el.classList.add('in');
+    [].slice.call(el.querySelectorAll('[data-count]')).forEach(countUp);
+    if (el.hasAttribute('data-count')) countUp(el);
+  };
+  var watched = [].slice.call(document.querySelectorAll('[data-reveal]'));
+  if ('IntersectionObserver' in window && !still) {
+    var io = new IntersectionObserver(function (list) {
+      list.forEach(function (x) { if (x.isIntersecting) { seen(x.target); io.unobserve(x.target); } });
+    }, { threshold: 0.35 });
+    watched.forEach(function (el) { io.observe(el); });
+  } else watched.forEach(seen);
+
+  [].slice.call(document.querySelectorAll('[data-cycle]')).forEach(function (el) {
+    if (still) { if (el.getAttribute('data-cycle') === 'paid') el.classList.add('on'); return; }
+    var every = +el.getAttribute('data-every') || 3000;
+    if (el.getAttribute('data-cycle') === 'paid') {
+      setInterval(function () { el.classList.toggle('on'); }, every);
+      return;
+    }
+    /* install: one app at a time goes Get, then busy, then Open; when every
+       one is open they all go back and it starts again. */
+    var apps = [].slice.call(el.children), i = 0;
+    setInterval(function () {
+      if (i >= apps.length) { apps.forEach(function (a) { a.classList.remove('busy', 'done'); }); i = 0; return; }
+      var a = apps[i];
+      a.classList.add('busy');
+      setTimeout(function () { a.classList.remove('busy'); a.classList.add('done'); }, 900);
+      i += 1;
+    }, every);
+  });
 
   /* ---- help centre search ----
      The index is the article list, written into the page by the build. Every

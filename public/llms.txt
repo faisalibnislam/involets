@@ -2,7 +2,7 @@
 
 > Free time tracking and invoicing for freelancers: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, and reports. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. There is no paid plan and no card.
 
-Involets is built for one person who bills by the hour or by the project. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar.
+Involets is built for one person who bills by the hour or by the project. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar, and a Mac app puts it in the menu bar.
 
 ## Product
 

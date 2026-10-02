@@ -1,6 +1,7 @@
 /* The home page. Every claim on it is something the desk does today. Kept
    short on purpose: the live desk in the hero does most of the explaining. */
-import { page, icon, arrow, tick, shot, closing, faq, faqLd, SITE, SIGNUP } from './layout.mjs';
+import { page, icon, arrow, tick, closing, faq, faqLd, SITE, SIGNUP } from './layout.mjs';
+import { deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, extensionMock, macMock, storeIcon, STORE_APPS } from './mocks.mjs';
 
 export const HOME_FAQ = [
   { q: 'Is Involets really free?', a: '<p>Yes. Every feature is in the free account, and you never enter a card.</p>' },
@@ -11,10 +12,10 @@ export const HOME_FAQ = [
 ];
 
 const FEATURES = [
-  { slug: 'time-tracking', tint: 'sage', icon: 'timer', eyebrow: 'Time tracking', title: 'Every hour, on the right day', text: 'One timer at a time. Read the day, the week or the month.', shot: ['timesheet', 'The Timesheet window'] },
-  { slug: 'invoicing', tint: 'peach', icon: 'file-text', eyebrow: 'Invoicing', title: 'Invoices from tracked hours', text: 'Tick the hours, add your tax, download a branded PDF.', shot: ['invoices', 'The Invoices window'] },
-  { slug: 'clients-and-projects', tint: 'sky', icon: 'folder-open', eyebrow: 'Clients and projects', title: 'Hourly or fixed price', text: 'See what is billed, unbilled and left on every project.', shot: ['projects', 'The Projects window'] },
-  { slug: 'reports', tint: 'coral', icon: 'chart-column', eyebrow: 'Reports', title: 'What the month earned', text: 'Billed, unbilled, tracked and your real hourly rate.', shot: ['reports', 'The Reports window'] },
+  { slug: 'time-tracking', tint: 'sage', icon: 'timer', eyebrow: 'Time tracking', title: 'Every hour, on the right day', text: 'One timer at a time. Read the day, the week or the month.', mock: timesheetMock },
+  { slug: 'invoicing', tint: 'peach', icon: 'file-text', eyebrow: 'Invoicing', title: 'Invoices from tracked hours', text: 'Tick the hours, add your tax, download a branded PDF.', mock: invoicesMock },
+  { slug: 'clients-and-projects', tint: 'sky', icon: 'folder-open', eyebrow: 'Clients and projects', title: 'Hourly or fixed price', text: 'See what is billed, unbilled and left on every project.', mock: projectsMock },
+  { slug: 'reports', tint: 'coral', icon: 'chart-column', eyebrow: 'Reports', title: 'What the month earned', text: 'Billed, unbilled, tracked and your real hourly rate.', mock: reportsMock },
 ];
 
 export function home() {
@@ -38,7 +39,7 @@ export function home() {
           <span class="demo-live"><i></i>Live</span>
         </div>
         <div class="demo-stage" data-demo>
-          <img src="/site/shots/desk.webp" width="1440" height="900" alt="The Involets desk with the Overview open, two widgets and the dock" fetchpriority="high">
+          ${deskMock()}
           <div class="demo-cover">
             <a class="btn btn-primary btn-lg btn-pulse" href="/app" data-demo-start>${icon('mouse-pointer-2')} <span class="wide-only">Click to try it</span><span class="narrow-only">Open the live desk</span></a>
           </div>
@@ -106,7 +107,7 @@ export function home() {
     </div>
     <div class="tiles">
       ${FEATURES.map((f) => `<a class="tile" href="/features/${f.slug}">
-        <div class="tile-art tint-${f.tint} grain">${shot(f.shot[0], f.shot[1])}</div>
+        <div class="tile-art tint-${f.tint} grain">${f.mock()}</div>
         <div class="tile-copy">
           <span class="eyebrow eyebrow-accent">${icon(f.icon, 'style="width:14px;height:14px"')} ${f.eyebrow}</span>
           <h3>${f.title}</h3>
@@ -118,25 +119,47 @@ export function home() {
   </div>
 </section>
 
-<section class="section-tight">
+<section class="section store-band" id="app-store">
   <div class="wrap">
+    <div class="store-hero">
+      <div class="store-copy">
+        <span class="eyebrow">App Store</span>
+        <h2 class="h2">Thirty small apps. All free.</h2>
+        <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
+        <ul class="chips">
+          <li>Finance</li><li>Clients</li><li>Time</li><li>Productivity</li><li>Utilities</li><li>Games</li>
+        </ul>
+        <div class="btn-row" style="margin-top:var(--space-7)"><a class="btn btn-primary" href="/features/app-store">See every app ${arrow()}</a></div>
+      </div>
+      <div class="store-art">${storeMock()}</div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-row">${[...STORE_APPS, ...STORE_APPS].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
+    <div class="marquee-row rev">${[...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15), ...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15)].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
+  </div>
+</section>
+
+<section class="section-tight" id="anywhere">
+  <div class="wrap">
+    <div class="section-head center" style="margin-bottom:var(--space-8)">
+      <span class="eyebrow">Beyond the browser tab</span>
+      <h2 class="h2">The timer, wherever you work</h2>
+    </div>
     <div class="duo">
       <div class="tint-butter grain">
-        <span class="eyebrow">Chrome extension</span>
-        <h2 class="h3">The timer in your toolbar</h2>
-        <p>Start and stop it from any tab. <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> works too.</p>
-        <div class="popup" aria-hidden="true">
-          <div class="popup-head"><img class="logo" src="/app/logo/involets-full.svg" alt="" width="80" height="16" loading="lazy"><span class="small muted">Today 3h 12m</span></div>
-          <div class="popup-timer"><div><b>1:24:08</b><small>Homepage copy rewrite</small></div><span class="popup-stop"><i></i></span></div>
-          <div class="popup-row"><span>This week</span><b>18h 38m</b></div>
-        </div>
+        <span class="eyebrow">${icon('chrome', 'style="width:14px;height:14px"')} Chrome extension</span>
+        <h3 class="h3">In your toolbar</h3>
+        <p>Start and stop from any tab. <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> works too.</p>
+        ${extensionMock()}
         <div class="btn-row"><a class="btn btn-paper" href="/extension">Get the extension ${arrow()}</a></div>
       </div>
-      <div class="tint-sage grain">
-        <span class="eyebrow">App Store</span>
-        <h2 class="h3">Thirty small apps, all free</h2>
-        <p>Expenses, mileage, payment reminders, a world clock and more.</p>
-        <div style="margin-top:var(--space-7);margin-bottom:calc(-1 * var(--space-9));max-width:520px">${shot('appstore', 'The App Store window with featured apps')}</div>
+      <div class="tint-lavender grain">
+        <span class="eyebrow">${icon('laptop', 'style="width:14px;height:14px"')} Mac app</span>
+        <h3 class="h3">In your menu bar</h3>
+        <p>The running time sits next to your clock. One click opens the week.</p>
+        ${macMock()}
+        <div class="btn-row"><a class="btn btn-paper" href="/features/time-tracking#mac">How it works ${arrow()}</a></div>
       </div>
     </div>
   </div>

@@ -1,0 +1,223 @@
+/* The desk, drawn in HTML for the home page.
+ *
+ * No screenshots on the home page: a picture of the app goes stale the day the
+ * app changes and is dead on the page, so each window here is built from
+ * markup in the product's own tokens and sample data (Mira, Northgate Clinic,
+ * the Website Rewrite: the same people the live desk's sample data has).
+ * site.js brings them to life: clocks tick ([data-tick]), figures count up
+ * ([data-count]), bars grow when they scroll into view ([data-reveal]), and a
+ * few things cycle on their own ([data-cycle]).
+ */
+import { icon } from './layout.mjs';
+
+/* The dock's colours, as tokens: each core app's tile is a gradient between
+   two steps of one stationery ramp. */
+const APP = {
+  overview: { label: 'Overview', icon: 'house', from: '--but-350', to: '--pea-600' },
+  time: { label: 'Timesheet', icon: 'clock', from: '--sag-350', to: '--sag-600' },
+  projects: { label: 'Projects', icon: 'folder', from: '--sky-350', to: '--sky-600' },
+  clients: { label: 'Clients', icon: 'users', from: '--lav-350', to: '--lav-600' },
+  invoices: { label: 'Invoices', icon: 'file-text', from: '--pea-350', to: '--pea-600' },
+  reports: { label: 'Reports', icon: 'chart-column', from: '--cor-350', to: '--cor-600' },
+  store: { label: 'App Store', icon: 'store', from: '--sky-350', to: '--lav-600' },
+};
+
+export function appIcon(key, size = 18) {
+  const a = APP[key];
+  return `<span class="app-ic" style="--from:var(${a.from});--to:var(${a.to});--s:${size}px">${icon(a.icon)}</span>`;
+}
+
+function win(key, body, cls = '') {
+  return `<div class="mw ${cls}">
+  <div class="mw-bar"><i class="mw-x"></i>${appIcon(key, 15)}<span>${APP[key].label}</span><i class="mw-more">···</i></div>
+  <div class="mw-body">${body}</div>
+</div>`;
+}
+
+const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* A figure that counts up to itself when it scrolls into view. */
+const count = (n, cls = '') => `<b class="${cls}" data-count="${n}">${money(n)}</b>`;
+
+/* ---------------------------------------------------------------- timesheet */
+export function timesheetMock() {
+  const days = [['M', '7 Sep', '6:12', 70], ['T', '8 Sep', '7:05', 80], ['W', '9 Sep', '8:41', 98], ['T', '10 Sep', '3:20', 38], ['F', '11 Sep', '0:00', 0], ['S', '12 Sep', '0:00', 0], ['S', '13 Sep', '0:00', 0]];
+  return win('time', `
+  <div class="mw-head"><h4>Timesheet</h4><span class="mw-btn">${icon('plus')} Add time</span></div>
+  <div class="mw-seg"><span class="on">Day</span><span>Week</span><span>Month</span></div>
+  <div class="ts-week" data-reveal>
+    ${days.map(([d, date, t, h], i) => `<div class="ts-day${i === 3 ? ' today' : ''}"><small>${d}</small><i style="--h:${h}%"></i><b>${t}</b></div>`).join('')}
+  </div>
+  <div class="ts-group">
+    <div class="ts-proj">${icon('folder')}<b>Website Rewrite</b><small>Northgate Clinic</small><span>$302.50</span></div>
+    <div class="ts-row running"><i class="dot"></i><span>Homepage copy rewrite</span><b data-tick="5048">1:24:08</b></div>
+    <div class="ts-row">${icon('play')}<span>Pricing page copy</span><b>1:45</b></div>
+    <div class="ts-row">${icon('play')}<span>Client call</span><b class="muted">0:45</b></div>
+  </div>`, 'mw-time');
+}
+
+/* ----------------------------------------------------------------- invoices */
+export function invoicesMock() {
+  return win('invoices', `
+  <div class="mw-head"><h4>Invoices</h4><span class="mw-btn">${icon('plus')} New invoice</span></div>
+  <div class="iv-kpis" data-reveal>
+    <div class="k"><small>Outstanding</small>${count(4700.5)}</div>
+    <div class="k late"><small>Overdue</small>${count(2320.5)}</div>
+    <div class="k paid"><small>Paid this year</small>${count(1359.58)}</div>
+  </div>
+  <div class="iv-list">
+    <div class="iv-row"><b>INV-0142</b><span>Northgate Clinic</span><i class="pill late">6 days late</i><em class="owed">$2,320.50</em></div>
+    <div class="iv-row" data-cycle="paid" data-every="3600"><b>INV-0141</b><span>Foldwell Logistics</span><i class="pill sent">Sent</i><i class="pill paid">Paid</i><em>$2,380.00</em></div>
+    <div class="iv-row"><b>INV-0140</b><span>Palewood Press</span><i class="pill paid">Paid</i><em>$1,359.58</em></div>
+  </div>`, 'mw-inv');
+}
+
+/* ----------------------------------------------------------------- projects */
+export function projectsMock() {
+  const rows = [
+    ['Website Rewrite', 'Northgate Clinic', 'sky', 62, 24, '$302.50 unbilled'],
+    ['Bilingual Brochure', 'Foldwell Logistics', 'peach', 48, 30, 'Fixed · $1,200 left'],
+    ['Manuscript Edit', 'Palewood Press', 'sage', 90, 6, '$96.00 unbilled'],
+    ['Grant Application', 'Ardley Foundation', 'lavender', 30, 44, '$880.00 unbilled'],
+  ];
+  return win('projects', `
+  <div class="mw-head"><h4>Projects</h4><span class="mw-btn">${icon('plus')} New project</span></div>
+  <div class="pj-grid" data-reveal>
+    ${rows.map(([n, c, t, b, u, note]) => `<div class="pj"><span class="pj-tab" style="background:var(--mount-${t})"></span>
+      <b>${n}</b><small>${c}</small>
+      <div class="pj-bar"><i class="billed" style="--w:${b}%"></i><i class="unbilled" style="--w:${u}%"></i></div>
+      <small class="pj-note">${note}</small></div>`).join('')}
+  </div>`, 'mw-proj');
+}
+
+/* ------------------------------------------------------------------ reports */
+export function reportsMock() {
+  const months = [['Apr', 40, 10], ['May', 62, 8], ['Jun', 48, 18], ['Jul', 75, 12], ['Aug', 58, 22], ['Sep', 70, 26]];
+  return win('reports', `
+  <div class="mw-head"><h4>Reports</h4><span class="mw-seg sm"><span>30 days</span><span class="on">6 months</span><span>Year</span></span></div>
+  <div class="rp-kpis" data-reveal>
+    <div class="k"><small>Billed</small>${count(6736.46)}</div>
+    <div class="k un"><small>Unbilled</small>${count(5828.75)}</div>
+    <div class="k"><small>Tracked</small><b>121h 55m</b></div>
+    <div class="k"><small>Effective rate</small><b>$55.25</b></div>
+  </div>
+  <div class="rp-chart" data-reveal>
+    ${months.map(([m, b, u]) => `<div class="col"><span class="stack"><i class="unbilled" style="--h:${u}%"></i><i class="billed" style="--h:${b}%"></i></span><small>${m}</small></div>`).join('')}
+  </div>`, 'mw-rep');
+}
+
+/* ---------------------------------------------------------------- App Store */
+export const STORE_APPS = [
+  ['Expense Tracker', 'Every cost, in one column', 'receipt', 'cor'],
+  ['Rate Calculator', 'What you should be charging', 'calculator', 'lav'],
+  ['Mileage Log', 'Every journey, priced', 'car', 'sky'],
+  ['Payment Reminders', 'Chasing, worded for you', 'bell-ring', 'but'],
+  ['Tax Set-aside', 'Put it by as it lands', 'piggy-bank', 'sag'],
+  ['Focus Timer', 'One stretch at a time', 'target', 'pea'],
+  ['Project Estimator', 'Price a project before you quote it', 'clipboard-list', 'lav'],
+  ['World Clock', 'Everywhere you work, now', 'earth', 'sky'],
+  ['Calendar', 'A month, and what is on it', 'calendar', 'cor'],
+  ['Sticky Notes', 'Paper squares for the desk', 'sticky-note', 'but'],
+  ['Notes', 'Somewhere to write properly', 'notebook-pen', 'sag'],
+  ['Client Directory', 'Everyone you work with', 'contact', 'pea'],
+  ['Calculator', 'Sums, with a tape', 'calculator', 'sky'],
+  ['Desktop Clock', 'Three ways to tell the time', 'clock', 'lav'],
+  ['Quotes', 'One line, once a day', 'quote', 'but'],
+  ['Terminal', 'Your invoices, on a command line', 'terminal', 'sag'],
+  ['Late Fee Calculator', 'What the delay is costing', 'hourglass', 'cor'],
+  ['Income Goal', 'A target, and what is left of it', 'flag', 'pea'],
+  ['Tax Calculator', 'A rough number to plan with', 'percent', 'lav'],
+  ['Reminder', 'Small things, at the right time', 'alarm-clock', 'sky'],
+  ['Stopwatch', 'Start, lap, reset', 'timer', 'sag'],
+  ['Checklist', 'The same five things, every time', 'list-checks', 'but'],
+  ['Bookmarks', 'The pages you keep going back to', 'bookmark', 'cor'],
+  ['Time Zone Converter', 'What time is it for them', 'globe', 'pea'],
+  ['Unit Converter', 'Six kinds, one box', 'ruler', 'lav'],
+  ['Currency Converter', 'What it comes to over there', 'coins', 'sag'],
+  ['Client Revenue Ranking', 'Who actually pays the bills', 'trophy', 'but'],
+  ['Weather', 'Whether to leave the desk', 'cloud-sun', 'sky'],
+  ['Solitaire', 'Klondike, one card turned', 'spade', 'cor'],
+  ['Minesweeper', 'Ten mines, nine by nine', 'bomb', 'pea'],
+];
+
+export function storeIcon(name, ic, ramp, size = 40) {
+  return `<span class="app-ic" style="--from:var(--${ramp}-350);--to:var(--${ramp}-600);--s:${size}px" title="${name}">${icon(ic)}</span>`;
+}
+
+export function storeMock() {
+  const featured = STORE_APPS.slice(0, 6);
+  const cats = [['Finance', 8], ['Clients', 5], ['Productivity', 5], ['Time', 4], ['Utilities', 4], ['Games', 2]];
+  return win('store', `
+  <div class="st">
+    <aside class="st-side">
+      <span class="st-search">${icon('search')} Search apps</span>
+      <span class="on">${icon('house')} Home</span>
+      <span>${icon('layout-grid')} All apps <em>30</em></span>
+      <small>Categories</small>
+      ${cats.map(([c, n]) => `<span>${c} <em>${n}</em></span>`).join('')}
+    </aside>
+    <div class="st-main">
+      <h4>Featured <small>Free, every one of them</small></h4>
+      <div class="st-grid" data-cycle="install" data-every="1700">
+        ${featured.map(([n, t, ic, r]) => `<div class="st-app">${storeIcon(n, ic, r, 38)}<div><b>${n}</b><small>${t}</small></div><span class="st-get"><i class="get">Get</i><i class="busy">${icon('loader-circle')}</i><i class="open">Open</i></span></div>`).join('')}
+      </div>
+    </div>
+  </div>`, 'mw-store');
+}
+
+/* ----------------------------------------------------------- the hero desk */
+/* What sits in the frame until the live desk has loaded, and on a phone
+   instead of it: the same desk, at the same 1440 by 900, drawn here. */
+export function deskMock() {
+  return `<div class="desk-mock" aria-hidden="true">
+  <div class="dm-bar"><img src="/app/logo/involets-full.svg" alt="" width="96" height="19"><span>Live demo</span><span>Pricing</span><em>Fri, Oct 2&nbsp;&nbsp;10:46 AM</em></div>
+  <div class="dm-widget dm-timer"><small>${icon('clock')} Tracking</small><b data-tick="8220" data-format="hm">2:17</b><span>Website Rewrite</span><i class="stop"><i></i></i></div>
+  <div class="dm-widget dm-week"><small>${icon('chart-column')} This week</small><div class="bars">${[70, 60, 92, 30, 0, 0, 0].map((h) => `<i style="height:${Math.max(6, h * .5)}px"></i>`).join('')}</div><div class="row"><small>Tracked</small><b>18h 38m</b></div></div>
+  <div class="dm-widget dm-wait"><small>${icon('loader-circle')} Waiting on</small><div class="row"><span>Foldwell Logistics<i class="pill sent">Sent</i></span><b>$2,380.00</b></div><div class="row"><span>Palewood Press<i class="pill late">Overdue</i></span><b>$1,800.00</b></div></div>
+  <div class="mw dm-overview">
+    <div class="mw-bar"><i class="mw-x"></i>${appIcon('overview', 15)}<span>Overview</span><i class="mw-more">···</i></div>
+    <div class="mw-body">
+      <h4 class="dm-hello"><span class="avatar">M</span>Good afternoon, Mira</h4>
+      <div class="dm-alert">${icon('triangle-alert')}<div><b>One invoice is overdue</b><small>INV-0142 passed the due date.</small></div><span>Review</span></div>
+      <div class="dm-kpis">
+        <div><small>Today</small><b data-tick="20820" data-format="hm">5h 47m</b><span>timer still running</span></div>
+        <div><small>This week</small><b>34h 17m</b><span>Mon – Sun</span></div>
+        <div class="un"><small>Unbilled</small><b>$5,828.75</b><span>ready to invoice</span></div>
+        <div class="late"><small>Outstanding</small><b>$4,700.50</b><span>1 overdue</span></div>
+      </div>
+      <h5>Needs attention</h5>
+      <div class="iv-row"><b>INV-0142</b><span>Northgate Clinic</span><i class="pill late">6 days late</i><em class="owed">$2,320.50</em></div>
+      <div class="iv-row"><b>INV-0141</b><span>Foldwell Logistics</span><i class="pill sent">Due in 9d</i><em>$2,380.00</em></div>
+    </div>
+  </div>
+  <div class="dm-dock">${Object.keys(APP).map((k) => `<span>${appIcon(k, 46)}<small>${APP[k].label}</small></span>`).join('')}</div>
+</div>`;
+}
+
+/* ------------------------------------------------- beyond the browser tab */
+export function extensionMock() {
+  return `<div class="popup" aria-hidden="true">
+  <div class="popup-head"><img class="logo" src="/app/logo/involets-full.svg" alt="" width="80" height="16" loading="lazy"><span class="small muted">Today 3h 12m</span></div>
+  <div class="popup-timer"><div><b data-tick="5048">1:24:08</b><small>Homepage copy rewrite</small></div><span class="popup-stop"><i></i></span></div>
+  <div class="popup-row"><span>This week</span><b>18h 38m</b></div>
+</div>`;
+}
+
+export function macMock() {
+  const week = [['M', 70], ['T', 80], ['W', 98], ['T', 38], ['F', 0], ['S', 0], ['S', 0]];
+  return `<div class="mac" aria-hidden="true">
+  <div class="mac-bar">
+    <span class="mac-item on"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"><b data-tick="5048" data-format="hm">1:24</b></span>
+    <span class="mac-item">${icon('wifi')}</span>
+    <span class="mac-item">${icon('battery-full')}</span>
+    <span class="mac-item">Fri 10:46</span>
+  </div>
+  <div class="mac-panel">
+    <div class="mac-run"><i class="dot"></i><div><small>Running</small><b data-tick="5048">1:24:08</b><span>Homepage copy rewrite</span></div><span class="popup-stop"><i></i></span></div>
+    <div class="mac-week" data-reveal>${week.map(([d, h], i) => `<span class="${i === 3 ? 'today' : ''}"><i style="--h:${h}%"></i><small>${d}</small></span>`).join('')}</div>
+    <div class="mac-row">${icon('play')}<span>Pricing page copy</span><b>1:45</b></div>
+    <div class="mac-row">${icon('play')}<span>Client call</span><b>0:45</b></div>
+    <div class="mac-foot"><span>${icon('plus')} Add time</span><span>Today <b>3h 12m</b></span></div>
+  </div>
+</div>`;
+}

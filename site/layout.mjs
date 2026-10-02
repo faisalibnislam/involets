@@ -86,6 +86,7 @@ function nav(route) {
             <div class="eyebrow label">Involets</div>
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
+            <a href="/features/time-tracking#mac">Mac app</a>
             <a href="/help">Help centre</a>
             <a href="${SIGNIN}" data-auth="signin">Log in</a>
             <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start free</a>
@@ -110,7 +111,7 @@ function footer() {
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
         <p class="footer-blurb">Time tracking and invoicing for freelancers. Free, with no paid tier and no card.</p>
-      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 4).map((f) => ['/features/' + f.slug, f.name])])}${col('More', [...FEATURE_NAV.slice(4).map((f) => ['/features/' + f.slug, f.name]), ['/extension', 'Chrome extension'], ['/pricing', 'Pricing']])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/contact-support', 'Contact support'], [APP, 'Open your desk']])}${col('Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']])}
+      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 4).map((f) => ['/features/' + f.slug, f.name])])}${col('More', [...FEATURE_NAV.slice(4).map((f) => ['/features/' + f.slug, f.name]), ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app'], ['/pricing', 'Pricing']])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/contact-support', 'Contact support'], [APP, 'Open your desk']])}${col('Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets</span>
