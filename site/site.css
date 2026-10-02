@@ -180,8 +180,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero { position: relative; padding: calc(var(--space-9) + var(--nav-h)) 0 0; overflow: hidden; }
 @media (max-width: 720px) { .hero { padding-top: calc(var(--space-7) + var(--nav-h)); } }
-/* The hero's own sky: a light blue gradient with clouds drifting across it
-   (public/site/hero-clouds.webp, transparent, with a margin on its right so
+/* The hero's own sky: a light blue gradient with soft white cloud drifting
+   across it (public/site/hero-wisps.webp, transparent, with a margin on its right so
    the tiles do not touch). Two rows of the same clouds at two sizes; each
    row moves exactly one tile in the same time, so the loop has no seam and
    the smaller, further row drifts slower. Still for reduced motion. */
@@ -192,9 +192,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: -1; pointer-events: none;
   background:
-    url("/site/hero-clouds.webp") 0 18px / 1500px auto repeat-x,
-    url("/site/hero-clouds.webp") -320px 430px / 900px auto repeat-x;
-  opacity: .95;
+    url("/site/hero-wisps.webp") 0 18px / 1500px auto repeat-x,
+    url("/site/hero-wisps.webp") -320px 430px / 900px auto repeat-x;
   animation: hero-drift 120s linear infinite;
 }
 @keyframes hero-drift {
