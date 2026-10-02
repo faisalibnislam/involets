@@ -1727,7 +1727,7 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
       onDrop={d.onDrop}
       onDragEnd={d.onDragEnd}
       style={{
-        position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', width: px(58), flex: '0 0 auto', overflow: 'visible',
+        position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', width: px(48), flex: '0 0 auto', overflow: 'visible',
         opacity: d.dragging ? 0.4 : 1,
         transform: d.over ? 'translateY(-4px)' : 'none',
         transition: 'transform var(--dur-fast) var(--ease-standard), opacity var(--dur-fast) var(--ease-standard)',
@@ -1745,7 +1745,7 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           width: px(48), height: px(48), padding: 0,
           cursor: 'pointer',
-          transform: on ? 'translateY(-6px) scale(1.05)' : 'none',
+          transform: on ? 'translateY(-3px) scale(1.07)' : 'none',
           transition: 'transform var(--dur-base) var(--ease-out-soft), box-shadow var(--dur-base) var(--ease-standard)',
         }, art ? {
           /* the object is the icon: no tile, no border, nothing behind it */
@@ -1758,12 +1758,11 @@ function DockTile({ it, on, running, onOpen, onMenu, setHover, drag, s = 1 }) {
           boxShadow: on ? 'var(--highlight-top), var(--shadow-md)' : 'var(--highlight-soft), var(--shadow-xs)',
         })}
       >
-        {art ? <IVICONS.AppIcon lift app={key} size={px(46)} ground={it.ground} /> : <Icon name={it.icon || 'circle'} size={px(24)} />}
+        {art ? <IVICONS.AppIcon lift app={key} size={px(48)} ground={it.ground} /> : <Icon name={it.icon || 'circle'} size={px(24)} />}
         {it.badge ? <span style={{ position: 'absolute', top: 2, right: 2, minWidth: 17, height: 17, padding: '0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--status-overdue)', color: 'var(--surface-paper)', fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 'var(--fw-semibold)' }}>{it.badge}</span> : null}
       </button>
-      <span style={{ height: 5, marginTop: 4, display: 'flex', alignItems: 'center' }}>
-        {running ? <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--text-secondary)' }} /> : null}
-      </span>
+      {/* the open-app dot sits in the tray's bottom padding, so it never pushes the icons off centre */}
+      {running ? <span style={{ position: 'absolute', left: '50%', bottom: -7, width: 4, height: 4, marginLeft: -2, borderRadius: '50%', background: 'var(--text-secondary)' }} /> : null}
       {tagAt ? ReactDOM.createPortal(
         <span role="tooltip" style={{ position: 'fixed', left: tagAt.left + tagAt.width / 2, top: tagAt.top - 12, transform: 'translate(-50%, -100%)', zIndex: Z.modal + 80, pointerEvents: 'none', padding: '5px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-inverse)', color: 'var(--text-inverse)', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 'var(--fw-medium)', lineHeight: 1.2, whiteSpace: 'nowrap', boxShadow: 'var(--shadow-md)' }}>{it.label}</span>,
         document.body
@@ -1787,7 +1786,7 @@ function Dock2({ items, onOpen, onItemMenu, activeId, onReorder, style }) {
     if (!el || !el.parentElement) return undefined;
     const measure = () => {
       const avail = el.parentElement.clientWidth * 0.96 - 26 - items.length;
-      const natural = tileCount * 58 + dividerCount * 5 + Math.max(0, items.length - 1) * 10;
+      const natural = tileCount * 48 + dividerCount * 9 + Math.max(0, items.length - 1) * 6;
       const next = avail > 0 && natural > avail ? Math.max(0.7, avail / natural) : 1;
       setScale((p) => (Math.abs(p - next) > 0.005 ? next : p));
     };
@@ -1819,7 +1818,7 @@ function Dock2({ items, onOpen, onItemMenu, activeId, onReorder, style }) {
       data-part="dock-tray"
       ref={trayRef}
       style={{
-        display: 'flex', alignItems: 'flex-end', gap: Math.round(10 * scale), padding: '9px 12px 7px',
+        display: 'flex', alignItems: 'center', gap: Math.round(6 * scale), padding: '8px 8px 11px',
         background: 'rgb(255 253 249 / .38)',
         backdropFilter: 'blur(26px) saturate(1.8)',
         WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
@@ -1832,7 +1831,7 @@ function Dock2({ items, onOpen, onItemMenu, activeId, onReorder, style }) {
       }}
     >
       {items.map((it, i) => {
-        if (it.divider) return <span key={'d' + i} style={{ width: 1, height: Math.round(46 * scale), margin: '0 2px', flex: '0 0 auto', background: 'var(--border-subtle)', alignSelf: 'center' }} />;
+        if (it.divider) return <span key={'d' + i} style={{ width: 1, height: Math.round(30 * scale), margin: '0 4px', flex: '0 0 auto', background: 'var(--border-subtle)', alignSelf: 'center' }} />;
         return (
           <DockTile
             key={it.key || it.id}

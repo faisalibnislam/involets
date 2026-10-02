@@ -166,13 +166,16 @@ section[data-part="window"] > header[data-part="titlebar"] {
   border-bottom-color: rgb(11 20 30 / .06) !important;
 }
 
-/* The dock and the menu bar are solid white bars, as in the reference's top
-   navigation, rather than frosted glass that takes on the wallpaper's green. */
+/* The dock is solid white with a light shadow, and the menu bar nearly so, as
+   in the reference's top navigation, rather than frosted glass that takes on
+   the wallpaper's green. */
 [data-part="dock-tray"] {
-  background: rgb(255 255 255 / .92) !important;
-  border-color: rgb(255 255 255 / .9) !important;
+  background: #FFFFFF !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: rgb(11 20 30 / .05) !important;
   border-radius: 18px !important;
-  box-shadow: 0 2px 6px rgb(20 40 70 / .06), 0 18px 40px -18px rgb(20 40 70 / .3) !important;
+  box-shadow: 0 1px 2px rgb(20 40 70 / .06), 0 8px 24px -10px rgb(20 40 70 / .2) !important;
 }
 [data-part="menubar"] {
   background: rgb(255 255 255 / .9) !important;

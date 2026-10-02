@@ -137,7 +137,7 @@ const CONTENT_FLOOR = window.MIN.invoiceRowCompact + 72 + 2;
 const PHONE_MAX = 560;
 
 const MIN_DESKTOP = SPAWN_X + CONTENT_FLOOR + PINNED_RESERVE;
-const DOCK = { bottom: 12, height: 88 };
+const DOCK = { bottom: 12, height: 70 };
 const DOCK_RESERVE = DOCK.bottom + DOCK.height;
 const WIDGET_H = [330, 221, 137];
 const WIDGET_GAP = 30;
