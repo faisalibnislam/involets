@@ -25,6 +25,7 @@ export function home() {
   <div class="wrap">
     <div class="hero-copy">
       <h1 class="display">Your time, turned into<br><span class="rotate" aria-hidden="true"><span><i>invoices</i><i>reports</i><i>profits</i><i>invoices</i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
+      <p class="lede">Track your hours and turn them into PDF invoices. There is nothing to pay and nothing to upgrade to.</p>
     </div>
 
     <div class="demo" id="demo">
