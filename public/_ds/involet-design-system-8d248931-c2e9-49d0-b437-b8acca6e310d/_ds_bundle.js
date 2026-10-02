@@ -1726,7 +1726,7 @@ function RevenueSummary({
         justifyContent: 'flex-end',
         height: '100%'
       },
-      title: d.label + ' — billed ' + fmt(d.billed || 0) + ', unbilled ' + fmt(d.unbilled || 0)
+      title: d.label + ': billed ' + fmt(d.billed || 0) + ', unbilled ' + fmt(d.unbilled || 0)
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         height: th,
@@ -4705,7 +4705,7 @@ function InvoiceLineItem({
       fontVariantNumeric: 'tabular-nums',
       color: 'var(--text-secondary)'
     }
-  }, quantity != null ? quantity + (unit || '') : '—'), /*#__PURE__*/React.createElement("span", {
+  }, quantity != null ? quantity + (unit || '') : ''), /*#__PURE__*/React.createElement("span", {
     style: {
       textAlign: 'right',
       fontFamily: 'var(--font-sans)',
@@ -4713,7 +4713,7 @@ function InvoiceLineItem({
       fontVariantNumeric: 'tabular-nums',
       color: 'var(--text-secondary)'
     }
-  }, rate != null ? currency + Number(rate).toFixed(2) : '—'), /*#__PURE__*/React.createElement("span", {
+  }, rate != null ? currency + Number(rate).toFixed(2) : ''), /*#__PURE__*/React.createElement("span", {
     style: {
       textAlign: 'right'
     }
@@ -7354,7 +7354,7 @@ function WeeklyTimesheet({
           cursor: 'pointer',
           transition: 'background var(--dur-fast) var(--ease-standard)'
         }
-      }, mins ? Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') : '—'));
+      }, mins ? Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') : '0:00'));
     }), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: '0 0 0 14px',
@@ -7383,7 +7383,7 @@ function WeeklyTimesheet({
       fontVariantNumeric: 'tabular-nums',
       color: 'var(--text-secondary)'
     }
-  }, t ? Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : '—')), /*#__PURE__*/React.createElement("td", {
+  }, t ? Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : '0:00')), /*#__PURE__*/React.createElement("td", {
     style: {
       padding: '12px 0 0 14px',
       textAlign: 'right'
@@ -7749,7 +7749,7 @@ function CreateInvoiceScreen({
     rate: p.rate,
     amount: hourlySubtotal
   }] : [{
-    description: p.name + ' — part payment',
+    description: p.name + ': part payment',
     detail: 'Fixed-price project · ' + IV.business.currency + Number(p.price).toLocaleString('en-US') + ' total',
     amount: fixedSubtotal
   }];
@@ -7948,7 +7948,7 @@ function CreateInvoiceScreen({
       color: 'var(--text-muted)',
       marginBottom: 8
     }
-  }, "Tracked time on this project \u2014 not part of the invoice"), /*#__PURE__*/React.createElement(Duration, {
+  }, "Tracked time on this project, not part of the invoice"), /*#__PURE__*/React.createElement(Duration, {
     minutes: p.trackedMinutes,
     size: "lg",
     icon: "clock"
@@ -8002,7 +8002,7 @@ function CreateInvoiceScreen({
   }, /*#__PURE__*/React.createElement(Select, {
     id: "ci-cur",
     label: "Currency",
-    options: ['USD — US Dollar', 'EUR — Euro', 'GBP — Pound sterling']
+    options: ['USD · US Dollar', 'EUR · Euro', 'GBP · Pound sterling']
   }), /*#__PURE__*/React.createElement(Input, {
     id: "ci-tax",
     label: IV.business.taxLabel + ' rate',
@@ -8035,7 +8035,7 @@ function CreateInvoiceScreen({
     id: "ci-note",
     label: "Note to the client",
     rows: 2,
-    placeholder: "Optional \u2014 appears above the payment details"
+    placeholder: "Optional. Appears above the payment details"
   }))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -8275,7 +8275,7 @@ window.IV = {
     taxLabel: 'VAT',
     taxRate: 19,
     payment: 'Bank transfer\nMira Alvarez · Berliner Sparkasse\nIBAN DE02 1203 0000 0000 2020 51',
-    footer: 'Thank you — it\u2019s a pleasure working with you.'
+    footer: 'Thank you. It\u2019s a pleasure working with you.'
   },
   nav: [{
     id: 'dashboard',
@@ -8395,7 +8395,7 @@ window.IV = {
     billing: 'unbilled'
   }, {
     id: 'ret',
-    name: 'Retainer — Design support',
+    name: 'Retainer: Design support',
     client: 'Northgate Studio',
     clientId: 'northgate',
     tint: 'butter',
@@ -8566,7 +8566,7 @@ window.IV = {
     due: '11 Sep',
     amount: 2000,
     lines: [{
-      description: 'Brand Identity — 2nd instalment',
+      description: 'Brand Identity: 2nd instalment',
       detail: 'Fixed-price project · $3,000 total',
       amount: 2000
     }],
@@ -8596,13 +8596,13 @@ window.IV = {
     id: 'INV-0139',
     client: 'Northgate Studio',
     clientId: 'northgate',
-    project: 'Retainer — Design support',
+    project: 'Retainer: Design support',
     status: 'paid',
     issued: '1 Aug',
     due: '15 Aug',
     amount: 720,
     lines: [{
-      description: 'Design support — July',
+      description: 'Design support: July',
       quantity: 8,
       rate: 90,
       amount: 720
@@ -8801,7 +8801,7 @@ const APPS = {
     w: 1000,
     h: 660,
     menus: ['File', 'Edit', 'Window'],
-    title: r => r ? 'New invoice — ' + r.name : 'New invoice'
+    title: r => r ? 'New invoice for ' + r.name : 'New invoice'
   },
   invoicePreview: {
     icon: 'receipt-text',
@@ -9785,7 +9785,7 @@ function ProjectDetailScreen({
       color: 'var(--text-muted)',
       textAlign: 'right'
     }
-  }, p.model === 'hourly' ? 'Hourly — tracked time becomes billable value' : 'Fixed price — bill against the project value')), /*#__PURE__*/React.createElement(BillingProgress, {
+  }, p.model === 'hourly' ? 'Hourly: tracked time becomes billable value' : 'Fixed price: bill against the project value')), /*#__PURE__*/React.createElement(BillingProgress, {
     model: p.model,
     price: p.price,
     billed: p.billed,
@@ -9934,7 +9934,7 @@ function ProjectDetailScreen({
   }), p.model === 'fixed' ? /*#__PURE__*/React.createElement(Alert, {
     tone: "info",
     title: "Time here is for you"
-  }, "Tracked hours do not change what this project bills \u2014 the invoice follows the project value.") : null, /*#__PURE__*/React.createElement(Card, {
+  }, "Tracked hours do not change what this project bills. The invoice follows the project value.") : null, /*#__PURE__*/React.createElement(Card, {
     padding: "md"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -10138,7 +10138,7 @@ function ProjectsScreen({
   }))))), /*#__PURE__*/React.createElement(Modal, {
     open: creating,
     title: "New project",
-    description: "Pick how it bills \u2014 you can change this later.",
+    description: "Pick how it bills. You can change this later.",
     onClose: () => setCreating(false),
     width: 480,
     footer: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Button, {
@@ -10588,7 +10588,7 @@ function SettingsScreen({
       fontSize: 'var(--fs-body-sm)',
       color: 'var(--text-muted)'
     }
-  }, "Used on the invoice document only \u2014 the app keeps its own palette."))), /*#__PURE__*/React.createElement(Card, {
+  }, "Used on the invoice document only. The app keeps its own palette."))), /*#__PURE__*/React.createElement(Card, {
     padding: "md"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -10658,7 +10658,7 @@ function SettingsScreen({
   }), /*#__PURE__*/React.createElement(Select, {
     id: "s-cur",
     label: "Currency",
-    options: ['USD — US Dollar', 'EUR — Euro', 'GBP — Pound sterling']
+    options: ['USD · US Dollar', 'EUR · Euro', 'GBP · Pound sterling']
   }), /*#__PURE__*/React.createElement(Select, {
     id: "s-terms",
     label: "Payment terms",
@@ -11403,7 +11403,7 @@ function SignupFlow({
     body: 'This appears at the top of every invoice. Your own name is fine.'
   }, {
     title: 'How do you usually bill?',
-    body: 'You can set this per project later — this is just the default.'
+    body: 'You can set this per project later. This is just the default.'
   }, {
     title: 'Ready when you are',
     body: 'Start the timer and Involet begins keeping track. Nothing else to set up.'
