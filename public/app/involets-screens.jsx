@@ -2014,7 +2014,7 @@ Object.assign(window.IVS, { ProjectDetailScreen });
 (function(){
 const IVS = window.IVS;
 const C = window.IVC;
-const { ClientCard, Button, SearchField, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator } = window.DaylineDesignSystem_8d2489;
+const { ClientCard, Button, IconButton, SearchField, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator } = window.DaylineDesignSystem_8d2489;
 
 function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   const IV = window.IV;
@@ -2080,10 +2080,13 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(288px,1fr))', gap: 18 }}>
             {shown.map((c) => (
-              <div key={c.id} style={{ position: 'relative' }}>
+              /* The edit control sits over the card's corner, so the card's
+                 header keeps clear of it (data-edit-host, app/skin.css) and a
+                 long name ends in an ellipsis instead of running underneath. */
+              <div key={c.id} data-edit-host="" style={{ position: 'relative' }}>
                 <ClientCard name={c.name} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => onOpenClient(c)} />
-                <span style={{ position: 'absolute', top: 12, right: 12 }}>
-                  <Button size="sm" variant="ghost" iconLeft="pencil" onClick={() => onEditClient && onEditClient(c)}>Edit</Button>
+                <span style={{ position: 'absolute', top: 14, right: 14 }}>
+                  <IconButton icon="pencil" label={'Edit ' + c.name} variant="ghost" size="sm" onClick={() => onEditClient && onEditClient(c)} />
                 </span>
               </div>
             ))}

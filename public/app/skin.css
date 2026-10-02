@@ -1,8 +1,8 @@
 /* The October 2026 look, for the app only.
  *
  * Sky-blue ground, white cards, black pill buttons, green and yellow as the
- * two live colours, cool greys for everything else. One typeface, Inter
- * Tight, for words and figures alike.
+ * two live colours, cool greys for everything else. One typeface, Circular
+ * Std, for words and figures alike.
  *
  * Linked by app.html alone, after the design system's tokens, theme.css and
  * the long override block, so it wins on equal terms; the marketing site and
@@ -13,12 +13,29 @@
  * shape set inline.
  */
 
+/* Circular Std, from app/fonts (converted to WOFF2 from the OTF files).
+   Book is the body, Medium the headings, labels and buttons, Bold the large
+   figures; Light and Black are declared but only downloaded if something
+   asks for them. A glyph Circular lacks (₹, say) falls through to the
+   system face, one character at a time. */
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-book.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-bookitalic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-mediumitalic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-black.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
+
 :root {
   /* ---- type: one family ----
-     Inter Tight for everything. The design system's serif slot points at it
-     too, so a heading set "in the serif" is simply a heading. */
-  --font-serif: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+     Circular Std for everything. The design system's serif slot points at
+     it too, so a heading set "in the serif" is simply a heading. */
+  --font-serif: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Circular has no 600: semibold is its Bold, said outright rather than
+     left to the browser's nearest-weight rule */
+  --fw-semibold: 700;
   --ls-display-xl: -.035em;
   --ls-display-lg: -.033em;
   --ls-display-md: -.03em;
@@ -44,14 +61,16 @@
   --p-sky: #CAE6FF;
   --p-red: #E5372B;
 
-  /* The text shades. The palette's colours are fills: green, yellow and the
-     blue are too light to be words on white, and the red is just short of
-     4.5:1. Where a colour has to BE text (a link, an overdue sum, a warning)
-     it takes its own colour darkened toward black, which keeps the hue and
-     clears 4.5:1 on white and on that colour's own pale tint. */
-  --p-yellow-ink: color-mix(in srgb, var(--p-yellow) 42%, var(--p-black));
-  --p-green-ink: color-mix(in srgb, var(--p-green) 50%, var(--p-black));
-  --p-blue-ink: color-mix(in srgb, var(--p-blue) 66%, var(--p-black));
+  /* Words in a brand colour. Yellow, green and the blue are fills: none of
+     them reads as text (the blue is 3.2:1 on white). So where a colour has
+     to be words (a link, a warning, a state), the words are black and the
+     colour moves to something beside them: the link's arrow, the badge's
+     fill, the state's dot. The one exception is red, which the palette does
+     not have: it is kept, darkened to clear 4.5:1, for overdue money and
+     destructive actions only, because nothing else says "this is wrong". */
+  --p-yellow-ink: var(--p-black);
+  --p-green-ink: var(--p-black);
+  --p-blue-ink: var(--p-black);
   --p-red-ink: color-mix(in srgb, var(--p-red) 70%, var(--p-black));
 
   /* ---- neutrals: the two greys, then black mixed in ---- */
@@ -128,13 +147,16 @@
   --text-body: var(--p-black);
   --text-secondary: color-mix(in srgb, var(--p-black) 72%, var(--p-white));
   --text-muted: color-mix(in srgb, var(--p-black) 62%, var(--p-white));
-  --text-faint: color-mix(in srgb, var(--p-black) 32%, var(--p-white));
+  --text-faint: color-mix(in srgb, var(--p-black) 50%, var(--p-white));  /* marks and arrows: 3:1 on the light grey */
   --text-inverse: var(--p-white);
   --text-link: var(--p-blue-ink);
   --text-link-hover: var(--p-black);
 
-  --border-hairline: var(--p-grey-1);
-  --border-subtle: var(--p-grey-2);
+  /* Lines are black at a low opacity, not a grey: a solid light grey reads
+     as a WHITE line on anything tinted (a frosted widget, a coloured card),
+     while black at 8% is darker than whatever it sits on. */
+  --border-hairline: rgb(0 0 0 / .08);
+  --border-subtle: rgb(0 0 0 / .13);
   --border-strong: color-mix(in srgb, var(--p-black) 18%, var(--p-grey-2));
   --border-glass: rgb(255 255 255 / .8);
   --border-focus: var(--p-blue);
@@ -228,26 +250,26 @@
    palette's value is restated there: black at 62%, 5:1 on the light grey. */
 #dc-root { --text-muted: color-mix(in srgb, var(--p-black) 62%, var(--p-white)); }
 
-/* Headings. Everything that used to ask for the serif now gets Inter Tight
-   at medium weight with tight tracking, whether it asked through a type class
+/* Headings. Everything that used to ask for the serif now gets Circular at
+   Medium with slightly tight tracking, whether it asked through a type class
    or inline: the screens set many titles with fontFamily var(--font-serif)
    in their own style attribute, which is what the attribute selector finds. */
 .iv-display-xl, .iv-display-lg, .iv-display-md, .iv-display-sm, .iv-title-lg, .iv-title-md, .iv-quote,
 [style*="font-serif"] {
   font-weight: 500 !important;
-  letter-spacing: -.025em !important;
+  letter-spacing: -.02em !important;
 }
 
 /* Figures: big and tight, the way the reference sets "85%" and "26h". */
 .iv-money-xl, .iv-money-lg, .iv-money-md {
   font-family: var(--font-sans) !important;
-  font-weight: 600 !important;
-  letter-spacing: -.035em !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
 }
 .iv-timer, .iv-duration-lg {
   font-family: var(--font-sans) !important;
-  font-weight: 600 !important;
-  letter-spacing: -.03em !important;
+  font-weight: 700 !important;
+  letter-spacing: -.025em !important;
 }
 
 /* ---- the desk's chrome ----
@@ -411,33 +433,56 @@ nav[aria-label="Admin sections"] {
    white track. All of these are design-system components with a stable
    inline signature, which is what the selectors read. */
 
-/* Buttons are pills. */
-#dc-root button[style*="background-image: var(--btn-sheen"] {
+/* Buttons are pills: the design system's, and every compact control the
+   screens draw themselves (a set height under 40px), icon buttons included,
+   which come out round. What is a button only in markup keeps its shape:
+   tabs, menu and list rows, anything full-width, and the desk's furniture
+   (dock tiles and the like carry a data-part). */
+#dc-root button[style*="background-image: var(--btn-sheen"],
+#dc-root button[style*="background-image: none"][style*="min-height:"],
+#dc-root button:is([style*="height: 1"], [style*="height: 2"], [style*="height: 3"]):not([role="tab"]):not([role="menuitem"]):not([role="option"]):not([style*="width: 100%"]):not([style*="height: 100%"]):not([data-part]) {
   border-radius: 999px !important;
 }
-/* The primary button's icon sits in a yellow circle at its start, the way
-   the reference's "Get started" carries its arrow. The circle is a pseudo
-   element behind the icon, so the icon's own mask is left alone. */
-#dc-root button[style*="background-color: var(--btn-primary-bg)"]:has(> span[data-icon]:first-child) {
-  position: relative;
-  isolation: isolate;
-  padding-left: 7px !important;
-  gap: 12px !important;
+/* The primary button's icon sits in a yellow circle, the way the
+   reference's "Get started" carries its arrow, with the same space on
+   every side of the circle at any button height (32, 42, 44 ...) and in
+   any alignment (a full-width button centres its content).
+
+   No height is written down. The button becomes a one-row grid: the
+   circle (its ::before) and the icon share the first cell, the label
+   takes the next. Both are stretched to the row less 3px top and bottom
+   and kept square, so with the 1px border and 3px of padding the circle
+   sits 4px from the top, bottom and left; the icon's glyph is drawn at
+   half its box, centred on the circle. Icon-only buttons (they carry an
+   aria-label) keep their plain icon. */
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child) {
+  display: inline-grid !important;
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  justify-content: center;
+  align-items: center;
+  column-gap: 10px !important;
+  padding-left: 3px !important;
 }
-#dc-root button[style*="background-color: var(--btn-primary-bg)"]:has(> span[data-icon]:first-child)::before {
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child)[style*="display: flex"] { display: grid !important; }
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child)::before,
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child) > span[data-icon]:first-child {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  margin: 3px 0;
+  aspect-ratio: 1;
+}
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child)::before {
   content: '';
-  position: absolute;
-  left: 4px;
-  top: 50%;
-  width: 24px;
-  height: 24px;
-  margin-top: -12px;
   border-radius: 50%;
   background: var(--p-yellow);
-  z-index: -1;
 }
-#dc-root button[style*="background-color: var(--btn-primary-bg)"]:has(> span[data-icon]:first-child) > span[data-icon]:first-child {
-  color: var(--p-black) !important;
+#dc-root button[style*="background-color: var(--btn-primary-bg)"]:not([aria-label]):has(> span[data-icon]:first-child) > span[data-icon]:first-child {
+  position: relative;
+  width: auto !important;
+  height: auto !important;
+  -webkit-mask-size: 50% !important;
+  mask-size: 50% !important;
   background: var(--p-black) !important;
 }
 
@@ -473,6 +518,11 @@ nav[aria-label="Admin sections"] {
 #dc-root [style*="background: var(--status-"][style*="-surface)"] {
   border-radius: 999px !important;
 }
+/* The outline badge ("Fixed $2,400", "$75/hour") sits on white, so it reads
+   as a chip on a tinted card instead of a ring drawn on the tint. */
+#dc-root span[style*="background: transparent"][style*="border: 1px solid var(--border-subtle)"][style*="var(--radius-pill)"] {
+  background: var(--p-white) !important;
+}
 
 /* Progress: a white track, and the filled part cut into small rounded
    segments. The unfilled part is the white of the track itself. */
@@ -502,4 +552,65 @@ nav[aria-label="Admin sections"] {
 #dc-root textarea,
 #dc-root [style*="--radius-input"]:has(> textarea) {
   border-radius: 14px !important;
+}
+
+/* A card with an edit control laid over its corner (the Clients grid): the
+   card's header row stops short of it. */
+#dc-root [data-edit-host] > :first-child > :first-child {
+  padding-right: 40px;
+}
+
+/* A link's words are black (see the text shades); its arrow or icon carries
+   the brand blue, which is enough contrast for a shape (3:1), not for text. */
+#dc-root a [data-icon] {
+  background: var(--p-blue) !important;
+}
+
+/* ---- window tabs ----
+   Pills in a strip: the open tab is a white pill with a soft lift, the rest
+   sit on the strip's grey, and a hover gives a faint pill. The strip is
+   46px so each tab keeps its 36px with 5px above and below. */
+[data-part="tabstrip"] {
+  height: 46px !important;
+  align-items: center !important;
+  border-bottom: none !important;
+}
+[data-part="tabstrip"] > div { align-items: center !important; gap: 4px !important; }
+[data-part="tabstrip"] [role="tab"] {
+  height: 36px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 0 2px 0 12px !important;   /* + the tab's 6px gap and 4px end spacer = 12 each side */
+}
+[data-part="tabstrip"] [role="tab"][aria-selected="true"] {
+  background: var(--p-white) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 2px 8px -2px rgb(0 0 0 / .1) !important;
+}
+[data-part="tabstrip"] [role="tab"][aria-selected="false"]:hover {
+  background: rgb(0 0 0 / .05) !important;
+}
+
+/* ---- the menu bar's items ----
+   Every item answers the pointer with a light grey pill. They were 22px
+   tall, which made a hover read as a sliver; 28px fits the 38px bar with
+   5px either side. */
+[data-part="menubar"] button {
+  height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  transition: background var(--dur-fast) var(--ease-standard) !important;
+}
+[data-part="menubar"] button:hover,
+[data-part="menubar"] button[aria-expanded="true"] {
+  background: var(--p-grey-1) !important;
+}
+
+/* ---- figures ----
+   Circular's tabular figures are very wide, and so are its tabular colon
+   and comma: "0:00" read as "0 : 00", "2,400" as "2 , 400". Natural widths
+   everywhere; a sum still lines up in a column because columns are
+   right-aligned. */
+#dc-root, #dc-root * {
+  font-variant-numeric: proportional-nums !important;
 }
