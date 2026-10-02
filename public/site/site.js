@@ -47,9 +47,23 @@
       frame.src = '/app?demo';
       frame.setAttribute('loading', 'eager');
       frame.tabIndex = -1;
+      /* The real desk takes the picture's place only once it has drawn:
+         its windows and its wallpaper on the page, then two frames for them
+         to paint. Until then the picture stays, so there is one cut, from
+         the picture to the same desk, and nothing in between. */
       frame.addEventListener('load', function () {
-        /* The desk draws itself a beat after its document loads. */
-        setTimeout(function () { stage.classList.add('live'); }, 1400);
+        var waited = 0;
+        var check = setInterval(function () {
+          waited += 100;
+          var doc = null;
+          try { doc = frame.contentDocument; } catch (e) { doc = null; }
+          var drawn = doc && doc.querySelector('[data-part="auth-desk"] [data-part="wall-layer"]') && doc.querySelector('[data-part="auth-desk"] section');
+          if (!drawn && waited < 12000) return;
+          clearInterval(check);
+          requestAnimationFrame(function () { requestAnimationFrame(function () {
+            setTimeout(function () { stage.classList.add('live'); }, 250);
+          }); });
+        }, 100);
       });
       stage.insertBefore(frame, cover);
       fit();
