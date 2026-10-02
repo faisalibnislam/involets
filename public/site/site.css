@@ -1633,9 +1633,21 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero .demo-caption { color: var(--text-title); }
 .hero .demo-caption svg { color: var(--text-title); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
-.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
-/* One line where there is room for it; it wraps on narrower screens. */
-@media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
+/* The headline's last word turns over: invoices, reports, profits, a second
+   each, sliding up. The list repeats its first word at the end so the jump
+   back to the start lands on the word already showing. Read whole by screen
+   readers and search engines (.sr-only); still for reduced motion. */
+.rotate { display: inline-block; height: 1.12em; line-height: 1.12em; overflow: hidden; vertical-align: bottom; }
+.rotate > span { display: block; animation: rotate-words 3s cubic-bezier(.7, 0, .2, 1) infinite; }
+.rotate i { display: block; font-style: normal; text-align: center; }
+@keyframes rotate-words {
+  0%, 25% { transform: translateY(0); }
+  33.33%, 58.33% { transform: translateY(-25%); }
+  66.67%, 91.67% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+@media (prefers-reduced-motion: reduce) { .rotate > span { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* Compact, so the live desk below starts well above the fold. */
 .hero-copy .display { font-size: clamp(2.1rem, 4.2vw, 3.25rem); }
 .hero .demo { margin-top: var(--space-8); }
