@@ -473,7 +473,7 @@ function Support({ embedded, onOpen, account }) {
             <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)}
               style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
           )}
-          {err ? <Alert tone="danger" title="Not sent" description={err} /> : null}
+          {err ? <Alert tone="danger" title="Not sent">{err}</Alert> : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <Button disabled={!ready || busy} iconLeft="send" onClick={send}>{busy ? 'Sending…' : 'Send message'}</Button>
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
