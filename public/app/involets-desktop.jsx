@@ -165,10 +165,6 @@ function moodFor(hour) {
 /* Desktop icons live on their own lattice — free to drag, but they land on it. */
 const lattice = (v, step) => Math.max(8, Math.round((v - 8) / step) * step + 8);
 
-/* Retired: peach-cream, halftone, depth. A desk still set to one of them
-   falls back to the default rather than showing a blank ground. */
-const RETIRED_WALLS = ['peach-cream', 'halftone', 'depth', 'grid', 'lagoon', 'custom', 'sage-butter'];
-
 /* ---- the desk's colour reaches the controls ----
    Sampling a wallpaper's pixels would give an unpredictable hue, and the
    accent is not decoration: it is the action colour, carrying white on filled
@@ -201,13 +197,6 @@ const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.r
 const PALETTE_FIXED = true;
 const WALL_ACCENT = {
   meadow: '#5094D4',           /* the sky's own blue */
-  'lavender-sky': '#4F5CB2',   /* the house colour */
-  ruled: '#4F5CB2',
-  sunrise: '#B85C22',          /* burnt orange, clear of coral-as-overdue */
-  clouds: '#2E7CC8',
-  mist: '#3A6FD8',
-  meridian: '#4166C8',         /* the cool half of the horizon */
-  seaglass: '#2E7F73',
 };
 
 /* One base colour becomes the whole family. Every step is a mix of that hue
@@ -284,108 +273,23 @@ function accentFamily(hex) {
   };
 }
 
+/* The wallpapers are photographs, in app/wallpapers. One for now; adding
+   another is a file there and a line here. `ground` is the colour behind the
+   photo while it loads, taken from the photo's own sky. A desk saved with a
+   wallpaper that is no longer offered falls back to the first. */
 const WALLPAPERS = [
-  { id: 'meadow', label: 'Meadow', kind: 'meadow', tints: ['sky', 'sage'], isDefault: true },
-  { id: 'mist', label: 'Mist', kind: 'mist', tints: ['sky', 'cream'] },
-  { id: 'lavender-sky', label: 'Lavender & sky', kind: 'wash', tints: ['lavender', 'sky'] },
-  { id: 'ruled', label: 'Ruled paper', kind: 'ruled', tints: ['cream', 'cream'] },
-  { id: 'sunrise', label: 'Sunrise', kind: 'sunrise', tints: ['butter', 'peach'] },
-  { id: 'clouds', label: 'Clouds', kind: 'clouds', tints: ['sky', 'sky'] },
-  { id: 'meridian', label: 'Meridian', kind: 'meridian', tints: ['butter', 'sky'] },
-  { id: 'seaglass', label: 'Sea glass', kind: 'seaglass', tints: ['sage', 'sky'] },
+  { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)', isDefault: true },
 ];
 
-/* Every wallpaper is built from the palette — washes, ruled or graph paper, or
-   a dark ground with two glows and a vignette. The same layers render the
-   desktop and the chooser's thumbnails, so a preview cannot drift. */
+/* The photo is anchored to the foot of the desk so the hills stay in view at
+   any window shape. The same layers render the desktop and the chooser's
+   thumbnails, so a preview cannot drift. */
 function WallLayers({ w }) {
   const layer = { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' };
-  const c0 = 'var(--paper-' + w.tints[0] + ')';
-  const c1 = 'var(--paper-' + (w.tints[1] || w.tints[0]) + ')';
   return (
     <React.Fragment>
-      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.kind === 'ruled' ? 'var(--warm-50)' : 'var(--bg-page-deep)' }} />
-      {['ruled', 'sunrise', 'clouds', 'mist', 'meridian', 'seaglass', 'meadow'].indexOf(w.kind) !== -1 ? null : (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(80% 60% at 12% 8%, ' + c0 + ' 0%, transparent 62%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(70% 55% at 92% 88%, ' + c1 + ' 0%, transparent 60%)' }} />
-        </React.Fragment>
-      )}
-      {/* Sunrise — one hot corner bleeding into warm paper, the way light
-          actually falls across a desk rather than a top-to-bottom ramp. */}
-      {w.kind === 'sunrise' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(150deg, #FFFCF2 0%, #FFF3D0 42%, #FFE7C0 74%, #EAF6FB 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(58% 46% at 6% 62%, rgba(255,122,58,.62) 0%, rgba(255,170,80,.28) 38%, rgba(255,190,110,0) 70%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(70% 52% at 44% 44%, rgba(255,203,84,.5) 0%, rgba(255,214,120,0) 66%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(52% 40% at 96% 92%, rgba(150,222,240,.34) 0%, rgba(150,222,240,0) 70%)' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Mist — almost white, with one saturated stroke entering from the top
-          right and a second, fainter one low left. The empty middle is the
-          point: it is where the windows sit. */}
-      {w.kind === 'mist' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(30% 24% at 88% 22%, rgba(58,126,224,.72) 0%, rgba(96,152,231,.3) 44%, rgba(120,170,235,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(44% 30% at 62% 34%, rgba(120,172,235,.34) 0%, rgba(120,172,235,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(26% 24% at 14% 76%, rgba(132,180,238,.4) 0%, rgba(132,180,238,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(20% 16% at 38% 36%, rgba(238,226,196,.4) 0%, rgba(238,226,196,0) 76%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.5, mixBlendMode: 'multiply' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Meridian — one horizon across the middle, warm above and cool below.
-          A straight ramp, so the only interest is where the two meet. */}
-      {w.kind === 'meridian' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(178deg, #FDF0C0 0%, #F7E08C 22%, #EFE3B4 44%, #B9C9E4 62%, #6F93D6 84%, #A8BEE2 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(64% 26% at 24% 12%, rgba(255,246,196,.62) 0%, rgba(255,246,196,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(58% 30% at 78% 84%, rgba(70,120,208,.42) 0%, rgba(70,120,208,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.46, mixBlendMode: 'overlay' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Sea glass — three soft fields, sage and citron against a pale ground,
-          meeting near the centre without a hard edge anywhere. */}
-      {w.kind === 'seaglass' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(140deg, #F3F8F2 0%, #EAF3F6 46%, #F6F8EC 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(46% 40% at 22% 24%, rgba(150,196,224,.6) 0%, rgba(150,196,224,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(44% 36% at 84% 78%, rgba(206,222,110,.66) 0%, rgba(206,222,110,0) 72%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(40% 34% at 8% 62%, rgba(196,216,124,.44) 0%, rgba(196,216,124,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(38% 30% at 56% 48%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 76%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '140px 140px', opacity: 0.5, mixBlendMode: 'multiply' }} />
-        </React.Fragment>
-      ) : null}
-
-      {/* Clouds — soft forms built from stacked radial gradients, banked low
-          so the desk stays clear where the windows sit. */}
-      {w.kind === 'clouds' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(180deg, #7FD6F2 0%, #A9E4F7 46%, #DFF4FB 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(30% 34% at 78% 26%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 68%), radial-gradient(24% 26% at 64% 34%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 70%), radial-gradient(20% 22% at 88% 36%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 70%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(34% 26% at 30% 74%, rgba(255,255,255,.92) 0%, rgba(255,255,255,0) 70%), radial-gradient(26% 20% at 12% 78%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 72%), radial-gradient(22% 18% at 52% 80%, rgba(255,255,255,.72) 0%, rgba(255,255,255,0) 74%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'radial-gradient(16% 12% at 16% 16%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 74%), radial-gradient(12% 9% at 34% 42%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 76%)' }} />
-        </React.Fragment>
-      ) : null}
-
-      {w.kind === 'ruled' ? (
-        <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'repeating-linear-gradient(to bottom, transparent 0 27px, rgb(var(--shadow-ink) / .07) 27px 28px)' }} />
-      ) : null}
-      {/* Meadow: the photograph of a sky over rolling hills (app/wallpapers),
-          anchored to the foot of the desk so the hills stay in view at any
-          window shape. The sky's own blue sits underneath while it loads. */}
-      {w.kind === 'meadow' ? (
-        <React.Fragment>
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'linear-gradient(180deg, #A3D5FA 0%, #B8DDFB 55%, #7DBA4A 100%)' }} />
-          <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'url("app/wallpapers/meadow.webp") center bottom / cover no-repeat' }} />
-        </React.Fragment>
-      ) : null}
-      {['mist', 'meridian', 'seaglass', 'meadow'].indexOf(w.kind) !== -1 ? null : (
-        <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, backgroundImage: 'var(--texture-grain)', backgroundSize: '160px 160px', opacity: 'var(--grain-opacity)', mixBlendMode: 'var(--grain-blend)' }} />
-      )}
+      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.ground || 'var(--bg-page-deep)' }} />
+      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'url("' + w.src + '") center bottom / cover no-repeat' }} />
     </React.Fragment>
   );
 }
@@ -815,8 +719,9 @@ function Desk(props) {
   const [toast, setToast] = React.useState(null);
 
   const [paper, setPaper] = React.useState(() => {
-    const p = (saved && saved.paper) || 'meadow';
-    return RETIRED_WALLS.indexOf(p) === -1 ? p : 'seaglass';
+    /* a desk saved with a wallpaper no longer offered gets the first */
+    const p = saved && saved.paper;
+    return WALLPAPERS.some((w) => w.id === p) ? p : WALLPAPERS[0].id;
   });
   const [sort, setSort] = React.useState((saved && saved.sort) || 'activity');
   const [widgetPos, setWidgetPos] = React.useState((saved && saved.widgetPos) || {});
@@ -4099,7 +4004,7 @@ Object.assign(window.IVS, {
   defaultWall: WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0],
   /* and so the logged-out desk derives its accent from that wallpaper exactly
      as the desk does, rather than declaring a second blue beside it */
-  wallVars: (id) => accentFamily(WALL_ACCENT[id] || WALL_ACCENT['lavender-sky']),
+  wallVars: (id) => accentFamily(WALL_ACCENT[id] || WALL_ACCENT.meadow),
   /* a 0×0 mount, so the login screen can load this module without mounting a
      desk — it needs the wallpaper, the accent and the currency table */
   Loader: () => null,
