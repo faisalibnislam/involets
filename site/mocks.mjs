@@ -180,7 +180,7 @@ export function storeMock() {
 
 /* ----------------------------------------------------------- the hero desk */
 /* What sits in the frame until the live desk has loaded, and on a phone
-   instead of it: the same desk, at the same 1440 by 900, drawn here. */
+   instead of it: the same desk, at the same 1440 by 834, drawn here. */
 export function deskMock() {
   return `<div class="desk-mock" aria-hidden="true">
   <div class="dm-bar"><img src="/app/logo/involets-full.svg" alt="" width="96" height="19"><span>Live demo</span><span>Pricing</span><em>Fri, Oct 2&nbsp;&nbsp;10:46 AM</em></div>
