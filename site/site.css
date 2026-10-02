@@ -233,7 +233,6 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .demo-stage.live > iframe { opacity: 1; }
 .demo-cover {
   position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(180deg, rgb(var(--highlight-ink) / 0) 40%, rgb(var(--highlight-ink) / .3));
   transition: opacity var(--dur-base) var(--ease-standard);
 }
 .demo-cover .btn { box-shadow: var(--btn-depth-lg), 0 20px 60px -10px rgb(var(--shadow-ink) / .35); }
