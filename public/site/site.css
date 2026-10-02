@@ -1339,8 +1339,12 @@ nav[aria-label="Admin sections"] button {
   border-radius: 999px !important;
   transition: background var(--dur-fast) var(--ease-standard) !important;
 }
-[data-part="menubar"] button:hover,
-[data-part="menubar"] button[aria-expanded="true"] {
+/* app.html paints a menu bar hover in --surface-paper (white) with a more
+   specific selector, which on the white bar showed nothing; this one matches
+   it and adds the html element, so the grey pill wins. Menus that open from
+   the bar ([data-part="panel"]) keep their own rows. */
+html [data-part="menubar"] button:hover:not([data-part="panel"] *),
+html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] *) {
   background: var(--p-grey-1) !important;
 }
 
