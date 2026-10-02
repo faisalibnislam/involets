@@ -125,6 +125,11 @@
       f.src = '/app?store';
       body.appendChild(f);
       store.classList.add('live');
+      // The store is laid out at 1040 wide and scaled to its column.
+      var fitStore = function () { body.style.setProperty('--s', Math.min(1, body.clientWidth / 1040)); };
+      fitStore();
+      if ('ResizeObserver' in window) new ResizeObserver(fitStore).observe(body);
+      else window.addEventListener('resize', fitStore);
     };
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (es) {
