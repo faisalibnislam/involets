@@ -36,7 +36,7 @@ export function home() {
         <div class="demo-bar" aria-hidden="true">
           <span class="demo-dots"><i></i><i></i><i></i></span>
           <span class="demo-url">${icon('lock')} involets.com/app</span>
-          <span class="demo-live"><i></i>Live</span>
+          <span class="demo-live"><i></i>Live demo</span>
         </div>
         <div class="demo-stage" data-demo>
           <div class="demo-boot" aria-hidden="true"><div class="db-wall"></div><div class="db-card"><span class="db-mark"></span><span class="db-bar"></span><span class="db-line">Powering on</span></div></div>
