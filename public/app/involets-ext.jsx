@@ -1010,9 +1010,6 @@ function Extension() {
               Something not working?
             </span>
             <a href="/support" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Get help</a>
-            <span style={{ flex: 1 }} />
-            <a href="/privacy" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Privacy</a>
-            <a href="/terms" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Terms</a>
           </div>
         </div>
       </div>
