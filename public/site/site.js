@@ -190,6 +190,68 @@
     watched.forEach(function (el) { io.observe(el); });
   } else watched.forEach(seen);
 
+  /* ---- How it works plays ----
+     Seen for the first time, the clock runs up from 0:00:00 to its time and
+     then ticks on; the invoice lines count up from $0.00 with the total
+     adding them as they go; then the stamp comes down on Paid. Every 7s
+     after that the invoice and the stamp play again. */
+  var flow = document.querySelector('[data-flow]');
+  if (flow && !still && 'IntersectionObserver' in window) {
+    var clock = flow.querySelector('[data-clock]');
+    var amts = [].slice.call(flow.querySelectorAll('[data-amt]'));
+    var sum = flow.querySelector('[data-sum]');
+    var paidCard = flow.querySelector('.mini-paid');
+    var hms = function (s) { return Math.floor(s / 3600) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60); };
+    var tween = function (dur, fn, done) {
+      var start = performance.now();
+      var step = function (now) {
+        var p = Math.min(1, (now - start) / dur);
+        fn(1 - Math.pow(1 - p, 3));
+        if (p < 1) requestAnimationFrame(step); else if (done) done();
+      };
+      requestAnimationFrame(step);
+    };
+    var vals = amts.map(function () { return 0; });
+    var paintSum = function () { if (sum) sum.textContent = money(vals.reduce(function (a, b) { return a + b; }, 0)); };
+    var zero = function () {
+      amts.forEach(function (el, i) { vals[i] = 0; el.textContent = money(0); });
+      paintSum();
+      if (paidCard) paidCard.classList.remove('stamped');
+    };
+    var invoice = function () {
+      amts.forEach(function (el, i) {
+        var to = +el.getAttribute('data-amt');
+        setTimeout(function () {
+          tween(1000, function (e) { vals[i] = Math.round(to * e * 100) / 100; el.textContent = money(vals[i]); paintSum(); });
+        }, i * 300);
+      });
+    };
+    var stamp = function () { if (paidCard) paidCard.classList.add('stamped'); };
+    if (clock) clock.textContent = hms(0);
+    zero();
+    flow.classList.add('armed');
+    var playFlow = function () {
+      if (clock) {
+        var to = +clock.getAttribute('data-clock');
+        tween(1500, function (e) { clock.textContent = hms(Math.round(to * e)); }, function () {
+          var at = to;
+          setInterval(function () { clock.textContent = hms(++at); }, 1000);
+        });
+      }
+      setTimeout(invoice, 1100);
+      setTimeout(stamp, 2900);
+      setInterval(function () {
+        zero();
+        setTimeout(invoice, 400);
+        setTimeout(stamp, 2100);
+      }, 7000);
+    };
+    var flowIo = new IntersectionObserver(function (es) {
+      if (es.some(function (x) { return x.isIntersecting; })) { flowIo.disconnect(); playFlow(); }
+    }, { threshold: 0.35 });
+    flowIo.observe(flow);
+  }
+
   [].slice.call(document.querySelectorAll('[data-cycle]')).forEach(function (el) {
     if (still) { if (el.getAttribute('data-cycle') === 'paid') el.classList.add('on'); return; }
     var every = +el.getAttribute('data-every') || 3000;
