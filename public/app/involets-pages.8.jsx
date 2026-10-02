@@ -81,7 +81,6 @@ function SiteFooter() {
         fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)',
         background: 'var(--p-white)',
         border: '1px solid rgb(0 0 0 / .05)', borderBottom: 'none', borderRadius: '18px 18px 0 0',
-        boxShadow: '0 -1px 2px rgb(0 0 0 / .06), 0 -8px 24px -10px rgb(0 0 0 / .2)',
       }}
     >
       <div style={{ maxWidth: 'var(--container-site, 1180px)', margin: '0 auto', padding: '0 clamp(16px, 4vw, 48px)', boxSizing: 'border-box' }}>

@@ -108,8 +108,7 @@ export function home() {
       </a>`).join('\n      ')}
     </div>
     <div class="store-in" id="app-store">
-    <div class="store-hero">
-      <div class="store-copy">
+    <div class="store-copy">
         <span class="eyebrow">App Store</span>
         <h3 class="h2">Thirty small apps. All included.</h3>
         <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
@@ -117,7 +116,6 @@ export function home() {
           <li>Finance</li><li>Clients</li><li>Time</li><li>Productivity</li><li>Utilities</li><li>Games</li>
         </ul>
         <div class="btn-row" style="margin-top:var(--space-7)"><a class="btn btn-primary" href="/features/app-store">See every app ${arrow()}</a></div>
-      </div>
     </div>
     <div class="store-art" data-store>${storeMock()}</div>
     </div>

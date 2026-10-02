@@ -1916,8 +1916,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .rp-chart .stack { flex: 1; width: 60%; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
 .rp-chart .stack i { display: block; width: 100%; height: 0; transition: height 1s var(--ease-out-soft); }
 .rp-chart.in .stack i { height: var(--h); }
-.rp-chart .billed { background: var(--bar-billed); border-radius: 0; }
-.rp-chart .unbilled { background: var(--bar-unbilled); border-radius: 4px 4px 0 0; }
+.rp-chart .billed { background: var(--bar-billed); border-radius: 4px 4px 0 0; } /* the green sits on top: only its top is rounded */
+.rp-chart .unbilled { background: var(--bar-unbilled); border-radius: 0; }
 .rp-chart .col:nth-child(2) i { transition-delay: .08s; } .rp-chart .col:nth-child(3) i { transition-delay: .16s; } .rp-chart .col:nth-child(4) i { transition-delay: .24s; } .rp-chart .col:nth-child(5) i { transition-delay: .32s; } .rp-chart .col:nth-child(6) i { transition-delay: .4s; }
 .rp-chart small { font-size: 10px; color: var(--text-muted); padding-bottom: 6px; }
 
@@ -2023,17 +2023,18 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* The App Store, inside What is in it on the home page: below the four
    feature tiles, with its own heading, the live store and the marquee. */
-.store-in { margin-top: var(--space-10); }
-.store-hero { max-width: 46rem; }
+.store-in { margin-top: var(--space-10); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-9); align-items: center; }
+@media (max-width: 960px) { .store-in { grid-template-columns: minmax(0, 1fr); } }
 /* The real App Store (/app?store) in a window, straight and at its own size:
    it is the thing itself, so a visitor can browse it and install apps (kept
    only until they leave). site.js puts it in once the band is near; the
    drawn store stands in until then, and stays on a phone. */
-.store-art { margin-top: var(--space-9); }
 .store-art .mw { box-shadow: var(--highlight-soft), var(--shadow-float); }
-.store-art.live .mw-body { height: 640px; padding: 0; }
+/* The live store lays itself out at 1040 by 680 and is scaled to the column
+   (--s, set by site.js), so it reads as the whole store, not a cramped one. */
+.store-art.live .mw-body { position: relative; overflow: hidden; height: calc(680px * var(--s, 1)); padding: 0; }
 .store-art.live .mw-body > :not(iframe) { display: none; }
-.store-art iframe { display: block; width: 100%; height: 100%; border: 0; }
+.store-art iframe { position: absolute; left: 0; top: 0; width: 1040px; height: 680px; border: 0; transform: scale(var(--s, 1)); transform-origin: 0 0; }
 .store-copy .h2 { margin-top: var(--space-3); }
 .store-copy .lede { margin-top: var(--space-4); }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-6); }
@@ -2191,16 +2192,23 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 /* ---------- closing call ---------- */
 .cta {
   position: relative; overflow: hidden; padding: var(--space-12) var(--space-9); border-radius: var(--radius-3xl); text-align: center;
-  background: var(--surface-inverse); color: var(--text-inverse);
+  isolation: isolate; color: var(--text-title);
+  background: linear-gradient(180deg, #A3D5FD 0%, #ACDAFD 25%, #B8E0FC 50%, #CDE8FD 100%);
 }
-.cta::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 20% 0%, rgb(var(--accent-rgb) / .45), transparent 70%), radial-gradient(50% 70% at 90% 100%, rgb(var(--accent-rgb) / .28), transparent 70%); pointer-events: none; }
 .cta > * { position: relative; }
-.cta h2 { color: var(--text-inverse); }
-.cta .lede { color: rgb(var(--highlight-ink) / .78); margin: var(--space-4) auto 0; }
+/* The hero's clouds, drifting across the closing band the same way: two rows
+   of the same strip, each moved one tile by a transform (see .hero-clouds). */
+.cta .cta-clouds { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cta-clouds::before, .cta-clouds::after { content: ""; position: absolute; left: 0; top: 0; height: 100%; will-change: transform; animation: linear infinite; }
+.cta-clouds::before { width: calc(100% + 1500px); background: url("/site/hero-wisps.webp") 0 24px / 1500px auto repeat-x; animation-name: drift-near; animation-duration: 120s; }
+.cta-clouds::after { width: calc(100% + 900px); background: url("/site/hero-wisps.webp") -320px 250px / 900px auto repeat-x; animation-name: drift-far; animation-duration: 120s; }
+@media (prefers-reduced-motion: reduce) { .cta-clouds::before, .cta-clouds::after { animation: none; } }
+.cta h2 { color: var(--text-title); }
+.cta .lede { color: var(--text-title); margin: var(--space-4) auto 0; }
 .cta .btn-row { justify-content: center; margin-top: var(--space-8); }
 .cta .btn-paper { color: var(--text-title); }
-.cta .fineprint { justify-content: center; color: rgb(var(--highlight-ink) / .7); }
-.cta .fineprint svg { color: var(--sag-350); }
+.cta .fineprint { justify-content: center; color: var(--text-title); }
+.cta .fineprint svg { color: var(--text-title); }
 @media (max-width: 720px) { .cta { padding: var(--space-10) var(--space-6); border-radius: var(--radius-2xl); } }
 
 /* ---------- inner page header ---------- */
@@ -2297,7 +2305,6 @@ body > main { flex: 1 0 auto; }
   margin: var(--space-6) auto 0; padding: var(--space-11) 0 var(--space-9); font-size: var(--fs-body-sm);
   background: var(--p-white);
   border: 1px solid rgb(0 0 0 / .05); border-bottom: none; border-radius: 18px 18px 0 0;
-  box-shadow: 0 -1px 2px rgb(0 0 0 / .06), 0 -8px 24px -10px rgb(0 0 0 / .2);
 }
 @media (max-width: 560px) { .footer { width: calc(100% - 32px); } }
 .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: var(--space-7); }
@@ -2356,12 +2363,20 @@ body > main { flex: 1 0 auto; }
 .cmp-text { font-weight: var(--fw-medium); color: var(--text-title); }
 
 /* ---------- the home page's Teams band ---------- */
-.team-band { display: grid; grid-template-columns: 1.05fr .95fr; gap: var(--space-10); align-items: center; padding: var(--space-9); border-radius: 28px; background: linear-gradient(160deg, var(--paper-sky), var(--p-white) 70%); border: 1px solid rgb(0 0 0 / .06); }
+.team-band { display: grid; grid-template-columns: 1.05fr .95fr; gap: var(--space-10); align-items: center; padding: var(--space-9); border-radius: 28px; background: var(--p-black); color: var(--p-white); }
+/* On the black band the words turn white and the buttons swap: the primary
+   is the white pill, the secondary a white outline. */
+.team-band .h2, .team-band .eyebrow, .team-points li { color: var(--p-white); }
+.team-band .lede { color: rgb(255 255 255 / .78); }
+.team-band .btn-primary { color: var(--p-black); background: var(--p-white); box-shadow: none; }
+.team-band .btn-primary:hover { color: var(--p-black); background: color-mix(in srgb, var(--p-white) 88%, var(--p-black)); box-shadow: none; }
+.team-band .btn-paper { color: var(--p-white); background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4); }
+.team-band .btn-paper:hover { color: var(--p-white); background: rgb(255 255 255 / .08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6); }
 .team-copy .h2 { margin-top: var(--space-3); }
 .team-copy .lede { margin-top: var(--space-4); }
 .team-points { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: var(--space-6); }
 .team-points li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: var(--fs-body-md); line-height: 1.45; }
-.team-points svg { width: 18px; height: 18px; margin-top: 2px; color: var(--success); }
+.team-points svg { width: 18px; height: 18px; margin-top: 2px; color: var(--p-green); }
 .team-copy .btn-row { margin-top: var(--space-7); }
 .team-mini { padding: 8px 18px 6px; }
 .tm-head { display: flex; align-items: center; gap: 12px; padding: 12px 0 14px; border-bottom: 1px solid var(--border-hairline); }

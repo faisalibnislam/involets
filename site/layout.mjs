@@ -261,7 +261,8 @@ export function closing({ title = 'Start with the timer. The invoice follows.', 
   return `
 <section class="section">
   <div class="wrap">
-    <div class="cta grain">
+    <div class="cta">
+      <div class="cta-clouds" aria-hidden="true"></div>
       <h2 class="h2">${esc(title)}</h2>
       <p class="lede">${esc(lede)}</p>
       <div class="btn-row">
