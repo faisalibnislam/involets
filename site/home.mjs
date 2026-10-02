@@ -63,7 +63,7 @@ export function home() {
           <div class="mini mini-timer"><i class="dot"></i><div><b>1:24:08</b><small>Homepage copy</small></div><span class="mini-stop"><i></i></span></div>
         </div>
         <span class="flow-num">Step</span>
-        <h3>Track</h3>
+        <h3>Track or fixed price</h3>
         <p>Start the timer or type the hours in later, or set up a fixed-price project instead.</p>
       </li>
       <li class="flow-step">
@@ -107,6 +107,24 @@ export function home() {
         </div>
       </a>`).join('\n      ')}
     </div>
+    <div class="store-in" id="app-store">
+    <div class="store-hero">
+      <div class="store-copy">
+        <span class="eyebrow">App Store</span>
+        <h3 class="h2">Thirty small apps. All included.</h3>
+        <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
+        <ul class="chips">
+          <li>Finance</li><li>Clients</li><li>Time</li><li>Productivity</li><li>Utilities</li><li>Games</li>
+        </ul>
+        <div class="btn-row" style="margin-top:var(--space-7)"><a class="btn btn-primary" href="/features/app-store">See every app ${arrow()}</a></div>
+      </div>
+    </div>
+    <div class="store-art" data-store>${storeMock()}</div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-row">${[...STORE_APPS, ...STORE_APPS].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
+    <div class="marquee-row rev">${[...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15), ...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15)].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
   </div>
 </section>
 
@@ -122,27 +140,6 @@ export function home() {
       <div class="card"><span class="icon-tile tint-butter">${icon('mail-check')}</span><h3>Codes, not links</h3><p>Email changes are confirmed.</p></div>
       <div class="card"><span class="icon-tile tint-sage">${icon('download')}</span><h3>Your data, as CSV</h3><p>Export it any time.</p></div>
     </div>
-  </div>
-</section>
-
-<section class="section store-band" id="app-store">
-  <div class="wrap">
-    <div class="store-hero">
-      <div class="store-copy">
-        <span class="eyebrow">App Store</span>
-        <h2 class="h2">Thirty small apps. All included.</h2>
-        <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
-        <ul class="chips">
-          <li>Finance</li><li>Clients</li><li>Time</li><li>Productivity</li><li>Utilities</li><li>Games</li>
-        </ul>
-        <div class="btn-row" style="margin-top:var(--space-7)"><a class="btn btn-primary" href="/features/app-store">See every app ${arrow()}</a></div>
-      </div>
-    </div>
-    <div class="store-art" data-store>${storeMock()}</div>
-  </div>
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-row">${[...STORE_APPS, ...STORE_APPS].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
-    <div class="marquee-row rev">${[...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15), ...STORE_APPS.slice(15), ...STORE_APPS.slice(0, 15)].map(([n, , ic, r]) => `<span class="mq">${storeIcon(n, ic, r, 34)}<b>${n}</b></span>`).join('')}</div>
   </div>
 </section>
 
