@@ -1740,8 +1740,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* How it works: three steps on a line, each with a small piece of the
    product drawn in markup, joined by a dashed path. */
-.how { position: relative; overflow: hidden; background: var(--p-black); }
-/* On the black band the heading is white; the step cards stay white paper. */
+.how { position: relative; overflow: hidden; background: linear-gradient(180deg, #123D63 0%, #0C2C49 100%); }
+/* A deep blue of the hero's own hue (#A3D5FD, 207 degrees). On it the heading is white; the step cards stay white paper. */
 .how .section-head .eyebrow { color: rgb(255 255 255 / .7); }
 .how .section-head .h2 { color: var(--p-white); }
 .how::before {
