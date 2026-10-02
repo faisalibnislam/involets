@@ -44,7 +44,7 @@ export function icon(name, extra = '') {
    disagree. Team is priced per team, not per person. */
 export const PLANS = {
   personal: { name: 'Personal', price: 0, blurb: 'Everything Involets does, for you on your own.' },
-  team: { name: 'Team', month: 6, year: 60, max: 30, blurb: 'A shared space for up to 30 people. One price for the whole team.' },
+  team: { name: 'Team', month: 6, year: 60, max: 30, blurb: 'A shared space for up to 30 people.' },
 };
 
 /* The product, as structured data, on every page: help articles and feature
