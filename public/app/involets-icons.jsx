@@ -1656,8 +1656,8 @@ const SUPPLIED = {
   projectDetail: 'projects', clientDetail: 'clients', invoicePreview: 'invoices', createInvoice: 'invoices',
 };
 
-/* THE ICON SET (October 2026). One design for every app: a flat tile in
-   one of twelve colours, and a Phosphor duotone glyph (MIT, copied in as
+/* THE ICON SET (October 2026). One design for every app: a flat round tile
+   in one of twelve colours, and a Phosphor duotone glyph (MIT, copied in as
    paths so nothing loads from outside) whose line is white and whose body
    is the same white at 35%, so each icon reads as one object with a little
    depth and the whole set reads as one family. On the yellow tile the
@@ -1869,9 +1869,9 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
     /* bare (no tile): the glyph alone, in its tile's colour, for small marks
        on white (a window tab, a list row) */
     const lineFill = bare ? (FC_LIGHT[flat[0]] ? '#8A6A00' : tile) : ink;
-    /* the glyph fills 36 of the tile's 64 units, a touch larger than the
-       usual 34, which reads better at dock size */
-    const at = bare ? 'translate(4 4) scale(0.21875)' : 'translate(14 14) scale(0.140625)';
+    /* the tile is a circle; the glyph fills 34 of its 64 units, the size at
+       which a circle's smaller area still leaves it room to breathe */
+    const at = bare ? 'translate(4 4) scale(0.21875)' : 'translate(15 15) scale(0.1328125)';
     return (
       <svg
         width={sf}
@@ -1885,7 +1885,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
           style
         )}
       >
-        {bare ? null : <path d={SQUIRCLE} fill={tile} />}
+        {bare ? null : <circle cx="32" cy="32" r="32" fill={tile} />}
         {duo ? (
           <g transform={at}>
             <path d={duo[0]} fill={lineFill} fillOpacity=".35" />

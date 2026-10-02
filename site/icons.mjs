@@ -32,8 +32,6 @@ const FC = literal('FC');
 const FC_LIGHT = literal('FC_LIGHT');
 const FLAT = literal('FLAT');
 const DUO = literal('DUO_GLYPH');
-const R = 13;
-const SQUIRCLE = 'M' + R + ' 0h' + (64 - 2 * R) + 'a' + R + ' ' + R + ' 0 0 1 ' + R + ' ' + R + 'v' + (64 - 2 * R) + 'a' + R + ' ' + R + ' 0 0 1 -' + R + ' ' + R + 'h-' + (64 - 2 * R) + 'a' + R + ' ' + R + ' 0 0 1 -' + R + ' -' + R + 'V' + R + 'a' + R + ' ' + R + ' 0 0 1 ' + R + ' -' + R + 'z';
 
 /* An app's icon as an inline <svg>, the same drawing AppIcon makes. */
 export function iconSvg(key, size) {
@@ -41,5 +39,5 @@ export function iconSvg(key, size) {
   if (!f) throw new Error('no icon for ' + key);
   const ink = FC_LIGHT[f[0]] ? '#111216' : '#FFFFFF';
   const g = DUO[f[1]];
-  return `<svg class="app-img" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><path d="${SQUIRCLE}" fill="${FC[f[0]]}"/><g transform="translate(14 14) scale(0.140625)"><path d="${g[0]}" fill="${ink}" fill-opacity=".35"/><path d="${g[1]}" fill="${ink}"/></g></svg>`;
+  return `<svg class="app-img" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="${FC[f[0]]}"/><g transform="translate(15 15) scale(0.1328125)"><path d="${g[0]}" fill="${ink}" fill-opacity=".35"/><path d="${g[1]}" fill="${ink}"/></g></svg>`;
 }

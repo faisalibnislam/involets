@@ -453,8 +453,8 @@ nav[aria-label="Admin sections"] {
 }
 /* The primary button's icon sits in a yellow circle, the way the
    reference's "Get started" carries its arrow, with the same space on
-   every side of the circle at any button height (32, 42, 44 ...) and in
-   any alignment (a full-width button centres its content).
+   every side of the circle at any button height (32, 42, 44 ...). The
+   circle and label always start from the left, a full-width button too.
 
    No height is written down. The button becomes a one-row grid: the
    circle (its ::before) and the icon share the first cell, the label
@@ -467,7 +467,7 @@ nav[aria-label="Admin sections"] {
   display: inline-grid !important;
   grid-auto-flow: column;
   grid-template-rows: minmax(0, 1fr);
-  justify-content: center;
+  justify-content: start !important;   /* circle then label, from the left, even full-width */
   align-items: center;
   column-gap: 10px !important;
   padding-left: 3px !important;
@@ -672,3 +672,14 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
    asked for in it get --text-muted. app.html says this for the desk; this
    says it for every document the skin reaches (the console, the pages). */
 [style*="color: var(--text-faint)"] { color: var(--text-muted) !important; }
+
+/* Icon containers are circles, like the app icons: the small tinted tiles
+   that hold one icon (sidebar rows, list rows, empty states, the store's
+   category marks). Matched as a paper-tinted box whose only child is an
+   icon, so an initials badge ("NC") keeps its shape. */
+#dc-root span[style*="background: var(--paper-"]:has(> [data-icon]:only-child),
+#dc-root div[style*="background: var(--paper-"]:has(> [data-icon]:only-child),
+#dc-root span[style*="background: var(--accent-surface)"]:has(> [data-icon]:only-child),
+#dc-root div[style*="background: var(--accent-surface)"]:has(> [data-icon]:only-child) {
+  border-radius: 50% !important;
+}
