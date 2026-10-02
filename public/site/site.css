@@ -1616,7 +1616,10 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
     url("/site/hero-sky.jpg") center / cover no-repeat,
     linear-gradient(180deg, #6FB8F7 0%, #A6D3FA 100%);
 }
-.hero-video { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.hero::before { top: -30%; } /* the still, raised with the film below */
+/* Raised by 30% of the hero: it starts that far above the section (which
+   clips it) and still reaches the foot, so the sky moves up without a gap. */
+.hero-video { position: absolute; left: 0; right: 0; top: -30%; bottom: 0; z-index: -1; width: 100%; height: 130%; object-fit: cover; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .hero-video { display: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
