@@ -601,7 +601,15 @@ nav[aria-label="Admin sections"] button {
   align-items: center !important;
   border-bottom: none !important;
 }
-[data-part="tabstrip"] > div { align-items: center !important; gap: 4px !important; }
+/* The row of tabs scrolls sideways, and a scrolling box clips whatever is
+   outside it, which cut the open tab's shadow off. The row fills the strip's
+   full height with 4px at the ends, so the shadow (kept within 4px) has room. */
+[data-part="tabstrip"] > div {
+  align-self: stretch !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 0 4px !important;
+}
 [data-part="tabstrip"] [role="tab"] {
   height: 36px !important;
   margin: 0 !important;
@@ -611,7 +619,7 @@ nav[aria-label="Admin sections"] button {
 }
 [data-part="tabstrip"] [role="tab"][aria-selected="true"] {
   background: var(--p-white) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 2px 8px -2px rgb(0 0 0 / .1) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .07), 0 1px 4px rgb(0 0 0 / .06) !important;
 }
 [data-part="tabstrip"] [role="tab"][aria-selected="false"]:hover {
   background: rgb(0 0 0 / .05) !important;
