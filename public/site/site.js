@@ -191,10 +191,12 @@
   } else watched.forEach(seen);
 
   /* ---- How it works plays ----
-     Seen for the first time, the clock runs up from 0:00:00 to its time and
-     then ticks on; the invoice lines count up from $0.00 with the total
-     adding them as they go; then the stamp comes down on Paid. Every 7s
-     after that the invoice and the stamp play again. */
+     It waits for the visitor: nothing moves until most of the three steps
+     are on screen. Then the clock runs up from 0:00:00 to its time and ticks
+     on, the invoice lines count up from $0.00 with the total adding them,
+     and the stamp comes down on Paid; the invoice and the stamp play again
+     every 7s. Scrolled away, it goes back to its first frame, so coming back
+     plays it from the start. */
   var flow = document.querySelector('[data-flow]');
   if (flow && !still && 'IntersectionObserver' in window) {
     var clock = flow.querySelector('[data-clock]');
@@ -202,9 +204,12 @@
     var sum = flow.querySelector('[data-sum]');
     var paidCard = flow.querySelector('.mini-paid');
     var hms = function (s) { return Math.floor(s / 3600) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60); };
+    var run = 0, timers = [];
+    var later = function (fn, ms) { var r = run; timers.push(setTimeout(function () { if (r === run) fn(); }, ms)); };
     var tween = function (dur, fn, done) {
-      var start = performance.now();
+      var r = run, start = performance.now();
       var step = function (now) {
+        if (r !== run) return;
         var p = Math.min(1, (now - start) / dur);
         fn(1 - Math.pow(1 - p, 3));
         if (p < 1) requestAnimationFrame(step); else if (done) done();
@@ -213,7 +218,7 @@
     };
     var vals = amts.map(function () { return 0; });
     var paintSum = function () { if (sum) sum.textContent = money(vals.reduce(function (a, b) { return a + b; }, 0)); };
-    var zero = function () {
+    var zeroInvoice = function () {
       amts.forEach(function (el, i) { vals[i] = 0; el.textContent = money(0); });
       paintSum();
       if (paidCard) paidCard.classList.remove('stamped');
@@ -221,35 +226,48 @@
     var invoice = function () {
       amts.forEach(function (el, i) {
         var to = +el.getAttribute('data-amt');
-        setTimeout(function () {
+        later(function () {
           tween(1000, function (e) { vals[i] = Math.round(to * e * 100) / 100; el.textContent = money(vals[i]); paintSum(); });
         }, i * 300);
       });
     };
     var stamp = function () { if (paidCard) paidCard.classList.add('stamped'); };
-    if (clock) clock.textContent = hms(0);
-    zero();
-    flow.classList.add('armed');
-    var playFlow = function () {
+    var cycle = function () {
+      zeroInvoice();
+      later(invoice, 400);
+      later(stamp, 2100);
+      later(cycle, 7000);
+    };
+    // First frame: zeros, a waiting stamp. Back to it whenever the steps leave.
+    var reset = function () {
+      run++;
+      timers.forEach(clearTimeout); timers = [];
+      if (clock) clock.textContent = hms(0);
+      zeroInvoice();
+    };
+    var play = function () {
+      reset();
       if (clock) {
         var to = +clock.getAttribute('data-clock');
         tween(1500, function (e) { clock.textContent = hms(Math.round(to * e)); }, function () {
           var at = to;
-          setInterval(function () { clock.textContent = hms(++at); }, 1000);
+          var tick = function () { clock.textContent = hms(++at); later(tick, 1000); };
+          later(tick, 1000);
         });
       }
-      setTimeout(invoice, 1100);
-      setTimeout(stamp, 2900);
-      setInterval(function () {
-        zero();
-        setTimeout(invoice, 400);
-        setTimeout(stamp, 2100);
-      }, 7000);
+      later(invoice, 1100);
+      later(stamp, 2900);
+      later(cycle, 7000);
     };
-    var flowIo = new IntersectionObserver(function (es) {
-      if (es.some(function (x) { return x.isIntersecting; })) { flowIo.disconnect(); playFlow(); }
-    }, { threshold: 0.35 });
-    flowIo.observe(flow);
+    reset();
+    flow.classList.add('armed');
+    var playing = false;
+    new IntersectionObserver(function (es) {
+      es.forEach(function (x) {
+        if (x.intersectionRatio >= 0.6 && !playing) { playing = true; play(); }
+        else if (!x.isIntersecting && playing) { playing = false; reset(); }
+      });
+    }, { threshold: [0, 0.6] }).observe(flow);
   }
 
   [].slice.call(document.querySelectorAll('[data-cycle]')).forEach(function (el) {
