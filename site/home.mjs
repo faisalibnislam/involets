@@ -64,7 +64,7 @@ export function home() {
         </div>
         <span class="flow-num">Step</span>
         <h3>Track</h3>
-        <p>Start the timer, or type the hours in later.</p>
+        <p>Start the timer or type the hours in later, or set up a fixed-price project instead.</p>
       </li>
       <li class="flow-step">
         <div class="flow-art tint-peach grain" aria-hidden="true">
