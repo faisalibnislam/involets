@@ -152,18 +152,6 @@ function moodFor(hour) {
 /* Desktop icons live on their own lattice — free to drag, but they land on it. */
 const lattice = (v, step) => Math.max(8, Math.round((v - 8) / step) * step + 8);
 
-/* ---- the desk's colour reaches the controls ----
-   Sampling a wallpaper's pixels would give an unpredictable hue, and the
-   accent is not decoration: it is the action colour, carrying white on filled
-   buttons, coloured text on links, and the focus ring. So each wallpaper
-   DECLARES its accent — taken from its own dominant hue, then chosen so it
-   clears contrast at both jobs.
-
-   Two rules the picks obey. Never land on a status hue at status strength —
-   paid is sage, overdue coral, unbilled butter, and a primary button matching
-   one of those would make a badge and a button read as the same thing. And
-   the neutral papers keep the house periwinkle: a desk with no colour of its
-   own should not invent one. */
 /* an icon ground built from a project's own folder colour */
 function folderGround(tint) {
   const hex = tint && window.IVC && window.IVC.folderHex ? window.IVC.folderHex(tint) : null;
@@ -180,85 +168,6 @@ function folderGround(tint) {
 const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
 const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#4C9EE8');
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
-
-const PALETTE_FIXED = true;
-const WALL_ACCENT = {
-  meadow: '#5094D4',           /* the sky's own blue */
-};
-
-/* One base colour becomes the whole family. Every step is a mix of that hue
-   toward black, white or the page — never a second hue — which is what keeps
-   a derived palette from looking assembled. */
-function accentFamily(hex) {
-  /* Since the October 2026 palette (app/skin.css) the app's colours are
-     fixed: eight colours, whatever the wallpaper. The desk therefore sets
-     nothing over them. The derivation below is kept as the way back. */
-  if (PALETTE_FIXED) return {};
-  const n = parseInt(String(hex).slice(1), 16);
-  const base = { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-  const lum = (o) => 0.2126 * lin(o.r) + 0.7152 * lin(o.g) + 0.0722 * lin(o.b);
-  const mix = (a, b, t) => ({ r: Math.round(a.r + (b.r - a.r) * t), g: Math.round(a.g + (b.g - a.g) * t), b: Math.round(a.b + (b.b - a.b) * t) });
-  const rgb = (o) => 'rgb(' + o.r + ' ' + o.g + ' ' + o.b + ')';
-  /* Cool white since the October 2026 look (app/skin.css): the tints a
-     wallpaper gives the desk are mixed toward this rather than cream paper. */
-  const PAPER = { r: 247, g: 250, b: 253 };
-  const INKY = { r: 0, g: 0, b: 0 };
-
-  /* Solve the mix for a target luminance rather than a fixed ratio: equal mix
-     ratios do not produce equal perceived lightness, so a rail tinted 88%
-     toward paper looks warm on orange and muddy on teal. Twenty bisections
-     land every hue at the same apparent lightness. */
-  const toward = (dest, target) => {
-    let lo = 0, hi = 1;
-    for (let i = 0; i < 20; i += 1) {
-      const mid = (lo + hi) / 2;
-      if ((lum(dest) > lum(base)) === (lum(mix(base, dest, mid)) < target)) lo = mid; else hi = mid;
-    }
-    return mix(base, dest, (lo + hi) / 2);
-  };
-  const at = (t) => rgb(toward(PAPER, t));
-  const ink = (t) => rgb(toward(INKY, t));
-
-  return {
-    '--accent': rgb(base),
-    '--accent-rgb': base.r + ' ' + base.g + ' ' + base.b,
-    '--accent-surface': at(0.86),
-    '--accent-edge': at(0.72),
-    '--accent-wash': at(0.905),
-    /* Every hover in the product resolves to this one token — rows, ghost
-       buttons, menu items — so tinting it is what ties the whole interface to
-       the desk. Kept very close to paper: it has to read as a lift, not a
-       selection, and selection is --accent-surface just below it. */
-    /* Mixed by ratio rather than solved for luminance: the solve is tuned to
-       equalise apparent lightness across hues, which at this end of the ramp
-       drains almost all the colour out. A hover has to be recognisably the
-       desk's colour, so it takes a flat tenth of the accent. */
-    '--surface-sunken': rgb(mix(base, PAPER, 0.9)),
-    /* Fields are the other surface a person touches all day, so they carry the
-       desk's colour too — at half the strength of a hover, which has to stay
-       the stronger of the two when the pointer crosses a field. */
-    '--field-bg': rgb(mix(base, PAPER, 0.94)),
-    '--accent-ink': ink(0.16),
-    '--border-focus': rgb(base),
-    '--text-link': ink(0.14),
-    '--text-link-hover': ink(0.08),
-    '--ring': '0 0 0 3px rgb(' + base.r + ' ' + base.g + ' ' + base.b + ' / .26)',
-    /* The primary button is ink, whatever the wallpaper: black pills are the
-       look (app/skin.css). The wallpaper's colour still marks selection,
-       focus and links. */
-    '--btn-primary-bg': '#0B0B0C',
-    '--border-selected': at(0.6),
-    /* A running clock is green, the one live colour in the look. */
-    '--status-running': '#16B86B',
-
-    /* the lavender family was the house accent, so it follows the desk */
-    '--paper-lavender': at(0.84),
-    '--edge-lavender': at(0.7),
-    '--mount-lavender': at(0.42),
-    '--ink-lavender': ink(0.17),
-  };
-}
 
 /* The wallpapers are photographs, in app/wallpapers. One for now; adding
    another is a file there and a line here. `ground` is the colour behind the
@@ -515,10 +424,9 @@ function recordFrom(ref, clients) {
 }
 
 /* ---------- wallpaper chooser, as a window with real previews ---------- */
-/* Involets grounds only. A photo upload meant carrying a multi-megabyte
-   data URL in the session on every save, and a desk whose colour the app
-   cannot reason about — the accent is derived from the wallpaper now, and a
-   photo has no declared accent to derive from. */
+/* Involets' own wallpapers only. A photo upload meant carrying a
+   multi-megabyte data URL in the session on every save. The wallpaper never
+   changes the app's colours: those are the brand palette (app/skin.css). */
 function WallpaperScreen({ current, onPick, embedded }) {
 
   return (
@@ -2955,8 +2863,6 @@ function Desk(props) {
 
   /* A custom brand, when the freelancer asks for it in the app, comes down to
      four tokens — everything else in the design system is derived from them. */
-  /* the desk's own colour — outranked by a brand the user has set */
-  const wallVars = accentFamily(WALL_ACCENT[paper] || '#4F5CB2');
 
 
   const activeWin = wins.filter((w) => w.key === focus)[0] || wins[wins.length - 1];
@@ -3077,7 +2983,7 @@ function Desk(props) {
   );
 
   return (
-    <div data-phone={phone ? '' : undefined} data-boot={booting ? bootStage : undefined} style={Object.assign({ position: 'relative', display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--bg-page-deep)' }, wallVars, phone ? { '--screen-gutter': '16px' } : null)}>
+    <div data-phone={phone ? '' : undefined} data-boot={booting ? bootStage : undefined} style={Object.assign({ position: 'relative', display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--bg-page-deep)' }, phone ? { '--screen-gutter': '16px' } : null)}>
       {phone ? phoneShell : null}
       {booting ? <window.IVBOOT.BootCaption stage={bootStage} /> : null}
 
@@ -3932,11 +3838,8 @@ Object.assign(window.IVS, {
      imitation of it */
   WallLayers: WallLayers, WALLPAPERS: WALLPAPERS,
   defaultWall: WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0],
-  /* and so the logged-out desk derives its accent from that wallpaper exactly
-     as the desk does, rather than declaring a second blue beside it */
-  wallVars: (id) => accentFamily(WALL_ACCENT[id] || WALL_ACCENT.meadow),
   /* a 0×0 mount, so the login screen can load this module without mounting a
-     desk — it needs the wallpaper, the accent and the currency table */
+     desk — it needs the wallpaper and the currency table */
   Loader: () => null,
 });
 })();

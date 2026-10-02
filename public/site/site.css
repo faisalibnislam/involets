@@ -617,29 +617,17 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
 .iv-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* ---- app/theme.css ---- */
-/* The product's colour, stated once.
- *
- * Involets opens on the Mist wallpaper, and the desk derives its whole accent
- * family from whatever wallpaper is on — so inside the app the blue below is
- * simply what the default wallpaper produces, and choosing another wallpaper
- * replaces it. That behaviour is untouched: the desk sets these same
- * custom properties on its own root, which beats :root, so a wallpaper still
- * decides the colour of the app.
- *
- * What was missing is everywhere ELSE. The design system's own default accent
- * is a lavender, and the signed-out pages each had to opt into the blue by
- * hand — so /extension kept a warm cream ground and a near-black button while
- * /support two links away was blue on blue-grey. One product, two palettes,
- * depending which page you landed on.
- *
- * These are the values accentFamily() derives from Mist (#3A6FD8), written
- * down rather than computed, because a static page should not have to load
- * the application to know what colour the product is. If Mist's hex ever
- * changes, involets-pages.8.jsx carries the same snapshot and both move
- * together.
+/* The product's colour, stated once, for every document.
+
+ * The app's colours do not follow the wallpaper: they are the brand palette,
+ * set in app/skin.css, the same whatever wallpaper is on. (The desk used to
+ * derive an accent family from each wallpaper; that feature is gone.) These
+ * are the base values the design system's tokens are replaced with before the
+ * skin is applied, so a document that loads this file and not the skin still
+ * reads as the same product.
  *
  * Linked after the design system's tokens in every document, so it overrides
- * them, and before anything that scopes its own accent.
+ * them, and before the skin, which overrides it.
  */
 :root {
   --accent: rgb(58 111 216);
@@ -1541,16 +1529,23 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .fineprint span { display: inline-flex; align-items: center; gap: 6px; }
 .fineprint svg { width: 15px; height: 15px; color: var(--success); }
 
-/* ---------- nav: the floating pill ---------- */
-.nav-shell { position: sticky; top: 0; z-index: 50; padding: 12px 0 0; }
+/* ---------- nav: hangs from the top edge ---------- */
+/* The same bar as the desk's menu bar (skin.css, [data-part="menubar"]):
+   white, 20px in from each side, flush with the top of the window and
+   rounded only at its foot. It spans the window; its padding lines the logo
+   and the buttons up with the page's own column. */
+:root { --nav-h: 60px; }
+.nav-shell { position: sticky; top: 0; z-index: 50; padding: 0 20px; }
+.nav-shell .wrap { max-width: none; padding: 0; }
 .nav {
-  display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 10px 0 22px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-glass-strong);
-  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(1.5); backdrop-filter: blur(var(--blur-glass)) saturate(1.5);
-  border: 1px solid var(--border-glass);
-  box-shadow: var(--highlight-soft), var(--shadow-sm);
+  display: flex; align-items: center; gap: 8px; height: var(--nav-h);
+  padding: 0 max(12px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop) - 10px)) 0 max(24px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop)));
+  border-radius: 0 0 18px 18px;
+  background: var(--p-white);
+  border: 1px solid rgb(0 0 0 / .05); border-top: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2);
 }
+@media (max-width: 560px) { .nav-shell { padding: 0 16px; } }
 .nav-logo { display: inline-flex; align-items: center; color: var(--text-title); margin-right: 18px; }
 .nav-logo:hover { color: var(--text-title); }
 .nav-logo .logo { height: 22px; width: auto; }
@@ -1601,8 +1596,12 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 }
 
 /* ---------- hero ---------- */
-.hero { position: relative; padding: var(--space-11) 0 0; overflow: hidden; }
-@media (max-width: 720px) { .hero { padding-top: var(--space-9); } }
+/* The hero's background runs up behind the nav: on a page with a hero, the
+   bar overlaps it instead of pushing it down, and the hero's own top padding
+   grows by the bar's height, so its copy sits where it did. */
+body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
+.hero { position: relative; padding: calc(var(--space-11) + var(--nav-h)) 0 0; overflow: hidden; }
+@media (max-width: 720px) { .hero { padding-top: calc(var(--space-9) + var(--nav-h)); } }
 /* The desk's wallpaper (involets-desktop.jsx, WALLPAPERS): the meadow
    photograph, sky at the top where the copy sits and hills at the foot. */
 .hero::before {
