@@ -1,6 +1,7 @@
 # Involets — the desk, with a server behind it
 
-Invoicing and time tracking for one person, drawn as a desktop environment.
+Time tracking and invoicing for freelancers and small teams, drawn as a desktop environment.
+Free for personal use; the Team plan ($6 a month or $60 a year for up to 30 people) adds a shared team space.
 The product is unchanged: same seventeen modules, same design components, same
 conventions in [CLAUDE.md](CLAUDE.md). What is new is that the data, the
 accounts and the email are real.
@@ -56,6 +57,11 @@ One desk belongs to one person. Every table in the working set is owner-only
 through `auth.uid()`, **with no staff exception** — the console does not read a
 freelancer's projects, clients, invoices or time, and turning that on later
 should be a deliberate change with a reason next to it.
+
+Teams (October 2026) are the one sharing there is: a team's rows carry its
+`teamId`, and every member of that team reads and writes them (`convex/teams.ts`
+checks membership on each call). A person's own rows — no `teamId` — stay theirs
+alone, and staff still read neither.
 
 Support is the shared surface: staff see the whole queue, a person sees their
 own threads, and internal notes are staff-only as a row policy rather than a

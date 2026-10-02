@@ -1,10 +1,13 @@
 /* The home page. Every claim on it is something the desk does today. Kept
    short on purpose: the live desk in the hero does most of the explaining. */
-import { page, icon, arrow, tick, closing, faq, faqLd, SITE, SIGNUP } from './layout.mjs';
-import { deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, extensionMock, macMock, storeIcon, STORE_APPS } from './mocks.mjs';
+import { page, icon, arrow, tick, closing, faq, faqLd, SITE, SIGNUP, APP_LD } from './layout.mjs';
+import { planCards } from './plans.mjs';
+import { teamMock, deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, extensionMock, macMock, storeIcon, STORE_APPS } from './mocks.mjs';
 
 export const HOME_FAQ = [
-  { q: 'Is Involets really free?', a: '<p>Yes. Every feature is in the free account, and you never enter a card.</p>' },
+  { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
+  { q: 'What does the Team plan add?', a: '<p>A shared space where up to 30 people track time, run projects and invoice together, with an owner on every project and roles for who can invite. It is $6 a month or $60 a year. <a href="/features/teams">See how teams work</a>.</p>' },
+  { q: 'Is Team priced per person?', a: '<p>No. $6 a month covers the whole team, whether that is two people or thirty. The people you invite join free.</p>' },
   { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
   { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
   { q: 'Can I use it on my phone?', a: '<p>Yes. You can add time, create invoices and mark them paid from your phone.</p>' },
@@ -49,9 +52,9 @@ export function home() {
     </div>
 
     <ul class="stats">
-      <li class="stat tint-sage grain"><span class="stat-icon">${icon('gift')}</span><b>$0</b><span>No paid plan, ever</span></li>
+      <li class="stat tint-sage grain"><span class="stat-icon">${icon('gift')}</span><b>$0</b><span>For personal use, every feature</span></li>
+      <li class="stat tint-sky grain"><span class="stat-icon">${icon('users')}</span><b>$6</b><span>A month for your whole team</span></li>
       <li class="stat tint-butter grain"><span class="stat-icon">${icon('store')}</span><b>30</b><span>Add-on apps</span></li>
-      <li class="stat tint-lavender grain"><span class="stat-icon">${icon('type')}</span><b>15</b><span>Invoice typefaces</span></li>
       <li class="stat tint-peach grain"><span class="stat-icon">${icon('landmark')}</span><b>6</b><span>Ways to get paid</span></li>
     </ul>
   </div>
@@ -121,7 +124,7 @@ export function home() {
     <div class="store-hero">
       <div class="store-copy">
         <span class="eyebrow">App Store</span>
-        <h2 class="h2">Thirty small apps. All free.</h2>
+        <h2 class="h2">Thirty small apps. All included.</h2>
         <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
         <ul class="chips">
           <li>Finance</li><li>Clients</li><li>Time</li><li>Productivity</li><li>Utilities</li><li>Games</li>
@@ -177,24 +180,37 @@ export function home() {
   </div>
 </section>
 
+<section class="section-tight" id="teams">
+  <div class="wrap">
+    <div class="team-band">
+      <div class="team-copy">
+        <span class="eyebrow">${icon('users', 'style="width:14px;height:14px"')} Teams</span>
+        <h2 class="h2">Bring your team into the same desk</h2>
+        <p class="lede">A team space holds the team&rsquo;s clients, projects, time and invoices. Everybody in it sees the same work, every project has an owner, and your personal space stays your own.</p>
+        <ul class="team-points">
+          <li>${tick()}<span>Up to 30 people, one price: $6 a month</span></li>
+          <li>${tick()}<span>Invite by email; joining is free</span></li>
+          <li>${tick()}<span>Owners on projects, and who tracked what</span></li>
+          <li>${tick()}<span>Invoices from the whole team&rsquo;s hours</span></li>
+        </ul>
+        <div class="btn-row"><a class="btn btn-primary" href="/features/teams">How teams work ${arrow()}</a><a class="btn btn-paper" href="/pricing">Compare plans</a></div>
+      </div>
+      <div class="team-art" aria-hidden="true">
+        ${teamMock()}
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="section-tight paper-band" id="pricing">
   <div class="wrap">
-    <div class="price-card">
-      <div class="price-top">
-        <div>
-          <span class="eyebrow">Pricing</span>
-          <div class="price" style="margin-top:var(--space-3)"><sup>$</sup><b>0</b></div>
-          <p class="price-for">For everything, for as long as you use it.</p>
-        </div>
-        <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a></div>
-      </div>
-      <ul class="price-list">
-        <li>${tick()}<span>Unlimited projects and invoices</span></li>
-        <li>${tick()}<span>The timer, timesheet and reports</span></li>
-        <li>${tick()}<span>PDF invoices with your brand</span></li>
-        <li>${tick()}<span>The extension and every app</span></li>
-      </ul>
+    <div class="section-head center" style="margin-bottom:var(--space-8)">
+      <span class="eyebrow">Pricing</span>
+      <h2 class="h2">Free for you. $6 for your team.</h2>
+      <p class="lede">Personal is everything Involets does, free. Team adds a shared space for up to 30 people, for one price.</p>
     </div>
+    ${planCards({ compact: true })}
+    <p class="center muted" style="margin-top:var(--space-7)"><a href="/pricing">Compare the plans feature by feature</a></p>
   </div>
 </section>
 
@@ -208,26 +224,20 @@ export function home() {
     <p class="center muted" style="margin-top:var(--space-7)">More in the <a href="/help">help centre</a>.</p>
   </div>
 </section>
-${closing({ lede: 'No card, and nothing to upgrade to later.', secondary: false })}
+${closing({ secondary: false })}
 `;
 
   return { route: '/', file: 'index.html', html: page({
     route: '/',
-    title: 'Involets: free time tracking and invoicing for freelancers',
-    description: 'Free time tracking and invoicing for freelancers. Track hours with a timer, turn them into PDF invoices, and see what you have earned. No paid plan, no card.',
+    title: 'Involets: free time tracking and invoicing for freelancers and teams',
+    description: 'Free time tracking and invoicing for freelancers, and a $6 a month team plan for up to 30 people. Track hours, make PDF invoices, see what you earned.',
     ld: [
       {
-        '@type': 'SoftwareApplication',
-        '@id': SITE + '/#app',
-        name: 'Involets',
-        url: SITE + '/',
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web browser',
-        description: 'Time tracking and invoicing for freelancers, drawn as a desktop: a timer, a timesheet, projects, clients, PDF invoices and reports.',
+        ...APP_LD,
+        description: 'Time tracking and invoicing for freelancers and small teams, drawn as a desktop: a timer, a timesheet, projects, clients, PDF invoices, reports and shared team spaces.',
         image: SITE + '/site/shots/desk.webp',
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         publisher: { '@id': SITE + '/#org' },
-        featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
+        featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Shared team spaces for up to 30 people', 'Project owners and team roles', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
       },
       faqLd(HOME_FAQ),
     ],

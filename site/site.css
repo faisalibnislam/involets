@@ -835,7 +835,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 
 .article-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-11); align-items: start; }
 .toc { position: sticky; top: 100px; }
-.toc h2 { font-family: var(--font-sans); font-size: var(--fs-label-sm); letter-spacing: var(--ls-label-sm); text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
+.toc h2, .toc .toc-h { margin: 0; font-family: var(--font-sans); font-size: var(--fs-label-sm); letter-spacing: var(--ls-label-sm); text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
 .toc ul { list-style: none; margin-top: var(--space-3); }
 .toc a { display: block; padding: 7px 12px; margin-left: -12px; border-radius: var(--radius-sm); font-size: var(--fs-body-sm); color: var(--text-secondary); line-height: 1.4; }
 .toc a:hover { background: rgb(var(--shadow-ink) / .05); color: var(--text-title); text-decoration: none; }
@@ -883,10 +883,10 @@ body > main { flex: 1 0 auto; }
   box-shadow: 0 -1px 2px rgb(0 0 0 / .06), 0 -8px 24px -10px rgb(0 0 0 / .2);
 }
 @media (max-width: 560px) { .footer { width: calc(100% - 32px); } }
-.footer-grid { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: var(--space-8); }
+.footer-grid { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: var(--space-7); }
 .footer .logo { height: 22px; width: auto; color: var(--text-title); }
 .footer-blurb { margin-top: var(--space-4); max-width: 18rem; color: var(--text-secondary); line-height: var(--lh-body-sm); }
-.footer h2 { font-family: var(--font-sans); font-size: var(--fs-label-sm); letter-spacing: var(--ls-label-sm); text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
+.footer .footer-h { margin: 0; font-family: var(--font-sans); font-size: var(--fs-label-sm); letter-spacing: var(--ls-label-sm); text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
 .footer ul { list-style: none; margin-top: var(--space-4); display: grid; gap: 10px; }
 .footer a { color: var(--text-secondary); }
 .footer a:hover { color: var(--text-title); }
@@ -900,3 +900,64 @@ body > main { flex: 1 0 auto; }
 /* store icons drawn inline from the desk's icon table */
 .app-ic-flat { display: inline-flex; flex: 0 0 auto; }
 .app-ic-flat svg { display: block; }
+
+/* ---------- the two plans (site/plans.mjs) ----------
+   Personal and Team side by side, and the comparison under them on /pricing.
+   The Team card is the one with the black button: it is the choice that
+   needs explaining, not the one that needs selling. */
+.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); max-width: 960px; margin: 0 auto; }
+.plan {
+  display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-8);
+  background: var(--p-white); border: 1px solid rgb(0 0 0 / .07); border-radius: 22px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 18px 40px -22px rgb(0 0 0 / .22);
+}
+.plan-team { border-color: rgb(0 0 0 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 28px 60px -26px rgb(80 148 212 / .45); }
+.plan-name { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: var(--fs-title-md); }
+.plan-tag { padding: 3px 10px; border-radius: 999px; background: var(--paper-sky); font-family: var(--font-sans); font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
+.plan-blurb { margin-top: 6px; color: var(--text-secondary); font-size: var(--fs-body-md); }
+.plan-price { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px; font-family: var(--font-serif); color: var(--text-title); }
+.plan-price sup { font-size: 1.6rem; line-height: 1; margin-top: 10px; }
+.plan-price b { font-weight: var(--fw-medium); font-size: 4.5rem; line-height: .9; letter-spacing: -.03em; }
+.plan-price span { flex-basis: 100%; margin-top: 8px; font-family: var(--font-sans); font-size: var(--fs-body-sm); color: var(--text-secondary); }
+.plan .btn { align-self: flex-start; }
+.plan-list { list-style: none; display: grid; gap: 4px; padding-top: var(--space-5); border-top: 1px solid var(--border-hairline); }
+.plan-list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 5px 0; font-size: var(--fs-body-md); line-height: 1.45; }
+.plan-list svg { width: 18px; height: 18px; margin-top: 2px; color: var(--success); }
+@media (max-width: 760px) { .plans { grid-template-columns: 1fr; } .plan { padding: var(--space-6); } }
+
+.compare-wrap { max-width: 960px; margin: var(--space-9) auto 0; overflow-x: auto; border-radius: 22px; background: var(--p-white); border: 1px solid rgb(0 0 0 / .07); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.compare { width: 100%; border-collapse: collapse; font-size: var(--fs-body-md); min-width: 520px; }
+.compare th, .compare td { padding: 13px 20px; text-align: left; border-top: 1px solid var(--border-hairline); vertical-align: middle; }
+.compare thead th { border-top: 0; font-family: var(--font-sans); font-size: var(--fs-body-md); font-weight: var(--fw-medium); color: var(--text-title); text-transform: none; letter-spacing: 0; }
+.compare thead th small, .compare tbody th small { display: block; margin-top: 2px; font-size: var(--fs-body-sm); font-weight: var(--fw-regular); color: var(--text-muted); }
+.compare td { width: 22%; text-align: center; }
+.compare thead th:not(:first-child) { text-align: center; }
+.compare tbody th { font-weight: var(--fw-regular); color: var(--text-body); }
+.compare .cmp-group th { padding-top: 22px; background: var(--surface-sunken); font-size: var(--fs-label-sm); letter-spacing: var(--ls-label-sm); text-transform: uppercase; font-weight: var(--fw-medium); color: var(--text-muted); }
+.cmp-yes svg { width: 20px; height: 20px; color: var(--success); }
+.cmp-no svg { width: 18px; height: 18px; color: var(--text-faint); }
+.cmp-text { font-weight: var(--fw-medium); color: var(--text-title); }
+
+/* ---------- the home page's Teams band ---------- */
+.team-band { display: grid; grid-template-columns: 1.05fr .95fr; gap: var(--space-10); align-items: center; padding: var(--space-9); border-radius: 28px; background: linear-gradient(160deg, var(--paper-sky), var(--p-white) 70%); border: 1px solid rgb(0 0 0 / .06); }
+.team-copy .h2 { margin-top: var(--space-3); }
+.team-copy .lede { margin-top: var(--space-4); }
+.team-points { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: var(--space-6); }
+.team-points li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: var(--fs-body-md); line-height: 1.45; }
+.team-points svg { width: 18px; height: 18px; margin-top: 2px; color: var(--success); }
+.team-copy .btn-row { margin-top: var(--space-7); }
+.team-mini { padding: 8px 18px 6px; }
+.tm-head { display: flex; align-items: center; gap: 12px; padding: 12px 0 14px; border-bottom: 1px solid var(--border-hairline); }
+.tm-mark { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: var(--p-black); color: var(--p-white); font-weight: var(--fw-medium); }
+.tm-head b, .tm-row b { display: block; color: var(--text-title); font-weight: var(--fw-medium); font-size: 14px; }
+.tm-head small, .tm-row small { display: block; color: var(--text-muted); font-size: 12px; }
+.tm-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border-hairline); }
+.tm-head + .tm-row { border-top: 0; }
+.tm-row div { flex: 1; min-width: 0; }
+.tm-face { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; font-weight: var(--fw-medium); font-size: 13px; color: var(--text-title); }
+.tm-row em { font-style: normal; font-size: 12px; font-weight: var(--fw-medium); padding: 3px 10px; border-radius: 999px; background: var(--surface-sunken); color: var(--text-title); }
+.tm-row em.tm-wait { background: var(--paper-butter); }
+@media (max-width: 900px) { .team-band { grid-template-columns: 1fr; padding: var(--space-7); } .team-points { grid-template-columns: 1fr; } }
+.team-hero { display: flex; justify-content: center; padding: var(--space-9) var(--space-6); }
+.team-hero .team-mini { width: min(540px, 100%); }
+.card .card-h { font-size: var(--fs-title-sm); line-height: var(--lh-title-sm); font-family: var(--font-sans); font-weight: var(--fw-semibold); color: var(--text-title); }

@@ -284,8 +284,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 <noscript>
   <main style="max-width:38rem;margin:0 auto;padding:3rem 1.25rem;font-family:Georgia,serif;color:#2B2721;line-height:1.6">
     <h1 style="font-size:1.75rem;margin:0 0 .5rem">Involets</h1>
-    <p style="margin:0 0 1.25rem"><strong>Invoicing and time tracking for one person.</strong> Track your hours,
-      raise invoices and get paid. Free: no subscription, no card, no paid tier.</p>
+    <p style="margin:0 0 1.25rem"><strong>Time tracking and invoicing for freelancers and small teams.</strong> Track your hours,
+      raise invoices and get paid. Free for personal use; the Team plan is $6 a month for a whole team of up to 30 people.</p>
     <p style="margin:0 0 1.25rem">Involets is drawn as a desktop environment: a timesheet, projects, clients and
       invoices in draggable windows, with a timer that also lives in your browser toolbar. It needs JavaScript
       to run, so please turn it on for this site.</p>
@@ -1690,6 +1690,7 @@ section > div > header { position: relative; z-index: 20; }
   <x-import component-from-global-scope="IVPAGES.Loader" from="./app/involets-pages.8.jsx" hint-size="0px,0px"></x-import>
   <x-import component-from-global-scope="IVSUPUI.Loader" from="./app/involets-support.jsx" hint-size="0px,0px"></x-import>
   <x-import component-from-global-scope="IV2FA.Loader" from="./app/involets-2fa.jsx" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVTEAM.Loader" from="./app/involets-team.jsx" hint-size="0px,0px"></x-import>
   <!-- The app, in sixteen pieces plus the desk. Each was one IIFE of the old
        single file; they talk to each other through window globals only, so the
        order here is for readability rather than correctness. The login desk

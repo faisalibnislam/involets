@@ -555,6 +555,8 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       billed: 0,
       billing: 'unbilled',
       archived: false,
+      /* in a team's space: the member who owns it */
+      owner: spec.owner || '',
     };
     IV.projects.push(p);
     if (IV.projectsAll && IV.projectsAll !== IV.projects) IV.projectsAll.push(p);

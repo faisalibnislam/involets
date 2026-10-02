@@ -278,6 +278,7 @@ window.IVDB = window.IVDB || {};
       twofa_on: !!u.twofaOn, twofa_since: u.twofaSince || null, twofa_reset_at: u.twofaResetAt || null,
       onboarded_at: u.onboardedAt || null, sections: u.sections || null, root_owner: !!u.rootOwner,
       email_confirmed_at: u.emailConfirmedAt || null,
+      plan: u.plan || { plan: 'personal' },
     };
   }
 
@@ -288,6 +289,7 @@ window.IVDB = window.IVDB || {};
     window.IV_SESSION = me ? {
       name: me.name || '', email: me.email, avatar: me.avatar || '', avatarPhoto: me.avatar_photo || '',
       staff: isStaffRole(me.role), role: me.role, sections: me.sections || null, rootOwner: !!me.root_owner,
+      plan: (me.plan && me.plan.plan) || 'personal',
     } : null;
   }
 
@@ -430,6 +432,8 @@ window.IVDB = window.IVDB || {};
         : (billedMinutes >= tracked && tracked > 0)) ? 'billed' : 'unbilled',
       archived: !!p.archived,
       client: clientName(p.clientId),
+      /* in a team's space: the member who owns it */
+      owner: p.owner || '',
     };
   }
   function toProject(p) {
@@ -439,6 +443,7 @@ window.IVDB = window.IVDB || {};
       rate: num(p.rate), price: num(p.price), billed: num(p.billed),
       billedMinutes: int(p.billedMinutes), historyMinutes: int(p.historyMinutes),
       archived: !!p.archived,
+      owner: p.owner || null,
     });
   }
 
@@ -450,6 +455,8 @@ window.IVDB = window.IVDB || {};
       billable: e.billable, billed: e.billed, running: e.running,
       note: e.note || undefined, share: e.share,
       startedAt: isoAt(e.startedAt),
+      /* in a team's space: the member who tracked it (read-only) */
+      by: e.by || '',
     };
   }
   function toEntry(e) {
@@ -576,6 +583,11 @@ window.IVDB = window.IVDB || {};
   ];
   var shadow = {};
   var shadowBusiness = null;
+  /* WHICH SPACE the desk shows: '' for the person's own, or a team's id.
+     Remembered per browser; the server checks membership on every read and
+     write, so a stale id only ever falls back to the person's own space. */
+  var SPACE_KEY = 'involet.space.v1';
+  var space = (function () { try { return localStorage.getItem(SPACE_KEY) || ''; } catch (e) { return ''; } }());
   var latest = null;
   var deskSub = null;
   var hydrated = false;
@@ -603,13 +615,22 @@ window.IVDB = window.IVDB || {};
       return new Promise(function (resolve) {
         if (deskSub) { try { deskSub(); } catch (e) { /* gone */ } }
         var first = true;
-        deskSub = client.onUpdate('desk:load', {}, function (data) {
+        deskSub = client.onUpdate('desk:load', space ? { team: space } : {}, function (data) {
           latest = data;
           if (first || !busy()) apply(data);
           if (first) { first = false; resolve(); }
         }, function (err) {
           /* The session lost its trust or ended while the desk was open. */
           if (codeOf(err) === 'needs2fa') { window.IVDB.needs2fa = { reason: 'new device' }; bump(); }
+          /* Out of that team (removed, or it was deleted): back to the
+             person's own space, which is always theirs. */
+          if (space && (codeOf(err) === 'forbidden' || codeOf(err) === 'not-found')) {
+            space = '';
+            try { localStorage.removeItem(SPACE_KEY); } catch (e) { /* private mode */ }
+            first = false;
+            startSync().then(resolve);
+            return;
+          }
           if (first) { first = false; window.IVDB.hydrated = true; bump(); resolve(); }
         });
       });
@@ -619,6 +640,12 @@ window.IVDB = window.IVDB || {};
   function apply(data) {
     var IV = window.IV;
     if (!IV || !data) return;
+
+    /* The space and its people: the team's members are who a project can
+       be owned by and who an entry was tracked by. */
+    window.IVDB.team = data.team || null;
+    window.IVDB.people = data.people || [];
+    window.IVDB.teamInactive = !!(data.team && !data.team.active);
 
     IV.clients = (data.clients || []).map(fromClient);
     IV.projectsAll = (data.projects || []).map(fromProject);
@@ -727,7 +754,7 @@ window.IVDB = window.IVDB || {};
       var bizChanged = !!biz && bizJson !== shadowBusiness;
 
       if (any || bizChanged) {
-        await client.mutation('desk:save', clean({ upsert: up, remove: rm, business: bizChanged ? biz : null }));
+        await client.mutation('desk:save', clean({ upsert: up, remove: rm, business: bizChanged ? biz : null, team: space || null }));
         /* Until the live query's answer lands, what was sent is what the
            server holds. */
         Object.keys(sent).forEach(function (k) { Object.assign(shadow[k] = shadow[k] || {}, sent[k]); });
@@ -738,6 +765,13 @@ window.IVDB = window.IVDB || {};
       /* A failed save must not take the desk down with it. The arrays in
          memory are still right; the next write tries again. */
       if (window.console) console.warn('Involets: could not sync this change.', said(e, e && e.message));
+      /* A team whose plan has ended keeps its work and takes no changes:
+         put back what the server holds, and say so. */
+      if (codeOf(e) === 'team-inactive') {
+        window.IVDB.teamInactive = true;
+        dirty = false;
+        if (latest) setTimeout(function () { apply(latest); }, 0);
+      }
     } finally {
       pushing = false;
       if (dirty) {
@@ -1211,6 +1245,9 @@ window.IVDB = window.IVDB || {};
     /* The address you SIGN IN with, which is not the address on your
        invoices. */
     email: function () { return (me && me.email) || ''; },
+    /* the account's id, which is how a team names its members */
+    userId: function () { return (me && me.id) || ''; },
+    plan: function () { return (me && me.plan) || { plan: 'personal' }; },
 
     /* When the address was confirmed, as an ISO string, or ''. */
     emailConfirmedAt: function () {
@@ -1490,8 +1527,18 @@ window.IVDB = window.IVDB || {};
           staff: isStaffRole(u.role),
           twofa: u.twofaOn,
           since: u.createdAt ? new Date(u.createdAt).toISOString() : null,
+          plan: u.plan || 'personal',
+          planSource: u.planSource || null,
+          planInterval: u.planInterval || null,
         };
       });
+    },
+    /* Give somebody the Team plan free, or end a given one. */
+    setPlan: async function (id, plan) {
+      if (!client || !session) return false;
+      try { await client.mutation('admin:setPlan', { id: id, plan: plan === 'team' ? 'team' : 'personal' }); }
+      catch (e) { throw new Error(said(e, 'The plan could not be changed.')); }
+      return true;
     },
 
     /* Called when setup finishes: what was chosen goes to the account. */
@@ -1659,6 +1706,84 @@ window.IVDB = window.IVDB || {};
 
   window.IVDB.ready = ready;
   window.IVDB.online = false;
+
+  /* ---------------------------------------------------------- spaces ---
+     The person's own space ('') or a team's. Switching waits for anything
+     still going up, so nothing from one space is ever saved into the other,
+     then reads the new space whole. */
+  window.IVDB.team = null;
+  window.IVDB.people = [];
+  window.IVDB.space = function () { return space; };
+  window.IVDB.setSpace = async function (id) {
+    var next = id || '';
+    if (next === space || !client || !session) return;
+    /* A save still waiting out its debounce goes now, into the space it was
+       made in; then whatever is in flight is let land. */
+    if (writing) { clearTimeout(writing); writing = null; await mirror(); }
+    for (var i = 0; i < 50 && (pushing || dirty); i++) await new Promise(function (ok) { setTimeout(ok, 80); });
+    stopSync();
+    space = next;
+    try { if (space) localStorage.setItem(SPACE_KEY, space); else localStorage.removeItem(SPACE_KEY); } catch (e) { /* private mode */ }
+    window.IVDB.team = null;
+    window.IVDB.people = [];
+    bump();
+    await startSync();
+    bump();
+  };
+
+  /* ----------------------------------------------------------- teams --- */
+  function call(kind, name, args, fallback) {
+    if (!client || !session) return Promise.reject(new Error('Sign in first'));
+    return client[kind](name, args || {}).catch(function (e) {
+      var err = new Error(said(e, fallback || 'That did not work. Try again.'));
+      err.code = codeOf(e);
+      throw err;
+    });
+  }
+  window.IVDB.teams = {
+    mine: function () { return call('query', 'teams:mine'); },
+    watch: function (fn) {
+      if (!client || !session) return function () {};
+      return client.onUpdate('teams:mine', {}, fn, function () { /* signed out mid-watch */ });
+    },
+    members: function (team) { return call('query', 'teams:members', { team: team }); },
+    watchMembers: function (team, fn) {
+      if (!client || !session || !team) return function () {};
+      return client.onUpdate('teams:members', { team: team }, fn, function () { /* removed */ });
+    },
+    create: function (name) { return call('mutation', 'teams:create', { name: name }, 'The team could not be made.'); },
+    rename: function (team, name) { return call('mutation', 'teams:rename', { team: team, name: name }); },
+    invite: function (team, email) { return call('mutation', 'teams:invite', { team: team, email: email }, 'The invitation could not be sent.'); },
+    revoke: function (invite) { return call('mutation', 'teams:revokeInvite', { invite: invite }); },
+    respond: function (invite, accept) { return call('mutation', 'teams:respond', { invite: invite, accept: !!accept }); },
+    setRole: function (team, user, role) { return call('mutation', 'teams:setRole', { team: team, user: user, role: role }); },
+    remove: function (team, user) { return call('mutation', 'teams:removeMember', { team: team, user: user }); },
+    leave: function (team) { return call('mutation', 'teams:leave', { team: team }); },
+  };
+
+  /* --------------------------------------------------------- billing ---
+     Stripe's own pages: checkout to start the Team plan, and the billing
+     portal to change or cancel it. The card is typed there, never here. */
+  async function billing(path, body) {
+    var tok = session ? await fetchToken() : null;
+    if (!tok) throw new Error('Sign in first');
+    var r = await fetch('/api/billing?action=' + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok },
+      body: JSON.stringify(body || {}),
+    });
+    var out = await r.json().catch(function () { return {}; });
+    if (!r.ok || !out.url) {
+      var err = new Error(out.error || 'Billing is not available right now.');
+      err.code = out.code || null;
+      throw err;
+    }
+    return out.url;
+  }
+  window.IVDB.billing = {
+    checkout: function (interval) { return billing('checkout', { interval: interval === 'year' ? 'year' : 'month' }); },
+    portal: function () { return billing('portal'); },
+  };
   /* The live query makes a pull unnecessary; kept for callers that ask. */
   window.IVDB.pull = function () { if (latest && !busy()) apply(latest); return Promise.resolve(); };
   window.IVDB.refetch = window.IVDB.pull;

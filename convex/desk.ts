@@ -14,12 +14,20 @@
  *
  * Rows travel in the table's own shape minus userId: the account is always
  * the caller's, never a field a request can name.
+ *
+ * SPACES (October 2026). Both take an optional team: absent, they read and
+ * write the caller's own rows, exactly as before; named, the team's rows,
+ * once convex/teams.ts has confirmed the caller is in it. Personal rows are
+ * the ones with no teamId, so a team's work never leaks into a member's own
+ * desk or the other way round.
  */
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
+import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
+import { requireMember, teamActive } from "./teams";
 
 const clientRow = v.object({
   id: v.string(),
@@ -41,6 +49,8 @@ const projectRow = v.object({
   billedMinutes: v.number(),
   historyMinutes: v.number(),
   archived: v.boolean(),
+  /* in a team's space: the member who owns it (their user id) */
+  owner: v.optional(v.string()),
 });
 
 const entryRow = v.object({
@@ -57,6 +67,8 @@ const entryRow = v.object({
   startedAt: v.optional(v.number()),
   note: v.optional(v.string()),
   share: v.boolean(),
+  /* in a team's space, who tracked it: read-only, the server's own record */
+  by: v.optional(v.string()),
 });
 
 const invoiceRow = v.object({
@@ -113,26 +125,49 @@ const businessRow = v.object({
 
 type Owned = "clients" | "projects" | "entries" | "invoices" | "trash";
 
-/* Everything the desk draws, in one answer. Project totals are worked out
-   here, as project_totals was: history plus every entry, and the unbilled
-   value from what is billable and not yet billed. */
+/* Everything the desk draws, in one answer, for one space: the caller's own
+   (no team named) or a team they are in. Project totals are worked out here,
+   as project_totals was: history plus every entry, and the unbilled value
+   from what is billable and not yet billed.
+
+   A team's rows come back with `by`, the member who wrote them, and the
+   answer carries the team and its people, so the desk can show who tracked
+   what and offer the members as project owners. */
 export const load = query({
-  args: {},
-  handler: async (ctx) => {
-    const { userId } = await requireTrusted(ctx);
-    const mine = <T extends Owned>(table: T) =>
-      ctx.db.query(table).withIndex("by_user", (q) => q.eq("userId", userId)).collect();
+  args: { team: v.optional(v.id("teams")) },
+  handler: async (ctx, { team: teamId }) => {
+    let space: { id: Id<"teams">; name: string; role: string; active: boolean } | null = null;
+    let people: { id: string; name: string; avatar: string | null; avatarPhoto: string | null; role: string }[] = [];
+    let rowsOf: <T extends Owned>(table: T) => Promise<any[]>;
+    let business;
+    if (teamId) {
+      const { team, member } = await requireMember(ctx, teamId);
+      space = { id: team._id, name: team.name, role: member.role, active: await teamActive(ctx, team) };
+      const ms = await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
+      for (const m of ms) {
+        const u = await ctx.db.get(m.userId);
+        people.push({ id: m.userId, name: u?.name || u?.email?.split("@")[0] || "Member", avatar: u?.avatar ?? null, avatarPhoto: u?.avatarPhoto ?? null, role: m.role });
+      }
+      rowsOf = (table) => ctx.db.query(table).withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
+      business = await ctx.db.query("businessSettings").withIndex("by_team", (q) => q.eq("teamId", teamId)).first();
+    } else {
+      const { userId } = await requireTrusted(ctx);
+      /* the caller's own rows: those they wrote outside any team */
+      rowsOf = async (table) =>
+        (await ctx.db.query(table).withIndex("by_user", (q) => q.eq("userId", userId)).collect()).filter((r) => !r.teamId);
+      business = await ctx.db
+        .query("businessSettings")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .filter((q) => q.eq(q.field("teamId"), undefined))
+        .first();
+    }
     const [clients, projects, entries, invoices, trash] = await Promise.all([
-      mine("clients"),
-      mine("projects"),
-      mine("entries"),
-      mine("invoices"),
-      mine("trash"),
+      rowsOf("clients"),
+      rowsOf("projects"),
+      rowsOf("entries"),
+      rowsOf("invoices"),
+      rowsOf("trash"),
     ]);
-    const business = await ctx.db
-      .query("businessSettings")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .first();
 
     const tracked: Record<string, number> = {};
     for (const e of entries) {
@@ -142,43 +177,59 @@ export const load = query({
        owner, and the timestamps it stamps. A row the desk reads can then be
        sent straight back to `save` unchanged. */
     const strip = <R extends { _id: unknown; _creationTime: unknown; userId: unknown }>(r: R) => {
-      const { _id, _creationTime, userId: _u, createdAt: _c, updatedAt: _w, ...rest } =
-        r as R & { createdAt?: unknown; updatedAt?: unknown };
+      const { _id, _creationTime, userId: _u, teamId: _t, createdAt: _c, updatedAt: _w, ...rest } =
+        r as R & { teamId?: unknown; createdAt?: unknown; updatedAt?: unknown };
       return rest;
     };
     return {
       clients: clients.map(strip),
       projects: projects.map((p) => ({ ...strip(p), trackedMinutes: p.historyMinutes + (tracked[p.id] ?? 0) })),
-      entries: entries.map(strip),
+      entries: entries.map((e) => (space ? { ...strip(e), by: String(e.userId) } : strip(e))),
       invoices: invoices.map(strip),
       trash: trash.map(strip),
       business: business ? strip(business) : null,
+      team: space,
+      people,
     };
   },
 });
 
+/* Where a save lands: the caller's own rows, or a team's. */
+type Scope = { userId: Id<"users">; teamId?: Id<"teams"> };
+
+async function find<T extends Owned>(ctx: MutationCtx, table: T, scope: Scope, id: string) {
+  if (scope.teamId) {
+    const teamId = scope.teamId;
+    return ctx.db.query(table).withIndex("by_team_id", (q) => q.eq("teamId", teamId).eq("id", id)).first();
+  }
+  return ctx.db
+    .query(table)
+    .withIndex("by_user_id", (q) => q.eq("userId", scope.userId).eq("id", id))
+    .filter((q) => q.eq(q.field("teamId"), undefined))
+    .first();
+}
+
 async function upsert<T extends Owned>(
   ctx: MutationCtx,
   table: T,
-  userId: Id<"users">,
+  scope: Scope,
   row: { id: string } & Record<string, unknown>,
 ) {
-  const found = await ctx.db
-    .query(table)
-    .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", row.id))
-    .first();
+  /* `by` is read-only: who wrote a team's row is the server's record */
+  const { by: _by, ...data } = row as typeof row & { by?: unknown };
+  const found = await find(ctx, table, scope, row.id);
+  const team = scope.teamId ? { teamId: scope.teamId } : {};
   if (found) {
-    await ctx.db.replace(found._id, { ...row, userId, createdAt: (found as { createdAt?: number }).createdAt } as never);
+    /* a teammate editing a row does not take its authorship */
+    const author = scope.teamId ? (found as { userId: Id<"users"> }).userId : scope.userId;
+    await ctx.db.replace(found._id, { ...data, userId: author, ...team, createdAt: (found as { createdAt?: number }).createdAt } as never);
   } else {
-    await ctx.db.insert(table, { ...row, userId, ...(table === "trash" ? {} : { createdAt: Date.now() }) } as never);
+    await ctx.db.insert(table, { ...data, userId: scope.userId, ...team, ...(table === "trash" ? {} : { createdAt: Date.now() }) } as never);
   }
 }
 
-async function remove(ctx: MutationCtx, table: Owned, userId: Id<"users">, id: string) {
-  const found = await ctx.db
-    .query(table)
-    .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", id))
-    .first();
+async function remove(ctx: MutationCtx, table: Owned, scope: Scope, id: string) {
+  const found = await find(ctx, table, scope, id);
   if (found) await ctx.db.delete(found._id);
 }
 
@@ -204,22 +255,38 @@ export const save = mutation({
       trash: v.optional(v.array(v.string())),
     }),
     business: v.optional(businessRow),
+    /* the team's space this save belongs to; absent for the caller's own */
+    team: v.optional(v.id("teams")),
   },
-  handler: async (ctx, { upsert: up, remove: rm, business }) => {
-    const { userId } = await requireTrusted(ctx);
+  handler: async (ctx, { upsert: up, remove: rm, business, team: teamId }) => {
+    let scope: Scope;
+    if (teamId) {
+      const { userId, team } = await requireMember(ctx, teamId);
+      if (!(await teamActive(ctx, team))) {
+        throw new ConvexError({ code: "team-inactive", message: "This team's plan has ended, so its space is read-only until its owner renews it." });
+      }
+      scope = { userId, teamId };
+    } else {
+      const { userId } = await requireTrusted(ctx);
+      scope = { userId };
+    }
 
     for (const table of ["clients", "projects", "entries", "invoices", "trash"] as const) {
-      for (const row of up[table] ?? []) await upsert(ctx, table, userId, row as never);
+      for (const row of up[table] ?? []) await upsert(ctx, table, scope, row as never);
     }
     for (const table of ["trash", "entries", "invoices", "projects", "clients"] as const) {
-      for (const id of rm[table] ?? []) await remove(ctx, table, userId, id);
+      for (const id of rm[table] ?? []) await remove(ctx, table, scope, id);
     }
     if (business) {
-      const found = await ctx.db
-        .query("businessSettings")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .first();
-      const row = { ...business, userId, updatedAt: Date.now() };
+      const found = scope.teamId
+        ? await ctx.db.query("businessSettings").withIndex("by_team", (q) => q.eq("teamId", scope.teamId)).first()
+        : await ctx.db
+            .query("businessSettings")
+            .withIndex("by_user", (q) => q.eq("userId", scope.userId))
+            .filter((q) => q.eq(q.field("teamId"), undefined))
+            .first();
+      const owner = found ? found.userId : scope.userId;
+      const row = { ...business, userId: owner, ...(scope.teamId ? { teamId: scope.teamId } : {}), updatedAt: Date.now() };
       if (found) await ctx.db.replace(found._id, row);
       else await ctx.db.insert("businessSettings", row);
     }

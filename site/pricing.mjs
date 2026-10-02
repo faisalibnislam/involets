@@ -1,13 +1,22 @@
-/* /pricing. The whole page is one fact, stated so it cannot be misread: there
-   is nothing to pay. Kept true to the terms (involets-pages.8.jsx). */
-import { page, icon, arrow, tick, closing, faq, faqLd, crumbs, crumbsLd, SIGNUP } from './layout.mjs';
+/* /pricing. Two plans, stated so they cannot be misread: Personal is free and
+   is everything Involets does for one person; Team is $6 a month or $60 a
+   year for a whole team of up to 30, not per person. Kept true to the terms
+   (involets-pages.8.jsx) and to the desk (Settings → Team). */
+import { page, icon, arrow, closing, faq, faqLd, crumbs, crumbsLd, PLANS, APP_LD } from './layout.mjs';
+import { planCards, compareTable } from './plans.mjs';
 
-const PRICING_FAQ = [
-  { q: 'Is there a limit on projects, clients or invoices?', a: '<p>No. The free account has every feature with no limits on how much you use them.</p>' },
-  { q: 'Are the apps in the App Store free?', a: '<p>Yes, every one of them.</p>' },
+const T = PLANS.team;
+
+export const PRICING_FAQ = [
+  { q: 'Is Personal really free?', a: '<p>Yes. Personal has every feature Involets has for one person, with no limit on projects, clients or invoices, and you never enter a card.</p>' },
+  { q: 'Is Team priced per person?', a: `<p>No. $${T.month} a month, or $${T.year} a year, covers the whole team, from two people to ${T.max}. The people you invite join free.</p>` },
+  { q: 'Who pays for a team?', a: '<p>The person who starts it. They are the team&rsquo;s owner, and the plan is on their account. Everybody they invite joins without paying anything.</p>' },
+  { q: 'What happens to my personal work when I join a team?', a: '<p>Nothing. Your personal space stays exactly as it is and stays yours alone. A team has its own space, and you switch between the two from the top of your desk.</p>' },
+  { q: 'Can I pay yearly?', a: `<p>Yes. $${T.year} a year is the same team for two months less than paying monthly. You can switch between monthly and yearly from billing.</p>` },
+  { q: 'How do I cancel?', a: '<p>From Settings, Team, Manage billing. The team stays open until the end of the period you paid for. After that its space becomes read-only: nothing is deleted, and it opens again if you renew.</p>' },
+  { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe&rsquo;s own checkout page. Involets never sees your card number.</p>' },
+  { q: 'Are the App Store apps extra?', a: '<p>No. All thirty are included in Personal and in Team.</p>' },
   { q: 'Do you show ads or sell my data?', a: '<p>No. There is no advertising in Involets and your data is not sold. The <a href="/privacy">privacy policy</a> says what is stored and why.</p>' },
-  { q: 'What happens to my records if Involets ever closes?', a: '<p>The <a href="/terms">terms</a> promise at least 90 days\' notice and a working export, so your time, invoices and clients leave with you.</p>' },
-  { q: 'Do I need a card to sign up?', a: '<p>No. You need an email address and a password, and that is all.</p>' },
 ];
 
 export function pricing() {
@@ -18,60 +27,62 @@ export function pricing() {
   <div class="wrap">
     <div style="display:flex;justify-content:center">${crumbs(trail)}</div>
     <span class="eyebrow" style="margin-top:var(--space-6)">Pricing</span>
-    <h1 class="display">Involets is free</h1>
-    <p class="lede">Every feature, for as long as you use it. There is no paid plan to upgrade to, no trial that runs out and no card to enter.</p>
+    <h1 class="display">Free for you. $${T.month} for your team.</h1>
+    <p class="lede">Personal is everything Involets does, free, for as long as you use it. Team adds a shared space where up to ${T.max} people track time and invoice together, for one price.</p>
   </div>
 </header>
-<section style="padding-bottom:var(--space-11)">
+<section style="padding-bottom:var(--space-10)">
   <div class="wrap">
-    <div class="price-card">
-      <div class="price-top">
-        <div>
-          <span class="eyebrow">The only plan</span>
-          <div class="price" style="margin-top:var(--space-3)"><sup>$</sup><b>0</b></div>
-          <p class="price-for">a month, a year and forever. For one person and their business.</p>
-        </div>
-        <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a></div>
-      </div>
-      <ul class="price-list">
-        <li>${tick()}<span>Unlimited projects, clients and invoices</span></li>
-        <li>${tick()}<span>The timer, timesheet and manual time</span></li>
-        <li>${tick()}<span>Hourly and fixed-price billing</span></li>
-        <li>${tick()}<span>PDF invoices with your logo and typefaces</span></li>
-        <li>${tick()}<span>Tax, payment terms and overdue tracking</span></li>
-        <li>${tick()}<span>Reports and the Overview</span></li>
-        <li>${tick()}<span>The Chrome extension</span></li>
-        <li>${tick()}<span>Thirty apps in the App Store</span></li>
-        <li>${tick()}<span>Two-factor sign-in</span></li>
-        <li>${tick()}<span>CSV export of everything</span></li>
-        <li>${tick()}<span>Support from a person</span></li>
-        <li>${tick()}<span>The phone layout</span></li>
-      </ul>
+    <h2 class="sr-only">The plans</h2>
+    ${planCards()}
+  </div>
+</section>
+<section class="section-tight" id="compare">
+  <div class="wrap">
+    <div class="section-head center" style="margin-bottom:0">
+      <span class="eyebrow">Compare</span>
+      <h2 class="h2">Personal and Team, feature by feature</h2>
+      <p class="lede">Team is Personal with a shared space added. Nothing in Personal is held back to make you upgrade.</p>
     </div>
-    <ul class="nots" aria-label="What Involets does not have">
-      <li><b>Paid plans</b>Nothing is held back for a higher tier.</li>
-      <li><b>Card on file</b>You never enter one.</li>
-      <li><b>Trial</b>Nothing runs out after 14 days.</li>
-      <li><b>Per-seat pricing</b>It is built for one person.</li>
-    </ul>
+    ${compareTable()}
+  </div>
+</section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="cards three">
+      <a class="card card-link" href="/features/teams"><span class="icon-tile tint-sky">${icon('users')}</span><h3>How teams work</h3><p>The shared space, owners on projects, roles and invitations.</p></a>
+      <a class="card card-link" href="/help/plans-and-pricing"><span class="icon-tile tint-sage">${icon('life-buoy')}</span><h3>Plans and billing help</h3><p>Starting, changing and cancelling the Team plan.</p></a>
+      <a class="card card-link" href="/features"><span class="icon-tile tint-butter">${icon('layout-grid')}</span><h3>Everything in Involets</h3><p>Time tracking, invoicing, reports and the desk.</p></a>
+    </div>
   </div>
 </section>
 <section class="section paper-band">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h2">About it being free</h2></div>
+    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h2">About the plans</h2></div>
     ${faq(PRICING_FAQ)}
   </div>
 </section>
-${closing({ title: 'Nothing to pay, so nothing to decide', lede: 'Make an account and start the timer. If Involets is not for you, export your data and go; there is no plan to cancel.' })}`;
+${closing({ title: 'Start on your own. Bring your team when you are ready.', lede: 'Make an account and start the timer. Personal is free; the Team plan is one click away in Settings when you need it.' })}`;
 
   return {
     route,
     file: 'pricing.html',
     html: page({
       route,
-      title: 'Pricing: free, with no paid plan · Involets',
-      description: 'Involets is free: time tracking, invoicing, reports, the Chrome extension and every app in the App Store. No paid plan, no trial and no card.',
-      ld: [crumbsLd(trail), faqLd(PRICING_FAQ)],
+      title: 'Pricing: free for personal use, $6 a month for teams · Involets',
+      description: `Involets is free for personal use, with every feature. The Team plan is $${T.month} a month or $${T.year} a year for a whole team of up to ${T.max} people, not per seat.`,
+      ld: [
+        crumbsLd(trail),
+        faqLd(PRICING_FAQ),
+        {
+          '@type': 'Product',
+          name: 'Involets',
+          description: 'Time tracking and invoicing for freelancers and small teams.',
+          brand: { '@type': 'Brand', name: 'Involets' },
+          image: 'https://www.involets.com/icons/og.jpg',
+          offers: APP_LD.offers,
+        },
+      ],
       body,
     }),
   };

@@ -58,11 +58,27 @@ export default defineSchema({
     sections: v.optional(v.array(v.string())),
     createdAt: v.optional(v.number()),
 
+    /* The plan (October 2026). Absent means Personal, which is free and is
+       everything Involets did before. Team is $6 a month or $60 a year for a
+       whole team, paid through Stripe or given by staff (planSource "gift");
+       it entitles its holder to own one team (convex/teams.ts). */
+    plan: v.optional(v.union(v.literal("personal"), v.literal("team"))),
+    planSource: v.optional(v.union(v.literal("stripe"), v.literal("gift"))),
+    planInterval: v.optional(v.union(v.literal("month"), v.literal("year"))),
+    planStatus: v.optional(v.string()),
+    planRenewsAt: v.optional(v.number()),
+    planSince: v.optional(v.number()),
+    planGiftedBy: v.optional(v.string()),
+    stripeCustomerId: v.optional(v.string()),
+    stripeSubscriptionId: v.optional(v.string()),
+
     /* auth.users.id on Supabase, kept for the move and for nothing else. */
     legacyId: v.optional(v.string()),
   })
     .index("email", ["email"])
-    .index("legacyId", ["legacyId"]),
+    .index("legacyId", ["legacyId"])
+    .index("by_stripe_customer", ["stripeCustomerId"])
+    .index("by_stripe_subscription", ["stripeSubscriptionId"]),
 
   businessSettings: defineTable({
     userId: v.id("users"),
@@ -86,7 +102,11 @@ export default defineSchema({
     invoiceNext: v.number(),
     paymentTerms: v.string(),
     updatedAt: v.number(),
-  }).index("by_user", ["userId"]),
+    /* A team's own letterhead and invoice numbering; userId is its owner. */
+    teamId: v.optional(v.id("teams")),
+  })
+    .index("by_user", ["userId"])
+    .index("by_team", ["teamId"]),
 
   clients: defineTable({
     userId: v.id("users"),
@@ -96,9 +116,13 @@ export default defineSchema({
     email: v.string(),
     address: v.string(),
     createdAt: v.number(),
+    /* In a team's space: the team. userId is then who wrote the row. */
+    teamId: v.optional(v.id("teams")),
   })
     .index("by_user", ["userId"])
-    .index("by_user_id", ["userId", "id"]),
+    .index("by_user_id", ["userId", "id"])
+    .index("by_team", ["teamId"])
+    .index("by_team_id", ["teamId", "id"]),
 
   projects: defineTable({
     userId: v.id("users"),
@@ -115,9 +139,15 @@ export default defineSchema({
     historyMinutes: v.number(),
     archived: v.boolean(),
     createdAt: v.number(),
+    /* In a team's space: the team. userId is then who wrote the row. */
+    teamId: v.optional(v.id("teams")),
+    /* The member who owns the project, in a team's space (their user id). */
+    owner: v.optional(v.string()),
   })
     .index("by_user", ["userId"])
-    .index("by_user_id", ["userId", "id"]),
+    .index("by_user_id", ["userId", "id"])
+    .index("by_team", ["teamId"])
+    .index("by_team_id", ["teamId", "id"]),
 
   entries: defineTable({
     userId: v.id("users"),
@@ -135,9 +165,13 @@ export default defineSchema({
     note: v.optional(v.string()),
     share: v.boolean(),
     createdAt: v.number(),
+    /* In a team's space: the team. userId is then who wrote the row. */
+    teamId: v.optional(v.id("teams")),
   })
     .index("by_user", ["userId"])
     .index("by_user_id", ["userId", "id"])
+    .index("by_team", ["teamId"])
+    .index("by_team_id", ["teamId", "id"])
     .index("by_user_running", ["userId", "running"])
     .index("by_user_date", ["userId", "entryDate"]),
 
@@ -174,9 +208,13 @@ export default defineSchema({
        wrote it and nowhere else, so it was gone on the next reload. */
     notes: v.optional(v.string()),
     createdAt: v.number(),
+    /* In a team's space: the team. userId is then who wrote the row. */
+    teamId: v.optional(v.id("teams")),
   })
     .index("by_user", ["userId"])
-    .index("by_user_id", ["userId", "id"]),
+    .index("by_user_id", ["userId", "id"])
+    .index("by_team", ["teamId"])
+    .index("by_team_id", ["teamId", "id"]),
 
   /* The trash, with what each item holds — a project's entries and
      invoices travel inside its payload (see IV.deleteProjects). */
@@ -186,9 +224,51 @@ export default defineSchema({
     kind: v.string(),
     payload: v.any(),
     removedAt: v.number(),
+    /* In a team's space: the team. userId is then who wrote the row. */
+    teamId: v.optional(v.id("teams")),
   })
     .index("by_user", ["userId"])
-    .index("by_user_id", ["userId", "id"]),
+    .index("by_user_id", ["userId", "id"])
+    .index("by_team", ["teamId"])
+    .index("by_team_id", ["teamId", "id"]),
+
+  /* Teams (October 2026). A team is a shared space: its clients, projects,
+     time and invoices are the owned tables above with teamId set. Its owner
+     holds the Team plan; members join free, up to 30 people in all. */
+  teams: defineTable({
+    name: v.string(),
+    ownerId: v.id("users"),
+    createdAt: v.number(),
+  }).index("by_owner", ["ownerId"]),
+
+  teamMembers: defineTable({
+    teamId: v.id("teams"),
+    userId: v.id("users"),
+    role: v.union(v.literal("owner"), v.literal("admin"), v.literal("member")),
+    joinedAt: v.number(),
+  })
+    .index("by_team", ["teamId"])
+    .index("by_user", ["userId"])
+    .index("by_team_user", ["teamId", "userId"]),
+
+  /* An invitation is to an address: whoever signs in with it may accept. */
+  teamInvites: defineTable({
+    teamId: v.id("teams"),
+    email: v.string(),
+    invitedBy: v.id("users"),
+    createdAt: v.number(),
+    status: v.union(v.literal("pending"), v.literal("accepted"), v.literal("declined"), v.literal("revoked")),
+    answeredAt: v.optional(v.number()),
+  })
+    .index("by_team", ["teamId"])
+    .index("by_email", ["email"]),
+
+  /* Stripe's events, by id, so a webhook delivered twice is applied once. */
+  billingEvents: defineTable({
+    eventId: v.string(),
+    type: v.string(),
+    at: v.number(),
+  }).index("by_event", ["eventId"]),
 
   desktopState: defineTable({
     userId: v.id("users"),

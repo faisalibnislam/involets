@@ -234,3 +234,15 @@ export function macMock() {
   </div>
 </div>`;
 }
+
+/* A team's people, as Settings → Team draws them (involets-team.jsx). */
+export function teamMock() {
+  const row = (face, tint, name, mail, role, wait) => `<div class="tm-row"><span class="tm-face tint-${tint}">${face}</span><div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
+  return `<div class="mini team-mini" aria-hidden="true">
+  <div class="tm-head"><span class="tm-mark">N</span><div><b>Northgate Studio</b><small>4 of 30 people · Team, $6 a month</small></div></div>
+  ${row('M', 'sky', 'Mira Alvarez', 'mira@northgate.studio', 'Owner')}
+  ${row('J', 'sage', 'Jonah Reyes', 'jonah@northgate.studio', 'Admin')}
+  ${row('S', 'butter', 'Sam Okafor', 'sam@northgate.studio', 'Member')}
+  ${row('P', 'peach', 'priya@northgate.studio', 'Invited today', 'Invited', true)}
+</div>`;
+}

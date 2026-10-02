@@ -2649,7 +2649,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.4.13';
+const APP_VERSION = '1.5.00';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';
@@ -2712,7 +2712,7 @@ function About({ onClose }) {
           </span>
 
           <span style={{ display: 'block', marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-            Invoicing and time tracking for one person.
+            Time tracking and invoicing for freelancers and small teams.
           </span>
 
           {/* Selectable, and one press copies it: the version exists to be
@@ -2742,7 +2742,7 @@ function About({ onClose }) {
           <span style={{ display: 'block', marginTop: 22, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 11, lineHeight: 1.7, color: 'var(--text-faint)' }}>
             {APP_COPYRIGHT}
             <br />
-            Free, and free of a subscription.
+            Free for personal use. Team is $6 a month for the whole team.
           </span>
         </div>
       </div>

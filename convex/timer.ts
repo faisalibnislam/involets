@@ -89,6 +89,7 @@ export const start = mutation({
       const found = await ctx.db
         .query("entries")
         .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.entry!))
+        .filter((q) => q.eq(q.field("teamId"), undefined))
         .first();
       /* Only today's sitting is picked back up. Another day's would file
          today's work under that day — the invoice would count it and every
@@ -106,6 +107,7 @@ export const start = mutation({
       const p = await ctx.db
         .query("projects")
         .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.project!))
+        .filter((q) => q.eq(q.field("teamId"), undefined))
         .first();
       if (!p) throw new ConvexError({ code: "no-project", message: "No such project" });
     }
@@ -185,6 +187,7 @@ export const saveEntry = mutation({
       const p = await ctx.db
         .query("projects")
         .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.project!))
+        .filter((q) => q.eq(q.field("teamId"), undefined))
         .first();
       if (!p) throw new ConvexError({ code: "no-project", message: "No such project" });
     }
@@ -192,6 +195,7 @@ export const saveEntry = mutation({
       const e = await ctx.db
         .query("entries")
         .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.id!))
+        .filter((q) => q.eq(q.field("teamId"), undefined))
         .first();
       if (!e) throw new ConvexError({ code: "not-found", message: "No such entry" });
       const patch: Partial<Doc<"entries">> = { description, minutes, billable };
@@ -219,6 +223,7 @@ export const deleteEntry = mutation({
     const e = await ctx.db
       .query("entries")
       .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", id))
+        .filter((q) => q.eq(q.field("teamId"), undefined))
       .first();
     if (e) await ctx.db.delete(e._id);
     return { deleted: id };
@@ -249,9 +254,9 @@ export const snapshot = query({
     });
 
     const [projects, entries, clients] = await Promise.all([
-      ctx.db.query("projects").withIndex("by_user", (q) => q.eq("userId", userId)).collect(),
-      ctx.db.query("entries").withIndex("by_user", (q) => q.eq("userId", userId)).collect(),
-      ctx.db.query("clients").withIndex("by_user", (q) => q.eq("userId", userId)).collect(),
+      ctx.db.query("projects").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
+      ctx.db.query("entries").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
+      ctx.db.query("clients").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
     ]);
     const clientName: Record<string, string> = {};
     for (const c of clients) clientName[c.id] = c.name;

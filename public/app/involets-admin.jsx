@@ -92,8 +92,8 @@ const mono = { fontVariantNumeric: 'tabular-nums' };
    that has been given the Wallpapers section can open it and read it; setting
    a default is still an admin act. */
 const GRANTS = {
-  owner: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
-  admin: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'currencies', 'flags', 'announce_publish', 'email', 'roles'],
+  owner: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'currencies', 'flags', 'announce_publish', 'email', 'roles', 'plans'],
+  admin: ['read', 'suspend', 'note', 'ticket', 'announce_draft', 'impersonate', 'export', 'delete', 'apps', 'wallpapers', 'currencies', 'flags', 'announce_publish', 'email', 'roles', 'plans'],
   support: ['read', 'suspend', 'note', 'ticket', 'announce_draft'],
 };
 const can = (role, act) => (GRANTS[role] || []).indexOf(act) !== -1;
@@ -415,8 +415,10 @@ const PER = 25;
 /* What each optional column costs, in the order it is given up. Country goes
    first because it is the least load-bearing; the two counts follow. Person,
    state and last-seen never go — they are why the row exists. */
+/* Country was never recorded for an account, so its column was always
+   empty; the plan is what staff are asked about now. */
 const COLS = [
-  ['country', 108, 'Country'],
+  ['plan', 108, 'Plan'],
   ['projects', 74, 'Projects'],
   ['invoices', 74, 'Invoices'],
 ];
@@ -484,7 +486,9 @@ function Users({ role, onAudit, overrides, onOverride, onOpen }) {
       if (typeof vx === 'string') return vx.localeCompare(vy) * dir;
       return (vx - vy) * dir;
     });
-  }, [needle, state, overrides, sort]);
+  /* `all` too: the list arrives after the pane mounts, and without it the
+     first, empty answer was kept ("Nobody matches that" over a full count). */
+  }, [all, needle, state, overrides, sort]);
 
   const pages = Math.max(1, Math.ceil(shown.length / PER));
   const p = Math.min(page, pages - 1);
@@ -522,7 +526,14 @@ function Users({ role, onAudit, overrides, onOverride, onOpen }) {
       },
     },
   ];
-  if (on.country) columns.push({ key: 'country', header: 'Country', width: 116, muted: true, sortable: true });
+  if (on.plan) {
+    columns.push({
+      key: 'plan', header: 'Plan', width: 116, sortable: true,
+      render: (u) => (u.plan === 'team'
+        ? <Badge tone="success">{u.planSource === 'gift' ? 'Team · free' : 'Team'}</Badge>
+        : <span style={{ color: 'var(--text-muted)' }}>Personal</span>),
+    });
+  }
   if (on.projects) columns.push({ key: 'projects', header: 'Projects', width: 82, align: 'right', numeric: true, sortable: true });
   if (on.invoices) columns.push({ key: 'invoices', header: 'Invoices', width: 82, align: 'right', numeric: true, sortable: true });
   columns.push({
@@ -596,8 +607,31 @@ function Users({ role, onAudit, overrides, onOverride, onOpen }) {
    Metadata only. The consent flow for viewing a workspace is the whole
    interesting part: an admin cannot simply look — they ask, the freelancer
    grants, the grant expires, and the whole exchange is written down. */
-function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, onConsent }) {
+function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, onConsent, onToast, onReload }) {
   const st = overrides[u.id] || u.state;
+  /* The plan (October 2026): Personal is free; Team is $6 a month or $60 a
+     year for a whole team, paid through Stripe or given from here. */
+  const [plan, setPlan] = React.useState({ plan: u.plan || 'personal', source: u.planSource || null, interval: u.planInterval || null });
+  const [planAsk, setPlanAsk] = React.useState(null);
+  const [planBusy, setPlanBusy] = React.useState(false);
+  const planWord = plan.plan === 'team'
+    ? 'Team · ' + (plan.source === 'stripe' ? 'paid' + (plan.interval ? ', ' + (plan.interval === 'year' ? '$60 a year' : '$6 a month') : '') : 'given by Involets')
+    : 'Personal (free)';
+  const changePlan = (next) => {
+    const db = window.IVDB && window.IVDB.auth;
+    if (!db || !db.setPlan) return;
+    setPlanBusy(true);
+    db.setPlan(u.id, next).then(() => {
+      setPlanBusy(false);
+      setPlanAsk(null);
+      setPlan(next === 'team' ? { plan: 'team', source: plan.plan === 'team' && plan.source === 'stripe' ? 'stripe' : 'gift', interval: plan.interval } : { plan: 'personal', source: null, interval: null });
+      if (onToast) onToast({ tone: 'success', message: next === 'team' ? u.name + ' now has the Team plan, free' : 'The free Team plan for ' + u.name + ' has ended' });
+      if (onReload) onReload();
+    }, (e) => {
+      setPlanBusy(false);
+      if (onToast) onToast({ tone: 'danger', message: e.message });
+    });
+  };
   const [status, word] = STATE_STATUS[st];
   const c = consent[u.id] || { phase: 'none' };
 
@@ -625,7 +659,7 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
 
       <Card padding="lg" style={{ marginBottom: 18 }}>
         <div style={Object.assign({}, label, { marginBottom: 12 })}>Account</div>
-        {[['Account id', u.id], ['Country', u.country ? (u.country + ' (' + u.cc + ')') : 'Not recorded'], ['Invoicing currency', u.currency || 'Not recorded'], ['Joined', String(u.joined)], ['Email verified', u.state === 'pending' ? 'No' : 'Yes'], ['Two-factor', (() => {
+        {[['Account id', u.id], ['Plan', planWord], ['Country', u.country ? (u.country + ' (' + u.cc + ')') : 'Not recorded'], ['Invoicing currency', u.currency || 'Not recorded'], ['Joined', String(u.joined)], ['Email verified', u.state === 'pending' ? 'No' : 'Yes'], ['Two-factor', (() => {
           /* Whether it is on, never the secret: staff can tell somebody their
              account is protected, and nothing more than that. */
           const acc = window.IVACC && window.IVACC.find(u.email);
@@ -683,6 +717,27 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
             <span style={{ flex: '1 1 240px', minWidth: 0 }}>
+              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+                {plan.plan === 'team' && plan.source === 'gift' ? 'End the free Team plan' : plan.plan === 'team' ? 'Team plan, paid' : 'Give the Team plan free'}
+              </span>
+              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                {plan.plan === 'team' && plan.source === 'gift'
+                  ? 'Their team goes read-only until they pay for it. Nothing in it is deleted.'
+                  : plan.plan === 'team'
+                    ? 'They pay through Stripe and cancel from Settings → Team. A free plan given on top keeps their team open if they stop paying.'
+                    : 'They can create a team of up to 30 people without paying. The change is written to the audit log.'}
+              </span>
+            </span>
+            {!can(role, 'plans') ? <OnlyAdmin what="Changing a plan" /> : (
+              plan.plan === 'team' && plan.source === 'gift'
+                ? <Button size="sm" variant="secondary" iconLeft="undo-2" onClick={() => setPlanAsk('personal')}>End free plan</Button>
+                : <Button size="sm" variant="secondary" iconLeft="gift" onClick={() => setPlanAsk('team')}>{plan.plan === 'team' ? 'Also give it free' : 'Give Team free'}</Button>
+            )}
+          </div>
+
+          <Divider />
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+            <span style={{ flex: '1 1 240px', minWidth: 0 }}>
               <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{st === 'suspended' ? 'Restore this account' : 'Suspend this account'}</span>
               <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
                 {st === 'suspended' ? 'They can sign in again. Nothing was deleted while suspended.' : 'They cannot sign in. Their data is untouched and invoices already sent stay valid.'}
@@ -723,6 +778,26 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
           </div>
         </div>
       </Card>
+
+      {planAsk ? (
+        <Modal
+          open
+          width={470}
+          title={planAsk === 'team' ? 'Give ' + u.name + ' the Team plan free?' : 'End the free Team plan for ' + u.name + '?'}
+          description={planAsk === 'team'
+            ? 'They will be able to create a team space of up to 30 people without paying. You can end it from here at any time.'
+            : 'Their team keeps everything in it but stops taking changes until they pay for the plan.'}
+          onClose={() => (planBusy ? null : setPlanAsk(null))}
+          footer={(
+            <React.Fragment>
+              <Button variant="ghost" disabled={planBusy} onClick={() => setPlanAsk(null)}>Cancel</Button>
+              <Button iconLeft={planAsk === 'team' ? 'gift' : 'undo-2'} disabled={planBusy} onClick={() => changePlan(planAsk)}>
+                {planBusy ? 'Saving…' : planAsk === 'team' ? 'Give Team free' : 'End free plan'}
+              </Button>
+            </React.Fragment>
+          )}
+        />
+      ) : null}
     </Pane>
   );
 }
@@ -1569,6 +1644,11 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
       .catch((e) => { if (live) setUsersError(e.message); });
     return () => { live = false; };
   }, []);
+  /* After a change made from a user's page (their plan), the list catches up. */
+  const reloadUsers = () => {
+    if (!window.IVDB || !window.IVDB.auth || !window.IVDB.auth.userList) return;
+    window.IVDB.auth.userList().then((list) => { setRealUsers(list); setUsersRev((n) => n + 1); }, () => {});
+  };
 
   /* The four that were arrays in this file. Each starts empty with a server
      behind it and falls back to its sample only when there is none — the
@@ -1668,7 +1748,7 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
     if (tab === 'overview') return <Overview audit={audit} tickets={tickets} onTab={setTab} />;
     if (tab === 'users') {
       return user
-        ? <UserDetail u={user} role={role} onBack={() => setUser(null)} onAudit={log} overrides={overrides} onOverride={(o) => setOverrides((p) => Object.assign({}, p, o))} consent={consent} onConsent={(id, c) => setConsent((p) => Object.assign({}, p, { [id]: c }))} />
+        ? <UserDetail u={user} role={role} onBack={() => setUser(null)} onAudit={log} onToast={onToast} onReload={() => { reloadUsers(); reloadAudit(); }} overrides={overrides} onOverride={(o) => setOverrides((p) => Object.assign({}, p, o))} consent={consent} onConsent={(id, c) => setConsent((p) => Object.assign({}, p, { [id]: c }))} />
         : <Users role={role} onAudit={log} overrides={overrides} onOverride={(o) => setOverrides((p) => Object.assign({}, p, o))} onOpen={setUser} />;
     }
     if (tab === 'support') return <Support role={role} onAudit={log} onToast={onToast} />;

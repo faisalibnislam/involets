@@ -48,10 +48,10 @@ const ROOMY = 1014;
    Lifted verbatim from involet.app rather than rewritten, so the landing desk
    and the marketing site cannot drift into two voices. */
 const HERO = {
-  eyebrow: 'For freelancers and remote workers',
-  headline: ['Free invoicing.', 'Simple time tracking.'],
+  eyebrow: 'For freelancers and small teams',
+  headline: ['Simple time tracking.', 'Invoicing, alone or together.'],
   sub: 'Track your hours, send professional invoices, and spend more time doing what you love.',
-  marks: [['gift', 'Free, with every feature and no limits'], ['credit-card', 'No card required']],
+  marks: [['gift', 'Free for personal use, every feature'], ['users', 'Team: $6 a month for up to 30 people']],
 };
 
 /* icon, title, body, tint — and the app whose real screen sits above the
@@ -72,7 +72,7 @@ const STEPS = [
   ['circle-check', 'Mark it paid', 'The figure moves out of unbilled and into your reports, in the currency it was issued in.'],
 ];
 
-const NOT = ['ERP', 'CRM pipeline', 'approval chains', 'seat licences', 'chart of accounts', 'onboarding call'];
+const NOT = ['ERP', 'CRM pipeline', 'approval chains', 'per-seat pricing', 'chart of accounts', 'onboarding call'];
 
 /* the apps the dock offers, in the order the signed-in dock keeps them */
 const DEMO_APPS = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore'];
@@ -500,7 +500,7 @@ function AuthCard({ start, onDone, onHeight }) {
     body = (
       <React.Fragment>
         <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 1 of 4</div>
-        <AuthHead title="Create your desk" sub="Invoicing and time tracking for one person." />
+        <AuthHead title="Create your desk" sub="Time tracking and invoicing for freelancers and small teams." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Input id="auth-name" label="Your name" hint="This is the name your clients see on an invoice" autoComplete="name" placeholder="Mira Alvarez" value={name} error={err.name} onChange={(e) => { setName(e.target.value); if (err.name) setErr({}); }} />
           <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
@@ -930,7 +930,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
         <SectionHead
           eyebrow="What is in it"
           title="Six things, done properly."
-          sub="Everything a one-person business bills with. Nothing an accounting department would need."
+          sub="Everything a freelancer or a small team bills with. Nothing an accounting department would need."
         />
         {/* Wider than it was: a card carrying a picture of a screen needs the
             width to frame one, so two columns where there were three. */}
@@ -994,7 +994,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
       <Band>
         <SectionHead
           eyebrow="Why it exists"
-          title="Built for people who work for themselves."
+          title="Built for people who work for themselves, and the few they work with."
           sub="Most invoicing software is built for a company and sold to you with the company parts switched off. Involets is not that. It has no"
         />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
@@ -1010,7 +1010,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
       <Band tint="sage" last>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-xl)', lineHeight: 1, color: 'var(--text-title)' }}>Free</span>
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', color: 'var(--text-secondary)' }}>the whole workspace</span>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', color: 'var(--text-secondary)' }}>for personal use</span>
           <span style={{ flex: 1 }} />
           {/* On the sage band the success badge would be painting sage on sage —
              its own surface colour — so it takes a paper ground, the way the
@@ -1020,7 +1020,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
           </span>
         </div>
         <p style={{ margin: '16px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty', maxWidth: 520 }}>
-          Some apps in the store may be paid one day. Nothing you use today will start charging.
+          Everything Involets does is free for you on your own. Team adds a shared space for up to 30 people for $6 a month, or $60 a year, for the whole team.
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
           <Button size="lg" iconRight="arrow-right" onClick={onSignup}>Sign up</Button>
@@ -1317,12 +1317,13 @@ function Bar({ onNav, onDemo, onLogin, onSignup }) {
             <div style={{ padding: '4px 6px 6px' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, padding: '4px 6px 8px' }}>
                 <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-money-md)', color: 'var(--text-title)' }}>Free</span>
-                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>the whole workspace</span>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>for personal use</span>
               </div>
               <MI
                 onClose={dismiss}
                 items={[
-                  { id: 'card', label: 'No card, no trial clock', icon: 'gift', disabled: true },
+                  { id: 'card', label: 'No card to start', icon: 'gift', disabled: true },
+                  { id: 'team', label: 'Team: $6/mo for up to 30', icon: 'users', disabled: true },
                   { divider: true },
                   { id: 'read', label: 'Read the detail', icon: 'arrow-down', onSelect: () => onNav('pricing') },
                   { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: onSignup },

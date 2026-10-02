@@ -9,6 +9,7 @@
 import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import { caller, hasMfa, isTrusted, isStaff, requireTrusted } from "./lib/access";
+import { planOf } from "./teams";
 
 export const me = query({
   args: {},
@@ -34,6 +35,7 @@ export const me = query({
       staff: isStaff(u),
       trusted: await isTrusted(ctx, who),
       sessionId: who.sessionId,
+      plan: planOf(u),
     };
   },
 });
