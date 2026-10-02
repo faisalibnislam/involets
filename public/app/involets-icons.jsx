@@ -1630,7 +1630,7 @@ let seq = 0;
    was tried and removed: WebP on smooth gradient art is dominated by entropy
    rather than resolution, so a 128px tier saved barely 2 KB and tripled the
    asset count. Bump ART_V when replacing art under the same filename. */
-const ART_V = 6;
+const ART_V = 8;
 
 const SUPPLIED_CORE = ['dashboard', 'time', 'projects', 'clients', 'invoices', 'reports', 'appstore', 'settings', 'brand', 'widgets', 'drawer', 'search', 'mission'];
 const SUPPLIED_APPS = [
@@ -1642,10 +1642,16 @@ const SUPPLIED_APPS = [
 /* the landing page's three: supplied artwork replaces the drawn Rose,
    Document and Coins for these keys */
 const SUPPLIED_LANDING = ['welcome', 'document', 'pricing'];
-/* Every icon is drawn now — the WebP set is no longer consulted. Put a key
-   back in here and its file wins again, which is the escape hatch for art
-   that is genuinely photographic. */
-const SUPPLIED = {};
+/* The seven core apps are supplied artwork (October 2026): cut out of their
+   white page, so each file carries its own rounded tile and a transparent
+   corner, and a part of the art may stand a little past the tile's edge (the
+   Projects folder, the App Store bag). Detail windows wear their parent's
+   icon. Everything else is still drawn. */
+const SUPPLIED = {
+  dashboard: 'dashboard', time: 'time', projects: 'projects', clients: 'clients',
+  invoices: 'invoices', reports: 'reports', appstore: 'appstore',
+  projectDetail: 'projects', clientDetail: 'clients', invoicePreview: 'invoices', createInvoice: 'invoices',
+};
 
 function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint }) {
   const key = ART[app] ? app : (ART['addon:' + app] ? 'addon:' + app : app);
@@ -1662,8 +1668,9 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
           {
             display: 'block', flex: '0 0 auto', width: s0, height: s0,
             backgroundImage: 'url("app/icons/' + file + '.webp?v=' + ART_V + '")',
-            backgroundSize: 'cover', backgroundPosition: 'center',
-            borderRadius: Math.round(s0 * 0.225),
+            /* contained, not clipped: the file has its own transparent
+               corners, and clipping would cut off art past the tile's edge */
+            backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
           },
           lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(s0 * 0.045)) + 'px ' + Math.max(2, Math.round(s0 * 0.075)) + 'px rgb(var(--shadow-ink) / .085))' } : null,
           style

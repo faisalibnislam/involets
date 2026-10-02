@@ -10,21 +10,21 @@
  */
 import { icon } from './layout.mjs';
 
-/* The dock's colours, as tokens: each core app's tile is a gradient between
-   two steps of one stationery ramp. */
+/* The core apps wear the desk's own icons (public/app/icons, the same
+   files AppIcon draws), so the drawn desk and the live one have one dock. */
 const APP = {
-  overview: { label: 'Overview', icon: 'house', from: '--but-350', to: '--pea-600' },
-  time: { label: 'Timesheet', icon: 'clock', from: '--sag-350', to: '--sag-600' },
-  projects: { label: 'Projects', icon: 'folder', from: '--sky-350', to: '--sky-600' },
-  clients: { label: 'Clients', icon: 'users', from: '--lav-350', to: '--lav-600' },
-  invoices: { label: 'Invoices', icon: 'file-text', from: '--pea-350', to: '--pea-600' },
-  reports: { label: 'Reports', icon: 'chart-column', from: '--cor-350', to: '--cor-600' },
-  store: { label: 'App Store', icon: 'store', from: '--sky-350', to: '--lav-600' },
+  overview: { label: 'Overview', file: 'dashboard' },
+  time: { label: 'Timesheet', file: 'time' },
+  projects: { label: 'Projects', file: 'projects' },
+  clients: { label: 'Clients', file: 'clients' },
+  invoices: { label: 'Invoices', file: 'invoices' },
+  reports: { label: 'Reports', file: 'reports' },
+  store: { label: 'App Store', file: 'appstore' },
 };
 
 export function appIcon(key, size = 18) {
   const a = APP[key];
-  return `<span class="app-ic" style="--from:var(${a.from});--to:var(${a.to});--s:${size}px">${icon(a.icon)}</span>`;
+  return `<img class="app-img" src="/app/icons/${a.file}.webp?v=8" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">`;
 }
 
 function win(key, body, cls = '') {
