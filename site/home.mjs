@@ -47,12 +47,6 @@ export function home() {
       </div>
     </div>
 
-    <ul class="stats">
-      <li class="stat tint-sage grain"><span class="stat-icon">${icon('gift')}</span><b>$0</b><span>For personal use, every feature</span></li>
-      <li class="stat tint-sky grain"><span class="stat-icon">${icon('users')}</span><b>$6</b><span>A month for your whole team</span></li>
-      <li class="stat tint-butter grain"><span class="stat-icon">${icon('store')}</span><b>30</b><span>Add-on apps</span></li>
-      <li class="stat tint-peach grain"><span class="stat-icon">${icon('landmark')}</span><b>6</b><span>Ways to get paid</span></li>
-    </ul>
   </div>
 </section>
 
