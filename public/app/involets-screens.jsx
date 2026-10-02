@@ -2393,9 +2393,11 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
   const [draft, setDraft] = React.useState(null);
   /* Reviewing is the point at which an invoice exists, so that is where a
      first invoice is a first invoice. */
-  const review = (pr, amount) => {
-    /* the invoice is written now, against the time it bills, so the project's
-       unbilled value and the invoice list both answer for it immediately */
+  /* The invoice is written now, against the time it bills, so the project's
+     unbilled value and the invoice list both answer for it immediately.
+     Reviewing opens it; saving it as a draft goes back to the list. Both
+     used to differ in that "Save as draft" only said it had saved. */
+  const make = () => {
     const inv = IV.addInvoice({
       projectId: p.id,
       number: meta.number,
@@ -2409,10 +2411,17 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
       total: total,
       entryIds: p.model === 'hourly' ? selected : [],
       pay: savedPay,
+      notes: note,
     });
     window.IVINV.consume(meta.number);
     if (onCreated) onCreated();
-    onPreview(inv, amount);
+    return inv;
+  };
+  const review = (pr, amount) => onPreview(make(), amount);
+  const saveDraft = () => {
+    const inv = make();
+    onToast({ tone: 'success', message: (inv && inv.id ? inv.id + ' saved' : 'Saved') + ' as a draft' });
+    onBack();
   };
   const IV = window.IV;
   const [gridRef, , gridW] = window.useFold();
@@ -2430,6 +2439,9 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
      this screen made was INV-0143, issued 7 September 2026 and due on the
      21st, whatever the account had set and whatever day it was. */
   const [meta, setMeta] = React.useState(() => window.IVINV.newMeta());
+  /* What the client should read with it. Kept on the invoice as its notes,
+     so the preview's Notes block opens with it and the PDF prints it. */
+  const [note, setNote] = React.useState('');
 
   React.useEffect(() => {
     const next = IV.entries.filter((e) => e.project === projectId && e.billable && !e.billed);
@@ -2462,14 +2474,26 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
     .filter((e) => selected.indexOf(e.id) !== -1)
     .slice()
     .sort((a, b) => String(IV.entryIso(a)).localeCompare(String(IV.entryIso(b))));
+  /* "Show time entry detail" decides the shape of an hourly invoice: on, a
+     line per entry with its date; off, one line for the project with the
+     hours added up. It was a checkbox that changed nothing. */
+  const billedMinutes = billedEntries.reduce((n, e) => n + e.minutes, 0);
   const lines = p.model === 'hourly'
-    ? billedEntries.map((e) => ({
-        description: e.description || p.name,
-        detail: dayLabel(e.day),
-        quantity: (e.minutes / 60).toFixed(2),
-        rate: p.rate,
-        amount: (e.minutes / 60) * p.rate,
-      }))
+    ? (meta.detail !== false
+      ? billedEntries.map((e) => ({
+          description: e.description || p.name,
+          detail: dayLabel(e.day),
+          quantity: (e.minutes / 60).toFixed(2),
+          rate: p.rate,
+          amount: (e.minutes / 60) * p.rate,
+        }))
+      : (billedEntries.length ? [{
+          description: p.name,
+          detail: billedEntries.length + (billedEntries.length === 1 ? ' entry' : ' entries'),
+          quantity: (billedMinutes / 60).toFixed(2),
+          rate: p.rate,
+          amount: (billedMinutes / 60) * p.rate,
+        }] : []))
     : [{ description: p.name + ': part payment', detail: 'Fixed-price project · ' + IV.business.currency + Number(p.price).toLocaleString('en-US') + ' total', amount: fixedSubtotal }];
 
   if (!IV.projects.length) {
@@ -2501,7 +2525,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
         actions={
           <React.Fragment>
             <Button size="sm" variant="ghost" onClick={onBack}>Cancel</Button>
-            <Button size="sm" variant="secondary" onClick={() => { onToast({ tone: 'success', message: 'Saved as draft' }); onBack(); }}>Save as draft</Button>
+            <Button size="sm" variant="secondary" disabled={!subtotal || overBilling} onClick={saveDraft}>Save as draft</Button>
             <Button size="sm" iconLeft="receipt-text" disabled={!subtotal || overBilling} onClick={() => review(p, total)}>Review invoice</Button>
           </React.Fragment>
         }
@@ -2604,7 +2628,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
                 <Checkbox id="ci-detail" checked={meta.detail} onChange={(v) => setMeta(Object.assign({}, meta, { detail: v }))} label="Show time entry detail on the invoice" description="Lists dates and descriptions under the line item" />
               </div>
               <Divider spacing={20} />
-              <Textarea id="ci-note" label="Note to the client" rows={2} placeholder="Optional. Appears above the payment details" />
+              <Textarea id="ci-note" label="Note to the client" rows={2} placeholder="Optional. Appears above the payment details" value={note} onChange={(e) => setNote(e.target.value)} />
             </Card>
 
             <window.IVPAY.PaymentInstructions
@@ -2652,7 +2676,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
             {p.model === 'fixed' ? (
               <Alert tone="info" title="Partial billing">Billing {IV.business.currency}{fixedSubtotal.toLocaleString('en-US')} leaves {IV.business.currency}{Math.max(0, remaining - fixedSubtotal).toLocaleString('en-US')} on the project.</Alert>
             ) : (
-              <Alert tone="info" title="What happens next">The selected entries are marked as billed once you mark the invoice sent. Unselected time stays unbilled.</Alert>
+              <Alert tone="info" title="What happens next">The selected entries count as billed as soon as the invoice is made, as a draft or not. Roll the invoice back to unbill them. Unselected time stays unbilled.</Alert>
             )}
           </div>
         </div>
@@ -2747,7 +2771,7 @@ function invSymbol(inv) {
   return (IV && IV.business && IV.business.currency) || '$';
 }
 
-function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete }) {
+function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete, pageSize, onPageSize }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
   /* No client, or none that matches, is a blank — it used to fall through to
@@ -2940,8 +2964,16 @@ function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onU
           <Card padding="md">
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>Document</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <C.StatePicker id="pv-template" label="Template" options={['Involets standard', 'Compact', 'Letterhead']} />
-              <C.StatePicker id="pv-paper" label="Page size" options={['A4', 'US Letter']} />
+              {/* The size the PDF is built at. A Template picker sat above it
+                  offering three designs that were never drawn; it is gone
+                  rather than left to promise them. */}
+              <C.StatePicker
+                id="pv-paper"
+                label="Page size"
+                options={['A4', 'US Letter']}
+                defaultValue={pageSize === 'Letter' ? 'US Letter' : 'A4'}
+                onChange={(x) => onPageSize && onPageSize(x === 'US Letter' ? 'Letter' : 'A4')}
+              />
             </div>
           </Card>
         </aside>
@@ -3106,6 +3138,33 @@ function ReportsScreen({ recentCur }) {
   const billedAll = IV.invoices.reduce((s2, inv) => s2 + convert(inv.total, curOf(inv)), 0);
   const effective = tracked ? (billed / (tracked / 60)) : 0;
 
+  /* Export CSV: the By project table as it stands, one row a project. It
+     was a button with nothing behind it. Figures are in the account's
+     currency, as the table shows them. */
+  const exportReport = () => {
+    if (!IV.csvTable) return;
+    const text = IV.csvTable(
+      ['Project', 'Client', 'Status', 'Billing', 'Tracked hours', 'Billed', 'Unbilled', 'Currency'],
+      IV.projects.map((p) => {
+        const b = IV.billingState ? IV.billingState(p) : { status: p.billing };
+        const billedValue = p.model === 'hourly' ? (p.billedMinutes / 60) * p.rate : p.billed;
+        return [
+          p.name, p.client || '', (b && (b.label || b.status)) || '', p.model === 'fixed' ? 'Fixed price' : 'Hourly',
+          ((p.trackedMinutes || 0) / 60).toFixed(2), (Number(billedValue) || 0).toFixed(2), (Number(IV.unbilledValue(p)) || 0).toFixed(2),
+          IV.business.currencyCode || 'USD',
+        ];
+      }),
+    );
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'involets-report-' + String(range).toLowerCase().replace(/\s+/g, '-') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
   const head = (
       <IVS.ScreenHeader
         flows
@@ -3117,7 +3176,7 @@ function ReportsScreen({ recentCur }) {
             <span style={{ width: 168 }}>
               <window.IVCUR.CurrencyPicker id="rp-cur" value={reportCur} recent={recentCur} onChange={setReportCur} />
             </span>
-            <Button size="sm" variant="secondary" iconLeft="download">Export CSV</Button>
+            <Button size="sm" variant="secondary" iconLeft="download" onClick={exportReport}>Export CSV</Button>
           </React.Fragment>
         }
       >

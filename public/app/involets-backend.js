@@ -482,6 +482,7 @@ window.IVDB = window.IVDB || {};
       projectId: i.projectId || '',
       entryIds: Array.isArray(i.entryIds) ? i.entryIds : [],
       posted: i.posted || undefined,
+      notes: i.notes || undefined,
       sentAt: isoAt(i.sentAt), sentOn: i.sentAt ? stamp(i.sentAt) : undefined,
       paidAt: isoAt(i.paidAt), paidOn: i.paidAt ? stamp(i.paidAt) : undefined,
       client: clientName(i.clientId),
@@ -499,6 +500,8 @@ window.IVDB = window.IVDB || {};
       paidAt: ms(i.paidAt), sentAt: ms(i.sentAt),
       entryIds: Array.isArray(i.entryIds) ? i.entryIds.map(String) : [],
       posted: i.posted ? plainCopy(i.posted) : null,
+      /* Written whole each time, so clearing the notes clears them. */
+      notes: i.notes ? String(i.notes).slice(0, 4000) : null,
     });
   }
 

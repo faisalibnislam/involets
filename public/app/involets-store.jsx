@@ -929,6 +929,9 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       projectId: p ? p.id : '',
       entryIds: (spec.entryIds || []).slice(),
     };
+    /* The note written on the New invoice screen, the same field the Notes
+       block in the preview edits. */
+    if (spec.notes && String(spec.notes).trim()) inv.notes = String(spec.notes).trim();
     IV.invoices.unshift(inv);
     /* the time it bills stops being unbilled */
     (spec.entryIds || []).forEach(function (id) {
@@ -1331,6 +1334,10 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
         rows) };
     },
   };
+
+  /* The same quoting and the same BOM for a table built elsewhere: the
+     Reports window's Export CSV writes the By project table with it. */
+  IV.csvTable = table;
 
   /* Returns FILES, not a file: "everything" is five tables with five different
      shapes, and flattening them into one sheet would make every column wrong

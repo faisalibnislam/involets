@@ -170,6 +170,9 @@ export default defineSchema({
     /* what it consumed, so rolling it back can give exactly that back (0031) */
     entryIds: v.array(v.string()),
     posted: v.optional(v.any()),
+    /* The Notes block on the document. It was kept in the browser that
+       wrote it and nowhere else, so it was gone on the next reload. */
+    notes: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index("by_user", ["userId"])
