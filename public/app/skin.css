@@ -94,11 +94,6 @@
   --cor-350: color-mix(in srgb, var(--p-red) 70%, var(--p-white));
   --cor-600: var(--p-red);
   --cor-800: var(--p-red);
-  /* theme.css pins the lavender family to the old house blue; restated */
-  --paper-lavender: var(--lav-100);
-  --edge-lavender: var(--lav-200);
-  --mount-lavender: var(--lav-350);
-  --ink-lavender: var(--lav-800);
   --cre-100: var(--p-grey-1);
   --cre-200: var(--p-grey-2);
   --cre-350: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2));
@@ -282,4 +277,57 @@ section[data-part="window"] > header[data-part="titlebar"] {
 [style*="background: var(--status-running-surface)"],
 [style*="background: var(--status-archived-surface)"] {
   color: var(--p-black) !important;
+}
+
+/* ---- folder colours ----
+   The ten a project can be (IVC.FOLDER_COLOURS in involets-chrome.jsx): the
+   palette's sky, blue, green, yellow, grey and black, and four shades of
+   them so a busy desk can still tell its projects apart. Each gives a paper
+   (the card), an edge (the folder tab), a mount (the mark beside a project's
+   name) and an ink (words on the paper, always black). A deep shade's paper
+   and edge are its palette colour, a step stronger than the plain one's:
+   a shade mixed toward white turns muddy, so only its mark is the shade. This also restates
+   the lavender family theme.css pins to the old house blue, and the colours
+   app.html derives for the thirteen older ids. */
+:root {
+  --f-sky: var(--p-sky);
+  --f-lavender: var(--p-blue);
+  --f-ocean: color-mix(in srgb, var(--p-blue) 70%, var(--p-black));
+  --f-mint: color-mix(in srgb, var(--p-green) 35%, var(--p-white));
+  --f-sage: var(--p-green);
+  --f-moss: color-mix(in srgb, var(--p-green) 70%, var(--p-black));
+  --f-butter: var(--p-yellow);
+  --f-amber: color-mix(in srgb, var(--p-yellow) 80%, var(--p-black));
+  --f-cream: var(--p-grey-2);
+  --f-ink: var(--p-black);
+  --paper-sky: color-mix(in srgb, var(--p-sky) 55%, var(--p-white)); --edge-sky: var(--p-sky);
+  --mount-sky: color-mix(in srgb, var(--p-sky) 50%, var(--p-blue)); --ink-sky: var(--p-black);
+  --paper-lavender: color-mix(in srgb, var(--f-lavender) 18%, var(--p-white)); --edge-lavender: color-mix(in srgb, var(--f-lavender) 40%, var(--p-white));
+  --mount-lavender: var(--f-lavender); --ink-lavender: var(--p-black);
+  --paper-ocean: color-mix(in srgb, var(--p-blue) 28%, var(--p-white)); --edge-ocean: color-mix(in srgb, var(--p-blue) 60%, var(--p-white));
+  --mount-ocean: var(--f-ocean); --ink-ocean: var(--p-black);
+  --paper-mint: color-mix(in srgb, var(--f-mint) 45%, var(--p-white)); --edge-mint: var(--f-mint);
+  --mount-mint: color-mix(in srgb, var(--f-mint) 50%, var(--p-green)); --ink-mint: var(--p-black);
+  --paper-sage: color-mix(in srgb, var(--f-sage) 18%, var(--p-white)); --edge-sage: color-mix(in srgb, var(--f-sage) 40%, var(--p-white));
+  --mount-sage: var(--f-sage); --ink-sage: var(--p-black);
+  --paper-moss: color-mix(in srgb, var(--p-green) 30%, var(--p-white)); --edge-moss: color-mix(in srgb, var(--p-green) 62%, var(--p-white));
+  --mount-moss: var(--f-moss); --ink-moss: var(--p-black);
+  --paper-butter: color-mix(in srgb, var(--f-butter) 22%, var(--p-white)); --edge-butter: color-mix(in srgb, var(--f-butter) 50%, var(--p-white));
+  --mount-butter: var(--f-butter); --ink-butter: var(--p-black);
+  --paper-amber: color-mix(in srgb, var(--p-yellow) 40%, var(--p-white)); --edge-amber: color-mix(in srgb, var(--p-yellow) 78%, var(--p-white));
+  --mount-amber: var(--f-amber); --ink-amber: var(--p-black);
+  --paper-cream: var(--p-grey-1); --edge-cream: var(--p-grey-2);
+  --mount-cream: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2)); --ink-cream: var(--p-black);
+  --paper-ink: var(--p-grey-1); --edge-ink: color-mix(in srgb, var(--p-black) 20%, var(--p-white));
+  --mount-ink: var(--p-black); --ink-ink: var(--p-black);
+  /* older ids, onto the nearest of the ten; coral stays red, it is the danger colour */
+  --paper-peach: var(--paper-amber); --edge-peach: var(--edge-amber); --mount-peach: var(--mount-amber); --ink-peach: var(--ink-amber);
+  --paper-clay: var(--paper-amber); --edge-clay: var(--edge-amber); --mount-clay: var(--mount-amber); --ink-clay: var(--ink-amber);
+  --paper-rose: var(--paper-butter); --edge-rose: var(--edge-butter); --mount-rose: var(--mount-butter); --ink-rose: var(--ink-butter);
+  --paper-teal: var(--paper-mint); --edge-teal: var(--edge-mint); --mount-teal: var(--mount-mint); --ink-teal: var(--ink-mint);
+  --paper-indigo: var(--paper-ocean); --edge-indigo: var(--edge-ocean); --mount-indigo: var(--mount-ocean); --ink-indigo: var(--ink-ocean);
+  --paper-plum: var(--paper-ocean); --edge-plum: var(--edge-ocean); --mount-plum: var(--mount-ocean); --ink-plum: var(--ink-ocean);
+  --paper-olive: var(--paper-moss); --edge-olive: var(--edge-moss); --mount-olive: var(--mount-moss); --ink-olive: var(--ink-moss);
+  --paper-slate: var(--paper-cream); --edge-slate: var(--edge-cream); --mount-slate: var(--mount-cream); --ink-slate: var(--ink-cream);
+  --paper-wine: var(--paper-ink); --edge-wine: var(--edge-ink); --mount-wine: var(--mount-ink); --ink-wine: var(--ink-ink);
 }

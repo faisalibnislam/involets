@@ -322,25 +322,49 @@ function BarMenu({ label, children, align, panelWidth, active, onOpenChange, ren
    undefined — so "auto" needs no special case anywhere downstream. Read at
    call time, because the setting arrives with the account after this file has
    evaluated. */
-/* Twenty folder colours: the seven stationery tints plus thirteen more in the
-   same warm register, so a full grid is legible without any two reading as
-   the same folder.
+/* Ten folder colours, all from the palette (app/skin.css).
+
+   Six are the palette's own colours: sky, blue, green, yellow, grey and
+   black. The other four are shades of those, there for one reason: a desk
+   with more than six projects still has to tell them apart at a glance, so
+   blue, green and yellow each get a deeper shade (mixed toward black) and
+   green a light one (mixed toward white). No new hue.
+
+   A project keeps whatever id it was saved with. The twenty older ids that
+   are not in the list resolve to the nearest of the ten through
+   FOLDER_ALIAS, here for the swatch and in skin.css for the tokens, so an
+   old project simply changes colour; nothing stored has to be rewritten.
 
    These lived in involets-desktop.jsx, which the phone does not load -- and a
-   phone that can make a project needs the same twenty to offer. One list, in
+   phone that can make a project needs the same list to offer. One list, in
    a file both read, rather than a second one that would start identical and
    not stay that way. */
 const FOLDER_COLOURS = [
-  { id: 'sky', hex: '#4C9EE8' }, { id: 'lavender', hex: '#7C86E0' }, { id: 'sage', hex: '#4CAE74' },
-  { id: 'butter', hex: '#E2B03C' }, { id: 'peach', hex: '#E8925A' }, { id: 'coral', hex: '#E86D5C' },
-  { id: 'cream', hex: '#C0B49C' }, { id: 'teal', hex: '#33A9A0' }, { id: 'indigo', hex: '#5A65D6' },
-  { id: 'plum', hex: '#A063C4' }, { id: 'rose', hex: '#DE6E92' }, { id: 'clay', hex: '#B4785A' },
-  { id: 'moss', hex: '#7A9E4B' }, { id: 'ocean', hex: '#2F7EB5' }, { id: 'amber', hex: '#D98A2B' },
-  { id: 'slate', hex: '#6C7A8C' }, { id: 'mint', hex: '#5EC29A' }, { id: 'wine', hex: '#A9506B' },
-  { id: 'olive', hex: '#95893F' }, { id: 'ink', hex: '#5A5346' },
+  { id: 'sky', label: 'Sky', hex: '#CAE6FF' }, { id: 'lavender', label: 'Blue', hex: '#5094D4' },
+  { id: 'ocean', label: 'Deep blue', hex: '#386894' }, { id: 'mint', label: 'Light green', hex: '#B0EDD0' },
+  { id: 'sage', label: 'Green', hex: '#1DCB78' }, { id: 'moss', label: 'Deep green', hex: '#148E54' },
+  { id: 'butter', label: 'Yellow', hex: '#FDCA41' }, { id: 'amber', label: 'Deep yellow', hex: '#CAA234' },
+  { id: 'cream', label: 'Grey', hex: '#DDE1E3' }, { id: 'ink', label: 'Black', hex: '#000000' },
 ];
-const folderHex = (id) => (FOLDER_COLOURS.filter((c) => c.id === id)[0] || FOLDER_COLOURS[0]).hex;
+const FOLDER_ALIAS = {
+  peach: 'amber', coral: 'amber', clay: 'amber', rose: 'butter',
+  teal: 'mint', indigo: 'ocean', plum: 'ocean', olive: 'moss',
+  slate: 'cream', wine: 'ink',
+};
+const folderOf = (id) => FOLDER_COLOURS.filter((c) => c.id === (FOLDER_ALIAS[id] || id))[0] || FOLDER_COLOURS[0];
+const folderHex = (id) => folderOf(id).hex;
 const randomFolder = () => FOLDER_COLOURS[Math.floor(Math.random() * FOLDER_COLOURS.length)].id;
+/* An old id is moved onto its palette colour as the project is read in
+   (involets-backend.js, the store's rehydrate, and here for whatever loaded
+   before this file did), so it is saved back as a palette id the next time
+   the desk saves. Coral cannot simply be aliased in CSS like the rest: its
+   tokens are also the desk's danger colour. */
+const paletteTint = (id) => (id ? folderOf(id).id : id);
+(function () {
+  const IV = window.IV;
+  if (!IV) return;
+  [IV.projectsAll, IV.projects].forEach((list) => (list || []).forEach((p) => { if (p && p.tint) p.tint = paletteTint(p.tint); }));
+})();
 
 function deskZone() {
   var tz = window.IV && window.IV.business && window.IV.business.timeZone;
@@ -2995,7 +3019,7 @@ function DeskModal(node, open) {
 /* Filled in place: five other files capture window.IVC at evaluation time,
    and with separate files this one may well evaluate after them. */
 Object.assign(window.IVC, {
-  FOLDER_COLOURS, folderHex, randomFolder,
+  FOLDER_COLOURS, FOLDER_ALIAS, folderOf, folderHex, randomFolder, paletteTint,
   DeskModal, Wordmark, About, APP_VERSION, APP_COPYRIGHT, TimerPanel, useLongPress, ContextMenu, Panel, MenuItems, BarMenu, AnalogClock, LiveClock, deskZone, zonedParts, MiniCalendar, WindowFrame2, WindowTabs, Crumbs, DesktopWidget2, DesktopIcon2, Dock2, MissionControl, Spotlight, AppDrawer, NotificationCentre, Shortcuts, DeskNote, TimerFace, Z, TimerSheet, timerSheetDraft, sheetMinutes, sheetIntent, canTrackTime, NoHourlyProject, PickerField, StatePicker, DateField, CURRENCIES, currencyOptions, coarse,
 });
 })();

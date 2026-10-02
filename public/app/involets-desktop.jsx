@@ -181,9 +181,6 @@ const RETIRED_WALLS = ['peach-cream', 'halftone', 'depth', 'grid', 'lagoon', 'cu
    one of those would make a badge and a button read as the same thing. And
    the neutral papers keep the house periwinkle: a desk with no colour of its
    own should not invent one. */
-/* Twenty folder colours: the seven stationery tints plus thirteen more in the
-   same warm register, so a full grid is legible without any two reading as
-   the same folder. */
 /* an icon ground built from a project's own folder colour */
 function folderGround(tint) {
   const hex = tint && window.IVC && window.IVC.folderHex ? window.IVC.folderHex(tint) : null;
@@ -3940,18 +3937,19 @@ function Desk(props) {
               <span style={{ display: 'block', marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Folder colour</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 7 }}>
                 {folders().map((c) => {
-                  const on = (draft.tint || 'sky') === c.id;
+                  const on = C.folderOf(draft.tint || 'sky').id === c.id;
                   return (
                     <button
                       key={c.id}
                       type="button"
-                      aria-label={c.id}
+                      aria-label={c.label}
+                      title={c.label}
                       onClick={() => setDraft(Object.assign({}, draft, { tint: c.id }))}
                       style={{
                         width: '100%', aspectRatio: '1', padding: 0, borderRadius: 'var(--radius-sm)',
                         background: c.hex, cursor: 'pointer',
                         border: '2px solid ' + (on ? 'var(--text-title)' : 'transparent'),
-                        boxShadow: on ? 'var(--shadow-sm)' : 'inset 0 1px 0 rgb(255 255 255 / .3)',
+                        boxShadow: on ? 'var(--shadow-sm)' : 'inset 0 0 0 1px rgb(0 0 0 / .06)',
                         transition: 'var(--t-tactile)',
                       }}
                     />
