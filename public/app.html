@@ -244,6 +244,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     run(first, ENTRY);
   } else {
     first.classList.add('is-out');
+    /* The home page's live desk (/app?demo) has no start-up screen at all:
+       the page around it shows its own picture of the desk until this one has
+       drawn (site.js waits for it), so a screen in between would only be a
+       third thing to cut between. */
+    if (/[?&]demo(=|&|$)/.test(location.search)) first.classList.add('is-open', 'is-gone');
     /* the home page's App Store embed (/app?store) opens on white, not the meadow */
     if (/[?&]store(=|&|$)/.test(location.search)) {
       first.style.background = '#fff';
