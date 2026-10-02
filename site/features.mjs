@@ -194,7 +194,7 @@ const FEATURES = {
       ['You are told when it matters', 'Turning two-factor on or off sends an email to your address, so a change you did not make does not go unnoticed.'],
       ['Signed in for as long as you use it', 'A sign-in lasts up to a year and ends after 90 days without use, so the desk, the extension and your phone do not ask for your password every week.'],
     ],
-    help: ['turn-on-two-factor', 'devices-and-signing-out', 'change-your-email-or-password', 'export-your-data', 'reset-your-password'],
+    help: ['turn-on-two-factor', 'devices-and-signing-out', 'change-your-email-or-password', 'export-your-data', 'delete-your-account', 'reset-your-password'],
     faq: [
       { q: 'What if I lose my phone?', a: '<p>Sign in with one of your ten recovery codes instead of a code from the app. Each works once. Make a new set in Settings when you are back in.</p>' },
       { q: 'Does Involets ask for a code every time I sign in?', a: '<p>No. With two-factor on, it asks when a device has not passed a code in 30 days or the sign-in comes from a new country, and when you change your password or email.</p>' },
@@ -330,7 +330,7 @@ const EVERYTHING = [
   ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colours', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
   ['reports', ['Billed, unbilled, tracked and effective rate', '30 days, 6 months, a year or custom dates', 'Billing by month', 'A table of every project', 'Overview of today, this week and what is outstanding']],
   ['desktop', ['Draggable, resizable windows', 'A dock you can reorder', 'Widgets', '⌘K search', 'Seven wallpapers', 'Sixteen avatars, or your photo', 'Keyboard shortcuts', 'A phone layout of tiles']],
-  ['security', ['Two-factor sign-in with recovery codes', 'A code for unusual sign-ins', 'Signed-in devices, with sign out', 'Email changes confirmed by code', 'CSV export of your data', 'No advertising']],
+  ['security', ['Two-factor sign-in with recovery codes', 'A code for unusual sign-ins', 'Signed-in devices, with sign out', 'Email changes confirmed by code', 'CSV export of your data', 'Delete your account from Settings', 'No advertising']],
 ];
 
 function overview() {

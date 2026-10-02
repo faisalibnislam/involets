@@ -324,11 +324,14 @@ function SupportScreen({ user, onOpen, embedded }) {
             <Composer
               placeholder="Anything else worth adding"
               onSend={(text, files) => {
-                const t = SUP.open({
+                /* The synced store opens it on the server and answers later;
+                   the local one answers at once. Either way, open the thread
+                   when its number is known. */
+                Promise.resolve(SUP.open({
                   subject: subject, body: (body + (text ? '\n\n' + text : '')).trim(),
                   attachments: files, who: who, context: context(),
-                });
-                setSubject(''); setBody(''); setWriting(false); setOpenId(t.id);
+                })).then((t) => { if (t && t.id) setOpenId(t.id); });
+                setSubject(''); setBody(''); setWriting(false);
               }}
               note="Your desk details are attached, so we can see where it happened"
             />

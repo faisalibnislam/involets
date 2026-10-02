@@ -123,7 +123,9 @@
       if (input.who) args.who = input.who;
       try {
         var r = await client.mutation('support:open', args);
-        return find(r.id);
+        /* The live list may not have the new ticket yet; its number is
+           enough for whoever asked. */
+        return find(r.id) || { id: r.id };
       } catch (e) { return warn(e); }
     };
 

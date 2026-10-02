@@ -211,6 +211,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.involets.com/help/delete-your-account</loc>
+    <lastmod>2026-10-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.involets.com/help/reset-your-password</loc>
     <lastmod>2026-10-02</lastmod>
     <changefreq>monthly</changefreq>

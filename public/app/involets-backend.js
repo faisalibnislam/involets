@@ -1413,6 +1413,26 @@ window.IVDB = window.IVDB || {};
       } catch (e) { return { error: said(e, 'That code is wrong. Check the message, or ask for a new one.') }; }
     },
 
+    /* Closing the account, for good. The server asks for the email typed
+       back and, on a 2FA account, a session that passed a code; it ends
+       every sign-in before it removes a thing, so all this browser has left
+       to do is forget its own. */
+    deleteAccount: async function (confirm) {
+      await ready;
+      if (!client || !session) return { error: 'You are not signed in.' };
+      try {
+        await client.mutation('account:deleteAccount', { confirm: String(confirm || '') });
+      } catch (e) {
+        return codeOf(e) === 'stepup' ? { error: 'stepup' } : { error: said(e, 'Your account could not be deleted. Try again.') };
+      }
+      signedOutHere();
+      awaiting = null;
+      resetting = null;
+      if (window.IV && window.IV.forget) window.IV.forget();
+      bump();
+      return { ok: true };
+    },
+
     /* ---- who runs the console ---- refused by the server unless an owner
        asks, and never for the permanent owner (convex/admin.ts). */
     staffList: async function () {

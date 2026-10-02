@@ -663,11 +663,97 @@ function PasswordForm({ onToast }) {
   );
 }
 
+/* Closing the account. Settings used to show a toast that said deletion
+   was scheduled and did nothing else. This asks for the address typed back
+   and, on a 2FA account, a code (the server asks for both; see
+   account:deleteAccount), then removes the account and everything in it. */
+function DeleteAccount({ onToast }) {
+  const [open, setOpen] = React.useState(false);
+  const [typed, setTyped] = React.useState('');
+  const [err, setErr] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const up = useStepUp();
+  const A = AUTH();
+  const email = A ? A.email() : '';
+  const match = !!email && typed.trim().toLowerCase() === email.toLowerCase();
+  /* The dialog belongs to the whole window, not to the scrolled page it was
+     asked from: rendered in place it would sit at the top of the Settings
+     scroll, out of view when Delete is pressed at the foot. */
+  const here = React.useRef(null);
+  const above = (node) => {
+    const host = here.current && here.current.closest('[data-part="window"]');
+    return host && window.ReactDOM && window.ReactDOM.createPortal ? window.ReactDOM.createPortal(node, host) : node;
+  };
+
+  const close = () => { if (busy) return; setOpen(false); setTyped(''); setErr(''); };
+  const go = () => {
+    if (!match || busy) return;
+    up.request('Deleting your account', () => {
+      setBusy(true);
+      AUTH().deleteAccount(typed).then((r) => {
+        setBusy(false);
+        if (r.error) { setErr(r.error === 'stepup' ? 'Enter a code from your authenticator app first.' : r.error); return; }
+        setOpen(false);
+        onToast && onToast({ tone: 'success', message: 'Your account is deleted' });
+      });
+    });
+  };
+
+  return (
+    <React.Fragment>
+      <span ref={here} hidden />
+      <Alert
+        tone="danger"
+        title="Delete account"
+        actionLabel={A ? 'Delete' : undefined}
+        onAction={A ? () => setOpen(true) : undefined}
+      >
+        {A
+          ? 'Your projects, clients, time, invoices and settings are removed for good. Export them first if you want a copy.'
+          : 'Sign in to delete an account.'}
+      </Alert>
+      {open ? above(
+        <Modal
+          open
+          width={460}
+          title="Delete your account?"
+          description="This removes your account and everything in it, and signs out every device, the extension and the Mac app included. It cannot be undone."
+          onClose={close}
+          footer={(
+            <React.Fragment>
+              <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
+              <Button tone="danger" iconLeft="trash-2" disabled={!match || busy} onClick={go}>{busy ? 'Deleting…' : 'Delete my account'}</Button>
+            </React.Fragment>
+          )}
+        >
+          <ul style={{ margin: '0 0 16px', paddingLeft: 18, listStyle: 'disc', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+            <li>Projects, clients, time entries and invoices</li>
+            <li>The trash, your settings, brand and installed apps</li>
+            <li>Your support tickets and emails</li>
+          </ul>
+          <Input
+            id="s-delete-confirm"
+            label="Type your email address to confirm"
+            placeholder={email}
+            autoComplete="off"
+            value={typed}
+            error={err || undefined}
+            onChange={(e) => { setTyped(e.target.value); setErr(''); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') go(); }}
+          />
+        </Modal>
+      ) : null}
+      {up.node ? above(up.node) : null}
+    </React.Fragment>
+  );
+}
+
 /* Filled IN PLACE, not assigned — see the note on namespaces in CLAUDE.md. */
 Object.assign(window.IV2FA, {
   SecurityPanel: SecurityPanel,
   Sessions: Sessions,
   PasswordForm: PasswordForm,
+  DeleteAccount: DeleteAccount,
   StepUp: StepUp,
   useStepUp: useStepUp,
   useGate: useGate,

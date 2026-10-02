@@ -3841,14 +3841,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               </div>
             </Card>
 
-            <Alert
-              tone="danger"
-              title="Delete account"
-              actionLabel="Delete"
-              onAction={() => gate.request('Deleting your account', () => onToast({ tone: 'neutral', message: 'Deletion scheduled. Check your email' }))}
-            >
-              Your time entries and invoices are removed permanently.
-            </Alert>
+            {/* The real thing now (involets-2fa.jsx): it asks for the address
+                typed back and, on a 2FA account, a code, then deletes. */}
+            {window.IV2FA && window.IV2FA.DeleteAccount
+              ? <window.IV2FA.DeleteAccount onToast={onToast} />
+              : <Alert tone="danger" title="Delete account">Open Settings again in a moment to delete your account.</Alert>}
             {gate.node}
             {emailStep && window.IV2FA.StepUp ? (
               <window.IV2FA.StepUp

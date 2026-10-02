@@ -317,10 +317,10 @@ const TOPICS = ['Invoices', 'Time tracking', 'Projects and clients', 'Apps and w
 const FAQ = [
   { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash, which is on your dock. Open it and put the item back. Everything is restored with it.' },
   { q: 'How do I bill only part of a project?', a: 'Open the project, start an invoice, and pick the time entries you want to bill. On a fixed-price project you type the amount instead, and the project keeps track of what is left.' },
-  { q: 'Can I change an invoice after sending it?', a: 'A draft can be edited freely. Once it is sent, make a new invoice rather than altering the record of what the client already received.' },
+  { q: 'Can I change an invoice after making it?', a: 'Roll it back from its menu in Invoices. The hours go back to unbilled, and you can make a corrected invoice from them.' },
   { q: 'Does the timer keep running if I close the tab?', a: 'Yes. The timer belongs to your account, not to the browser window, and the time is still there when you come back.' },
-  { q: 'How do I export everything?', a: 'Settings, then Your data. You get a file with every project, client, time entry and invoice in it.' },
-  { q: 'Who can see my work?', a: 'Only you. Support staff see counts and account state, never the contents, and opening your workspace needs your permission each time.' },
+  { q: 'How do I export everything?', a: 'Settings, then Account, then Export, then Everything. You get CSV files of your time entries, invoices, invoice lines, projects and clients.' },
+  { q: 'Who can see my work?', a: 'Only you. Support staff see counts and account state, not what your projects or invoices say.' },
   { q: 'What does Involets cost?', a: 'Nothing. There is no subscription and no card on file, and everything in the App Store is free as well.' },
   { q: 'What if I lose my authenticator app?', a: 'Use one of the ten recovery codes you were given when you turned two-factor on. Each works once, and you can make a new set in Settings at any time.' },
 ];
@@ -367,32 +367,61 @@ function Support({ embedded, onOpen, account }) {
   const ready = subject.trim() && body.trim() && (embedded || /.+@.+\..+/.test(email.trim()));
   const replyTo = embedded ? who.email : (email.trim() || 'the address you gave');
 
-  const send = () => {
-    /* One way in, one queue: this form files a real ticket through the support
-       store, so a message written here is the same thread staff answer in the
-       console. Without the store (a public page on its own) it can only
-       acknowledge the message. */
-    const SUP = window.IVSUP;
-    if (SUP) {
-      const from = embedded ? who : { name: (email.trim().split('@')[0] || 'Someone'), email: email.trim().toLowerCase() };
-      const IV = window.IV || {};
-      const t = SUP.open({
-        subject: subject.trim(),
-        body: body.trim(),
-        who: from,
-        context: {
-          app: 'Support · ' + topic,
-          version: 'Involets 2.4',
-          currency: (IV.business && IV.business.currency) || '$',
-          desk: embedded ? 'Desktop · ' + window.innerWidth + '×' + window.innerHeight : 'involet.app · support page',
-        },
-      });
-      setSent(t.id);
-    } else {
-      setSent('T-' + String(1050 + Math.floor(Math.random() * 40)));
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState('');
+  const [website, setWebsite] = React.useState('');
+
+  /* One queue, two ways in. On the desk the Support app's own store opens
+     the ticket as you. On involets.com/support it goes to /api/support,
+     carrying the desk's sign-in when this browser has one, so a signed-in
+     person's ticket still lands in their Support app; signed out it is filed
+     from the address typed here. Either way it is a real ticket in the
+     queue staff answer, never a made-up number. */
+  const send = async () => {
+    if (busy || !ready) return;
+    setBusy(true);
+    setErr('');
+    try {
+      let id = null;
+      const SUP = window.IVSUP;
+      if (embedded && SUP && SUP.open) {
+        const IV = window.IV || {};
+        const t = await Promise.resolve(SUP.open({
+          subject: subject.trim(),
+          body: body.trim(),
+          who: who,
+          context: {
+            app: 'Support · ' + topic,
+            version: (window.IVC && window.IVC.APP_VERSION) || '',
+            currency: (IV.business && IV.business.currency) || '$',
+            desk: 'Desktop · ' + window.innerWidth + '×' + window.innerHeight,
+          },
+        }));
+        id = t && t.id;
+        if (!id) throw new Error('That did not send. Check your connection and try again.');
+      } else {
+        const headers = { 'content-type': 'application/json' };
+        try {
+          const tokens = JSON.parse(window.localStorage.getItem('involet.auth.v1') || 'null');
+          if (tokens && tokens.token) headers.authorization = 'Bearer ' + tokens.token;
+        } catch (e) { /* no storage: send it as a visitor */ }
+        const r = await fetch('/api/support', {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify({ email: email.trim(), subject: subject.trim(), body: body.trim(), topic: topic, website: website }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(out.error || 'That did not send. Try again in a minute.');
+        id = out.id;
+      }
+      setSent(id || 'on its way');
+      setSubject('');
+      setBody('');
+    } catch (e) {
+      setErr(String((e && e.message) || e));
+    } finally {
+      setBusy(false);
     }
-    setSubject('');
-    setBody('');
   };
 
   return (
@@ -409,7 +438,7 @@ function Support({ embedded, onOpen, account }) {
           <Alert
             tone="success"
             title={'Sent. Your ticket is ' + sent}
-            description={'We have your message and a reply is on its way to ' + replyTo + (embedded ? '. The thread is under Tickets.' : '.')}
+            description={'A person will answer by email at ' + replyTo + ', usually within a working day.' + (embedded ? ' The thread is under Tickets.' : '')}
           />
         </div>
       ) : null}
@@ -438,10 +467,17 @@ function Support({ embedded, onOpen, account }) {
           <Field htmlFor="sp-body" label="What happened" hint="What you did, and what the app did instead">
             <Textarea id="sp-body" rows={6} value={body} onChange={(e) => setBody(e.target.value)} placeholder="I pressed Send on INV-142 and the screen stayed on the preview." />
           </Field>
+          {/* For bots only: people never see it, and a form that fills it in
+              is thanked and ignored by /api/support. */}
+          {embedded ? null : (
+            <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)}
+              style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
+          )}
+          {err ? <Alert tone="danger" title="Not sent" description={err} /> : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <Button disabled={!ready} iconLeft="send" onClick={send}>Send message</Button>
+            <Button disabled={!ready || busy} iconLeft="send" onClick={send}>{busy ? 'Sending…' : 'Send message'}</Button>
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-              {embedded ? 'Your workspace details are attached automatically.' : 'Already have an account? Sign in and the form fills itself.'}
+              {embedded ? 'Your workspace details are attached automatically.' : 'Signed in on this browser? It goes to the Support app on your desk too.'}
             </span>
           </div>
         </div>
@@ -455,8 +491,8 @@ function Support({ embedded, onOpen, account }) {
       <H2>Other ways to reach us</H2>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
         {[
-          { icon: 'mail', title: 'hello@involet.app', body: 'General questions and account help.' },
-          { icon: 'shield', title: 'privacy@involet.app', body: 'Your data, exports and deletion requests.' },
+          { icon: 'life-buoy', title: 'From your desk', body: 'Open Support on your desk to see every ticket and its replies.' },
+          { icon: 'mail', title: 'By email', body: 'Reply to any email we send you and it goes into the same ticket.' },
           { icon: 'bug', title: 'Report a bug', body: 'Use the form above and say what you expected.' },
         ].map((c) => (
           <Card key={c.title} padding="md">
