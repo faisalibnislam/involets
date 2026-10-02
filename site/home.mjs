@@ -21,6 +21,7 @@ const FEATURES = [
 export function home() {
   const body = `
 <section class="hero">
+  <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="/site/hero-sky.jpg" aria-hidden="true" disablepictureinpicture><source src="/site/hero-sky.mp4" type="video/mp4"></video>
   <div class="wrap">
     <div class="hero-copy">
       <h1 class="display">Time tracking and invoicing for freelancers</h1>
