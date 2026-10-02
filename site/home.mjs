@@ -76,7 +76,7 @@ export function home() {
         </div>
         <span class="flow-num">Step</span>
         <h3>Invoice</h3>
-        <p>Tick the hours. Each one becomes a line.</p>
+        <p>Tick the hours you want to bill and each becomes a line, with your rate, tax and logo.</p>
       </li>
       <li class="flow-step">
         <div class="flow-art tint-sky grain" aria-hidden="true">
@@ -84,7 +84,7 @@ export function home() {
         </div>
         <span class="flow-num">Step</span>
         <h3>Get paid</h3>
-        <p>Send the PDF yourself and mark it paid.</p>
+        <p>Send the PDF from your own email, and mark it paid when the money lands.</p>
       </li>
     </ol>
   </div>
