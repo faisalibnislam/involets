@@ -190,16 +190,21 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
   background: linear-gradient(180deg, #A3D5FD 0%, #A7D7FB 12%, #ACDAFD 25%, #B2DDFC 37%, #B8E0FC 50%, #FFFFFF 100%);
 }
 .hero-clouds {
-  position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; /* 15% down the hero; the hero clips the rest */
-  background:
-    url("/site/hero-wisps.webp") 0 18px / 1500px auto repeat-x,
-    url("/site/hero-wisps.webp") -320px 430px / 900px auto repeat-x;
-  animation: hero-drift 120s linear infinite;
+  position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
 }
-@keyframes hero-drift {
-  to { background-position: -1500px 18px, -1220px 430px; }
+/* Each row is a strip one tile wider than the hero, slid left by exactly one
+   tile: a transform, so the compositor moves it and nothing is repainted. (A
+   moving background-position repainted the whole hero, live desk and all, on
+   every frame, which is what made the desk flicker.) */
+.hero-clouds::before, .hero-clouds::after {
+  content: ""; position: absolute; left: 0; top: 0; height: 100%; will-change: transform;
+  animation: linear infinite;
 }
-@media (prefers-reduced-motion: reduce) { .hero-clouds { animation: none; } }
+.hero-clouds::before { width: calc(100% + 1500px); background: url("/site/hero-wisps.webp") 0 18px / 1500px auto repeat-x; animation-name: drift-near; animation-duration: 120s; }
+.hero-clouds::after { width: calc(100% + 900px); background: url("/site/hero-wisps.webp") -320px 430px / 900px auto repeat-x; animation-name: drift-far; animation-duration: 120s; }
+@keyframes drift-near { to { transform: translateX(-1500px); } }
+@keyframes drift-far { to { transform: translateX(-900px); } }
+@media (prefers-reduced-motion: reduce) { .hero-clouds::before, .hero-clouds::after { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
   background: linear-gradient(180deg, rgb(255 255 255 / 0), #FFFFFF);
@@ -211,14 +216,21 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
 /* One line where there is room for it; it wraps on narrower screens. */
 @media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
-/* The headline's last word turns over: invoices, reports, profits, two
-   seconds each, sliding up, left-aligned in a slot as wide as the widest so
+/* The headline's last word turns over: invoices, reports, profits, three
+   seconds each, in italic and underlined, sliding up, left-aligned in a slot as wide as the widest so
    the sentence never shifts. The list repeats its first word at the end so the jump
    back to the start lands on the word already showing. Read whole by screen
    readers and search engines (.sr-only); still for reduced motion. */
 .rotate { display: inline-block; height: 1.12em; line-height: 1.12em; overflow: hidden; vertical-align: bottom; }
-.rotate > span { display: block; animation: rotate-words 6s cubic-bezier(.7, 0, .2, 1) infinite; }
-.rotate i { display: block; font-style: normal; text-align: left; }
+.rotate > span { display: block; animation: rotate-words 9s cubic-bezier(.7, 0, .2, 1) infinite; }
+/* Circular has no italic cut, so the slant is synthesised (the site turns
+   synthesis off everywhere else); the right padding keeps the lean of the
+   last letter inside the slot. */
+.rotate i {
+  display: block; padding-right: .1em; text-align: left;
+  font-style: italic; font-synthesis: style;
+  text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em;
+}
 @keyframes rotate-words {
   0%, 25% { transform: translateY(0); }
   33.33%, 58.33% { transform: translateY(-25%); }
@@ -238,6 +250,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .demo { position: relative; margin: var(--space-10) auto 0; max-width: 1240px; }
 .demo-frame {
   position: relative; border-radius: var(--radius-xl); overflow: hidden;
+  isolation: isolate; transform: translateZ(0); /* its own layer, so nothing behind it repaints the live desk */
   background: var(--surface-paper); border: 1px solid var(--border-subtle);
   box-shadow: var(--highlight-soft), var(--shadow-float), 0 60px 120px -40px rgb(var(--accent-rgb) / .28);
 }
