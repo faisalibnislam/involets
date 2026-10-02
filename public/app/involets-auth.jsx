@@ -1690,12 +1690,54 @@ function LandingDesk({ onDone, start }) {
 
 function Loader() { return null; }
 
-/* AuthDesk is the name the app mounts; the desk it opens is the landing page. */
+/* THE SIGN-IN SCREEN. The way in is: the landing page (/), then this, then
+   the desk. A signed-out visit to /app used to open a second, desk-shaped
+   landing page around the login window; now it is just the sign-in card on
+   the wallpaper, with the wordmark above it and the way back below. The
+   desk-shaped landing page lives on only inside the home page's hero
+   (/app?demo), where it is the live demo. */
+function SignInScreen({ onDone, start: asked }) {
+  const S = window.IVS || {};
+  /* The site's "Start free" links to /app?signup; anything the app asks for
+     (setup, the two-factor code) outranks it. */
+  const start = asked || (/[?&]signup(=|&|$)/.test(window.location.search) ? 'signup' : undefined);
+  const wall = S.defaultWall;
+  return (
+    <div data-part="signin-screen" style={{ position: 'relative', height: '100%', minHeight: 520, overflow: 'auto', background: 'var(--bg-page-deep)', fontFamily: 'var(--font-sans)' }}>
+      <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        {S.WallLayers && wall ? <S.WallLayers w={wall} /> : null}
+      </div>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: '48px 16px' }}>
+        <a href="/" aria-label="Involets home" style={{ display: 'block', color: 'var(--text-title)' }}>
+          <span role="img" aria-label="Involets" style={{ display: 'block', width: 132, height: 27, background: 'currentColor', WebkitMask: 'url("app/logo/involets-full.svg") center / contain no-repeat', mask: 'url("app/logo/involets-full.svg") center / contain no-repeat' }} />
+        </a>
+        <div style={{ width: '100%', maxWidth: 420, boxSizing: 'border-box', background: 'var(--surface-card)', borderRadius: 'var(--radius-xl)', boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 24px 56px -18px rgb(0 0 0 / .28)', overflow: 'hidden' }}>
+          {/* keyed on the step the app asks for (sign in, sign up, setup,
+              the two-factor code), so a change of step reopens the card there */}
+          <AuthCard key={start || 'login'} start={start} onDone={onDone} />
+        </div>
+        <a href="/" style={{ fontSize: 'var(--fs-body-sm)', color: 'var(--text-title)', textDecoration: 'none', padding: '6px 14px', borderRadius: 999, background: 'rgb(255 255 255 / .72)' }}>Back to the website</a>
+      </div>
+    </div>
+  );
+}
+
+/* What the app mounts when nobody is signed in: the sign-in screen, or the
+   demo desk inside the home page's hero. Read once. */
+const IN_HERO = (function () {
+  try { return /[?&]demo(=|&|$)/.test(window.location.search); } catch (e) { return false; }
+}());
+function AuthEntry(props) {
+  return IN_HERO ? <LandingDesk {...props} /> : <SignInScreen {...props} />;
+}
+
+/* AuthDesk is the name the app mounts: the sign-in screen, or in the home
+   page's hero, the demo desk. */
 /* AuthCard is exported as well as the desk it normally sits in. It is a plain
    <form> with no width of its own and no window around it, so the phone build
    mounts the same one inside a phone-shaped screen: sign-in, sign-up, the
    verification code, the unconfirmed-address gate, the reset and the four
    setup steps are one flow with two frames, not two flows that have to be
    kept in step. */
-window.IVAUTH = { AuthDesk: LandingDesk, LandingDesk: LandingDesk, AuthCard: AuthCard, Loader: Loader, strengthOf: strengthOf };
+window.IVAUTH = { AuthDesk: AuthEntry, LandingDesk: LandingDesk, SignInScreen: SignInScreen, AuthCard: AuthCard, Loader: Loader, strengthOf: strengthOf };
 })();

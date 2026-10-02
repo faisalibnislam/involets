@@ -11,9 +11,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SITE = 'https://www.involets.com';
 export const OG_IMAGE = SITE + '/icons/og.jpg';
 export const APP = '/app';
-/* The sign-up and sign-in links. Both open the desk; the signed-out desk
-   puts its Sign up and Log in buttons in the first window you see. */
-export const SIGNUP = '/app';
+/* The sign-up and sign-in links. Both open /app, which for somebody signed
+   out is the sign-in screen (involets-auth.jsx, SignInScreen); ?signup opens
+   it on the sign-up step. */
+export const SIGNUP = '/app?signup';  /* the sign-in screen opens on its sign-up step */
 export const SIGNIN = '/app';
 
 export const esc = (s) => String(s)

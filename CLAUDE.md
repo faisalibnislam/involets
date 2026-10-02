@@ -324,6 +324,10 @@ Four rules hold the site together:
   invoices, taking payments, a timer on the phone, deleting an account from Settings or the Mac app,
   because none of those work for a user yet. When one ships, add it; when the desk changes a label,
   change the help article that names it.
+- **The way in is landing page, sign-in screen, desk.** A signed-out visit to `/app` shows only the
+  sign-in screen (`SignInScreen` in `involets-auth.jsx`: the card on the wallpaper); `?signup` opens
+  it on sign-up. The desk-shaped signed-out page (`LandingDesk`) is only the hero's demo at
+  `/app?demo`. Logging out ends the session and goes to `/`.
 - **A signed-in visitor never sees the brochure.** The head script on `/` sends anyone holding
   `involet.auth.v1` tokens straight to `/app`, and so does any old desk link (`/?app=…`, `/?staff=1`,
   `/#support/…`, `/#verify`, `#reset`) — which is why the extension, the Mac app and the emails did not
