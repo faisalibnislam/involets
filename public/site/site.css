@@ -1569,7 +1569,10 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
   box-shadow: var(--highlight-soft), var(--shadow-float);
   animation: fade-up var(--dur-base) var(--ease-out-soft);
 }
-.nav-links details { position: relative; }
+/* The Features menu opens centred under the whole bar, not under its
+   button: the details holding it is not a containing block; the bar is. */
+.nav-links details { position: static; }
+.nav { position: relative; }
 .nav-links .menu-panel a { display: flex; align-items: flex-start; gap: 12px; height: auto; padding: 12px; border-radius: var(--radius-md); }
 .menu-panel a:hover { background: var(--surface-sunken); }
 .menu-panel b { display: block; color: var(--text-title); font-weight: var(--fw-semibold); font-size: var(--fs-body-md); line-height: 1.3; }
