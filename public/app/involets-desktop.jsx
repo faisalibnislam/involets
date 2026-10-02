@@ -265,7 +265,7 @@ function accentFamily(hex) {
    photo while it loads, taken from the photo's own sky. A desk saved with a
    wallpaper that is no longer offered falls back to the first. */
 const WALLPAPERS = [
-  { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp?v=2', ground: 'linear-gradient(180deg, #4490F2 0%, #81C0F6 65%, #67902C 100%)', isDefault: true },
+  { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)', isDefault: true },
 ];
 
 /* The photo is anchored to the foot of the desk so the hills stay in view at
