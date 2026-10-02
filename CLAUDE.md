@@ -327,7 +327,7 @@ Four rules hold the site together:
 - **No screenshots on the home page.** Every picture of the product there is HTML from
   `site/mocks.mjs`, animated where it helps. (Feature pages still use `public/site/shots/`.)
   The hero's background is a light blue gradient with clouds drifting across it in a CSS loop
-  (`public/site/hero-clouds.webp`); it is the site's alone, and the desk keeps its meadow.
+  (`public/site/hero-wisps.webp`); it is the site's alone, and the desk keeps its meadow.
 
 - **Every claim is something the desk does today.** The pages say nothing about budgets, emailing
   invoices, taking payments, a timer on the phone, deleting an account from Settings or the Mac app,
