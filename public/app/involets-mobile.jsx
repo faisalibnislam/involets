@@ -1254,7 +1254,7 @@ function MobileApp(props) {
                  was, on a phone somebody had just handed back. */
               if (row.danger) {
                 if (window.IVDB && window.IVDB.auth && window.IVDB.auth.signOut) {
-                  window.IVDB.auth.signOut().then(() => window.location.reload());
+                  window.IVDB.auth.signOut().then(() => window.location.assign('/'), () => window.location.assign('/'));
                 } else { say('Sign out is not available here', 'warning'); }
                 return;
               }
