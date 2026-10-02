@@ -108,15 +108,14 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
 /* ---------- nav: hangs from the top edge ---------- */
 /* The same bar as the desk's menu bar (skin.css, [data-part="menubar"]):
-   white, 20px in from each side, flush with the top of the window and
-   rounded only at its foot. It spans the window; its padding lines the logo
-   and the buttons up with the page's own column. */
+   white, centred, at most 1084px wide (20px in when narrower), flush with
+   the top of the window and rounded only at its foot. The footer matches. */
 :root { --nav-h: 48px; }
 .nav-shell { position: sticky; top: 0; z-index: 50; padding: 0 20px; }
 .nav-shell .wrap { max-width: none; padding: 0; }
 .nav {
   display: flex; align-items: center; gap: 8px; height: var(--nav-h);
-  padding: 0 max(8px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop) - 10px)) 0 max(24px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop)));
+  max-width: 1084px; margin: 0 auto; padding: 0 8px 0 24px;
   border-radius: 0 0 18px 18px;
   background: var(--p-white);
   border: 1px solid rgb(0 0 0 / .05); border-top: none;
@@ -812,7 +811,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 .article-foot .cards { margin-top: var(--space-5); }
 
 /* ---------- footer ---------- */
-/* The nav turned over: white, 20px in from each side, flush with the bottom
+/* The nav turned over: white, centred, at most 1084px wide (20px in when narrower), flush with the bottom
    edge and rounded only at its head. The page is a column so that on a short
    page it still sits on the bottom edge. The support, privacy, terms and
    extension pages draw the same footer (IVPAGES.SiteFooter in
@@ -820,12 +819,13 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 body { display: flex; flex-direction: column; min-height: 100vh; }
 body > main { flex: 1 0 auto; }
 .footer {
-  margin: var(--space-6) 20px 0; padding: var(--space-11) 0 var(--space-9); font-size: var(--fs-body-sm);
+  width: calc(100% - 40px); max-width: 1084px; box-sizing: border-box;
+  margin: var(--space-6) auto 0; padding: var(--space-11) 0 var(--space-9); font-size: var(--fs-body-sm);
   background: var(--p-white);
   border: 1px solid rgb(0 0 0 / .05); border-bottom: none; border-radius: 18px 18px 0 0;
   box-shadow: 0 -1px 2px rgb(0 0 0 / .06), 0 -8px 24px -10px rgb(0 0 0 / .2);
 }
-@media (max-width: 560px) { .footer { margin-inline: 16px; } }
+@media (max-width: 560px) { .footer { width: calc(100% - 32px); } }
 .footer-grid { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: var(--space-8); }
 .footer .logo { height: 22px; width: auto; color: var(--text-title); }
 .footer-blurb { margin-top: var(--space-4); max-width: 18rem; color: var(--text-secondary); line-height: var(--lh-body-sm); }
