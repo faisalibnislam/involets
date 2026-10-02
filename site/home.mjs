@@ -196,7 +196,7 @@ export function home() {
       <p class="lede">Personal is everything Involets does, free. Team adds a shared space for up to 30 people, for one price.</p>
     </div>
     ${planCards({ compact: true })}
-    <p class="center muted" style="margin-top:var(--space-7)"><a href="/pricing">Compare the plans feature by feature</a></p>
+    <div class="btn-row" style="justify-content:center;margin-top:var(--space-7)"><a class="btn btn-paper" href="/pricing">Compare the plans feature by feature ${arrow()}</a></div>
   </div>
 </section>
 
