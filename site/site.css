@@ -211,13 +211,14 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
 /* One line where there is room for it; it wraps on narrower screens. */
 @media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
-/* The headline's last word turns over: invoices, reports, profits, a second
-   each, sliding up. The list repeats its first word at the end so the jump
+/* The headline's last word turns over: invoices, reports, profits, two
+   seconds each, sliding up, left-aligned in a slot as wide as the widest so
+   the sentence never shifts. The list repeats its first word at the end so the jump
    back to the start lands on the word already showing. Read whole by screen
    readers and search engines (.sr-only); still for reduced motion. */
 .rotate { display: inline-block; height: 1.12em; line-height: 1.12em; overflow: hidden; vertical-align: bottom; }
-.rotate > span { display: block; animation: rotate-words 3s cubic-bezier(.7, 0, .2, 1) infinite; }
-.rotate i { display: block; font-style: normal; text-align: center; }
+.rotate > span { display: block; animation: rotate-words 6s cubic-bezier(.7, 0, .2, 1) infinite; }
+.rotate i { display: block; font-style: normal; text-align: left; }
 @keyframes rotate-words {
   0%, 25% { transform: translateY(0); }
   33.33%, 58.33% { transform: translateY(-25%); }
