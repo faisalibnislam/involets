@@ -57,10 +57,10 @@ export function home() {
       <span class="eyebrow">How it works</span>
       <h2 class="h2">From a running timer to a paid invoice</h2>
     </div>
-    <ol class="flow">
+    <ol class="flow" data-flow>
       <li class="flow-step">
         <div class="flow-art tint-sage grain" aria-hidden="true">
-          <div class="mini mini-timer"><i class="dot"></i><div><b>1:24:08</b><small>Homepage copy</small></div><span class="mini-stop"><i></i></span></div>
+          <div class="mini mini-timer"><i class="dot"></i><div><b data-clock="5048">1:24:08</b><small>Homepage copy</small></div><span class="mini-stop"><i></i></span></div>
         </div>
         <span class="flow-num">Step</span>
         <h3>Track or fixed price</h3>
@@ -69,9 +69,9 @@ export function home() {
       <li class="flow-step">
         <div class="flow-art tint-peach grain" aria-hidden="true">
           <div class="mini mini-invoice">
-            <div class="row"><span>Homepage copy</span><b>$171.25</b></div>
-            <div class="row"><span>Pricing page</span><b>$131.25</b></div>
-            <div class="row total"><span>Total</span><b>$302.50</b></div>
+            <div class="row"><span>Homepage copy</span><b data-amt="171.25">$171.25</b></div>
+            <div class="row"><span>Pricing page</span><b data-amt="131.25">$131.25</b></div>
+            <div class="row total"><span>Total</span><b data-sum>$302.50</b></div>
           </div>
         </div>
         <span class="flow-num">Step</span>
