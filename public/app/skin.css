@@ -372,6 +372,24 @@ section[data-part="window"] > header[data-part="titlebar"] {
   border-radius: 18px !important;
   box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
 }
+/* The dimmed, blurred backdrops of All apps, the widget gallery and
+   Windows reach up behind the menu bar. The bar is inset from the sides, and
+   the backdrops (inset 0 inside the desk, which begins below the bar) left
+   a clear strip beside it. The desk is clipped 38px higher (the bar's
+   height) instead of at its own edge, and the backdrops start there; the
+   bar paints over them, and the clip-path keeps them blurring only what is
+   on the desk. (The photo itself already runs to the top: it hangs on the
+   desk's root.) */
+div:has(> [data-part="menubar"] + [data-part="wallpaper"]) { overflow: hidden; }
+[data-part="menubar"] + [data-part="wallpaper"] {
+  overflow: visible !important;
+  clip-path: inset(-38px 0 0 0);
+}
+[data-part="menubar"] + [data-part="wallpaper"] > [style*="var(--scrim"] {
+  top: -38px !important;
+  padding-top: 38px !important;   /* what a backdrop holds (Windows' header) stays put */
+}
+
 /* The menu bar hangs from the top edge: joined to it (square top corners,
    no gap above), inset 20px from the sides, its bottom corners rounded, solid
    white with the dock's shadow below. A tab pulled down from the screen's
@@ -503,7 +521,7 @@ nav[aria-label="Admin sections"] {
 /* ---- controls, after the second reference sheet ----
    Pill buttons; a white pill track with a black pill for the chosen
    segment; yellow badges with black words; and progress drawn as a row of
-   dots in a white track. All of these are design-system components with a stable
+   small rounded segments in a white track. All of these are design-system components with a stable
    inline signature, which is what the selectors read. */
 
 /* Buttons are pills: the design system's, and every compact control the
@@ -576,7 +594,8 @@ nav[aria-label="Admin sections"] button {
   background: var(--p-white) !important;
 }
 
-/* Progress: a white track, and the filled part cut into a row of dots. The unfilled part is the white of the track itself. */
+/* Progress: a white track, and the filled part cut into small rounded
+   segments. The unfilled part is the white of the track itself. */
 #dc-root [style*="background: var(--bar-track)"] {
   box-sizing: border-box;
   height: 12px !important;
@@ -589,8 +608,8 @@ nav[aria-label="Admin sections"] button {
   background: transparent !important;
 }
 #dc-root [style*="background: var(--bar-track)"] > :not([style*="background: var(--bar-remaining)"]) {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='3' cy='4' r='3'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='3' cy='4' r='3'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E");
   -webkit-mask-size: 8px 100%;
   mask-size: 8px 100%;
   -webkit-mask-repeat: repeat-x;
