@@ -1612,7 +1612,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, #A9D5FF 0%, #CAE6FF 45%, #FFFFFF 100%);
+  background: linear-gradient(180deg, #A3D5FD 0%, #A7D7FB 12%, #ACDAFD 25%, #B2DDFC 37%, #B8E0FC 50%, #FFFFFF 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; /* 15% down the hero; the hero clips the rest */
@@ -1634,6 +1634,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero .demo-caption svg { color: var(--text-title); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
 .hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
+/* One line where there is room for it; it wraps on narrower screens. */
+@media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
 /* Compact, so the live desk below starts well above the fold. */
 .hero-copy .display { font-size: clamp(2.1rem, 4.2vw, 3.25rem); }
 .hero .demo { margin-top: var(--space-8); }
