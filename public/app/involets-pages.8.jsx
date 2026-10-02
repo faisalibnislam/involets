@@ -35,7 +35,7 @@ function Shell({ children, page }) {
       <header
         style={{
           position: 'sticky', top: 0, zIndex: 20, margin: '0 20px',
-          display: 'flex', alignItems: 'center', gap: 18, height: 60, padding: '0 12px 0 24px',
+          display: 'flex', alignItems: 'center', gap: 18, height: 48, padding: '0 8px 0 24px',
           background: 'var(--p-white)',
           border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
           boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2)',
@@ -51,11 +51,11 @@ function Shell({ children, page }) {
               href={PAGES[k]}
               aria-current={k === page ? 'page' : undefined}
               style={{
-                display: 'inline-flex', alignItems: 'center', height: 38, padding: '0 12px',
+                display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 12px',
                 borderRadius: 999,
-                background: k === page ? 'var(--surface-sunken)' : 'transparent',
+                background: k === page ? 'rgb(0 0 0 / .05)' : 'transparent',
                 fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
-                fontWeight: k === page ? 'var(--fw-medium)' : 'var(--fw-regular)',
+                fontWeight: 'var(--fw-medium)',
                 color: k === page ? 'var(--text-title)' : 'var(--text-secondary)',
                 textDecoration: 'none', whiteSpace: 'nowrap',
               }}

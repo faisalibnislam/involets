@@ -111,12 +111,12 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
    white, 20px in from each side, flush with the top of the window and
    rounded only at its foot. It spans the window; its padding lines the logo
    and the buttons up with the page's own column. */
-:root { --nav-h: 60px; }
+:root { --nav-h: 48px; }
 .nav-shell { position: sticky; top: 0; z-index: 50; padding: 0 20px; }
 .nav-shell .wrap { max-width: none; padding: 0; }
 .nav {
   display: flex; align-items: center; gap: 8px; height: var(--nav-h);
-  padding: 0 max(12px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop) - 10px)) 0 max(24px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop)));
+  padding: 0 max(8px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop) - 10px)) 0 max(24px, calc((100% - var(--container-site)) / 2 + var(--gutter-desktop)));
   border-radius: 0 0 18px 18px;
   background: var(--p-white);
   border: 1px solid rgb(0 0 0 / .05); border-top: none;
@@ -128,7 +128,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .nav-logo .logo { height: 22px; width: auto; }
 .nav-links { display: flex; align-items: center; gap: 2px; list-style: none; flex: 1; }
 .nav-links a, .nav-links summary {
-  display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: var(--radius-pill);
   color: var(--text-secondary); font-size: var(--fs-body-md); font-weight: var(--fw-medium); text-decoration: none; list-style: none;
 }
 .nav-links summary::-webkit-details-marker { display: none; }
@@ -136,6 +136,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .nav-links summary svg { width: 14px; height: 14px; transition: transform var(--dur-fast) var(--ease-standard); }
 .nav-links details[open] > summary svg { transform: rotate(180deg); }
 .nav-actions { display: flex; align-items: center; gap: 6px; }
+/* In the bar the buttons are the desk's small Button: 32px, 13px type. */
+.nav-actions .btn-sm { height: 32px; padding: 0 13px; }
 .menu-panel {
   position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
   width: min(640px, calc(100vw - 32px)); padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
@@ -152,7 +154,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 @keyframes fade-up { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 .mobile-menu { display: none; }
-.mobile-menu > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-pill); color: var(--text-title); }
+.mobile-menu > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-pill); color: var(--text-title); }
 .mobile-menu > summary::-webkit-details-marker { display: none; }
 .mobile-menu > summary svg { width: 22px; height: 22px; }
 .mobile-sheet {
