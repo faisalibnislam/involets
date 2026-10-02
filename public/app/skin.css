@@ -130,12 +130,15 @@
   --border-focus: var(--p-blue);
   --border-selected: color-mix(in srgb, var(--p-blue) 45%, var(--p-sky));
 
-  /* the desk's accent is the palette's blue, whatever the wallpaper */
+  /* the desk's accent is the palette's blue, whatever the wallpaper.
+     Large areas take the sky at a fraction: full sky is right for a chip,
+     too heavy for a selected row, and far too heavy for a whole sidebar. */
   --accent: var(--p-blue);
   --accent-rgb: 80 148 212;
-  --accent-surface: var(--p-sky);
-  --accent-edge: color-mix(in srgb, var(--p-blue) 40%, var(--p-sky));
-  --accent-wash: color-mix(in srgb, var(--p-sky) 40%, var(--p-white));
+  --accent-surface: color-mix(in srgb, var(--p-sky) 50%, var(--p-white));
+  --accent-edge: var(--p-sky);
+  --accent-wash: color-mix(in srgb, var(--p-sky) 20%, var(--p-white));
+  --surface-tint: color-mix(in srgb, var(--p-sky) 26%, var(--p-white));
   --accent-ink: var(--p-black);
 
   --money-positive: var(--p-black);
@@ -265,6 +268,15 @@ section[data-part="window"] > header[data-part="titlebar"] {
 [data-part="menubar"] {
   background: rgb(255 255 255 / .9) !important;
   border-bottom-color: rgb(0 0 0 / .06) !important;
+}
+
+/* The App Store's and Settings' sidebars: app.html paints them with the
+   selection colour, which is too strong for a whole column. The palest sky
+   instead, with a sky rule against the content. */
+nav[aria-label="Settings sections"],
+nav[aria-label="App Store sections"] {
+  background: var(--surface-tint) !important;
+  border-right-color: var(--p-sky) !important;
 }
 
 /* A status badge writes its words in the state's colour. The palette's
