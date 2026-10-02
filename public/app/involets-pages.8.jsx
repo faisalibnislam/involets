@@ -15,6 +15,102 @@ const { Icon, Button, Card, Field, Input, Textarea, Select, Divider, Alert } = D
 const PAGES = { privacy: '/privacy', terms: '/terms', support: '/support' };
 const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
 
+/* ---------- the signed-out bar and footer ----------
+   The marketing site's nav and footer (site/layout.mjs, site/site.css), drawn
+   again here for the pages the site does not build: support, privacy, terms
+   and the extension page. Change both together. */
+/* The site's bar (site/site.css, .nav): white, 20px in from each side,
+   hanging from the top edge and rounded only at its foot. */
+function SiteHeader({ page }) {
+  return (
+    <header
+      style={{
+        position: 'sticky', top: 0, zIndex: 20, margin: '0 20px',
+        display: 'flex', alignItems: 'center', gap: 18, height: 48, padding: '0 8px 0 24px',
+        background: 'var(--p-white)',
+        border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
+        boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2)',
+      }}
+    >
+      <a href="/" aria-label="Involets home" style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', color: 'var(--text-title)' }}>
+        <img src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" style={{ height: 22, width: 'auto', display: 'block' }} />
+      </a>
+      <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1, minWidth: 0, overflow: 'hidden' }}>
+        {['support', 'privacy', 'terms'].map((k) => (
+          <a
+            key={k}
+            href={PAGES[k]}
+            aria-current={k === page ? 'page' : undefined}
+            style={{
+              display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 12px',
+              borderRadius: 999,
+              background: k === page ? 'rgb(0 0 0 / .05)' : 'transparent',
+              fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
+              fontWeight: 'var(--fw-medium)',
+              color: k === page ? 'var(--text-title)' : 'var(--text-secondary)',
+              textDecoration: 'none', whiteSpace: 'nowrap',
+            }}
+          >
+            {NAMES[k]}
+          </a>
+        ))}
+      </nav>
+      <a href="/app" style={{ flex: '0 0 auto', textDecoration: 'none' }}>
+        <Button size="sm" iconRight="arrow-right">Sign in</Button>
+      </a>
+    </header>
+  );
+}
+
+const FOOTER_COLUMNS = [
+  ['Product', [['/features', 'All features'], ['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/clients-and-projects', 'Clients and projects'], ['/features/reports', 'Reports']]],
+  ['More', [['/features/desktop', 'The desk'], ['/features/app-store', 'App Store'], ['/features/security', 'Security and privacy'], ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app'], ['/pricing', 'Pricing']]],
+  ['Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/contact-support', 'Contact support'], ['/app', 'Open your desk']]],
+  ['Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']]],
+];
+
+/* The nav turned over: white, 20px in from each side, flush with the bottom
+   edge and rounded only at its head. */
+function SiteFooter() {
+  const link = { color: 'var(--text-secondary)', textDecoration: 'none' };
+  return (
+    <footer
+      style={{
+        margin: '24px 20px 0', padding: '80px 0 48px',
+        fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)',
+        background: 'var(--p-white)',
+        border: '1px solid rgb(0 0 0 / .05)', borderBottom: 'none', borderRadius: '18px 18px 0 0',
+        boxShadow: '0 -1px 2px rgb(0 0 0 / .06), 0 -8px 24px -10px rgb(0 0 0 / .2)',
+      }}
+    >
+      <div style={{ maxWidth: 'var(--container-site, 1180px)', margin: '0 auto', padding: '0 clamp(16px, 4vw, 48px)', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 40 }}>
+          <div style={{ flex: '1.6 1 220px', minWidth: 0 }}>
+            <a href="/" aria-label="Involets home" style={{ display: 'inline-block' }}>
+              <img src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" style={{ height: 22, width: 'auto', display: 'block' }} />
+            </a>
+            <p style={{ margin: '16px 0 0', maxWidth: '18rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+              Time tracking and invoicing for freelancers. Free, with no paid tier and no card.
+            </p>
+          </div>
+          {FOOTER_COLUMNS.map(([title, links]) => (
+            <div key={title} style={{ flex: '1 1 130px', minWidth: 0 }}>
+              <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{title}</h2>
+              <ul style={{ listStyle: 'none', margin: '16px 0 0', padding: 0, display: 'grid', gap: 10 }}>
+                {links.map(([href, label]) => <li key={href}><a href={href} style={link}>{label}</a></li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 64, paddingTop: 24, borderTop: '1px solid var(--border-hairline)', color: 'var(--text-muted)' }}>
+          <span>© {new Date().getFullYear()} Involets</span>
+          <span>Made for people who bill by the hour.</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
 /* ---------- the signed-out frame ---------- */
 function Shell({ children, page }) {
   return (
@@ -22,6 +118,7 @@ function Shell({ children, page }) {
       style={Object.assign({
         position: 'relative',
         minHeight: '100vh',
+        display: 'flex', flexDirection: 'column',
         /* The desk's cool ground, not the warm page: these documents sit either
            side of a blue-grey workspace, and a cream page beside it reads as a
            different product. The two washes are the same pair the landing
@@ -30,52 +127,9 @@ function Shell({ children, page }) {
         color: 'var(--text-body)',
       })}
     >
-      {/* The site's bar (site/site.css, .nav): white, 20px in from each side,
-          hanging from the top edge and rounded only at its foot. */}
-      <header
-        style={{
-          position: 'sticky', top: 0, zIndex: 20, margin: '0 20px',
-          display: 'flex', alignItems: 'center', gap: 18, height: 48, padding: '0 8px 0 24px',
-          background: 'var(--p-white)',
-          border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
-          boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2)',
-        }}
-      >
-        <a href="/" aria-label="Involets home" style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', color: 'var(--text-title)' }}>
-          <img src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" style={{ height: 22, width: 'auto', display: 'block' }} />
-        </a>
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1, minWidth: 0, overflow: 'hidden' }}>
-          {['support', 'privacy', 'terms'].map((k) => (
-            <a
-              key={k}
-              href={PAGES[k]}
-              aria-current={k === page ? 'page' : undefined}
-              style={{
-                display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 12px',
-                borderRadius: 999,
-                background: k === page ? 'rgb(0 0 0 / .05)' : 'transparent',
-                fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)',
-                fontWeight: 'var(--fw-medium)',
-                color: k === page ? 'var(--text-title)' : 'var(--text-secondary)',
-                textDecoration: 'none', whiteSpace: 'nowrap',
-              }}
-            >
-              {NAMES[k]}
-            </a>
-          ))}
-        </nav>
-        <a href="/app" style={{ flex: '0 0 auto', textDecoration: 'none' }}>
-          <Button size="sm" iconRight="arrow-right">Sign in</Button>
-        </a>
-      </header>
-      <main style={{ maxWidth: 760, margin: '0 auto', padding: '46px 22px 90px' }}>{children}</main>
-      <footer style={{ maxWidth: 760, margin: '0 auto', padding: '0 22px 54px', display: 'flex', gap: 18, flexWrap: 'wrap', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-        <a href="/support">Support</a>
-        <span style={{ flex: 1 }}></span>
-        <span>Involets · involet.app</span>
-      </footer>
+      <SiteHeader page={page} />
+      <main style={{ flex: '1 0 auto', width: '100%', maxWidth: 760, margin: '0 auto', padding: '46px 22px 90px', boxSizing: 'border-box' }}>{children}</main>
+      <SiteFooter />
     </div>
   );
 }
@@ -487,5 +541,5 @@ function Loader() { return null; }
    copy that drifts — see involets-ext.jsx, which is the /extension page. */
 const PAGE_WASH = 'radial-gradient(90% 60% at 10% 0%, var(--paper-lavender) 0%, rgba(0,0,0,0) 60%), radial-gradient(70% 50% at 95% 4%, var(--paper-sky) 0%, rgba(0,0,0,0) 58%), var(--accent-surface)';
 
-window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader, PAGE_WASH: PAGE_WASH };
+window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader, PAGE_WASH: PAGE_WASH, SiteHeader: SiteHeader, SiteFooter: SiteFooter };
 })();

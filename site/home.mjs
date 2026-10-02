@@ -23,12 +23,8 @@ export function home() {
 <section class="hero">
   <div class="wrap">
     <div class="hero-copy">
-      <span class="hero-pill"><b>Free</b> No paid plan, no card</span>
       <h1 class="display">Time tracking and invoicing for freelancers</h1>
       <p class="lede">Track your hours and turn them into PDF invoices. There is nothing to pay and nothing to upgrade to.</p>
-      <div class="btn-row">
-        <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
-      </div>
     </div>
 
     <div class="demo" id="demo">

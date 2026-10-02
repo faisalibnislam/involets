@@ -179,8 +179,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
    bar overlaps it instead of pushing it down, and the hero's own top padding
    grows by the bar's height, so its copy sits where it did. */
 body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
-.hero { position: relative; padding: calc(var(--space-11) + var(--nav-h)) 0 0; overflow: hidden; }
-@media (max-width: 720px) { .hero { padding-top: calc(var(--space-9) + var(--nav-h)); } }
+.hero { position: relative; padding: calc(var(--space-9) + var(--nav-h)) 0 0; overflow: hidden; }
+@media (max-width: 720px) { .hero { padding-top: calc(var(--space-7) + var(--nav-h)); } }
 /* The desk's wallpaper (involets-desktop.jsx, WALLPAPERS): the meadow
    photograph, sky at the top where the copy sits and hills at the foot. */
 .hero::before {
@@ -197,15 +197,10 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero .demo-caption { color: var(--text-title); }
 .hero .demo-caption svg { color: var(--text-title); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
-.hero-copy .display { margin-top: var(--space-5); }
-.hero-copy .lede { margin: var(--space-6) auto 0; font-size: clamp(1.0625rem, 1.6vw, 1.25rem); }
-.hero-copy .btn-row { justify-content: center; margin-top: var(--space-8); }
-.hero-pill {
-  display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: var(--radius-pill);
-  background: var(--surface-raised); border: 1px solid var(--border-hairline); box-shadow: var(--highlight-soft), var(--shadow-xs);
-  font-size: var(--fs-body-sm); color: var(--text-secondary); font-weight: var(--fw-medium);
-}
-.hero-pill b { padding: 3px 10px; border-radius: var(--radius-pill); background: var(--status-paid-surface); color: var(--status-paid); font-weight: var(--fw-semibold); }
+.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
+/* Compact, so the live desk below starts well above the fold. */
+.hero-copy .display { font-size: clamp(2.1rem, 4.2vw, 3.25rem); }
+.hero .demo { margin-top: var(--space-8); }
 .script-note { font-family: var(--font-script); font-weight: var(--fw-script); font-size: var(--fs-script-sm); color: var(--accent-ink); }
 
 /* The live desk, in a window of its own. The frame is drawn here; inside it
@@ -811,7 +806,20 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 .article-foot .cards { margin-top: var(--space-5); }
 
 /* ---------- footer ---------- */
-.footer { margin-top: var(--space-6); padding: var(--space-11) 0 var(--space-9); background: var(--surface-paper); border-top: 1px solid var(--border-hairline); font-size: var(--fs-body-sm); }
+/* The nav turned over: white, 20px in from each side, flush with the bottom
+   edge and rounded only at its head. The page is a column so that on a short
+   page it still sits on the bottom edge. The support, privacy, terms and
+   extension pages draw the same footer (IVPAGES.SiteFooter in
+   app/involets-pages.8.jsx); change both together. */
+body { display: flex; flex-direction: column; min-height: 100vh; }
+body > main { flex: 1 0 auto; }
+.footer {
+  margin: var(--space-6) 20px 0; padding: var(--space-11) 0 var(--space-9); font-size: var(--fs-body-sm);
+  background: var(--p-white);
+  border: 1px solid rgb(0 0 0 / .05); border-bottom: none; border-radius: 18px 18px 0 0;
+  box-shadow: 0 -1px 2px rgb(0 0 0 / .06), 0 -8px 24px -10px rgb(0 0 0 / .2);
+}
+@media (max-width: 560px) { .footer { margin-inline: 16px; } }
 .footer-grid { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: var(--space-8); }
 .footer .logo { height: 22px; width: auto; color: var(--text-title); }
 .footer-blurb { margin-top: var(--space-4); max-width: 18rem; color: var(--text-secondary); line-height: var(--lh-body-sm); }
