@@ -1671,7 +1671,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .script-note { font-family: var(--font-script); font-weight: var(--fw-script); font-size: var(--fs-script-sm); color: var(--accent-ink); }
 
 /* The live desk, in a window of its own. The frame is drawn here; inside it
-   the real /app runs at a fixed 1440×900 and is scaled to fit, so it lays out
+   the real /app runs at a fixed 1440×834 and is scaled to fit, so it lays out
    exactly as it does on a laptop at every width. site.js does the scaling. */
 .demo { position: relative; margin: var(--space-10) auto 0; max-width: 1240px; }
 .demo-frame {
@@ -1691,15 +1691,15 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .demo-url svg { width: 12px; height: 12px; }
 .demo-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: var(--fw-semibold); color: var(--status-running); letter-spacing: .02em; }
 .demo-live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: iv-pulse 2s var(--ease-standard) infinite; }
-.demo-stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: url("/app/wallpapers/demo-hills.webp") center bottom / cover no-repeat, #A2D4FD; }
-.demo-stage > img, .demo-stage > iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
+.demo-stage { position: relative; aspect-ratio: 1440 / 834; overflow: hidden; background: url("/app/wallpapers/demo-hills.webp") center bottom / cover no-repeat, #A2D4FD; }
+.demo-stage > img, .demo-stage > iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 834px; border: 0; transform-origin: 0 0; }
 .demo-stage > iframe { opacity: 0; }
 /* The stand-in for the live desk while it loads: the first frame of the
    desk's own start-up screen (app.html, #iv-boot), drawn at the desk's 1440
-   by 900 and scaled with it, so when the live one appears over it, it is the
+   by 834 and scaled with it, so when the live one appears over it, it is the
    same picture carrying on. On a phone, where the live desk never loads, the
    drawn desk stands in instead. */
-.demo-boot { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #CFE7FB; }
+.demo-boot { position: absolute; left: 0; top: 0; width: 1440px; height: 834px; transform-origin: 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #CFE7FB; }
 .db-wall { position: absolute; inset: 0; background: url("/app/wallpapers/demo-hills.webp") center bottom / cover no-repeat, linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%); filter: blur(40px) saturate(1.1); transform: scale(1.25); }
 .db-card { position: relative; display: flex; flex-direction: column; align-items: center; width: 300px; box-sizing: border-box; padding: 34px 28px 24px; background: #fff; border-radius: 18px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 24px 60px -18px rgb(0 0 0 / .35); }
 .db-mark { display: block; width: 156px; height: 32px; background: #000; -webkit-mask: url("/app/logo/involets-full.svg") center / contain no-repeat; mask: url("/app/logo/involets-full.svg") center / contain no-repeat; }
@@ -1946,9 +1946,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .st-app.done .open { opacity: 1; transform: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* The hero's stand-in: the desk at its own 1440 by 900, scaled by site.js
+/* The hero's stand-in: the desk at its own 1440 by 834, scaled by site.js
    exactly as the live frame is. */
-.desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; background: url("/app/wallpapers/demo-hills.webp") center bottom / cover no-repeat, #A2D4FD; font-size: 14px; }
+.desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 834px; transform-origin: 0 0; overflow: hidden; background: url("/app/wallpapers/demo-hills.webp") center bottom / cover no-repeat, #A2D4FD; font-size: 14px; }
 .desk-mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30% 24% at 88% 22%, rgb(58 126 224 / .5), transparent 74%), radial-gradient(26% 24% at 14% 76%, rgb(132 180 238 / .4), transparent 74%), linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%); }
 .dm-bar { position: absolute; left: 0; right: 0; top: 0; height: 38px; display: flex; align-items: center; gap: 26px; padding: 0 22px; background: rgb(255 255 255 / .7); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border-hairline); font-size: 14px; color: var(--text-secondary); }
 .dm-bar img { height: 19px; width: auto; margin-right: 8px; }
