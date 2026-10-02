@@ -28,86 +28,171 @@
   --ls-money-xl: -.04em;
   --ls-money-lg: -.035em;
 
-  /* ---- neutrals: the warm ramp, cooled ---- */
-  --warm-25: #FFFFFF;  --warm-50: #F8FAFB;  --warm-100: #F1F4F6;
-  --warm-150: #E9EDF0; --warm-200: #DDE1E3; --warm-300: #C9CED2;
-  --warm-400: #A9B0B5; --warm-500: #8A9197; --warm-600: #656C72;
-  --warm-700: #464C52; --warm-800: #2A2E33; --warm-900: #15181B;
-  --warm-950: #0B0B0C;
+  /* ---- THE PALETTE ----
+     Eight colours, and every colour in the app is one of them or a tint of
+     one (mixed toward white, or toward black for the greys). Nothing below
+     introduces a hue of its own, with one exception: red, which the palette
+     does not have, is kept for overdue money and for destructive actions,
+     because nothing else says "this is wrong". */
+  --p-yellow: #FDCA41;
+  --p-green: #1DCB78;
+  --p-grey-1: #EDF1F3;
+  --p-grey-2: #DDE1E3;
+  --p-white: #FFFFFF;
+  --p-black: #000000;
+  --p-blue: #5094D4;
+  --p-sky: #CAE6FF;
+  --p-red: #E5372B;
 
-  /* ---- the stationery ramps, retuned to the palette ---- */
-  --sky-100: #E5F2FF;  --sky-200: #CAE6FF;  --sky-350: #8EC1EE;  --sky-600: #3F7FBF;  --sky-800: #1E4E7E;
-  --lav-100: #ECEEFF;  --lav-200: #D8DCFF;  --lav-350: #A7B0F5;  --lav-600: #5563D6;  --lav-800: #2E3A8F;
-  --but-100: #FFF6D6;  --but-200: #FFE89A;  --but-350: #FDCA41;  --but-600: #8F6A00;  --but-800: #5E4600;
-  --pea-100: #FFEBDD;  --pea-200: #FFD3B3;  --pea-350: #FF9F5A;  --pea-600: #B4561B;  --pea-800: #6B3110;
-  --sag-100: #DDF8EA;  --sag-200: #B6EFD2;  --sag-350: #1DCB78;  --sag-600: #0E9F5A;  --sag-800: #0A5C36;
-  --cor-100: #FFE4E1;  --cor-200: #FFC5BF;  --cor-350: #FF8A7E;  --cor-600: #E5372B;  --cor-800: #8C1E16;
-  --cre-100: #F4F6F8;  --cre-200: #E6EAED;  --cre-350: #BCC3C9;
+  /* ---- neutrals: the two greys, then black mixed in ---- */
+  --warm-25: var(--p-white);
+  --warm-50: color-mix(in srgb, var(--p-grey-1) 50%, var(--p-white));
+  --warm-100: var(--p-grey-1);
+  --warm-150: color-mix(in srgb, var(--p-grey-1) 50%, var(--p-grey-2));
+  --warm-200: var(--p-grey-2);
+  --warm-300: color-mix(in srgb, var(--p-black) 12%, var(--p-grey-2));
+  --warm-400: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2));
+  --warm-500: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --warm-600: color-mix(in srgb, var(--p-black) 56%, var(--p-grey-2));
+  --warm-700: color-mix(in srgb, var(--p-black) 70%, var(--p-grey-2));
+  --warm-800: color-mix(in srgb, var(--p-black) 84%, var(--p-grey-2));
+  --warm-900: color-mix(in srgb, var(--p-black) 92%, var(--p-grey-2));
+  --warm-950: var(--p-black);
 
-  --shadow-ink: 20 40 70;
+  /* ---- the stationery ramps, folded onto the palette ----
+     100 is a surface, 200 an edge or folder tab, 350 the colour itself, and
+     600/800 the ink that sits on it. The palette's colours are too light to
+     be text, so the inks are black. Sky and lavender become the blues,
+     butter and peach the yellow, sage the green, cream the greys. */
+  --sky-100: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
+  --sky-200: var(--p-sky);
+  --sky-350: var(--p-blue);
+  --sky-600: var(--p-blue);
+  --sky-800: var(--p-black);
+  --lav-100: color-mix(in srgb, var(--p-blue) 14%, var(--p-white));
+  --lav-200: color-mix(in srgb, var(--p-blue) 32%, var(--p-white));
+  --lav-350: var(--p-blue);
+  --lav-600: var(--p-blue);
+  --lav-800: var(--p-black);
+  --but-100: color-mix(in srgb, var(--p-yellow) 22%, var(--p-white));
+  --but-200: color-mix(in srgb, var(--p-yellow) 50%, var(--p-white));
+  --but-350: var(--p-yellow);
+  --but-600: var(--p-black);
+  --but-800: var(--p-black);
+  --pea-100: color-mix(in srgb, var(--p-yellow) 34%, var(--p-white));
+  --pea-200: color-mix(in srgb, var(--p-yellow) 66%, var(--p-white));
+  --pea-350: var(--p-yellow);
+  --pea-600: var(--p-black);
+  --pea-800: var(--p-black);
+  --sag-100: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
+  --sag-200: color-mix(in srgb, var(--p-green) 38%, var(--p-white));
+  --sag-350: var(--p-green);
+  --sag-600: var(--p-green);
+  --sag-800: var(--p-black);
+  --cor-100: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
+  --cor-200: color-mix(in srgb, var(--p-red) 28%, var(--p-white));
+  --cor-350: color-mix(in srgb, var(--p-red) 70%, var(--p-white));
+  --cor-600: var(--p-red);
+  --cor-800: var(--p-red);
+  /* theme.css pins the lavender family to the old house blue; restated */
+  --paper-lavender: var(--lav-100);
+  --edge-lavender: var(--lav-200);
+  --mount-lavender: var(--lav-350);
+  --ink-lavender: var(--lav-800);
+  --cre-100: var(--p-grey-1);
+  --cre-200: var(--p-grey-2);
+  --cre-350: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2));
+
+  --shadow-ink: 0 0 0;
   --highlight-ink: 255 255 255;
   --grain-opacity: 0;
 
   /* ---- surfaces and text ---- */
-  --bg-page: #F4F8FC;
-  --bg-page-deep: #CAE6FF;
-  --surface-paper: #FFFFFF;
-  --surface-card: #FFFFFF;
-  --surface-raised: #FFFFFF;
-  --surface-sunken: #EEF2F5;
+  --bg-page: var(--p-grey-1);
+  --bg-page-deep: var(--p-sky);
+  --surface-paper: var(--p-white);
+  --surface-card: var(--p-white);
+  --surface-raised: var(--p-white);
+  --surface-sunken: var(--p-grey-1);
   --surface-glass: rgb(255 255 255 / .72);
   --surface-glass-strong: rgb(255 255 255 / .9);
-  --surface-inverse: #0B0B0C;
-  --field-bg: #F1F4F6;
+  --surface-inverse: var(--p-black);
+  --field-bg: var(--p-grey-1);
 
-  --text-title: #0B0B0C;
-  --text-body: #15181B;
-  --text-secondary: #464C52;
-  --text-muted: #656C72;
-  --text-faint: #A9B0B5;
-  --text-inverse: #FFFFFF;
+  --text-title: var(--p-black);
+  --text-body: var(--p-black);
+  --text-secondary: color-mix(in srgb, var(--p-black) 72%, var(--p-white));
+  --text-muted: color-mix(in srgb, var(--p-black) 58%, var(--p-white));
+  --text-faint: color-mix(in srgb, var(--p-black) 32%, var(--p-white));
+  --text-inverse: var(--p-white);
+  --text-link: var(--p-blue);
+  --text-link-hover: var(--p-black);
 
-  --border-hairline: rgb(11 20 30 / .07);
-  --border-subtle: rgb(11 20 30 / .10);
-  --border-strong: rgb(11 20 30 / .18);
+  --border-hairline: var(--p-grey-1);
+  --border-subtle: var(--p-grey-2);
+  --border-strong: color-mix(in srgb, var(--p-black) 18%, var(--p-grey-2));
   --border-glass: rgb(255 255 255 / .8);
+  --border-focus: var(--p-blue);
+  --border-selected: color-mix(in srgb, var(--p-blue) 45%, var(--p-sky));
 
-  --money-positive: #0B0B0C;
-  --money-owed: #E5372B;
-  --money-muted: #8A9197;
-  --bar-track: #EEF2F5;
-  --bar-billed: #1DCB78;
-  --bar-unbilled: #FDCA41;
-  --bar-remaining: #C9CED2;
+  /* the desk's accent is the palette's blue, whatever the wallpaper */
+  --accent: var(--p-blue);
+  --accent-rgb: 80 148 212;
+  --accent-surface: var(--p-sky);
+  --accent-edge: color-mix(in srgb, var(--p-blue) 40%, var(--p-sky));
+  --accent-wash: color-mix(in srgb, var(--p-sky) 40%, var(--p-white));
+  --accent-ink: var(--p-black);
 
-  /* ---- one colour per state ---- */
-  --status-draft: #656C72;    --status-draft-surface: #F1F4F6;   --status-draft-edge: #DDE1E3;
-  --status-sent: #3F7FBF;     --status-sent-surface: #E5F2FF;    --status-sent-edge: #CAE6FF;
-  --status-paid: #0E9F5A;     --status-paid-surface: #DDF8EA;    --status-paid-edge: #B6EFD2;
-  --status-overdue: #E5372B;  --status-overdue-surface: #FFE4E1; --status-overdue-edge: #FFC5BF;
-  --status-unbilled: #8F6A00; --status-unbilled-surface: #FFF6D6; --status-unbilled-edge: #FFE89A;
-  --status-running: #16B86B;  --status-running-surface: #DDF8EA; --status-running-edge: #B6EFD2;
-  --status-archived: #8A9197; --status-archived-surface: #F1F4F6; --status-archived-edge: #DDE1E3;
-  --success: #0E9F5A; --success-surface: #DDF8EA;
-  --warning: #8F6A00; --warning-surface: #FFF6D6;
-  --danger: #E5372B;  --danger-surface: #FFE4E1;
-  --info: #3F7FBF;    --info-surface: #E5F2FF;
+  --money-positive: var(--p-black);
+  --money-owed: var(--p-red);
+  --money-muted: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --bar-track: var(--p-grey-1);
+  --bar-billed: var(--p-green);
+  --bar-unbilled: var(--p-yellow);
+  --bar-remaining: var(--p-grey-2);
+
+  /* ---- one colour per state ----
+     The state's colour marks dots, bars and the badge's fill; the badge's
+     words are black (see the rule at the foot), because green, yellow and the
+     blue are not dark enough to read as small text. */
+  --status-draft: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --status-draft-surface: var(--p-grey-1);   --status-draft-edge: var(--p-grey-2);
+  --status-sent: var(--p-blue);
+  --status-sent-surface: var(--p-sky);       --status-sent-edge: var(--p-sky);
+  --status-paid: var(--p-green);
+  --status-paid-surface: color-mix(in srgb, var(--p-green) 22%, var(--p-white));
+  --status-paid-edge: color-mix(in srgb, var(--p-green) 40%, var(--p-white));
+  --status-overdue: var(--p-red);
+  --status-overdue-surface: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
+  --status-overdue-edge: color-mix(in srgb, var(--p-red) 28%, var(--p-white));
+  --status-unbilled: var(--p-yellow);
+  --status-unbilled-surface: color-mix(in srgb, var(--p-yellow) 26%, var(--p-white));
+  --status-unbilled-edge: color-mix(in srgb, var(--p-yellow) 55%, var(--p-white));
+  --status-running: var(--p-green);
+  --status-running-surface: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
+  --status-running-edge: color-mix(in srgb, var(--p-green) 38%, var(--p-white));
+  --status-archived: color-mix(in srgb, var(--p-black) 42%, var(--p-grey-2));
+  --status-archived-surface: var(--p-grey-1); --status-archived-edge: var(--p-grey-2);
+  --success: var(--p-green);  --success-surface: color-mix(in srgb, var(--p-green) 16%, var(--p-white));
+  --warning: var(--p-yellow); --warning-surface: color-mix(in srgb, var(--p-yellow) 22%, var(--p-white));
+  --danger: var(--p-red);     --danger-surface: color-mix(in srgb, var(--p-red) 12%, var(--p-white));
+  --info: var(--p-blue);      --info-surface: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
 
   /* ---- buttons: black pills, flat ---- */
-  --btn-primary-bg: #0B0B0C;
-  --btn-primary-bg-hover: #26292D;
-  --btn-primary-text: #FFFFFF;
+  --btn-primary-bg: var(--p-black);
+  --btn-primary-bg-hover: color-mix(in srgb, var(--p-black) 82%, var(--p-white));
+  --btn-primary-text: var(--p-white);
   --btn-sheen: linear-gradient(transparent, transparent);
   --btn-sheen-paper: linear-gradient(transparent, transparent);
   --btn-depth-sm: 0 1px 2px rgb(0 0 0 / .14);
   --btn-depth-md: 0 1px 2px rgb(0 0 0 / .12), 0 4px 10px -4px rgb(0 0 0 / .22);
   --btn-depth-lg: 0 2px 4px rgb(0 0 0 / .12), 0 10px 22px -10px rgb(0 0 0 / .32);
   --btn-depth-lg-hover: 0 2px 4px rgb(0 0 0 / .14), 0 14px 28px -12px rgb(0 0 0 / .36);
-  --btn-depth-paper-sm: inset 0 0 0 1px rgb(11 20 30 / .10);
-  --btn-depth-paper-md: inset 0 0 0 1px rgb(11 20 30 / .10), 0 1px 2px rgb(11 20 30 / .05);
-  --btn-depth-paper-lg: inset 0 0 0 1px rgb(11 20 30 / .10), 0 4px 12px -6px rgb(11 20 30 / .14);
+  --btn-depth-paper-sm: inset 0 0 0 1px rgb(0 0 0 / .10);
+  --btn-depth-paper-md: inset 0 0 0 1px rgb(0 0 0 / .10), 0 1px 2px rgb(0 0 0 / .05);
+  --btn-depth-paper-lg: inset 0 0 0 1px rgb(0 0 0 / .10), 0 4px 12px -6px rgb(0 0 0 / .14);
   --btn-depth-press: inset 0 1px 2px rgb(0 0 0 / .18);
-  --btn-depth-paper-press: inset 0 1px 2px rgb(11 20 30 / .12);
+  --btn-depth-paper-press: inset 0 1px 2px rgb(0 0 0 / .12);
 
   /* ---- corners: 30% tighter than the reference, softer depth ---- */
   --radius-xs: 3.5px;
@@ -128,8 +213,12 @@
   --highlight-soft: inset 0 0 0 0 transparent;
   --highlight-top: inset 0 0 0 0 transparent;
   --ring: 0 0 0 3px rgb(80 148 212 / .3);
-  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 5px rgb(80 148 212 / .35);
+  --focus-ring: 0 0 0 2px var(--p-white), 0 0 0 5px rgb(80 148 212 / .35);
 }
+
+/* app.html steps --text-muted darker on #dc-root, which beats :root, so the
+   palette's value is restated there: black at 58%, 5:1 on the light grey. */
+#dc-root { --text-muted: color-mix(in srgb, var(--p-black) 58%, var(--p-white)); }
 
 /* Headings. Everything that used to ask for the serif now gets Inter Tight
    at medium weight with tight tracking, whether it asked through a type class
@@ -158,27 +247,39 @@
    the same white rather than a tinted strip. */
 section[data-part="window"] {
   border-radius: 17px !important;
-  border-color: rgb(11 20 30 / .08) !important;
+  border-color: rgb(0 0 0 / .08) !important;
   /* a hairline lift close in, and a soft spread that shows on every side */
-  box-shadow: 0 1px 2px rgb(20 40 70 / .06), 0 4px 12px -2px rgb(20 40 70 / .07), 0 18px 44px -14px rgb(20 40 70 / .22) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 18px 44px -14px rgb(0 0 0 / .22) !important;
 }
 section[data-part="window"] > header[data-part="titlebar"] {
-  background: #FFFFFF !important;
-  border-bottom-color: rgb(11 20 30 / .06) !important;
+  background: var(--p-white) !important;
+  border-bottom-color: rgb(0 0 0 / .06) !important;
 }
 
 /* The dock is solid white with a light shadow, and the menu bar nearly so, as
    in the reference's top navigation, rather than frosted glass that takes on
    the wallpaper's green. */
 [data-part="dock-tray"] {
-  background: #FFFFFF !important;
+  background: var(--p-white) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  border-color: rgb(11 20 30 / .05) !important;
+  border-color: rgb(0 0 0 / .05) !important;
   border-radius: 18px !important;
-  box-shadow: 0 1px 2px rgb(20 40 70 / .06), 0 8px 24px -10px rgb(20 40 70 / .2) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
 }
 [data-part="menubar"] {
   background: rgb(255 255 255 / .9) !important;
-  border-bottom-color: rgb(11 20 30 / .06) !important;
+  border-bottom-color: rgb(0 0 0 / .06) !important;
+}
+
+/* A status badge writes its words in the state's colour. The palette's
+   colours are fills, not inks, so on a badge the words are black and the
+   colour is the fill behind them. Overdue keeps its red words. */
+[style*="background: var(--status-draft-surface)"],
+[style*="background: var(--status-sent-surface)"],
+[style*="background: var(--status-paid-surface)"],
+[style*="background: var(--status-unbilled-surface)"],
+[style*="background: var(--status-running-surface)"],
+[style*="background: var(--status-archived-surface)"] {
+  color: var(--p-black) !important;
 }

@@ -201,6 +201,7 @@ const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
 const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#4C9EE8');
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
+const PALETTE_FIXED = true;
 const WALL_ACCENT = {
   meadow: '#5094D4',           /* the sky's own blue */
   'lavender-sky': '#4F5CB2',   /* the house colour */
@@ -216,6 +217,10 @@ const WALL_ACCENT = {
    toward black, white or the page — never a second hue — which is what keeps
    a derived palette from looking assembled. */
 function accentFamily(hex) {
+  /* Since the October 2026 palette (app/skin.css) the app's colours are
+     fixed: eight colours, whatever the wallpaper. The desk therefore sets
+     nothing over them. The derivation below is kept as the way back. */
+  if (PALETTE_FIXED) return {};
   const n = parseInt(String(hex).slice(1), 16);
   const base = { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };

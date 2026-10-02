@@ -1659,74 +1659,74 @@ const SUPPLIED = {
 
 /* THE FLAT SET (October 2026). Every app icon is one solid tile and one
    solid glyph, after the reference's mark: no gradient, no gloss, no depth.
-   Mostly greens and blues, with yellow for warmth and black kept for a
-   handful: each tile is paired with an ink that reads on it, and the pale
-   tiles take a deep green or deep blue ink rather than black. The glyphs are Phosphor's
+   Only the palette's own colours: mostly green and blue, yellow for warmth,
+   black kept for a handful. Each tile is paired with an ink that reads on
+   it, and the light grey tiles take a green or blue ink. The glyphs are Phosphor's
    filled set (MIT), copied in as paths so nothing loads from outside.
    A key here wins over the drawn art and the supplied files below, which
    stay as the way back. */
 const FT = {
-  G: '#1DCB78', E: '#0E9F5A', M: '#CDF3DF',              /* green, deep green, mint */
-  B: '#4C8FE0', D: '#2459C9', S: '#D4E9FF',              /* blue, deep blue, sky */
-  Y: '#FDCA41', L: '#EEF2F5', K: '#0B0B0C', W: '#FFFFFF', /* yellow, light grey, black, white */
+  /* the palette (app/skin.css), and nothing else */
+  G: '#1DCB78', B: '#5094D4', S: '#CAE6FF', Y: '#FDCA41',
+  L: '#EDF1F3', H: '#DDE1E3', K: '#000000', W: '#FFFFFF',
 };
 const FLAT = {
   /* the seven core apps, in dock order: no two neighbours share a tile */
-  dashboard: ['E', 'W', 'squares-four'],
+  dashboard: ['G', 'K', 'squares-four'],
   clients: ['B', 'W', 'users'],
   projects: ['Y', 'K', 'folder-simple'],
-  time: ['G', 'K', 'clock'],
-  invoices: ['D', 'W', 'receipt'],
-  reports: ['M', 'E', 'chart-bar'],
-  appstore: ['S', 'D', 'storefront'],
+  time: ['S', 'B', 'clock'],
+  invoices: ['G', 'K', 'receipt'],
+  reports: ['B', 'W', 'chart-bar'],
+  appstore: ['K', 'G', 'storefront'],
   /* the desk's own */
-  settings: ['L', 'D', 'gear-six'],
+  settings: ['L', 'B', 'gear-six'],
   brand: ['Y', 'K', 'paint-brush'],
   wallpaper: ['B', 'W', 'image'],
-  widgets: ['S', 'D', 'layout'],
+  widgets: ['S', 'K', 'layout'],
   drawer: ['K', 'W', 'dots-nine'],
-  search: ['D', 'W', 'magnifying-glass'],
-  mission: ['M', 'E', 'browsers'],
-  trash: ['L', 'D', 'trash'],
+  search: ['S', 'K', 'magnifying-glass'],
+  mission: ['L', 'G', 'browsers'],
+  trash: ['L', 'B', 'trash'],
   support: ['G', 'K', 'lifebuoy'],
-  privacy: ['E', 'W', 'lock-simple'],
-  terms: ['L', 'D', 'file-text'],
-  document: ['L', 'D', 'file-text'],
-  admin: ['D', 'W', 'shield-check'],
+  privacy: ['G', 'K', 'lock-simple'],
+  terms: ['L', 'B', 'file-text'],
+  document: ['L', 'B', 'file-text'],
+  admin: ['B', 'W', 'shield-check'],
   signin: ['K', 'W', 'sign-in'],
   pricing: ['Y', 'K', 'coins'],
   welcome: ['G', 'K', 'sparkle'],
   /* the store */
   expenses: ['Y', 'K', 'wallet'],
   rate: ['B', 'W', 'tag'],
-  revenue: ['E', 'W', 'trophy'],
-  estimator: ['S', 'D', 'clipboard-text'],
-  calendar: ['L', 'E', 'calendar-blank'],
+  revenue: ['G', 'K', 'trophy'],
+  estimator: ['S', 'K', 'clipboard-text'],
+  calendar: ['L', 'G', 'calendar-blank'],
   sticky: ['Y', 'K', 'note'],
-  notes: ['M', 'E', 'notebook'],
+  notes: ['L', 'G', 'notebook'],
   directory: ['B', 'W', 'address-book'],
-  calculator: ['D', 'W', 'calculator'],
-  clock: ['S', 'D', 'watch'],
+  calculator: ['B', 'W', 'calculator'],
+  clock: ['S', 'K', 'watch'],
   mailbox: ['B', 'W', 'envelope-simple'],
-  weather: ['S', 'D', 'cloud-sun'],
+  weather: ['S', 'K', 'cloud-sun'],
   quotes: ['Y', 'K', 'quotes'],
   mileage: ['G', 'K', 'car-simple'],
   reminders: ['Y', 'K', 'bell-ringing'],
-  tax: ['M', 'E', 'piggy-bank'],
-  focus: ['E', 'W', 'target'],
+  tax: ['L', 'G', 'piggy-bank'],
+  focus: ['G', 'K', 'target'],
   terminal: ['K', 'G', 'terminal-window'],
-  latefee: ['L', 'D', 'hourglass-medium'],
+  latefee: ['L', 'B', 'hourglass-medium'],
   goal: ['G', 'K', 'flag'],
-  taxcalc: ['S', 'D', 'percent'],
+  taxcalc: ['S', 'K', 'percent'],
   reminder: ['B', 'W', 'alarm'],
-  stopwatch: ['D', 'W', 'timer'],
+  stopwatch: ['B', 'W', 'timer'],
   checklist: ['G', 'K', 'list-checks'],
   bookmarks: ['Y', 'K', 'bookmark-simple'],
   timezone: ['B', 'W', 'globe-hemisphere-west'],
-  units: ['M', 'E', 'ruler'],
-  currency: ['E', 'W', 'currency-circle-dollar'],
-  worldclock: ['D', 'W', 'globe'],
-  solitaire: ['L', 'E', 'club'],
+  units: ['L', 'G', 'ruler'],
+  currency: ['G', 'K', 'currency-circle-dollar'],
+  worldclock: ['B', 'W', 'globe'],
+  solitaire: ['L', 'G', 'club'],
   mines: ['K', 'Y', 'bomb'],
   rush: ['Y', 'K', 'lightning'],
 };
@@ -1806,7 +1806,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
     const tile = FT[flat[0]];
     const ink = FT[flat[1]];
     /* light tiles need an edge to hold their shape on a white card */
-    const light = flat[0] === 'L' || flat[0] === 'S' || flat[0] === 'M' || flat[0] === 'W';
+    const light = flat[0] === 'L' || flat[0] === 'H' || flat[0] === 'S' || flat[0] === 'W';
     return (
       <svg
         width={sf}
@@ -1816,7 +1816,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
         aria-hidden="true"
         style={Object.assign(
           { display: 'block', flex: '0 0 auto' },
-          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(sf * 0.04)) + 'px ' + Math.max(2, Math.round(sf * 0.07)) + 'px rgb(20 40 70 / .12))' } : null,
+          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(sf * 0.04)) + 'px ' + Math.max(2, Math.round(sf * 0.07)) + 'px rgb(0 0 0 / .12))' } : null,
           style
         )}
       >
