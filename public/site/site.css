@@ -1639,7 +1639,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 }
 .hero { padding-bottom: var(--space-10); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
-.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); }
+.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); color: var(--p-black); }
 /* One line where there is room for it; it wraps on narrower screens. */
 @media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
 /* The headline's last word turns over: invoices, reports, profits, three
@@ -1680,20 +1680,35 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
   background: var(--surface-paper); border: 1px solid var(--border-subtle);
   box-shadow: var(--highlight-soft), var(--shadow-float), 0 60px 120px -40px rgb(var(--accent-rgb) / .28);
 }
-.demo-bar { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; background: var(--surface-sunken); border-bottom: 1px solid var(--border-hairline); }
+.demo-bar { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; background: var(--p-black); }
 .demo-dots { display: flex; gap: 7px; }
-.demo-dots i { width: 11px; height: 11px; border-radius: 50%; background: rgb(var(--shadow-ink) / .14); }
+.demo-dots i { width: 11px; height: 11px; border-radius: 50%; background: rgb(255 255 255 / .22); }
 .demo-url {
   flex: 1; max-width: 360px; margin: 0 auto; height: 28px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-inset-hairline);
-  font-size: 12.5px; color: var(--text-muted);
+  border-radius: var(--radius-pill); background: rgb(255 255 255 / .12);
+  font-size: 12.5px; color: rgb(255 255 255 / .78);
 }
 .demo-url svg { width: 12px; height: 12px; }
 .demo-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: var(--fw-semibold); color: var(--status-running); letter-spacing: .02em; }
 .demo-live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: iv-pulse 2s var(--ease-standard) infinite; }
 .demo-stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: url("/app/wallpapers/demo-hills.webp") center bottom / cover no-repeat, #A2D4FD; }
 .demo-stage > img, .demo-stage > iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
-.demo-stage > iframe { opacity: 0; transition: opacity var(--dur-slow) var(--ease-standard); }
+.demo-stage > iframe { opacity: 0; }
+/* The stand-in for the live desk while it loads: the first frame of the
+   desk's own start-up screen (app.html, #iv-boot), drawn at the desk's 1440
+   by 900 and scaled with it, so when the live one appears over it, it is the
+   same picture carrying on. On a phone, where the live desk never loads, the
+   drawn desk stands in instead. */
+.demo-boot { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #CFE7FB; }
+.db-wall { position: absolute; inset: 0; background: url("/app/wallpapers/demo-hills.webp") center bottom / cover no-repeat, linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%); filter: blur(40px) saturate(1.1); transform: scale(1.25); }
+.db-card { position: relative; display: flex; flex-direction: column; align-items: center; width: 300px; box-sizing: border-box; padding: 34px 28px 24px; background: #fff; border-radius: 18px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 24px 60px -18px rgb(0 0 0 / .35); }
+.db-mark { display: block; width: 156px; height: 32px; background: #000; -webkit-mask: url("/app/logo/involets-full.svg") center / contain no-repeat; mask: url("/app/logo/involets-full.svg") center / contain no-repeat; }
+.db-bar { display: block; width: 100%; height: 14px; margin-top: 28px; border-radius: 999px; background: #EDF1F3; }
+.db-line { display: block; height: 20px; margin-top: 14px; font-size: 13px; line-height: 20px; color: #474747; }
+.demo-stage > .desk-mock { display: none; }
+@media (max-width: 720px) { .demo-boot { display: none; } .demo-stage > .desk-mock { display: block; } }
+/* the button appears once the desk is there (site.js adds .ready) */
+@media (min-width: 721px) { .demo-stage:not(.ready) .demo-cover { opacity: 0; pointer-events: none; } }
 .demo-stage.live > iframe { opacity: 1; }
 .demo-cover {
   position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;

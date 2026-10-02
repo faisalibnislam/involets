@@ -86,6 +86,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   transition: opacity 320ms ease, transform 320ms cubic-bezier(.4, 0, .2, 1);
 }
 @keyframes iv-card-in { to { opacity: 1; transform: none; } }
+/* in the home page's demo the card is already showing (the page drew it), so
+   it does not fade in a second time */
+#iv-boot.is-demo .card { animation: none; opacity: 1; transform: none; }
 #iv-boot .mark {
   width: 156px; height: 32px; background: #000;
   -webkit-mask: url("app/logo/involets-full.svg") center / contain no-repeat;
@@ -240,15 +243,20 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     var t = JSON.parse(localStorage.getItem('involet.auth.v1') || 'null');
     signedIn = !!(t && t.token && t.refreshToken);
   } catch (e) {}
-  if (signedIn) {
+  /* The home page's live desk (/app?demo) plays the whole sequence, over
+     the hills it stands on there. The page around it draws this screen's
+     first frame while the desk loads (site/home.mjs, the demo's stand-in),
+     so the hand-over is one picture continuing, not two cut together. */
+  var inDemo = /[?&]demo(=|&|$)/.test(location.search);
+  if (signedIn || inDemo) {
+    if (inDemo) {
+      first.classList.add('is-demo');
+      var demoWall = first.querySelector('.wall');
+      if (demoWall) demoWall.style.backgroundImage = 'url("app/wallpapers/demo-hills.webp"), linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)';
+    }
     run(first, ENTRY);
   } else {
     first.classList.add('is-out');
-    /* The home page's live desk (/app?demo) has no start-up screen at all:
-       the page around it shows its own picture of the desk until this one has
-       drawn (site.js waits for it), so a screen in between would only be a
-       third thing to cut between. */
-    if (/[?&]demo(=|&|$)/.test(location.search)) first.classList.add('is-open', 'is-gone');
     /* the home page's App Store embed (/app?store) opens on white, not the meadow */
     if (/[?&]store(=|&|$)/.test(location.search)) {
       first.style.background = '#fff';
