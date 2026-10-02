@@ -165,7 +165,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     ['Laying out the widgets', function () { return has('IVWIDGETS', 'WidgetManager'); }],
     ['Unpacking the App Store', function () { return has('IVSTORE', 'AppStoreScreen') && has('IVADD', 'byId'); }],
     ['Counting your hours', function () { return has('IVBOOT', 'useBootStage') && has('IVPAY', 'titleOf'); }],
-    ['Arranging your desk', function () { return !!document.querySelector('[data-part="menubar"], [data-part="dock"], [data-phone-app]'); }],
+    ['Arranging your desk', function () { return !!document.querySelector('[data-part="menubar"], [data-part="dock"], [data-phone-app], [data-part="signin-screen"], [data-part="auth-desk"]'); }],
   ];
   var STEP_MS = 320, FIRST_MS = 700, FAILSAFE = 20000;
   var lit = 0, last = Date.now() + (FIRST_MS - STEP_MS), label = 'Powering on', finished = false;
