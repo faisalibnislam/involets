@@ -191,8 +191,10 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   longer follow the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
   page, so it is the first paint, before any module compiles. It always plays in full: ten steps,
-  each lit only once the module it names has arrived and at least 320ms after the last, then the
-  black opens as an iris onto the desk. It plays on loading `/app` signed in and again on signing
+  each lit only once the module it names has arrived and at least 320ms after the last. It is
+  the wallpaper, blurred at first and coming into focus as the steps light, under a white card
+  holding the logo, the bar and the line; when the desk is there the card steps back and the
+  sharp wallpaper hands over to the desk's own. It plays on loading `/app` signed in and again on signing
   in (`window.IVPowerOn.play()`, called by the sign-in screen); signed out there is no sequence,
   only the wallpaper until the sign-in card is there. A step's check is a fact about `window`; add
   one when a new module becomes part of the desk's first render.

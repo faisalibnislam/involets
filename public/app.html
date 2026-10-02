@@ -44,83 +44,89 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
      the first thing painted, before a single module has loaded or compiled
      (that takes a few seconds, and used to be a blank page). Its bar is
      driven by the real thing: each step lights when the module it names has
-     actually arrived. When the desk mounts, the black opens as an iris from
-     the centre onto the meadow, and the desk assembles itself behind it.
+     actually arrived. It is the meadow, blurred and coming into focus step by
+     step, under a white card; when the desk mounts, the card steps back and
+     the sharp wallpaper hands over to the desk's own.
      The script below the markup owns it; nothing in the app needs to know. -->
 <link rel="preload" href="app/fonts/circular-std-book.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="app/fonts/circular-std-medium.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: "Circular Std"; src: url("app/fonts/circular-std-book.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Circular Std"; src: url("app/fonts/circular-std-medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@property --iv-iris { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
 #iv-boot {
-  position: fixed; inset: 0; z-index: 2147483000;
+  position: fixed; inset: 0; z-index: 2147483000; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: #000; color: #fff;
+  background: #CFE7FB; color: #000;
   font-family: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   cursor: default; user-select: none;
-  /* the iris: a hole at the centre, 0 until the desk is ready */
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--iv-iris), #000 calc(var(--iv-iris) + 1px));
-  mask-image: radial-gradient(circle at 50% 50%, transparent var(--iv-iris), #000 calc(var(--iv-iris) + 1px));
 }
-#iv-boot.is-open { transition: --iv-iris 900ms cubic-bezier(.7, 0, .2, 1); --iv-iris: 150vmax; }
-#iv-boot.is-gone { display: none; }
-/* the light behind the mark: the brand's four colours, slowly breathing */
-#iv-boot .glow {
-  position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -330px 0 0 -280px;
-  border-radius: 50%; filter: blur(70px); opacity: .0;
-  background: conic-gradient(from 0deg, #5094D4, #1DCB78, #FDCA41, #CAE6FF, #5094D4);
-  animation: iv-glow-in 1.4s .2s ease-out forwards, iv-glow-turn 9s linear infinite;
+/* the desk's wallpaper (involets-desktop.jsx, WALLPAPERS), placed the way the
+   desk places it: thick with blur at first, coming into focus as the steps
+   light (the script sets --iv-left, the share still to load, from 1 to 0),
+   sharp by the time the desk is there.
+   While blurred it is scaled up so the blur never shows a soft edge, and the
+   scale reaches 1 with the focus, so the last frame is the desk's own. */
+#iv-boot .wall {
+  position: absolute; inset: 0;
+  background: url("app/wallpapers/meadow.webp") center bottom / cover no-repeat, linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%);
+  filter: blur(calc(var(--iv-left, 1) * 40px)) saturate(1.1);
+  transform: scale(calc(1 + var(--iv-left, 1) * .25));
+  transition: filter 420ms cubic-bezier(.2, .7, .2, 1), transform 420ms cubic-bezier(.2, .7, .2, 1);
 }
-@keyframes iv-glow-in { to { opacity: .22; } }
-@keyframes iv-glow-turn { to { transform: rotate(360deg); } }
+/* the card: a window's white and corner (skin.css), holding the mark, the bar
+   and the line */
+#iv-boot .card {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 34px 28px 24px;
+  background: #fff; border-radius: 18px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 24px 60px -18px rgb(0 0 0 / .35);
+  opacity: 0; transform: translateY(8px) scale(.98);
+  animation: iv-card-in 600ms 80ms cubic-bezier(.2, .7, .2, 1) forwards;
+  transition: opacity 320ms ease, transform 320ms cubic-bezier(.4, 0, .2, 1);
+}
+@keyframes iv-card-in { to { opacity: 1; transform: none; } }
 #iv-boot .mark {
-  position: relative; width: 196px; height: 40px; background: #fff;
+  width: 156px; height: 32px; background: #000;
   -webkit-mask: url("app/logo/involets-full.svg") center / contain no-repeat;
   mask: url("app/logo/involets-full.svg") center / contain no-repeat;
-  opacity: 0; transform: scale(.96); filter: blur(6px);
-  animation: iv-mark-in 900ms 120ms cubic-bezier(.2, .7, .2, 1) forwards;
 }
-@keyframes iv-mark-in { to { opacity: 1; transform: none; filter: none; } }
-/* the bar: the reference's segmented green pill, filling as modules land */
+/* the bar: the segmented green pill, filling as modules land */
 #iv-boot .bar {
-  position: relative; width: 248px; height: 14px; margin-top: 44px; padding: 3px; box-sizing: border-box;
-  border-radius: 999px; background: rgb(255 255 255 / .1);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
-  opacity: 0; animation: iv-fade 600ms 500ms ease-out forwards;
+  position: relative; width: 100%; height: 14px; margin-top: 28px; padding: 3px; box-sizing: border-box;
+  border-radius: 999px; background: #EDF1F3;
 }
 #iv-boot .fill {
   display: block; height: 100%; width: 0; border-radius: 999px;
-  background: linear-gradient(90deg, #1DCB78, #4CE59A);
+  background: #1DCB78;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E") 0 0 / 8px 100% repeat-x;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='8' rx='2'/%3E%3C/svg%3E") 0 0 / 8px 100% repeat-x;
   transition: width 260ms cubic-bezier(.2, .7, .2, 1);
-  box-shadow: 0 0 12px rgb(29 203 120 / .55);
 }
 #iv-boot .line {
-  position: relative; height: 20px; margin-top: 18px; min-width: 260px; text-align: center;
-  font-size: 13px; line-height: 20px; letter-spacing: .01em; color: rgb(255 255 255 / .62);
-  opacity: 0; animation: iv-fade 600ms 650ms ease-out forwards;
+  position: relative; width: 100%; height: 20px; margin-top: 14px; text-align: center;
+  font-size: 13px; line-height: 20px; color: #474747;
 }
 #iv-boot .line span { position: absolute; left: 0; right: 0; transition: opacity 240ms ease, transform 240ms ease; }
 #iv-boot .line span.out { opacity: 0; transform: translateY(-6px); }
 #iv-boot .line span.in { opacity: 0; transform: translateY(6px); }
 @keyframes iv-fade { to { opacity: 1; } }
+/* Ready: the card steps back, then the sharp wallpaper hands over to the
+   desk's own, which is the same photograph in the same place. */
+#iv-boot.is-open .card { opacity: 0; transform: scale(.96); }
+#iv-boot.is-open { transition: opacity 360ms 220ms ease; opacity: 0; }
+#iv-boot.is-gone { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  #iv-boot .glow { animation: iv-glow-in 1ms forwards; }
-  #iv-boot .mark, #iv-boot .bar, #iv-boot .line { animation-duration: 1ms; animation-delay: 0ms; }
-  #iv-boot.is-open { -webkit-mask-image: none; mask-image: none; transition: opacity 300ms ease; opacity: 0; }
+  #iv-boot .wall { transition: none; }
+  #iv-boot .card { animation-duration: 1ms; animation-delay: 0ms; }
 }
 /* Signed out: no power-on sequence. Somebody who is not signed in is on
    their way to the sign-in screen, not to a desk, so the screen is only the
    wallpaper the sign-in screen stands on (the same photo, placed the same
    way), and it fades the moment the card is there. */
-#iv-boot.is-out {
-  background: url("app/wallpapers/meadow.webp") center bottom / cover no-repeat, linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%);
-  -webkit-mask-image: none; mask-image: none;
-}
-#iv-boot.is-out > * { display: none; }
+#iv-boot.is-out { --iv-left: 0; }
+#iv-boot.is-out .wall { transition: none; }
+#iv-boot.is-out > :not(.wall) { display: none; }
 #iv-boot.is-out.is-open { transition: opacity 220ms ease; opacity: 0; }
 /* The desk's own centred caption ("Waking up your workspace…") said what
    this screen now says, just after it; the desk still assembles, silently. */
@@ -131,10 +137,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 </head>
 <body>
 <div id="iv-boot" role="progressbar" aria-label="Starting Involets" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <div class="glow" aria-hidden="true"></div>
-  <div class="mark" role="img" aria-label="Involets"></div>
-  <div class="bar" aria-hidden="true"><i class="fill"></i></div>
-  <div class="line" aria-live="polite"><span>Powering on</span></div>
+  <div class="wall" aria-hidden="true"></div>
+  <div class="card">
+    <div class="mark" role="img" aria-label="Involets"></div>
+    <div class="bar" aria-hidden="true"><i class="fill"></i></div>
+    <div class="line" aria-live="polite"><span>Powering on</span></div>
+  </div>
 </div>
 <script>
 /* Drives the power-on screen above. It plays in two places: on loading
@@ -148,7 +156,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
    lights once the module it names has really arrived (each check is a fact
    about the window, read every 60ms), so it never claims something that is
    not there. When the last step is lit (the desk itself is on screen) the
-   bar is full, it holds a beat, and the black opens. A failsafe opens it
+   bar is full, it holds a beat, and the screen gives way. A failsafe opens it
    regardless. */
 (function () {
   var first = document.getElementById('iv-boot');
@@ -193,6 +201,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     };
     var show = function (pct) {
       fill.style.width = pct.toFixed(1) + '%';
+      boot.style.setProperty('--iv-left', (1 - pct / 100).toFixed(3));
       boot.setAttribute('aria-valuenow', String(Math.round(pct)));
     };
     var open = function () {
@@ -203,7 +212,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       say('Ready');
       setTimeout(function () {
         boot.classList.add('is-open');
-        setTimeout(function () { boot.classList.add('is-gone'); }, 1000);
+        setTimeout(function () { boot.classList.add('is-gone'); }, 640);
       }, 520);
     };
     var tick = setInterval(function () {
