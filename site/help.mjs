@@ -25,7 +25,7 @@ const path = (...parts) => parts.map(ui).join(' → ');
 export const ARTICLES = [
   /* ---------------- getting started ---------------- */
   {
-    slug: 'getting-started', topic: 'start',
+    seoTitle: 'Get started: account to first invoice', slug: 'getting-started', topic: 'start',
     title: 'Create your account and send your first invoice',
     summary: 'Sign up, confirm your email, and go from an empty desk to an invoice in three steps.',
     keywords: 'sign up register new account start begin first setup onboarding',
@@ -374,7 +374,7 @@ export const ARTICLES = [
 
   /* ---------------- teams and billing ---------------- */
   {
-    slug: 'plans-and-pricing', topic: 'teams',
+    meta: 'Personal is free with every feature. The Team plan is $6 a month or $60 a year for up to 30 people, not per person. What each plan includes and how billing works.', slug: 'plans-and-pricing', topic: 'teams',
     title: 'Personal and Team plans',
     summary: 'What is free, what the Team plan adds, and what it costs.',
     keywords: 'price pricing plan plans free paid team cost how much subscription billing seats per seat personal upgrade',
@@ -443,7 +443,7 @@ export const ARTICLES = [
 <p>The invitation is for the address it was sent to. If you have an account with another address, sign in with the invited one, or ask for an invitation to the address you use.</p>`,
   },
   {
-    slug: 'switch-between-spaces', topic: 'teams',
+    seoTitle: 'Switch between personal and team spaces', meta: 'Move between your personal space and a team’s from the menu bar, and see what changes: which clients, projects, time and invoices you are looking at.', slug: 'switch-between-spaces', topic: 'teams',
     title: 'Switch between your personal space and a team',
     summary: 'The space menu, and what changes when you switch.',
     keywords: 'switch space personal team change workspace menu top left separate',
@@ -463,7 +463,7 @@ export const ARTICLES = [
 <p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app track time in your personal space.</p>`,
   },
   {
-    slug: 'team-roles', topic: 'teams',
+    meta: 'Owner, admin and member: who can invite people, remove them, change roles and manage billing in an Involets team, and what every member can do.', slug: 'team-roles', topic: 'teams',
     title: 'Team roles: owner, admin and member',
     summary: 'Who can invite, remove and change what in a team.',
     keywords: 'roles role owner admin member permissions who can invite remove promote change',
@@ -512,7 +512,7 @@ export const ARTICLES = [
 <p>${path('Settings', 'Team')} says so, and Stripe tries again. Update your card in ${ui('Manage billing')} to keep the team open.</p>`,
   },
   {
-    slug: 'leave-or-remove-team-members', topic: 'teams',
+    meta: 'Leave a team yourself, or remove someone from yours: what happens to the time, projects and invoices they wrote, and who is allowed to remove whom.', slug: 'leave-or-remove-team-members', topic: 'teams',
     title: 'Leave a team, or remove someone from it',
     summary: 'What happens to their work, and who can remove whom.',
     keywords: 'leave team remove member kick out delete member quit exit',
@@ -596,7 +596,7 @@ export const ARTICLES = [
 <p>Press ${ui('Turn it off')} in the same place and confirm.</p>`,
   },
   {
-    slug: 'devices-and-signing-out', topic: 'account',
+    meta: 'See every browser, Chrome extension and Mac app signed in to your Involets account, roughly where each one is, and sign any of them out from Settings.', slug: 'devices-and-signing-out', topic: 'account',
     title: 'See your devices and sign them out',
     summary: 'Check where you are signed in and end any of those sign-ins.',
     keywords: 'devices sessions signed in sign out log out everywhere browser lost stolen',
@@ -622,7 +622,7 @@ export const ARTICLES = [
 <p>If two-factor is on, both changes ask for a code from your authenticator app first, unless this sign-in has just passed one.</p>`,
   },
   {
-    slug: 'delete-your-account', topic: 'account',
+    meta: 'Delete your Involets account from Settings: what is removed, why we ask you to type your address, and why to export your data first. It cannot be undone.', slug: 'delete-your-account', topic: 'account',
     title: 'Delete your account',
     summary: 'Remove your account and everything in it, for good.',
     keywords: 'delete close remove account cancel leave erase data gdpr',
@@ -637,7 +637,7 @@ export const ARTICLES = [
 <p>Every sign-in ends straight away, including the Chrome extension and the Mac app, and Involets sends a last email to say it is done.</p>`,
   },
   {
-    slug: 'reset-your-password', topic: 'account',
+    meta: 'Forgot your Involets password? Ask for an 8-digit code by email on the sign-in screen, type it in, and choose a new password. It takes about a minute.', slug: 'reset-your-password', topic: 'account',
     title: 'Reset a forgotten password',
     summary: 'Get a code by email and choose a new password.',
     keywords: 'forgot password reset lost cannot sign in log in',
@@ -763,8 +763,8 @@ function article(a) {
     file: 'help/' + a.slug + '.html',
     html: page({
       route,
-      title: `${a.title} · Involets help`,
-      description: a.summary.length < 110 ? `${a.summary} Step-by-step help from the Involets help centre.` : a.summary,
+      title: `${a.seoTitle || a.title} · Involets help`,
+      description: a.meta || (a.summary.length < 110 ? `${a.summary} Step-by-step help from the Involets help centre.` : a.summary),
       type: 'article',
       ld: [crumbsLd(trail), {
         '@type': 'TechArticle',

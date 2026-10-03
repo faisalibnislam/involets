@@ -8,7 +8,7 @@
  * ([data-count]), bars grow when they scroll into view ([data-reveal]), and a
  * few things cycle on their own ([data-cycle]).
  */
-import { icon } from './layout.mjs';
+import { icon, esc } from './layout.mjs';
 import { iconSvg } from './icons.mjs';
 
 /* The core apps wear the desk's own icons, drawn inline from the same
@@ -141,6 +141,55 @@ export function reportsMock() {
     ${clients.map(([n, h, b, w]) => `<div class="rp-client"><span><b>${n}</b><i style="--w:${w}%"></i></span><em>${h}</em><em>${b}</em></div>`).join('')}
   </div>
   <div class="rp-cta"><span><b>${money(5828.75)} unbilled</b><small>Across six projects, ready to invoice</small></span><span class="mw-btn">${icon('plus')} New invoice</span></div>`, 'mw-rep');
+}
+
+/* ------------------------------------------------------------------ clients */
+export function clientsMock() {
+  const rows = [
+    ['NC', 'sky', 'Northgate Clinic', '3 projects · net 14', '$302.50', '$2,320.50', true],
+    ['FL', 'peach', 'Foldwell Logistics', '2 projects · net 30', '$0.00', '$2,380.00'],
+    ['PP', 'sage', 'Palewood Press', '3 projects · net 30', '$96.00', '$0.00'],
+    ['AF', 'coral', 'Ardley Foundation', '2 projects · net 14', '$880.00', '$0.00'],
+    ['ML', 'butter', 'Meridian Legal', '1 project · net 30', '$390.00', '$0.00'],
+  ];
+  return win('clients', `
+  <div class="mw-head"><h4>Clients</h4><span class="mw-btn">${icon('plus')} New client</span></div>
+  <div class="cl-list" data-reveal>
+    <div class="cl-row cl-head"><span></span><small>Client</small><small>Unbilled</small><small>Outstanding</small></div>
+    ${rows.map(([ini, t, n, sub, un, out, late]) => `<div class="cl-row"><i class="cl-mark" style="background:var(--paper-${t})">${ini}</i><span><b>${n}</b><small>${sub}</small></span><em>${un}</em><em${late ? ' class="owed"' : ''}>${out}</em></div>`).join('')}
+  </div>`, 'mw-clients');
+}
+
+/* ----------------------------------------------------------------- overview */
+export function overviewMock() {
+  return win('overview', `
+  <h4 class="ov-hello">${face('Mira', 'ov-av')}Good afternoon, Mira</h4>
+  <div class="ov-alert">${icon('triangle-alert')}<span><b>One invoice is overdue</b><small>INV-0142 passed the due date.</small></span><i>Review</i></div>
+  <div class="iv-kpis ov-kpis" data-reveal>
+    <div class="k"><small>Today</small><b data-tick="20820" data-format="hm">5h 47m</b></div>
+    <div class="k"><small>This week</small><b>34h 17m</b></div>
+    <div class="k un"><small>Unbilled</small>${count(5828.75)}</div>
+    <div class="k late"><small>Outstanding</small>${count(4700.5)}</div>
+  </div>
+  <p class="ov-sub">Needs attention</p>
+  <div class="iv-list">
+    <div class="iv-row"><b>INV-0142</b><span>Northgate Clinic</span><i class="pill late">6 days late</i><em class="owed">$2,320.50</em></div>
+    <div class="iv-row"><b>INV-0141</b><span>Foldwell Logistics</span><i class="pill sent">Due in 9d</i><em>$2,380.00</em></div>
+  </div>`, 'mw-overview');
+}
+
+/* The feature pages' pictures of the product: the same windows, laid out
+   at a design width and zoomed to the column (site.js, [data-fit]), so the
+   type is drawn at the size it is read and stays sharp. No screenshots
+   anywhere on the site. */
+const SHOTS = {
+  timesheet: timesheetMock, invoices: invoicesMock, projects: projectsMock, clients: clientsMock,
+  reports: reportsMock, overview: overviewMock, appstore: storeMock,
+};
+export function mockShot(name, label, width = 760) {
+  if (name === 'desk') return `<div class="shot-mock shot-desk" role="img" aria-label="${esc(label)}" data-fit="1440"><div class="shot-desk-in">${deskMock()}</div></div>`;
+  if (!SHOTS[name]) throw new Error('No drawn window called ' + name);
+  return `<div class="shot-mock" role="img" aria-label="${esc(label)}" data-fit="${width}"><div class="shot-in" style="width:${width}px">${SHOTS[name]()}</div></div>`;
 }
 
 /* ---------------------------------------------------------------- App Store */
@@ -340,7 +389,7 @@ export function teamScene() {
   <div class="tw-switch">
     <small>Spaces</small>
     <span class="tw-sp">${face('Mira')}<b>Personal</b></span>
-    <span class="tw-sp on"><span class="tm-mark">N</span><b>Northgate Studio</b>${icon('check')}</span>
+    <span class="tw-sp on"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><b>Airly Studio</b>${icon('check')}</span>
     <span class="tw-sp new">${icon('plus')}<b>New team</b></span>
   </div>
   ${teamMock()}
@@ -349,7 +398,7 @@ export function teamScene() {
     <div class="pj-bar"><i class="billed" style="--w:62%"></i><i class="unbilled" style="--w:24%"></i></div>
     <div class="tw-proj-foot"><span class="tw-owner">${face('Mira')}Owner: Mira</span><span class="tw-faces">${face('Mira')}${face('Jonah')}${face('Sam')}</span></div>
   </div>
-  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> priya@northgate.studio</span></div>
+  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> <em>priya@airlystudio.com</em></span></div>
 </div>`;
 }
 
@@ -357,10 +406,10 @@ export function teamScene() {
 export function teamMock() {
   const row = (who, name, mail, role, wait) => `<div class="tm-row">${face(who)}<div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
   return `<div class="mini team-mini" aria-hidden="true">
-  <div class="tm-head"><span class="tm-mark">N</span><div><b>Northgate Studio</b><small>4 of 30 people · Team, $6 a month</small></div></div>
-  ${row('Mira', 'Mira Alvarez', 'mira@northgate.studio', 'Owner')}
-  ${row('Jonah', 'Jonah Reyes', 'jonah@northgate.studio', 'Admin')}
-  ${row('Sam', 'Sam Okafor', 'sam@northgate.studio', 'Member')}
-  ${row('Priya', 'priya@northgate.studio', 'Invited today', 'Invited', true)}
+  <div class="tm-head"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><div><b>Airly Studio</b><small>4 of 30 people · Team, $6 a month</small></div></div>
+  ${row('Mira', 'Mira Alvarez', 'mira@airlystudio.com', 'Owner')}
+  ${row('Jonah', 'Jonah Reyes', 'jonah@airlystudio.com', 'Admin')}
+  ${row('Sam', 'Sam Okafor', 'sam@airlystudio.com', 'Member')}
+  ${row('Priya', 'priya@airlystudio.com', 'Invited today', 'Invited', true)}
 </div>`;
 }

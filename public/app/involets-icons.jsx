@@ -1669,6 +1669,10 @@ const SUPPLIED = {
 const FC = {
   blue: '#B0E1F5', sky: '#CDECF9', teal: '#15B3A4', green: '#1DBF73', yellow: '#FDCA41', orange: '#FF8740',
   red: '#F05454', pink: '#EE6AA7', violet: '#7C63F2', indigo: '#B0E1F5', graphite: '#2A2E35', slate: '#7D8996',
+  /* Two deliberate exceptions to the one-blue rule, both under a white
+     glyph: the App Store's royal blue (4.5:1) and Search's navy, dark like
+     the drawer beside it but not the same tile. */
+  royal: '#2F6BFF', navy: '#1A2F5E',
 };
 /* the tiles a white glyph cannot read on: the yellow, and the blues, which
    are the one light blue (#B0E1F5) or a lighter shade of it */
@@ -1682,10 +1686,10 @@ const FLAT = {
   time: ['green', 'clock'],
   invoices: ['teal', 'receipt'],
   reports: ['orange', 'chart-bar'],
-  appstore: ['indigo', 'storefront'],
+  appstore: ['royal', 'handbag'],
   /* the desk's own */
   drawer: ['graphite', 'dots-nine'],
-  search: ['sky', 'magnifying-glass'],
+  search: ['navy', 'magnifying-glass'],
   mission: ['indigo', 'browsers'],
   trash: ['slate', 'trash'],
   settings: ['slate', 'gear-six'],
@@ -1794,6 +1798,7 @@ const FLAT_GLYPH = {
   };
 /* the duotone cut of the same glyphs: [body, line] */
 const DUO_GLYPH = {
+  "handbag": ["M223.92,208H32.08a8,8,0,0,1-8-8.93l14.25-120a8.06,8.06,0,0,1,8-7.07H209.67a8.06,8.06,0,0,1,8,7.07l14.25,120A8,8,0,0,1,223.92,208Z", "M239.89,198.12l-14.26-120a16,16,0,0,0-16-14.12H176a48,48,0,0,0-96,0H46.33a16,16,0,0,0-16,14.12l-14.26,120A16,16,0,0,0,20,210.6a16.13,16.13,0,0,0,12,5.4H223.92A16.13,16.13,0,0,0,236,210.6,16,16,0,0,0,239.89,198.12ZM128,32a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32ZM32,200,46.33,80H80v24a8,8,0,0,0,16,0V80h64v24a8,8,0,0,0,16,0V80h33.75l14.17,120Z"],
   "squares-four": ["M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z", "M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z"],
   "users": ["M136,108A52,52,0,1,1,84,56,52,52,0,0,1,136,108Z", "M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"],
   "folder-simple": ["M224,88V200.89a7.11,7.11,0,0,1-7.11,7.11H40a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H93.33a8,8,0,0,1,4.8,1.6L128,80h88A8,8,0,0,1,224,88Z", "M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z"],
@@ -1855,6 +1860,16 @@ function flatOf(app) {
   return FLAT[k] || FLAT[FLAT_ALIAS[k]] || null;
 }
 
+/* The colour of an app's tile and a light ground drawn from it, for a
+   surface that should follow the icon (the App Store's cards). The light
+   tiles, yellow and the blues, are mixed in more so they still show. */
+function tileOf(app) {
+  const flat = flatOf(app);
+  if (!flat) return null;
+  const tile = FC[flat[0]];
+  return { tile: tile, ground: 'color-mix(in srgb, ' + tile + ' ' + (FC_LIGHT[flat[0]] ? 45 : 14) + '%, #FFFFFF)' };
+}
+
 function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint }) {
 
   const key = ART[app] ? app : (ART['addon:' + app] ? 'addon:' + app : app);
@@ -1882,7 +1897,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
         aria-hidden="true"
         style={Object.assign(
           { display: 'block', flex: '0 0 auto' },
-          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(sf * 0.04)) + 'px ' + Math.max(2, Math.round(sf * 0.07)) + 'px rgb(0 0 0 / .14))' } : null,
+          lift ? { filter: 'drop-shadow(0 ' + Math.max(.5, sf * 0.02).toFixed(1) + 'px ' + Math.max(1, sf * 0.035).toFixed(1) + 'px rgb(0 0 0 / .07))' } : null,
           style
         )}
       >
@@ -1913,7 +1928,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
                corners, and clipping would cut off art past the tile's edge */
             backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
           },
-          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(s0 * 0.045)) + 'px ' + Math.max(2, Math.round(s0 * 0.075)) + 'px rgb(var(--shadow-ink) / .085))' } : null,
+          lift ? { filter: 'drop-shadow(0 ' + Math.max(.5, s0 * 0.0225).toFixed(1) + 'px ' + Math.max(1, s0 * 0.0375).toFixed(1) + 'px rgb(var(--shadow-ink) / .043))' } : null,
           style
         )}
       />
@@ -1962,7 +1977,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
       aria-hidden="true"
       style={Object.assign(
         { display: 'block', flex: '0 0 auto' },
-        lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(s * 0.045)) + 'px ' + Math.max(2, Math.round(s * 0.075)) + 'px rgb(var(--shadow-ink) / .085))' } : null,
+        lift ? { filter: 'drop-shadow(0 ' + Math.max(.5, s * 0.0225).toFixed(1) + 'px ' + Math.max(1, s * 0.0375).toFixed(1) + 'px rgb(var(--shadow-ink) / .043))' } : null,
         style
       )}
     >
@@ -1987,7 +2002,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
 
 function hasIcon(app) { return !!(flatOf(app) || ART[app] || SUPPLIED[app]); }
 
-Object.assign(window.IVICONS, { AppIcon: AppIcon, hasIcon: hasIcon });
+Object.assign(window.IVICONS, { AppIcon: AppIcon, hasIcon: hasIcon, tileOf: tileOf });
 })();
 
 /* ===== avatars.jsx =====

@@ -6,6 +6,10 @@ import { featurePages } from './features.mjs';
 import { pricing } from './pricing.mjs';
 import { helpPages } from './help.mjs';
 import { useCasePages } from './usecases.mjs';
+import { comparePages } from './compare.mjs';
+import { toolPages } from './tools.mjs';
+import { guidePages } from './guides.mjs';
+import { legalPages } from './legal.mjs';
 
 const SHARED = ['site/layout.mjs'];
 
@@ -15,4 +19,8 @@ export const PAGES = [
   { ...pricing(), changefreq: 'monthly', priority: '0.9', sources: [...SHARED, 'site/pricing.mjs', 'site/plans.mjs'] },
   ...useCasePages().map((p) => ({ ...p, changefreq: 'monthly', priority: '0.7', sources: [...SHARED, 'site/usecases.mjs'] })),
   ...helpPages().map((p) => ({ ...p, changefreq: 'monthly', priority: p.route === '/help' ? '0.7' : '0.6', sources: [...SHARED, 'site/help.mjs'] })),
+  ...comparePages().map((p) => ({ ...p, changefreq: 'monthly', priority: '0.8', sources: [...SHARED, 'site/compare.mjs'] })),
+  ...toolPages().map((p) => ({ ...p, changefreq: 'monthly', priority: '0.7', sources: [...SHARED, 'site/tools.mjs'] })),
+  ...guidePages().map((p) => ({ ...p, changefreq: 'monthly', priority: '0.6', sources: [...SHARED, 'site/guides.mjs'] })),
+  ...legalPages().map((p) => ({ ...p, changefreq: p.route === '/extension' ? 'monthly' : 'yearly', priority: p.route === '/extension' ? '0.8' : '0.4', sources: [...SHARED, 'site/legal.mjs', 'public/app/involets-pages.8.jsx'] })),
 ];

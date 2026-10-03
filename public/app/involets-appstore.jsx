@@ -240,7 +240,8 @@ function AppCard({ app, state, onOpenDetails, onInstall, onOpen, onUpdate, onRet
         style={{ display: 'block', width: '100%', padding: 0, border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer' }}
       >
         {wide ? (
-          <span style={{ display: 'block', position: 'relative', padding: '16px 18px 15px', background: 'var(--paper-' + app.tint + ')', overflow: 'hidden' }}>
+          /* the head is a light ground of the icon's own tile colour */
+          <span style={{ display: 'block', position: 'relative', padding: '16px 18px 15px', background: ((window.IVICONS.tileOf && window.IVICONS.tileOf(app.art || app.id)) || {}).ground || 'var(--paper-' + app.tint + ')', overflow: 'hidden' }}>
             <span aria-hidden="true" style={{ position: 'absolute', inset: 0, opacity: .5, background: 'radial-gradient(120% 100% at 82% 12%, var(--surface-paper) 0%, rgba(255,253,249,0) 60%)' }} />
             <span style={{ position: 'relative', display: 'block', marginBottom: 15 }}>
               <window.IVICONS.AppIcon app={app.art || app.id} icon={app.icon} tint={app.tint} size={56} />

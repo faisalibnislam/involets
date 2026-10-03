@@ -1,6 +1,6 @@
 /* The home page. Every claim on it is something the desk does today. Kept
    short on purpose: the live desk in the hero does most of the explaining. */
-import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD } from './layout.mjs';
+import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD, OG_IMAGE } from './layout.mjs';
 import { planCards } from './plans.mjs';
 import { teamScene, securityMock, anywhereScene, deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, storeIcon, STORE_APPS } from './mocks.mjs';
 
@@ -8,6 +8,7 @@ export const HOME_FAQ = [
   { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
   { q: 'What does the Team plan add?', a: '<p>A shared space where up to 30 people track time, run projects and invoice together, with an owner on every project and roles for who can invite. It is $6 a month or $60 a year. <a href="/features/teams">See how teams work</a>.</p>' },
   { q: 'Is Team priced per person?', a: '<p>No. $6 a month covers the whole team, whether that is two people or thirty. The people you invite join free.</p>' },
+  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole team of up to 30 instead of $9 a person. Harvest emails invoices, takes card payments and has phone apps, which Involets does not yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
   { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
   { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
   { q: 'Can I use it on my phone?', a: '<p>Yes. You can add time, create invoices and mark them paid from your phone.</p>' },
@@ -27,7 +28,7 @@ export function home() {
   <div class="hero-clouds" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
-      <h1 class="display">Your time, turned into <span class="rotate" aria-hidden="true"><span><i>invoices</i><i>reports</i><i>profits</i><i>invoices</i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
+      <h1 class="display">Your time, turned into <span class="rotate" aria-hidden="true"><span><i data-w="invoices"></i><i data-w="reports"></i><i data-w="profits"></i><i data-w="invoices"></i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
     </div>
 
     <div class="demo" id="demo">
@@ -199,10 +200,10 @@ export function home() {
     </div>
     ${planCards({ compact: true })}
     <ul class="plan-promises">
-      <li>${icon('credit-card')}<span>No card for Personal</span></li>
-      <li>${icon('users')}<span>Members join free</span></li>
-      <li>${icon('rotate-ccw')}<span>Cancel Team any time</span></li>
-      <li>${icon('download')}<span>Your data out as CSV</span></li>
+      <li><i class="butter">${icon('credit-card')}</i><span><b>No card for Personal</b><small>Just an email address.</small></span></li>
+      <li><i class="sage">${icon('users')}</i><span><b>Members join free</b><small>Only the owner pays.</small></span></li>
+      <li><i class="sky">${icon('rotate-ccw')}</i><span><b>Cancel Team any time</b><small>Its work stays, read-only.</small></span></li>
+      <li><i class="grey">${icon('download')}</i><span><b>Your data out as CSV</b><small>From Settings, any time.</small></span></li>
     </ul>
     <div class="btn-row" style="justify-content:center;margin-top:var(--space-7)"><a class="btn btn-paper" href="/pricing">Compare the plans feature by feature ${arrow()}</a></div>
   </div>
@@ -231,13 +232,13 @@ ${closing({ secondary: false })}
 
   return { route: '/', file: 'index.html', html: page({
     route: '/',
-    title: 'Involets: free time tracking and invoicing for freelancers and teams',
+    title: 'Free time tracking and invoicing for freelancers · Involets',
     description: 'Free time tracking and invoicing for freelancers, and a $6 a month team plan for up to 30 people. Track hours, make PDF invoices, see what you earned.',
     ld: [
       {
         ...APP_LD,
         description: 'Time tracking and invoicing for freelancers and small teams, drawn as a desktop: a timer, a timesheet, projects, clients, PDF invoices, reports and shared team spaces.',
-        image: SITE + '/site/shots/desk.webp',
+        image: OG_IMAGE,
         publisher: { '@id': SITE + '/#org' },
         featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Shared team spaces for up to 30 people', 'Project owners and team roles', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
       },

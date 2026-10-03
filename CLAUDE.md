@@ -19,8 +19,7 @@ features, pricing and a help centre — built from `site/` (see "The marketing s
 | --- | --- |
 | `Involets App.dc.html` | The product. Landing desk (signed out), auth, live desk, mobile. |
 | `Involets Admin.dc.html` | The staff console (dark scope). |
-| `Involets Terms.dc.html`, `Involets Privacy.dc.html`, `Involets Support.dc.html` | Static pages. |
-| `Involets Extension.dc.html` | The browser extension: a popup that mounts the desk's own `IVC.TimerPanel`. |
+| `/privacy`, `/terms`, `/support`, `/extension` | Static HTML generated from `site/legal.mjs` since October 2026 (they were DCs, and crawlers saw empty pages). The privacy and terms text, and the support FAQ, are still written once in `app/involets-pages.8.jsx` (the desk shows them too) and read out of it at build time. `app/involets-ext.jsx` still draws the popup inside the real extension. |
 
 Each `.dc.html` is a Design Component: a template, a logic class, and a `data-props` JSON block.
 It opens directly in a browser. The design system is bound at
@@ -175,7 +174,8 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   is it or a lighter shade of it (mixed toward white), never darker: the tints in the skin, the
   site's bands and hero (all `color-mix` of `--p-sky`), the blue app tiles (`FC.blue/sky/indigo`,
   which therefore take a black glyph), the two blue project colours, the extension's badge
-  (black text) and the Mac panel (`Theme.swift`, `Paper.accent`). It is too pale to be words, a
+  (black text) and the Mac panel (`Theme.swift`, `Paper.accent`). Two icon tiles are exceptions, darker on purpose
+  so a white glyph reads: the App Store (`FC.royal`, `#2F6BFF`, a shopping bag) and Search (`FC.navy`, `#1A2F5E`). It is too pale to be words, a
   focus ring or a link arrow, so those are black. Not covered, on purpose: the invoice inks a
   freelancer picks for their own documents, the wallpapers' loading colours (they match the
   photos), the evening wash over the wallpaper, and the deepest blue in the home page hero's
@@ -202,9 +202,12 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   inline through `site/icons.mjs`.
 - **Project colours** are the nine in `IVC.FOLDER_COLOURS` (Deep blue went with the one-blue
   rule and resolves to Blue); older ids resolve through `FOLDER_ALIAS` as projects load.
-- The wallpapers are photographs in `app/wallpapers` (Bliss MLS 1, the default; Blue hills; Hills; Meadow). Bliss MLS 1 is served in cuts from its 11520px original: 6K for desktops, 4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`); Blue hills and Hills are 3840px JPEGs used as delivered, listed in
-  `WALLPAPERS` in `involets-desktop.jsx`; the power-on screen in `app.html` starts on the one saved
-  with the desk. The interface's colours do not follow the wallpaper.
+- The wallpaper is one photograph, **Involets Bliss** (id `bliss-mls-1`, the files' name, which
+  saved desks carry), in `app/wallpapers`, served in cuts from its 11520px original: 6K for desktops,
+  4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`), listed in `WALLPAPERS`
+  in `involets-desktop.jsx`. Meadow, Hills and Blue hills were removed in October 2026; a desk saved
+  with one opens on the default. The power-on screen in `app.html` starts on the same picture. The
+  interface's colours do not follow the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
   page, so it is the first paint, before any module compiles. It always plays in full: ten steps,
   each lit only once the module it names has arrived and at least 320ms after the last. It is
@@ -352,27 +355,30 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 
 ## The marketing site
 
-`/`, `/features`, `/features/*`, `/pricing`, `/help` and `/help/*` are plain HTML, generated —
+`/`, `/features/*`, `/pricing`, `/for/*`, `/compare/*`, `/guides/*`, `/tools/*`, `/help/*`, `/privacy`, `/terms`, `/support`, `/extension` and the 404 page are plain HTML, generated —
 **edit `site/`, never the files in `public/`**:
 
 | File | What it holds |
 | --- | --- |
-| `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `shot()`, `faq()`, `closing()`. |
+| `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `faq()`, `closing()`. |
 | `site/home.mjs`, `site/features.mjs`, `site/pricing.mjs`, `site/help.mjs` | The pages. `help.mjs` holds every help article. |
 | `site/plans.mjs` | The two plans drawn once — `planCards()` and the comparison `compareTable()` — for the home page and `/pricing`. |
-| `site/usecases.mjs` | `/for/freelancers`, `/for/agencies`, `/for/consultants`: one page per audience, from `FOR_NAV` in `layout.mjs`. |
-| `site/mocks.mjs` | The desk drawn in HTML for the home page: windows, the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
+| `site/usecases.mjs` | `/for/*`: one page per audience (freelancers, agencies, consultants, designers, developers, writers, translators), from `FOR_NAV` in `layout.mjs`. |
+| `site/compare.mjs` | `/compare/harvest`, `/compare/toggl`, `/compare/clockify`. Harvest is the main competitor and is listed first everywhere. Every competitor price carries the date it was checked (`CHECKED`); re-check and update both together. Each page says what the other product does that Involets does not. |
+| `site/guides.mjs` | `/guides` and its articles: general advice first, then a short "How Involets does it" section. |
+| `site/tools.mjs` | `/tools/hourly-rate-calculator`: the desk's Rate Calculator sum on a public page (`site.js`, `[data-rate-calc]`). |
+| `site/legal.mjs` | `/privacy`, `/terms`, `/support` (the form posts to `/api/support`, `site.js` `[data-support]`), `/extension` and `404.html`. |
+| `site/mocks.mjs` | The desk drawn in HTML for every page: windows (`mockShot()` for the feature pages), the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
 | `site/site.css`, `site/site.js` | The site's styles (on the design system's tokens) and the little that runs in the browser. |
 | `scripts/build-site.mjs` | Writes the pages and `public/site/site.css` (tokens + `app/theme.css` + `site.css`, one file). |
 | `scripts/build-seo.mjs` | Then robots.txt and the sitemap, which lists these pages with `lastmod` from git. |
-| `scripts/site-shots.mjs` | Retakes every screenshot (`public/site/shots/`) from the real signed-out desk, with the dev server running. |
 
 Run `node scripts/build-site.mjs && node scripts/build-seo.mjs` after any change in `site/`, and commit
 the output — nothing in the Vercel build regenerates it.
 
 **The layout is panels.** The page is `#E9F5FB`; every section is a rounded panel
 20px in from the window's edges with 20px between panels (12px and 12px on a phone), in its own
-colour (white where it has none), its content the column (`--wrap`, at most 1440px, narrowing with the window) centred inside. The
+colour (white where it has none), its content the column (`--wrap`, at most 1360px, narrowing with the window) centred inside. The
 first panel meets the top of the window under the hanging bar; the closing band and the footer are
 the last panel together (the band's blue fading into the footer's white), on the bottom edge. On the home page each section is a panel; on every
 other page the page's own sections are one panel together. It is all one block at the end of
@@ -380,8 +386,11 @@ other page the page's own sections are one panel together. It is all one block a
 
 Four rules hold the site together:
 
-- **No screenshots on the home page.** Every picture of the product there is HTML from
-  `site/mocks.mjs`, animated where it helps. (Feature pages still use `public/site/shots/`.)
+- **No screenshots anywhere on the site.** Every picture of the product is HTML from
+  `site/mocks.mjs`, animated where it helps. The feature pages use `mockShot()`: the same windows
+  laid out at a design width and zoomed to their column by `site.js` (`[data-fit]`), reflowing
+  narrower rather than shrinking past .8 on a phone. `public/site/shots/` and the script that took
+  them were removed in October 2026.
   The hero's background is a light blue gradient with clouds drifting across it in a CSS loop
   (`public/site/hero-wisps.webp`); it is the site's alone, and the desk keeps its own wallpapers.
 

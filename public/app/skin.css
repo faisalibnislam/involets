@@ -202,6 +202,8 @@
   --border-hairline: rgb(0 0 0 / .08);
   --border-subtle: rgb(0 0 0 / .13);
   --border-strong: color-mix(in srgb, var(--p-black) 18%, var(--p-grey-2));
+  /* every horizontal divider, one very light grey (see DIVIDERS) */
+  --rule: rgb(0 0 0 / .06);
   --border-glass: rgb(255 255 255 / .8);
   --border-focus: var(--p-black);   /* a light blue edge would not show on white */
   --border-selected: color-mix(in srgb, var(--p-blue) 45%, var(--p-sky));
@@ -258,13 +260,13 @@
   --btn-primary-text: var(--p-white);
   --btn-sheen: linear-gradient(transparent, transparent);
   --btn-sheen-paper: linear-gradient(transparent, transparent);
-  --btn-depth-sm: 0 1px 2px rgb(0 0 0 / .14);
-  --btn-depth-md: 0 1px 2px rgb(0 0 0 / .12), 0 4px 10px -4px rgb(0 0 0 / .22);
-  --btn-depth-lg: 0 2px 4px rgb(0 0 0 / .12), 0 10px 22px -10px rgb(0 0 0 / .32);
-  --btn-depth-lg-hover: 0 2px 4px rgb(0 0 0 / .14), 0 14px 28px -12px rgb(0 0 0 / .36);
+  --btn-depth-sm: 0 .5px 1px rgb(0 0 0 / .07);
+  --btn-depth-md: 0 .5px 1px rgb(0 0 0 / .06), 0 2px 5px -2px rgb(0 0 0 / .11);
+  --btn-depth-lg: 0 1px 2px rgb(0 0 0 / .06), 0 5px 11px -5px rgb(0 0 0 / .16);
+  --btn-depth-lg-hover: 0 1px 2px rgb(0 0 0 / .07), 0 7px 14px -6px rgb(0 0 0 / .18);
   --btn-depth-paper-sm: inset 0 0 0 1px rgb(0 0 0 / .10);
-  --btn-depth-paper-md: inset 0 0 0 1px rgb(0 0 0 / .10), 0 1px 2px rgb(0 0 0 / .05);
-  --btn-depth-paper-lg: inset 0 0 0 1px rgb(0 0 0 / .10), 0 4px 12px -6px rgb(0 0 0 / .14);
+  --btn-depth-paper-md: inset 0 0 0 1px rgb(0 0 0 / .10), 0 .5px 1px rgb(0 0 0 / .025);
+  --btn-depth-paper-lg: inset 0 0 0 1px rgb(0 0 0 / .10), 0 2px 6px -3px rgb(0 0 0 / .07);
   --btn-depth-press: inset 0 1px 2px rgb(0 0 0 / .18);
   --btn-depth-paper-press: inset 0 1px 2px rgb(0 0 0 / .12);
 
@@ -285,10 +287,14 @@
   --radius-photo: 8px;
   --radius-sheet: 18px;
   --radius-input: 999px;  /* every single-line field is a pill; see the textarea rule */
-  --shadow-xs: 0 1px 2px rgb(var(--shadow-ink) / .05);
-  --shadow-sm: 0 1px 2px rgb(var(--shadow-ink) / .04), 0 6px 18px -10px rgb(var(--shadow-ink) / .14);
-  --shadow-md: 0 2px 4px rgb(var(--shadow-ink) / .04), 0 12px 28px -12px rgb(var(--shadow-ink) / .18);
-  --shadow-float: 0 2px 6px rgb(var(--shadow-ink) / .05), 0 24px 56px -20px rgb(var(--shadow-ink) / .28);
+  --shadow-xs: 0 .5px 1px rgb(var(--shadow-ink) / .025);
+  --shadow-sm: 0 .5px 1px rgb(var(--shadow-ink) / .02), 0 3px 9px -5px rgb(var(--shadow-ink) / .07);
+  --shadow-md: 0 1px 2px rgb(var(--shadow-ink) / .02), 0 6px 14px -6px rgb(var(--shadow-ink) / .09);
+  --shadow-float: 0 1px 3px rgb(var(--shadow-ink) / .025), 0 12px 28px -10px rgb(var(--shadow-ink) / .14);
+  --shadow-photo: 0 .5px 1px rgb(var(--shadow-ink) / .05), 0 5px 11px -4px rgb(var(--shadow-ink) / .09);
+  --drop-xs: 0 .5px .5px rgb(var(--shadow-ink) / .05);
+  --drop-sm: 0 1px 3px rgb(var(--shadow-ink) / .055);
+  --drop-md: 0 3px 6.5px rgb(var(--shadow-ink) / .075);
   --highlight-soft: inset 0 0 0 0 transparent;
   --highlight-top: inset 0 0 0 0 transparent;
   --ring: 0 0 0 3px rgb(176 225 245 / .9);
@@ -356,11 +362,11 @@ section[data-part="window"] {
   border-radius: 18px !important;
   border-color: rgb(0 0 0 / .08) !important;
   /* a hairline lift close in, and a soft spread that shows on every side */
-  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 18px 44px -14px rgb(0 0 0 / .22) !important;
+  box-shadow: 0 .5px 1px rgb(0 0 0 / .03), 0 2px 6px -1px rgb(0 0 0 / .035), 0 9px 22px -7px rgb(0 0 0 / .11) !important;
 }
 section[data-part="window"] > header[data-part="titlebar"] {
   background: var(--p-white) !important;
-  border-bottom-color: rgb(0 0 0 / .06) !important;
+  border-bottom-color: var(--rule) !important;
 }
 
 /* the close control is a pill, like every other small control on the desk */
@@ -377,7 +383,7 @@ section[data-part="window"] > header[data-part="titlebar"] {
   backdrop-filter: none !important;
   border-color: rgb(0 0 0 / .05) !important;
   border-radius: 18px !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
+  box-shadow: 0 .5px 1px rgb(0 0 0 / .03), 0 4px 12px -5px rgb(0 0 0 / .1) !important;
 }
 /* The dimmed, blurred backdrops of All apps, the widget gallery and
    Windows reach up behind the menu bar. The bar is inset from the sides, and
@@ -409,7 +415,7 @@ div:has(> [data-part="menubar"] + [data-part="wallpaper"]) { overflow: hidden; }
   backdrop-filter: none !important;
   border: 1px solid rgb(0 0 0 / .05) !important;
   border-top: none !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2) !important;
+  box-shadow: 0 .5px 1px rgb(0 0 0 / .03), 0 4px 12px -5px rgb(0 0 0 / .1) !important;
 }
 
 /* The App Store's and Settings' sidebars: app.html paints them with the
@@ -442,11 +448,10 @@ nav[aria-label="Admin sections"] {
 #dc-root [style^="color: var(--status-draft)"], #dc-root [style*="; color: var(--status-draft)"],
 #dc-root [style^="color: var(--status-archived)"], #dc-root [style*="; color: var(--status-archived)"] { color: var(--text-muted) !important; }
 
-/*    Words ON the accent (today's day in the timer's week, and its kind)
-      are white, by choice: white on the palette's blue is 3.2:1, which
-      clears the 3:1 bar for bold or large type but not 4.5:1 for small
-      text. They are kept to short bold marks for that reason. */
-#dc-root [style*="background: var(--accent)"] { color: var(--p-white) !important; }
+/*    Words ON the accent (the chosen day in the timer's week, and its kind)
+      are black: the accent is the one blue, #B0E1F5, which white cannot be
+      read on (about 1.4:1) and black clears easily. */
+#dc-root [style*="background: var(--accent)"] { color: var(--p-black) !important; }
 
 /* 2. Parts of a figure faded with opacity: the currency symbol at .7 and the
       cents at .55. On a coloured or muted figure that fade is what fails.
@@ -674,7 +679,7 @@ nav[aria-label="Admin sections"] button {
 }
 [data-part="tabstrip"] [role="tab"][aria-selected="true"] {
   background: var(--p-white) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .07), 0 1px 4px rgb(0 0 0 / .06) !important;
+  box-shadow: 0 .5px 1px rgb(0 0 0 / .035), 0 .5px 2px rgb(0 0 0 / .03) !important;
 }
 [data-part="tabstrip"] [role="tab"][aria-selected="false"]:hover {
   background: rgb(0 0 0 / .05) !important;
@@ -746,3 +751,18 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
    edges and this far apart. */
 :root { --panel-x: 20px; --panel-gap: 20px; --panel-r: 18px; }
 @media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }
+
+
+/* ---- DIVIDERS ----
+   Every horizontal line between rows, under a header, above a total or
+   inside a menu is the same very light grey, --rule, whichever token or
+   tint the screen asked for (hairline, subtle, strong, a tint's edge, the
+   design system's own warm greys). Matched on the inline style, which is
+   how every screen and design-system component draws them: a 1px top or
+   bottom border, or a 1px-tall strip. Full outlines (border: 1px …) are
+   not dividers and keep their colour; 2px marks (an active tab) are not
+   matched. */
+[style*="border-top: 1px solid"]:not([style*="border-top: 1px solid transparent"]) { border-top-color: var(--rule) !important; }
+[style*="border-bottom: 1px solid"]:not([style*="border-bottom: 1px solid transparent"]) { border-bottom-color: var(--rule) !important; }
+[style*="height: 1px"][style*="background: var(--border-"] { background: var(--rule) !important; }
+[data-entry-row] + [data-entry-row] { border-top-color: var(--rule) !important; }

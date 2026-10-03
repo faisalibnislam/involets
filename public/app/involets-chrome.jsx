@@ -733,10 +733,10 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
                 width: 22, height: 22, borderRadius: '50%',
                 background: on ? 'var(--accent)' : 'transparent',
                 border: !on && d.isToday ? '1px solid var(--accent)' : '1px solid transparent',
-                color: on ? '#FFFDF9' : d.isToday ? 'var(--accent)' : 'var(--text-muted)',
+                color: on || d.isToday ? 'var(--p-black)' : 'var(--text-muted)',   /* black: the one blue is too pale for white letters or blue ones */
                 fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 'var(--fw-semibold)',
               }}>{d.letter}</span>
-              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10, fontVariantNumeric: 'tabular-nums', color: on ? 'var(--accent)' : t ? 'var(--text-secondary)' : 'var(--text-faint)' }}>{hm(t)}</span>
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10, fontVariantNumeric: 'tabular-nums', color: on ? 'var(--text-title)' : t ? 'var(--text-secondary)' : 'var(--text-faint)' }}>{hm(t)}</span>
             </button>
           );
         })}
@@ -2651,7 +2651,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.6.08';
+const APP_VERSION = '1.6.16';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

@@ -29,7 +29,7 @@ function SiteHeader({ page }) {
         display: 'flex', alignItems: 'center', gap: 18, height: 48, padding: '0 8px 0 24px',
         background: 'var(--p-white)',
         border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
-        boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 8px 24px -10px rgb(0 0 0 / .2)',
+        boxShadow: '0 .5px 1px rgb(0 0 0 / .03), 0 4px 12px -5px rgb(0 0 0 / .1)',
       }}
     >
       <a href="/" aria-label="Involets home" style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', color: 'var(--text-title)' }}>

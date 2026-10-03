@@ -46,8 +46,8 @@
 <meta name="theme-color" content="#EDF1F3">
 <link rel="preload" href="/app/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site/site.css?v=ebe91554e4">
-<script defer src="/site/site.js?v=95cb990031"></script>
+<link rel="stylesheet" href="/site/site.css?v=fbec3150b8">
+<script defer src="/site/site.js?v=b9b9fa628c"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
 <body>
@@ -139,14 +139,32 @@
     <ol class="crumbs"><li><a href="/">Home</a></li><li><a href="/features">Features</a></li><li aria-current="page">Reports</li></ol>
     <div style="max-width:52rem">
       <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)"><svg aria-hidden="true" focusable="false" style="width:14px;height:14px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg> Reports</span>
-      <h1 class="display">Know what you earned and where the hours went</h1>
+      <h1 class="display">Income and time reports: what you earned and where the hours went</h1>
       <p class="lede">Reports puts the business on one screen: what you billed, what is still waiting to be billed, the hours behind it and what each hour earned you.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="/app?signup" data-auth="signup">Start free <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
         <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>
       </div>
     </div>
-    <div class="hero-shot tint-coral grain"><img class="shot " src="/site/shots/reports.webp" width="892" height="600" alt="The Reports window showing billed, unbilled, tracked time and effective rate" style="border-radius:1.79% / 2.67%" fetchpriority="high" decoding="async"></div>
+    <div class="hero-shot tint-coral grain"><div class="shot-mock" role="img" aria-label="The Reports window showing billed, unbilled, tracked time and effective rate" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-rep">
+  <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#FF8740"/><g transform="translate(15 15) scale(0.1328125)"><path d="M208,40V208H152V40Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z" fill="#FFFFFF"/></g></svg><span>Reports</span><i class="mw-more">···</i></div>
+  <div class="mw-body">
+  <div class="mw-head"><h4>Reports</h4><span class="mw-seg sm"><span>30 days</span><span class="on">6 months</span><span>Year</span></span></div>
+  <div class="rp-kpis" data-reveal>
+    <div class="k"><small>Billed</small><b class="" data-count="6736.46">$6,736.46</b></div>
+    <div class="k un"><small>Unbilled</small><b class="" data-count="5828.75">$5,828.75</b></div>
+    <div class="k"><small>Tracked</small><b>121h 55m</b></div>
+    <div class="k"><small>Effective rate</small><b>$55.25</b></div>
+  </div>
+  <div class="rp-chart" data-reveal>
+    <div class="col"><span class="stack"><i class="unbilled" style="--h:10%"></i><i class="billed" style="--h:40%"></i></span><small>Apr</small></div><div class="col"><span class="stack"><i class="unbilled" style="--h:8%"></i><i class="billed" style="--h:62%"></i></span><small>May</small></div><div class="col"><span class="stack"><i class="unbilled" style="--h:18%"></i><i class="billed" style="--h:48%"></i></span><small>Jun</small></div><div class="col"><span class="stack"><i class="unbilled" style="--h:12%"></i><i class="billed" style="--h:75%"></i></span><small>Jul</small></div><div class="col"><span class="stack"><i class="unbilled" style="--h:22%"></i><i class="billed" style="--h:58%"></i></span><small>Aug</small></div><div class="col"><span class="stack"><i class="unbilled" style="--h:26%"></i><i class="billed" style="--h:70%"></i></span><small>Sep</small></div>
+  </div>
+  <div class="rp-clients">
+    <div class="rp-clients-head"><small>By client</small><small>Hours</small><small>Billed</small></div>
+    <div class="rp-client"><span><b>Northgate Clinic</b><i style="--w:100%"></i></span><em>46h 20m</em><em>$2,560.50</em></div><div class="rp-client"><span><b>Foldwell Logistics</b><i style="--w:93%"></i></span><em>38h 05m</em><em>$2,380.00</em></div><div class="rp-client"><span><b>Palewood Press</b><i style="--w:53%"></i></span><em>24h 40m</em><em>$1,359.58</em></div><div class="rp-client"><span><b>Ardley Foundation</b><i style="--w:17%"></i></span><em>12h 50m</em><em>$436.38</em></div><div class="rp-client"><span><b>Meridian Legal</b><i style="--w:15%"></i></span><em>6h 30m</em><em>$390.00</em></div>
+  </div>
+  <div class="rp-cta"><span><b>$5,828.75 unbilled</b><small>Across six projects, ready to invoice</small></span><span class="mw-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> New invoice</span></div></div>
+</div></div></div></div>
     
   </div>
 </header>
@@ -175,7 +193,23 @@
         <h2>The overview, every morning</h2>
         <p>The Overview window answers the daily questions: time tracked today and this week, how much is ready to invoice, what is outstanding and which invoices need attention.</p>
       </div>
-      <div><div class="feature-art tint-coral grain"><img class="shot " src="/site/shots/overview.webp" width="892" height="620" alt="The Overview window with today, this week, unbilled and outstanding" style="border-radius:1.79% / 2.58%" loading="lazy" decoding="async"></div></div>
+      <div><div class="feature-art tint-coral grain"><div class="shot-mock" role="img" aria-label="The Overview window with today, this week, unbilled and outstanding" data-fit="560"><div class="shot-in" style="width:560px"><div class="mw mw-overview">
+  <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#B0E1F5"/><g transform="translate(15 15) scale(0.1328125)"><path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" fill="#111216" fill-opacity=".35"/><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z" fill="#111216"/></g></svg><span>Overview</span><i class="mw-more">···</i></div>
+  <div class="mw-body">
+  <h4 class="ov-hello"><img class="ov-av av" src="/site/avatars/av-01.png" alt="" width="96" height="96" loading="lazy">Good afternoon, Mira</h4>
+  <div class="ov-alert"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg><span><b>One invoice is overdue</b><small>INV-0142 passed the due date.</small></span><i>Review</i></div>
+  <div class="iv-kpis ov-kpis" data-reveal>
+    <div class="k"><small>Today</small><b data-tick="20820" data-format="hm">5h 47m</b></div>
+    <div class="k"><small>This week</small><b>34h 17m</b></div>
+    <div class="k un"><small>Unbilled</small><b class="" data-count="5828.75">$5,828.75</b></div>
+    <div class="k late"><small>Outstanding</small><b class="" data-count="4700.5">$4,700.50</b></div>
+  </div>
+  <p class="ov-sub">Needs attention</p>
+  <div class="iv-list">
+    <div class="iv-row"><b>INV-0142</b><span>Northgate Clinic</span><i class="pill late">6 days late</i><em class="owed">$2,320.50</em></div>
+    <div class="iv-row"><b>INV-0141</b><span>Foldwell Logistics</span><i class="pill sent">Due in 9d</i><em>$2,380.00</em></div>
+  </div></div>
+</div></div></div></div></div>
     </div>
   </div>
 </section>
@@ -245,19 +279,19 @@
       </div>
       <div>
         <p class="footer-h">Who it is for</p>
-        <ul><li><a href="/for/freelancers">Freelancers</a></li><li><a href="/for/agencies">Small agencies and studios</a></li><li><a href="/for/consultants">Consultants</a></li></ul>
+        <ul><li><a href="/for/freelancers">Freelancers</a></li><li><a href="/for/agencies">Small agencies and studios</a></li><li><a href="/for/consultants">Consultants</a></li><li><a href="/for/designers">Designers</a></li><li><a href="/for/developers">Developers</a></li><li><a href="/for/writers">Writers and editors</a></li><li><a href="/for/translators">Translators</a></li></ul>
+      </div>
+      <div>
+        <p class="footer-h">Resources</p>
+        <ul><li><a href="/guides">Guides</a></li><li><a href="/tools/hourly-rate-calculator">Hourly rate calculator</a></li><li><a href="/compare/harvest">Involets vs Harvest</a></li><li><a href="/compare/toggl">Involets vs Toggl Track</a></li><li><a href="/compare/clockify">Involets vs Clockify</a></li></ul>
       </div>
       <div>
         <p class="footer-h">Help</p>
-        <ul><li><a href="/help">Help centre</a></li><li><a href="/help/getting-started">Getting started</a></li><li><a href="/help/plans-and-pricing">Plans and billing</a></li><li><a href="/help/contact-support">Contact support</a></li><li><a href="/app">Open your desk</a></li></ul>
-      </div>
-      <div>
-        <p class="footer-h">Legal</p>
-        <ul><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms of service</a></li></ul>
+        <ul><li><a href="/help">Help centre</a></li><li><a href="/help/getting-started">Getting started</a></li><li><a href="/help/plans-and-pricing">Plans and billing</a></li><li><a href="/support">Contact support</a></li><li><a href="/app">Open your desk</a></li></ul>
       </div>
     </div>
     <div class="footer-base">
-      <span>© 2026 Involets</span>
+      <span>© 2026 Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
       <span>Made for people who bill by the hour.</span>
     </div>
   </div>

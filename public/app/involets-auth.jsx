@@ -1201,7 +1201,8 @@ function WeekWidget({ frame }) {
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 50 }}>
         {days.map(([d, m], i) => (
           <span key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: '100%', height: Math.max(3, Math.round((m / peak) * 40)), borderRadius: 3, background: m ? 'var(--mount-sky)' : 'var(--surface-sunken)', boxShadow: 'var(--shadow-inset-hairline)' }} />
+            {/* black on the widget's blue: a blue bar disappears into it */}
+            <span style={{ width: '100%', height: Math.max(3, Math.round((m / peak) * 40)), borderRadius: 3, background: m ? 'var(--p-black)' : 'rgb(0 0 0 / .1)' }} />
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{d}</span>
           </span>
         ))}
@@ -1265,7 +1266,7 @@ function Bar({ onNav, onDemo, onLogin, onSignup }) {
       backdropFilter: 'blur(26px) saturate(1.8)',
       WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
       borderBottom: '1px solid var(--border-glass)',
-      boxShadow: 'var(--highlight-top), var(--bar-drop, 0 1px 0 rgb(var(--shadow-ink) / .024), 0 10px 20px -12px rgb(var(--shadow-ink) / .18))',
+      boxShadow: 'var(--highlight-top), var(--bar-drop, 0 .5px 0 rgb(var(--shadow-ink) / .012), 0 5px 10px -6px rgb(var(--shadow-ink) / .09))',
       fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)',
       userSelect: 'none',
     }}>
@@ -1727,7 +1728,7 @@ function SignInScreen({ onDone, start: asked }) {
         {S.WallLayers && wall ? <S.WallLayers w={wall} /> : null}
       </div>
       <div style={{ position: 'relative', zIndex: 1, minHeight: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: '48px 16px' }}>
-        <div style={{ width: '100%', maxWidth: 420, boxSizing: 'border-box', background: 'var(--surface-card)', borderRadius: 'var(--radius-xl)', boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 24px 56px -18px rgb(0 0 0 / .28)', overflow: 'hidden' }}>
+        <div style={{ width: '100%', maxWidth: 420, boxSizing: 'border-box', background: 'var(--surface-card)', borderRadius: 'var(--radius-xl)', boxShadow: '0 .5px 1px rgb(0 0 0 / .03), 0 2px 6px -1px rgb(0 0 0 / .035), 0 12px 28px -9px rgb(0 0 0 / .14)', overflow: 'hidden' }}>
           {/* the wordmark sits in the card, at its top left (a link back to the site) */}
           <a href="/" aria-label="Involets home" style={{ display: 'inline-block', margin: '26px 28px 0', color: 'var(--text-title)' }}>
             <span role="img" aria-label="Involets" style={{ display: 'block', width: 112, height: 23, background: 'currentColor', WebkitMask: 'url("app/logo/involets-full.svg") left center / contain no-repeat', mask: 'url("app/logo/involets-full.svg") left center / contain no-repeat' }} />

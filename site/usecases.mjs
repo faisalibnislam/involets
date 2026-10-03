@@ -38,7 +38,7 @@ const PAGES = {
   },
 
   agencies: {
-    title: 'Time tracking and invoicing for small agencies and studios · Involets',
+    title: 'Time tracking and invoicing for small agencies · Involets',
     description: `A shared team space for small agencies: track time together, give every project an owner and invoice from the whole team’s hours. $${T.month} a month for up to ${T.max}.`,
     eyebrow: 'For small agencies and studios',
     h1: 'One desk for a small studio',
@@ -86,6 +86,110 @@ const PAGES = {
       { q: 'Can I bill a fixed fee instead of hours?', a: '<p>Yes. Make the project fixed price and invoice it in parts; the project keeps track of what is left. See <a href="/help/create-a-project">Create a project</a>.</p>' },
       { q: 'Can I round time to 15 minutes?', a: '<p>Yes, optionally, when the desk timer stops. Time you type yourself is never rounded. See <a href="/help/billable-time-and-rounding">Billable time and rounding</a>.</p>' },
       { q: 'Is my client data private?', a: '<p>Yes. Involets shows no ads and sells nothing, and staff cannot read your work. Two-factor sign-in is one switch in Settings. See <a href="/features/security">Security and privacy</a>.</p>' },
+    ],
+  },
+
+  designers: {
+    title: 'Time tracking and invoicing for designers · Involets',
+    description: 'Track design hours and revision rounds, bill fixed-price projects in parts, and send invoices with your own logo and typefaces. Free for freelance designers.',
+    eyebrow: 'For designers',
+    h1: 'Time tracking and invoicing for designers',
+    lede: 'Price projects from the hours they really took, bill a deposit and the rest on delivery, and send invoices that look like your own work. Free for one person.',
+    plan: 'personal',
+    points: [
+      ['palette', 'Invoices in your own type', 'Your logo, an ink colour and a choice of heading and body typefaces on every PDF. The invoice is the last thing a client sees from you.'],
+      ['folder-open', 'Fixed prices, billed in parts', 'Make a project fixed price and invoice it in parts: a deposit, a milestone, the balance. The project shows what is left to bill.'],
+      ['timer', 'Revision rounds on the clock', 'Track each round as its own entry, so you can see when a project went past the rounds you quoted and bill the extra.'],
+      ['chart-column', 'Learn what projects really take', 'Reports show the hours behind every fixed price, so the next quote starts from your own history.'],
+    ],
+    sections: [
+      ['Quote from evidence', 'Most fixed prices are set from memory, and memory forgets the revisions. With every hour tracked against the project, you can see that the last three identity projects took 38, 52 and 44 hours, and quote the next one from that.'],
+      ['A timer that stays out of the way', 'Start the timer from the desk, from Chrome’s toolbar while you work in a browser tool, or from your Mac’s menu bar, and get back to the work. Alt+Shift+T starts and stops it from any tab.'],
+      ['Clients pay you directly', 'Involets does not take payments. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives.'],
+    ],
+    links: [['/features/invoicing', 'Invoicing'], ['/help/brand-your-invoices', 'Brand your invoices'], ['/features/clients-and-projects', 'Clients and projects'], ['/guides/effective-hourly-rate', 'Your effective hourly rate']],
+    faq: [
+      { q: 'Can I use my own fonts on invoices?', a: '<p>You choose from a set of heading and body typefaces, add your logo and pick an ink colour, and every PDF follows. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
+      { q: 'How do I bill a deposit?', a: '<p>Make the project fixed price, then invoice the deposit as the first part. Later invoices bill the rest, and the project keeps track of what is left.</p>' },
+      { q: 'Is it free for freelance designers?', a: '<p>Yes. Personal is free with every feature and no card. The Team plan is for studios, at $6 a month for up to 30 people.</p>' },
+    ],
+  },
+
+  developers: {
+    title: 'Time tracking and invoicing for developers · Involets',
+    description: 'A keyboard-friendly timer in your Chrome toolbar and Mac menu bar, invoices from tracked hours, and the real rate behind fixed bids. Free for developers.',
+    eyebrow: 'For developers',
+    h1: 'Time tracking and invoicing for developers',
+    lede: 'Start the timer with a keyboard shortcut, track hours per task, and turn them into an invoice when the sprint ends. Free for one person; $6 a month when you work as a team.',
+    plan: 'personal',
+    points: [
+      ['keyboard', 'A shortcut, not a hunt', 'Alt+Shift+T opens the Chrome extension with the field focused, and the same keys stop a running timer.'],
+      ['monitor', 'In the menu bar', 'The Mac menu bar app shows the running time next to your clock, with the week’s entries a click away.'],
+      ['file-text', 'Invoices from the sprint', 'Tick the hours for the period and each becomes a line at the project’s rate, with its date and note.'],
+      ['download', 'Your data, as CSV', 'Export time entries, invoices, projects and clients whenever you want them. Nothing is locked in.'],
+    ],
+    sections: [
+      ['Fixed bids, measured', 'A fixed bid that ran long is a pay cut nobody announced. Track the hours against the project and Reports show what the bid really paid per hour, so the next estimate is better than the last.'],
+      ['Offline is normal', 'The extension’s clock keeps going without a connection, and an entry made offline reaches the desk when you are back online.'],
+      ['Secure by default', 'Two-factor sign-in with any authenticator app, a list of every device signed in, and sign-ins that end after 90 days unused.'],
+    ],
+    links: [['/extension', 'Chrome extension'], ['/features/time-tracking', 'Time tracking'], ['/features/security', 'Security'], ['/guides/how-to-track-billable-hours', 'Tracking billable hours']],
+    faq: [
+      { q: 'Is there a keyboard shortcut for the timer?', a: '<p>Yes. In Chrome, Alt+Shift+T opens the Involets extension with the field focused, and stops a running timer.</p>' },
+      { q: 'Does Involets integrate with GitHub or Jira?', a: '<p>No. Involets has no integrations; you track time against your own projects, and export everything as CSV.</p>' },
+      { q: 'Can I bill hourly and fixed-price work together?', a: '<p>Yes. Each project is hourly or fixed price, and they sit side by side with their own rates and totals.</p>' },
+    ],
+  },
+
+  writers: {
+    title: 'Time tracking and invoicing for writers · Involets',
+    description: 'Track writing and editing time per client, bill by the hour or a fixed fee per piece, and send branded PDF invoices. Free for freelance writers and editors.',
+    eyebrow: 'For writers and editors',
+    h1: 'Time tracking and invoicing for writers and editors',
+    lede: 'Keep every commission, edit and rewrite on the clock, bill a fixed fee or an hourly rate, and send a clean invoice when the piece is filed. Free for one person.',
+    plan: 'personal',
+    points: [
+      ['pencil-line', 'Every piece, its own project', 'An article, a manuscript or a monthly retainer: each is a project with its own rate or fee.'],
+      ['circle-dollar-sign', 'Fixed fee or hourly', 'Bill a commissioned piece at a fixed fee and an editing job by the hour, from the same desk.'],
+      ['clock', 'Short tasks count', 'A ten-minute fact check or a quick round of edits is worth recording. Round to 15 minutes if you have agreed it with the client.'],
+      ['file-text', 'Invoices that get paid', 'Your tax, terms and payment details on every invoice, and overdue ones flag themselves.'],
+    ],
+    sections: [
+      ['See what a word rate really pays', 'If you quote per word, put the total on a fixed-price project and track the hours. Reports then show what the piece paid per hour, which is how you know whether that rate is worth taking again.'],
+      ['Clients in other countries', 'Each invoice can be in its own currency, chosen from every ISO 4217 code, and Reports state mixed currencies in the one you pick.'],
+      ['Nothing between you and your editor', 'Involets does not email invoices or take payments. The invoice comes from you, and the money goes straight to you.'],
+    ],
+    links: [['/features/invoicing', 'Invoicing'], ['/guides/rounding-time-for-billing', 'Rounding time'], ['/guides/how-to-invoice-as-a-freelancer', 'How to invoice'], ['/tools/hourly-rate-calculator', 'Rate calculator']],
+    faq: [
+      { q: 'Can I bill per word?', a: '<p>Not as a unit. Put the agreed total on a fixed-price project and invoice it; tracking your hours alongside shows what the piece paid per hour.</p>' },
+      { q: 'Can I invoice in another currency?', a: '<p>Yes. Each invoice has its own currency, from every ISO 4217 code.</p>' },
+      { q: 'Is it free?', a: '<p>Yes. Personal is free with every feature and no card.</p>' },
+    ],
+  },
+
+  translators: {
+    title: 'Time tracking and invoicing for translators · Involets',
+    description: 'Track translation and proofreading time per client, bill hourly or a fixed price per job, and invoice in your client’s currency. Free for freelance translators.',
+    eyebrow: 'For translators',
+    h1: 'Time tracking and invoicing for translators',
+    lede: 'Keep each job, proofread and glossary check on the clock, bill a fixed price or an hourly rate, and invoice agencies and direct clients in their own currency. Free for one person.',
+    plan: 'personal',
+    points: [
+      ['languages', 'Every job, its own project', 'A brochure, a localisation retainer, an agency job: each is a project under its client, with its own rate or price.'],
+      ['coins', 'Invoice in their currency', 'Each invoice can be in its own currency, from every ISO 4217 code. Reports bring mixed currencies together in the one you pick.'],
+      ['circle-dollar-sign', 'Fixed price or hourly', 'Bill a translation at its agreed total and a proofreading job by the hour, from the same desk.'],
+      ['file-text', 'Agency-ready invoices', 'Invoice numbers that never repeat, due dates, your tax details and how to pay you, on a branded PDF.'],
+    ],
+    sections: [
+      ['Know what a job really paid', 'If you quote per word or per page, put the job’s total on a fixed-price project and track the time alongside. Reports show what each job paid per hour, so you can see which clients and which kinds of text are worth the most.'],
+      ['Many clients, many terms', 'Agencies often want 30 or 60 days; direct clients may pay faster. Every invoice carries its own due date, and sent invoices flag themselves when they pass it.'],
+      ['Your records, exportable', 'Export time entries, invoices, projects and clients as CSV for your accountant, in whatever country they work.'],
+    ],
+    links: [['/features/invoicing', 'Invoicing'], ['/help/invoice-numbers-and-due-dates', 'Numbers and due dates'], ['/help/payment-details', 'Payment details'], ['/guides/effective-hourly-rate', 'Effective hourly rate']],
+    faq: [
+      { q: 'Can I invoice an agency abroad in euros?', a: '<p>Yes. Each invoice has its own currency, from every ISO 4217 code, and your payment details can include IBAN and SWIFT. See <a href="/help/payment-details">Tell clients how to pay you</a>.</p>' },
+      { q: 'Can I bill per word?', a: '<p>Not as a unit. Put the job’s agreed total on a fixed-price project; tracking your hours alongside shows what it paid per hour.</p>' },
+      { q: 'Is it free for translators?', a: '<p>Yes. Personal is free with every feature and no card.</p>' },
     ],
   },
 };
@@ -148,7 +252,7 @@ function forPage(slug) {
   <div class="wrap">
     <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">${esc(p.eyebrow)}: what people ask</h2></div>
     ${faq(p.faq)}
-    <p class="center muted" style="margin-top:var(--space-7)">Also for ${others.map((o) => `<a href="/for/${o.slug}">${esc(o.name.toLowerCase())}</a>`).join(' and ')}.</p>
+    <p class="center muted" style="margin-top:var(--space-7)">Also for ${others.map((o) => `<a href="/for/${o.slug}">${esc(o.name.toLowerCase())}</a>`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>
   </div>
 </section>
 ${closing()}`;

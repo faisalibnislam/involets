@@ -2,9 +2,9 @@
    FEATURE_NAV in layout.mjs; the pages themselves are below. Claims are held
    to what the desk does today — no budgets, no emailing invoices, no payments
    taken, nothing about the Mac app (it is not something people can download). */
-import { page, icon, arrow, tick, shot, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
+import { page, icon, arrow, tick, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
 import { articleBySlug } from './help.mjs';
-import { extensionMock, macMock, teamMock } from './mocks.mjs';
+import { extensionMock, macMock, teamMock, mockShot } from './mocks.mjs';
 
 const FEATURES = {
   'time-tracking': {
@@ -37,7 +37,7 @@ const FEATURES = {
   invoicing: {
     title: 'Free invoicing software for freelancers · Involets',
     description: 'Make invoices from tracked hours or a fixed price, add your tax and download a branded PDF. Numbering, due dates and overdue invoices are handled.',
-    h1: 'Invoices made from the work you did',
+    h1: 'Free invoicing for freelancers, made from the hours you tracked',
     lede: 'Pick a project, tick the hours you want to bill and review. Involets numbers the invoice, dates it, works out the tax and gives you a PDF to send.',
     shot: ['invoices', 'The Invoices window with outstanding, overdue and paid totals and a list of invoices'],
     blocks: [
@@ -92,7 +92,7 @@ const FEATURES = {
   reports: {
     title: 'Freelance income and time reports · Involets',
     description: 'See what you billed, what is unbilled, the hours you tracked and your effective hourly rate, for any dates. Free income and time reports.',
-    h1: 'Know what you earned and where the hours went',
+    h1: 'Income and time reports: what you earned and where the hours went',
     lede: 'Reports puts the business on one screen: what you billed, what is still waiting to be billed, the hours behind it and what each hour earned you.',
     shot: ['reports', 'The Reports window showing billed, unbilled, tracked time and effective rate'],
     blocks: [
@@ -179,7 +179,7 @@ const FEATURES = {
   teams: {
     title: 'Team time tracking and invoicing for small teams · Involets',
     description: 'A shared space for up to 30 people to track time, run projects and invoice together. Owners on projects, simple roles, $6 a month for the whole team.',
-    h1: 'One desk for the whole team',
+    h1: 'Team time tracking: one desk for the whole team',
     lede: 'A team space holds the team\'s clients, projects, time and invoices. Everyone in it works from the same record, every project has an owner, and $6 a month covers up to 30 people.',
     art: 'team',
     blocks: [
@@ -289,7 +289,7 @@ function featurePage(slug) {
       <div class="prose">
         ${f.detail.map(([h, p]) => `<h2>${esc(h)}</h2>\n        <p>${p.includes('<a ') ? p : esc(p)}</p>`).join('\n        ')}
       </div>
-      <div>${f.shot2 ? `<div class="feature-art tint-${nav.tint} grain">${shot(f.shot2[0], f.shot2[1])}</div>` : `
+      <div>${f.shot2 ? `<div class="feature-art tint-${nav.tint} grain">${mockShot(f.shot2[0], f.shot2[1], 560)}</div>` : `
         <div class="card" style="padding:var(--space-7)">
           <span class="eyebrow">In the help centre</span>
           <ul class="topic" style="list-style:none;margin-top:var(--space-4)">${helpCards.map((a) => `<li><a href="/help/${a.slug}" style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--border-hairline);color:var(--text-body)">${esc(a.title)} ${icon('chevron-right', 'style="width:15px;height:15px;flex:0 0 auto;color:var(--text-faint)"')}</a></li>`).join('')}</ul>
@@ -321,7 +321,7 @@ function featurePage(slug) {
         <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>
       </div>
     </div>
-    ${f.shot ? `<div class="hero-shot tint-${nav.tint} grain">${shot(f.shot[0], f.shot[1], { eager: true })}</div>` : ''}
+    ${f.shot ? `<div class="hero-shot tint-${nav.tint} grain">${mockShot(f.shot[0], f.shot[1])}</div>` : ''}
     ${f.art === 'team' ? `<div class="hero-shot tint-${nav.tint} grain team-hero">${teamMock()}</div>` : ''}
   </div>
 </header>

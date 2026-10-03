@@ -169,15 +169,15 @@ const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
 const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#B0E1F5');
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
-/* The wallpapers are photographs, in app/wallpapers; adding another is a
-   file there, a line here, and its picture in app.html's power-on screen. `ground` is the colour behind the
-   photo while it loads, taken from the photo's own sky. A new desk, or one
-   saved with a wallpaper that is no longer offered, gets the default. */
+/* The wallpapers are photographs, in app/wallpapers. Today there is one,
+   Involets Bliss (its id is still the file's name, which saved desks carry).
+   Adding another is a file there, a line here, and its picture in app.html's
+   power-on screen. `ground` is the colour behind the photo while it loads,
+   taken from the photo's own sky. A new desk, or one saved with a wallpaper
+   that is no longer offered (Meadow, Hills and Blue hills went in October
+   2026), gets the default. */
 const WALLPAPERS = [
-  { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)' },
-  { id: 'hills', label: 'Hills', src: 'app/wallpapers/hills.jpg', ground: 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)' },
-  { id: 'blue-hills', label: 'Blue hills', src: 'app/wallpapers/blue-hills.jpg', ground: 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)' },
-  { id: 'bliss-mls-1', label: 'Bliss MLS 1', src: 'app/wallpapers/bliss-mls-1-6k.jpg', ground: 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)', isDefault: true,
+  { id: 'bliss-mls-1', label: 'Involets Bliss', src: 'app/wallpapers/bliss-mls-1-6k.jpg', ground: 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)', isDefault: true,
     cuts: { desk: 'app/wallpapers/bliss-mls-1-6k.jpg', small: 'app/wallpapers/bliss-mls-1-4k.jpg', thumb: 'app/wallpapers/bliss-mls-1-thumb.jpg' } },
 ];
 const DEFAULT_WALL = WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0];
@@ -3061,7 +3061,7 @@ function Desk(props) {
         backdropFilter: 'blur(26px) saturate(1.8)',
         WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
         borderBottom: '1px solid var(--border-glass)',
-        boxShadow: 'var(--highlight-top), var(--bar-drop, 0 1px 0 rgb(var(--shadow-ink) / .024), 0 10px 20px -12px rgb(var(--shadow-ink) / .18))',
+        boxShadow: 'var(--highlight-top), var(--bar-drop, 0 .5px 0 rgb(var(--shadow-ink) / .012), 0 5px 10px -6px rgb(var(--shadow-ink) / .09))',
         fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)',
         userSelect: 'none', opacity: locked ? 0.5 : 1, pointerEvents: locked ? 'none' : 'auto',
       }}>
