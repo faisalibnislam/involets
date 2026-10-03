@@ -853,7 +853,7 @@ function Extension() {
   const wash = P.PAGE_WASH || 'var(--accent-surface)';
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: P.Panel ? 'var(--p-black)' : wash, color: 'var(--text-body)' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: P.Panel ? '#F1F9FD' : wash, color: 'var(--text-body)' }}>
       {/* The signed-out bar every page outside the desk shares
           (IVPAGES.SiteHeader); this page's own header is the fallback for
           when that module has not arrived. */}

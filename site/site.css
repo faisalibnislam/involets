@@ -1320,8 +1320,8 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 
 /* ================================================================
    PANELS (the layout the wireframe sets)
-   The page is black; on it, every section is a rounded panel 40px in
-   from the window's edges with 36px between panels, each in its own colour
+   The page is #F1F9FD; on it, every section is a rounded panel 20px in
+   from the window's edges (the bar's own inset) with 20px between panels, each in its own colour
    (white where it had none), its content the 1146px column centred inside.
    The first panel meets the top of the window, with the bar hanging over
    it; the closing band and the footer are the last panel together, the
@@ -1330,9 +1330,9 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
    one document, so together they are one panel, then the closing band,
    then the footer.
    ================================================================ */
-:root { --panel-x: 40px; --panel-gap: 36px; --panel-r: 18px; }
+:root { --panel-x: 20px; --panel-gap: 20px; --panel-r: 18px; }
 @media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }
-body { background: var(--p-black); }
+body { background: #F1F9FD; }
 body .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .page-head { padding-top: calc(var(--space-11) + var(--nav-h)); }
 main > * { margin-left: var(--panel-x); margin-right: var(--panel-x); background-color: var(--p-white); border-top: 0 !important; border-bottom: 0 !important; }
