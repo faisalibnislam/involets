@@ -1933,7 +1933,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
         }
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
-          <Avatar name={p.client} size="xs" />
+          <Avatar name={p.client} src={(window.IV.clientById && window.IV.clientById(p.clientId) || {}).logo || undefined} size="xs" />
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{p.client}</span>
           <ProjectStatus model={p.model} rate={p.rate} price={p.price} billing={(IV.billingState ? IV.billingState(p).status : p.billing)} size="sm" />
           {/* in a team's space, the member it belongs to */}
@@ -2127,7 +2127,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
                   asks for one rather than showing an empty row. */}
               {p.client ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <Avatar name={p.client} size="md" />
+                  <Avatar name={p.client} src={(window.IV.clientById && window.IV.clientById(p.clientId) || {}).logo || undefined} size="md" />
                   <span style={{ minWidth: 0 }}>
                     <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{p.client}</span>
                     <Link variant="quiet" onClick={onBack} style={{ fontSize: 'var(--fs-body-sm)' }}>View client</Link>
@@ -2274,7 +2274,7 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
         }
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
-          <Avatar name={c.name} size="xs" />
+          <Avatar name={c.name} src={c.logo || undefined} size="xs" />
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{c.contact} · {c.email}</span>
           {c.overdue ? <StatusIndicator status="overdue" size="sm" /> : null}
         </div>
@@ -3148,6 +3148,18 @@ const { Card, KpiCard, Money, Duration, RevenueSummary, SegmentedControl, DataTa
 
 function ReportsScreen({ recentCur }) {
   const IV = window.IV;
+  /* In a team's space, the report can be one member's: their time, and what
+     their time is worth. Invoices and fixed prices belong to the team, so a
+     member's figures are counted from their own entries (e.by) instead. */
+  const team = window.IVDB && window.IVDB.team;
+  const people = (team && window.IVDB.people) || [];
+  const [member, setMember] = React.useState('');
+  const memberName = member ? ((people.filter((x) => x.id === member)[0] || {}).name || 'This member') : '';
+  const theirs = (e) => !member || e.by === member;
+  const hourlyValue = (e) => {
+    const pr = IV.projectById ? IV.projectById(e.project) : null;
+    return pr && pr.model === 'hourly' ? ((e.minutes || 0) / 60) * (Number(pr.rate) || 0) : 0;
+  };
   const [range, setRange] = React.useState('6 months');
   /* Every one of these ended on 7 September 2026 — the sample's Monday —
      including the three range labels, which were written out as sentences. */
@@ -3256,7 +3268,16 @@ function ReportsScreen({ recentCur }) {
       walk.setMonth(walk.getMonth() + 1);
     }
 
-    IV.invoices.forEach((inv) => {
+    if (member) {
+      /* one member: the value of their billed time, on the day it was tracked */
+      (IV.entries || []).forEach((e) => {
+        if (!theirs(e) || !e.billed) return;
+        const d = asDate(IV.entryIso ? IV.entryIso(e) : e.day);
+        if (!inRange(d)) return;
+        const row = months.get(key(d));
+        if (row) row.billed += convert(hourlyValue(e), IV.business.currencyCode || 'USD');
+      });
+    } else IV.invoices.forEach((inv) => {
       if (inv.status === 'draft') return;
       const d = asDate(inv.issued);
       if (!inRange(d)) return;
@@ -3270,7 +3291,7 @@ function ReportsScreen({ recentCur }) {
        across months would be inventing a number. It still counts in full
        towards the Unbilled figure above, which is not a monthly one. */
     (IV.entries || []).forEach((e) => {
-      if (e.billed || e.billable === false) return;
+      if (e.billed || e.billable === false || !theirs(e)) return;
       const project = IV.projectById ? IV.projectById(e.project) : null;
       if (!project || project.model !== 'hourly') return;
       const d = asDate(IV.entryIso ? IV.entryIso(e) : e.day);
@@ -3283,9 +3304,17 @@ function ReportsScreen({ recentCur }) {
   })();
 
   const billed = revenue.reduce((s, r) => s + r.billed, 0);
-  const unbilled = IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
-  const unbilledCount = IV.projects.filter((p) => IV.unbilledValue(p) > 0).length;
-  const tracked = IV.projects.reduce((s, p) => s + p.trackedMinutes, 0);
+  const mineEntries = member ? (IV.entries || []).filter(theirs) : [];
+  const mineUnbilled = mineEntries.filter((e) => !e.billed && e.billable !== false);
+  const unbilled = member
+    ? mineUnbilled.reduce((s, e) => s + hourlyValue(e), 0)
+    : IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
+  const unbilledCount = member
+    ? mineUnbilled.filter((e) => hourlyValue(e) > 0).reduce((ids, e) => (ids.indexOf(e.project) === -1 ? ids.concat([e.project]) : ids), []).length
+    : IV.projects.filter((p) => IV.unbilledValue(p) > 0).length;
+  const tracked = member
+    ? mineEntries.reduce((s, e) => s + (e.minutes || 0), 0)
+    : IV.projects.reduce((s, p) => s + p.trackedMinutes, 0);
   const billedAll = IV.invoices.reduce((s2, inv) => s2 + convert(inv.total, curOf(inv)), 0);
   const effective = tracked ? (billed / (tracked / 60)) : 0;
 
@@ -3328,9 +3357,20 @@ function ReportsScreen({ recentCur }) {
               <window.IVCUR.CurrencyPicker id="rp-cur" value={reportCur} recent={recentCur} onChange={setReportCur} />
             </span>
             <Button size="sm" variant="secondary" iconLeft="download" onClick={exportReport}>Export CSV</Button>
+            {team && people.length ? (
+              <span style={{ width: 200 }}>
+                <C.PickerField id="rp-member" size="sm" value={member || '__all'} onChange={(v) => setMember(v === '__all' ? '' : v)}
+                  options={[{ value: '__all', label: 'All members', meta: String(people.length) }].concat(people.map((x) => ({ value: x.id, label: x.name })))} />
+              </span>
+            ) : null}
           </React.Fragment>
         }
       >
+        {member ? (
+          <p style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+            {memberName}'s time only. Billed and unbilled are the value of their hourly time; invoices and fixed prices belong to the team and are left out.
+          </p>
+        ) : null}
         {range === 'Custom' ? (
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 14, flexWrap: 'wrap' }}>
             <div style={{ width: 176 }}><C.DateField id="rp-from" label="From" size="sm" value={from} onChange={setFrom} /></div>
@@ -3364,7 +3404,7 @@ function ReportsScreen({ recentCur }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 14, marginBottom: 24 }}>
           <KpiCard label="Billed" value={<Money amount={billed} size="lg" />} caption={range === 'Custom' ? spanDays + ' days' : range} icon="receipt-text" />
           <KpiCard label="Unbilled" tint="butter" value={<Money amount={unbilled} size="lg" />} caption={unbilledCount ? 'across ' + unbilledCount + (unbilledCount === 1 ? ' project' : ' projects') : 'nothing to bill'} />
-          <KpiCard label="Tracked" icon="clock" value={<Duration minutes={tracked} size="lg" />} caption="all projects" />
+          <KpiCard label="Tracked" icon="clock" value={<Duration minutes={tracked} size="lg" />} caption={member ? memberName + '\u2019s time' : 'all projects'} />
           <KpiCard label="Effective rate" value={<Money amount={effective} size="lg" />} caption="billed per tracked hour" icon="trending-up" />
         </div>
 
@@ -3415,12 +3455,22 @@ function ReportsScreen({ recentCur }) {
         <Card padding="lg">
           <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 16 }}>By project</h2>
           <DataTable
-            rows={IV.projects.map((p) => ({
-              id: p.id, raw: p, name: p.name, client: p.client,
-              tracked: p.trackedMinutes,
-              billedValue: p.model === 'hourly' ? (p.billedMinutes / 60) * p.rate : p.billed,
-              unbilled: IV.unbilledValue(p),
-            }))}
+            rows={member
+              ? IV.projects.map((p) => {
+                const es = mineEntries.filter((e) => e.project === p.id);
+                return {
+                  id: p.id, raw: p, name: p.name, client: p.client,
+                  tracked: es.reduce((t, e) => t + (e.minutes || 0), 0),
+                  billedValue: es.filter((e) => e.billed).reduce((t, e) => t + hourlyValue(e), 0),
+                  unbilled: es.filter((e) => !e.billed && e.billable !== false).reduce((t, e) => t + hourlyValue(e), 0),
+                };
+              }).filter((r) => r.tracked > 0)
+              : IV.projects.map((p) => ({
+                id: p.id, raw: p, name: p.name, client: p.client,
+                tracked: p.trackedMinutes,
+                billedValue: p.model === 'hourly' ? (p.billedMinutes / 60) * p.rate : p.billed,
+                unbilled: IV.unbilledValue(p),
+              }))}
             columns={[
               { key: 'name', header: 'Project', sortable: true, render: (r) => (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>

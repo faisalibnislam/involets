@@ -513,10 +513,12 @@ window.IVDB = window.IVDB || {};
   }
 
   function fromClient(c) {
-    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, outstanding: 0, unbilled: 0, projects: 0, overdue: false };
+    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, logo: c.logo || '', outstanding: 0, unbilled: 0, projects: 0, overdue: false };
   }
   function toClient(c) {
-    return { id: String(c.id), name: c.name || '', contact: c.contact || '', email: c.email || '', address: c.address || '' };
+    var row = { id: String(c.id), name: c.name || '', contact: c.contact || '', email: c.email || '', address: c.address || '' };
+    if (c.logo) row.logo = c.logo;
+    return row;
   }
 
   /* A trash item is { tid, kind, at, rec } plus whatever it holds —

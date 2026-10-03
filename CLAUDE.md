@@ -261,6 +261,14 @@ save in flight cannot resurrect them.
 **A team's picture** is `teams.mark`: a data URL the client cuts to 128px (`IVTEAM.squareImage`), set by
 an owner or admin (`teams.setMark`), drawn by `IVTEAM.TeamMark` wherever the team's letter was.
 
+**Reports by member.** In a team's space Reports has a member picker. With a member chosen, every figure
+is counted from that member's own entries (`e.by`): tracked time, the value of their billed and unbilled
+hourly time (billed by the date it was tracked). Invoices and fixed prices belong to the team and are left
+out, and the screen says so.
+
+**Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
+client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).
+
 **Who pays.** The plan is on the person (`users.plan`, `planSource` "stripe" or "gift"); holding it
 lets them own one team. Members join free. A team whose owner no longer holds the plan is read-only
 (`desk:save` refuses with `team-inactive`), never deleted. Deleting an owner's account hands the team
