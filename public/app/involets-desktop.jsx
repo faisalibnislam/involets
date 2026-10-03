@@ -171,13 +171,14 @@ const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.r
 
 /* The wallpapers are photographs, in app/wallpapers; adding another is a
    file there, a line here, and its picture in app.html's power-on screen. `ground` is the colour behind the
-   photo while it loads, taken from the photo's own sky. A desk saved with a
-   wallpaper that is no longer offered falls back to the first. */
+   photo while it loads, taken from the photo's own sky. A new desk, or one
+   saved with a wallpaper that is no longer offered, gets the default. */
 const WALLPAPERS = [
-  { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)', isDefault: true },
+  { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)' },
   { id: 'hills', label: 'Hills', src: 'app/wallpapers/hills.jpg', ground: 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)' },
-  { id: 'blue-hills', label: 'Blue hills', src: 'app/wallpapers/blue-hills.jpg', ground: 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)' },
+  { id: 'blue-hills', label: 'Blue hills', src: 'app/wallpapers/blue-hills.jpg', ground: 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)', isDefault: true },
 ];
+const DEFAULT_WALL = WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0];
 
 /* The photo is anchored to the foot of the desk so the hills stay in view at
    any window shape. The same layers render the desktop and the chooser's
@@ -616,9 +617,9 @@ function Desk(props) {
   const [toast, setToast] = React.useState(null);
 
   const [paper, setPaper] = React.useState(() => {
-    /* a desk saved with a wallpaper no longer offered gets the first */
+    /* a new desk, or one saved with a wallpaper no longer offered, gets the default */
     const p = saved && saved.paper;
-    return WALLPAPERS.some((w) => w.id === p) ? p : WALLPAPERS[0].id;
+    return WALLPAPERS.some((w) => w.id === p) ? p : DEFAULT_WALL.id;
   });
   const [sort, setSort] = React.useState((saved && saved.sort) || 'activity');
   const [widgetPos, setWidgetPos] = React.useState((saved && saved.widgetPos) || {});
@@ -1920,7 +1921,7 @@ function Desk(props) {
   const openApps = wins.reduce((list, w) => list.concat(w.tabs ? w.tabs.map((t) => t.home || t.app) : [w.app]), []);
   /* the dock only ever shows what this account may open */
   const dockShown = dock.filter((id) => STAFF_ONLY.indexOf(id) === -1 || !!staffRole);
-  const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || WALLPAPERS[0];
+  const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || DEFAULT_WALL;
 
   /* Notifications: the four things that would actually make a freelancer act,
      each one opening the record it is about. */
@@ -3873,7 +3874,7 @@ Object.assign(window.IVS, {
   /* so the landing page can paint the app's real wallpaper rather than an
      imitation of it */
   WallLayers: WallLayers, WALLPAPERS: WALLPAPERS,
-  defaultWall: WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0],
+  defaultWall: DEFAULT_WALL,
   /* a 0×0 mount, so the login screen can load this module without mounting a
      desk — it needs the wallpaper and the currency table */
   Loader: () => null,
