@@ -198,8 +198,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  /* White at the top and the foot, the one blue (#B0E1F5) through the middle. */
-  background: linear-gradient(180deg, var(--p-white) 0%, var(--p-sky) 50%, var(--p-white) 100%);
+  /* White at the top and the foot, #ADE1F8 through the middle: a hair off
+     the one blue, chosen for the hero (CLAUDE.md). */
+  background: linear-gradient(180deg, var(--p-white) 0%, #ADE1F8 50%, var(--p-white) 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
