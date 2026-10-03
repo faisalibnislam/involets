@@ -1899,6 +1899,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .ts-proj span { margin-left: auto; font-weight: var(--fw-semibold); color: var(--text-title);  }
 .ts-group + .ts-group { margin-top: 8px; }
 .ts-proj.peach { background: var(--paper-peach); color: var(--ink-peach); }
+.ts-proj.sage { background: var(--paper-sage); color: var(--ink-sage); }
 .ts-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border-hairline); }
 .ts-row svg { width: 12px; height: 12px; color: var(--text-muted); }
 .ts-row span { flex: 1; }
@@ -1957,6 +1958,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .rp-client i { display: block; height: 4px; margin-top: 4px; width: var(--w); border-radius: 2px; background: var(--bar-billed); }
 .rp-client em { font-style: normal; color: var(--text-secondary); }
 .rp-client em:last-child { font-weight: var(--fw-semibold); color: var(--text-title); }
+.rp-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--paper-butter); border: 1px solid var(--border-hairline); }
+.rp-cta b { display: block; font-size: 13px; font-weight: var(--fw-medium); color: var(--text-title); }
+.rp-cta small { display: block; font-size: 11px; color: var(--text-secondary); }
 
 .mw-store .mw-body { padding: 0; }
 .st { display: grid; grid-template-columns: 150px 1fr; min-height: 330px; }
@@ -2064,6 +2068,10 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    bar under the item fills as it waits) and stops when the pointer is on it;
    clicking an item opens it. Without the script the first one is shown. */
 .tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-7); align-items: stretch; }
+.tour-side { display: flex; flex-direction: column; }
+/* The section's heading sits at the top of the left column, over the list. */
+.tour-head { padding: 0 20px var(--space-6); }
+.tour-head .h2 { margin-top: var(--space-3); }
 .tour-list { display: flex; flex-direction: column; gap: 8px; }
 .tour-item { position: relative; border-radius: 18px; border: 1px solid transparent; transition: background var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard); }
 .tour-item:hover { background: rgb(255 255 255 / .6); }
@@ -2112,7 +2120,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @media (prefers-reduced-motion: reduce) { .tour-panel.on .mw-time .ts-group, .tour-panel.on .mw-time .ts-row { animation: none; } }
 @media (max-width: 900px) {
   .tour { grid-template-columns: minmax(0, 1fr); }
-  .tour-stage { min-height: 400px; order: -1; }
+  .tour-stage { min-height: 400px; }
   .tour-panel { padding: 28px 24px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-panel { transition: none; } }
