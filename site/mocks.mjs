@@ -267,7 +267,7 @@ export function macMock() {
 export function anywhereScene() {
   return `<div class="scene" aria-hidden="true">
   <div class="scene-menubar">
-    <span class="scene-mb-left"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"><b>Involets</b><span>File</span><span>Edit</span><span>View</span><span>Window</span></span>
+    <span class="scene-mb-left"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"><span>File</span><span>Edit</span><span>View</span><span>Window</span></span>
     <span class="scene-mb-right">
       <span class="mac-item on"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"><b data-tick="5048" data-format="hm">1:24</b></span>
       <span class="mac-item">${icon('wifi')}</span>
