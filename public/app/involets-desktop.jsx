@@ -169,12 +169,13 @@ const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
 const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#4C9EE8');
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
-/* The wallpapers are photographs, in app/wallpapers. One for now; adding
-   another is a file there and a line here. `ground` is the colour behind the
+/* The wallpapers are photographs, in app/wallpapers; adding another is a
+   file there, a line here, and its picture in app.html's power-on screen. `ground` is the colour behind the
    photo while it loads, taken from the photo's own sky. A desk saved with a
    wallpaper that is no longer offered falls back to the first. */
 const WALLPAPERS = [
   { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)', isDefault: true },
+  { id: 'hills', label: 'Hills', src: 'app/wallpapers/hills.webp', ground: 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)' },
 ];
 
 /* The photo is anchored to the foot of the desk so the hills stay in view at

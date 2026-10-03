@@ -192,8 +192,9 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   inline through `site/icons.mjs`.
 - **Project colours** are the ten in `IVC.FOLDER_COLOURS`; older ids resolve through
   `FOLDER_ALIAS` as projects load.
-- The wallpaper is one photograph (`app/wallpapers/meadow.webp`); the interface's colours no
-  longer follow the wallpaper.
+- The wallpapers are photographs in `app/wallpapers` (Meadow, the default, and Hills), listed in
+  `WALLPAPERS` in `involets-desktop.jsx`; the power-on screen in `app.html` starts on the one saved
+  with the desk. The interface's colours do not follow the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
   page, so it is the first paint, before any module compiles. It always plays in full: ten steps,
   each lit only once the module it names has arrived and at least 320ms after the last. It is
