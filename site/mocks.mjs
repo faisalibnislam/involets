@@ -390,12 +390,10 @@ export function teamScene() {
     <small>Spaces</small>
     <span class="tw-sp">${face('Mira')}<b>Personal</b></span>
     <span class="tw-sp on"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><b>Airly Studio</b>${icon('check')}</span>
-    <span class="tw-sp new">${icon('plus')}<b>New team</b></span>
   </div>
-  ${teamMock()}
+  ${teamMock({ compact: true })}
   <div class="tw-proj">
     <div class="tw-proj-top"><span class="tw-tab"></span><b>Website Rewrite</b><small>Northgate Clinic</small></div>
-    <div class="pj-bar"><i class="billed" style="--w:62%"></i><i class="unbilled" style="--w:24%"></i></div>
     <div class="tw-proj-foot"><span class="tw-owner">${face('Mira')}Owner: Mira</span><span class="tw-faces">${face('Mira')}${face('Jonah')}${face('Sam')}</span></div>
   </div>
   <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> <em>priya@airlystudio.com</em></span></div>
@@ -403,13 +401,14 @@ export function teamScene() {
 }
 
 /* A team's people, as Settings → Team draws them (involets-team.jsx). */
-export function teamMock() {
+/* compact: the home page's Teams scene, one member shorter. */
+export function teamMock({ compact = false } = {}) {
   const row = (who, name, mail, role, wait) => `<div class="tm-row">${face(who)}<div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
   return `<div class="mini team-mini" aria-hidden="true">
-  <div class="tm-head"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><div><b>Airly Studio</b><small>4 of 30 people · Team, $6 a month</small></div></div>
+  <div class="tm-head"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><div><b>Airly Studio</b><small>${compact ? 3 : 4} of 30 people · Team, $6 a month</small></div></div>
   ${row('Mira', 'Mira Alvarez', 'mira@airlystudio.com', 'Owner')}
   ${row('Jonah', 'Jonah Reyes', 'jonah@airlystudio.com', 'Admin')}
-  ${row('Sam', 'Sam Okafor', 'sam@airlystudio.com', 'Member')}
+  ${compact ? '' : row('Sam', 'Sam Okafor', 'sam@airlystudio.com', 'Member')}
   ${row('Priya', 'priya@airlystudio.com', 'Invited today', 'Invited', true)}
 </div>`;
 }
