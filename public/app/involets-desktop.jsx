@@ -176,20 +176,34 @@ const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.r
 const WALLPAPERS = [
   { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)' },
   { id: 'hills', label: 'Hills', src: 'app/wallpapers/hills.jpg', ground: 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)' },
-  { id: 'blue-hills', label: 'Blue hills', src: 'app/wallpapers/blue-hills.jpg', ground: 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)', isDefault: true },
-  { id: 'bliss-mls-1', label: 'Bliss MLS 1', src: 'app/wallpapers/bliss-mls-1.jpg', ground: 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)' },
+  { id: 'blue-hills', label: 'Blue hills', src: 'app/wallpapers/blue-hills.jpg', ground: 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)' },
+  { id: 'bliss-mls-1', label: 'Bliss MLS 1', src: 'app/wallpapers/bliss-mls-1-6k.jpg', ground: 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)', isDefault: true,
+    cuts: { desk: 'app/wallpapers/bliss-mls-1-6k.jpg', small: 'app/wallpapers/bliss-mls-1-4k.jpg', thumb: 'app/wallpapers/bliss-mls-1-thumb.jpg' } },
 ];
 const DEFAULT_WALL = WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0];
 
 /* The photo is anchored to the foot of the desk so the hills stay in view at
    any window shape. The same layers render the desktop and the chooser's
    thumbnails, so a preview cannot drift. */
-function WallLayers({ w }) {
+/* A wallpaper with `cuts` comes in sizes made from its original: 6K (6144px)
+   for a desktop, 4K for a tablet or phone, and a small one for a preview
+   (the chooser's tiles, the console). Whether this is a desktop is a fact
+   about the screen, read once. */
+const WALL_DESKTOP = (function () {
+  try { return window.matchMedia('(pointer: fine)').matches && Math.min(window.screen.width, window.screen.height) >= 768; } catch (e) { return true; }
+}());
+function wallSrc(w, thumb) {
+  if (!w.cuts) return w.src;
+  if (thumb) return w.cuts.thumb;
+  return WALL_DESKTOP ? w.cuts.desk : w.cuts.small;
+}
+
+function WallLayers({ w, thumb }) {
   const layer = { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' };
   return (
     <React.Fragment>
       <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.ground || 'var(--bg-page-deep)' }} />
-      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'url("' + w.src + '") center bottom / cover no-repeat' }} />
+      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'url("' + wallSrc(w, thumb) + '") center bottom / cover no-repeat' }} />
     </React.Fragment>
   );
 }
@@ -455,7 +469,7 @@ function WallpaperScreen({ current, onPick, embedded }) {
                 }}
               >
                 <span style={{ display: 'block', position: 'relative', height: 128, borderRadius: 'var(--radius-md)', overflow: 'hidden', background: 'var(--bg-page-deep)' }}>
-                  <WallLayers w={w} />
+                  <WallLayers w={w} thumb />
                   <span style={{ position: 'absolute', left: 10, top: 10, width: 52, height: 34, borderRadius: 6, background: 'var(--surface-glass-strong)', border: '1px solid var(--border-glass)', zIndex: 1 }} />
                   <span style={{ position: 'absolute', left: 72, top: 16, right: 12, bottom: 26, borderRadius: 7, background: 'var(--surface-paper)', border: '1px solid var(--border-hairline)', boxShadow: 'var(--shadow-xs)', zIndex: 1 }} />
                   <span style={{ position: 'absolute', left: '50%', bottom: 8, marginLeft: -34, width: 68, height: 14, borderRadius: 999, background: 'var(--surface-glass-strong)', border: '1px solid var(--border-glass)', zIndex: 1 }} />

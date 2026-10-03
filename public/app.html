@@ -69,10 +69,15 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
    scale reaches 1 with the focus, so the last frame is the desk's own. */
 #iv-boot .wall {
   position: absolute; inset: 0;
-  background: url("app/wallpapers/blue-hills.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%);
+  background: url("app/wallpapers/bliss-mls-1-4k.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%);
   filter: blur(calc(var(--iv-left, 1) * 40px)) saturate(1.1);
   transform: scale(calc(1 + var(--iv-left, 1) * .25));
   transition: filter 420ms cubic-bezier(.2, .7, .2, 1), transform 420ms cubic-bezier(.2, .7, .2, 1);
+}
+/* the default wallpaper's 6K cut on a desktop, the 4K one elsewhere, the
+   same choice the desk makes (wallSrc in involets-desktop.jsx) */
+@media (pointer: fine) and (min-width: 1024px) {
+  #iv-boot .wall { background-image: url("app/wallpapers/bliss-mls-1-6k.jpg"), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%); }
 }
 /* the card: a window's white and corner (skin.css), holding the mark, the bar
    and the line */
@@ -260,7 +265,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       var WALLS = {
         meadow: ['app/wallpapers/meadow.webp', 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)'],
         hills: ['app/wallpapers/hills.jpg', 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)'],
-        'bliss-mls-1': ['app/wallpapers/bliss-mls-1.jpg', 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)'],
+        'blue-hills': ['app/wallpapers/blue-hills.jpg', 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)'],
       };
       try {
         var desk = JSON.parse(localStorage.getItem('involet.desktop.v7') || 'null');
