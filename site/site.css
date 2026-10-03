@@ -1002,15 +1002,7 @@ body > main { flex: 1 0 auto; }
   border: 1px solid rgb(0 0 0 / .05); border-bottom: none; border-radius: 18px 18px 0 0;
 }
 @media (max-width: 560px) { .footer { width: calc(100% - 32px); } }
-/* The closing band and the footer are one card: the band is its sky-blue
-   top, the footer runs on under it with no gap, at the same width, and the
-   band's blue fades to the footer's white where they meet. */
-.section.closing { padding-bottom: 0; }
-.closing .wrap { max-width: none; padding: 0; }
-.closing .cta { width: calc(100% - 40px); max-width: var(--wrap); box-sizing: border-box; margin: 0 auto; border-radius: 18px 18px 0 0;
-  background: linear-gradient(180deg, #AEE2F9 0%, #AEE2F9 62%, var(--p-white) 100%); }
-main:has(> .closing:last-child) + .footer { margin-top: 0; border-top: 0; border-radius: 0; padding-top: var(--space-9); }
-@media (max-width: 560px) { .closing .cta { width: calc(100% - 32px); } }
+
 .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: var(--space-7); }
 .footer .logo { height: 22px; width: auto; color: var(--text-title); }
 .footer-blurb { margin-top: var(--space-4); max-width: 18rem; color: var(--text-secondary); line-height: var(--lh-body-sm); }
@@ -1324,3 +1316,40 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 @media (prefers-reduced-motion: reduce) { .faq-band .faq details::details-content { transition: none; } }
 @media (max-width: 900px) { .faq-band { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); } .faq-side { position: static; } }
 @media (max-width: 560px) { .faq-band .faq .answer { padding-right: 24px; } }
+
+
+/* ================================================================
+   PANELS (the layout the wireframe sets)
+   The page is a mid grey; on it, every section is a rounded panel 40px in
+   from the window's edges with 36px between panels, each in its own colour
+   (white where it had none), its content the 1146px column centred inside.
+   The first panel meets the top of the window, with the bar hanging over
+   it; the footer is the last, standing on the bottom edge. On the home page
+   each section is a panel; on the others the page's own sections read as
+   one document, so together they are one panel, then the closing band,
+   then the footer.
+   ================================================================ */
+:root { --panel-x: 40px; --panel-gap: 36px; --panel-r: 18px; }
+@media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }
+body { background: var(--warm-300); }
+body .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
+.page-head { padding-top: calc(var(--space-11) + var(--nav-h)); }
+main > * { margin-left: var(--panel-x); margin-right: var(--panel-x); background-color: var(--p-white); border-top: 0 !important; border-bottom: 0 !important; }
+main > .hero { background-color: transparent; }
+
+/* the home page: a panel per section */
+main:has(> .hero) > * { margin-top: var(--panel-gap); border-radius: var(--panel-r); overflow: hidden; }
+main:has(> .hero) > .hero { margin-top: 0; border-radius: 0 0 var(--panel-r) var(--panel-r); }
+
+/* every other page: one panel for the page, flush with the top */
+main:not(:has(> .hero)) > :has(+ .closing),
+main:not(:has(> .hero)) > :last-child:not(.closing) { border-radius: 0 0 var(--panel-r) var(--panel-r); }
+
+/* the closing band: its own blue panel */
+main > .closing { margin-top: var(--panel-gap); border-radius: var(--panel-r); overflow: hidden; padding: 0; background-color: #AEE2F9; }
+.closing .wrap { max-width: none; padding: 0; }
+.closing .cta { width: auto; max-width: none; margin: 0; border-radius: 0; background: #AEE2F9; }
+
+/* the footer: the last panel, on the bottom edge */
+.footer { width: auto; max-width: none; margin: var(--panel-gap) var(--panel-x) 0; border: 0; border-radius: var(--panel-r) var(--panel-r) 0 0; }
+@media (max-width: 560px) { .footer { width: auto; } }
