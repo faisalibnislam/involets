@@ -51,7 +51,6 @@ export function planCards({ compact = false } = {}) {
       <p class="plan-blurb">${esc(t.blurb)}</p>
     </div>
     <div class="plan-price"><sup>$</sup><b data-bill-price data-month="${t.month}" data-year="${t.year}">${t.month}</b><span class="plan-cycle" role="group" aria-label="Pay monthly or yearly"><button type="button" class="on" data-bill-to="month" aria-pressed="true">Monthly</button><button type="button" data-bill-to="year" aria-pressed="false">Yearly <em>2 months free</em></button></span><span data-bill-note data-month="a month for the whole team, or $${t.year} a year" data-year="a year for the whole team, which is $${t.year / 12} a month">a month for the whole team, or $${t.year} a year</span></div>
-    <p class="plan-math" data-month="For a team of ${t.max}, that is ${Math.round(t.month / t.max * 100)}¢ a person a month." data-year="For a team of ${t.max}, that is $${t.year / t.max} a person a year.">For a team of ${t.max}, that is ${Math.round(t.month / t.max * 100)}¢ a person a month.</p>
     <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start, then add your team</a>
     <ul class="plan-list">${li(teamList)}</ul>
   </article>

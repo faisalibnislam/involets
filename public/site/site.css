@@ -2681,7 +2681,6 @@ body > main { flex: 1 0 auto; }
 .plan-cycle em { font-style: normal; padding: 1px 7px; border-radius: 999px; background: var(--p-yellow); color: var(--p-black); font-size: 11px; }
 .plan-price b { transition: opacity .18s var(--ease-standard), transform .18s var(--ease-standard); }
 .plan-price b.swap { opacity: 0; transform: translateY(6px); }
-.plan-math { margin-top: calc(var(--space-2) * -1); font-size: var(--fs-body-sm); color: var(--text-secondary); }
 .plan-promises { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; max-width: 960px; margin: var(--space-8) auto 0; }
 .plan-promises li { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
 .plan-promises svg { width: 17px; height: 17px; color: var(--text-secondary); }
