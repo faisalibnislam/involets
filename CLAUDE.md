@@ -222,9 +222,13 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
 
 **A phone gets the desk.** Since October 2026 every viewport renders `IVS.Desktop`; at or under
 `PHONE_MAX` (560px) it lays itself out as a phone (`phoneShell` in `involets-desktop.jsx`): a home screen
-on the wallpaper (the space switcher, notifications and the avatar along the top, a compact timer, every
-app in a four-column grid, Today and Unbilled, and a white dock of four), and each app full screen under
-a header with Back (the app's history) and Home. Because the screens are the desk's own, the phone has
+on the wallpaper (the space switcher, notifications and the avatar in the bar, a compact timer, every app
+in a four-column grid, Today and Unbilled), and each app full screen under a bar with Back (the app's
+history) and Home. Both bars are one floating white pill, `phoneBar`, 56px tall and 12px from the sides,
+and the menus that open from it hang below it (`[data-phone-bar]` in `app.html`). **A phone has no dock
+and no widgets**: the dock sat under Safari's floating toolbar, and an app's widget floated over every
+screen; the App Store does not mention widgets there either. The page is `viewport-fit=cover` and, on a
+phone, the wallpaper is also the `html` background, so Safari's status bar and toolbar show the picture. Because the screens are the desk's own, the phone has
 every feature the desk has. Screens adapt with `window.usePhone()` (`involets-screens.jsx`): `ScreenHeader`
 drops the title and back button the phone header already shows (`keepBack` keeps a back that header does
 not know, as in the App Store), Settings becomes a list that opens one section at a time, the App Store's

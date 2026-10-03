@@ -217,6 +217,7 @@ function InstallingCard({ app, pct, message, mode, failed, onRetry, onDismiss })
 
 /* ---------- an app card in the catalog ---------- */
 function AppCard({ app, state, onOpenDetails, onInstall, onOpen, onUpdate, onRetry, wide }) {
+  const phone = window.usePhone ? window.usePhone() : false;
   const [hover, setHover] = React.useState(false);
   const installed = state && state.phase === 'installed';
   return (
@@ -269,7 +270,7 @@ function AppCard({ app, state, onOpenDetails, onInstall, onOpen, onUpdate, onRet
         <span style={{ display: 'block', padding: wide ? '13px 18px 0' : '9px 14px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{app.blurb}</span>
       </button>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: wide ? '14px 18px 16px' : '12px 14px 14px', marginTop: 'auto' }}>
-        {app.bundled ? <Badge tone="success">Included</Badge> : installed ? <Badge tone="success">Installed</Badge> : app.widget ? <Badge tone="outline">Has widget</Badge> : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>{app.size}</span>}
+        {app.bundled ? <Badge tone="success">Included</Badge> : installed ? <Badge tone="success">Installed</Badge> : app.widget && !phone ? <Badge tone="outline">Has widget</Badge> : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>{app.size}</span>}
         <span style={{ flex: 1 }} />
         <InstallButton app={app} state={state} onInstall={onInstall} onOpen={onOpen} onUpdate={onUpdate} onRetry={onRetry} />
       </div>
@@ -384,6 +385,7 @@ function Gallery({ app, ctx, dataFor }) {
 
 /* ---------- the product page ---------- */
 function Details({ app, stateOf, ctx, dataFor, onBack, onOpenDetails, onInstall, onOpen, onUninstall, installing, online, onUpdate, onRetry, onDismissFailure }) {
+  const phone = window.usePhone ? window.usePhone() : false;
   const st = stateOf(app.id);
   const related = window.IVADD.CATALOG.filter((a) => a.id !== app.id && (a.category === app.category || a.featured)).slice(0, 4);
   const META = window.IVADD.CATEGORY_META[app.category] || { icon: 'circle', tint: 'cream' };
@@ -401,7 +403,7 @@ function Details({ app, stateOf, ctx, dataFor, onBack, onOpenDetails, onInstall,
             {app.bundled ? <Badge tone="success">Included with Involets</Badge> : st.phase === 'installed' ? <Badge tone="success">Installed</Badge> : null}
             {st.update ? <Badge tone="info">Update available</Badge> : null}
             {st.phase === 'unavailable' ? <Badge tone="neutral">Not yet available</Badge> : null}
-            {app.widget ? <Badge tone="outline">Widget</Badge> : null}
+            {app.widget && !phone ? <Badge tone="outline">Widget</Badge> : null}
           </div>
           <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-display-sm)', fontWeight: 'var(--fw-regular)', lineHeight: 1.15, color: 'var(--text-title)', margin: 0 }}>{app.name}</h1>
           <p style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{app.tagline}</p>

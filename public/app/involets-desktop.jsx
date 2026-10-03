@@ -1118,13 +1118,12 @@ function Desk(props) {
     const showing = rows.filter((e) => e.running)[0]
       || rows.filter((e) => e.project === timerProject && (e.description || '') === (timerWhat || ''))[0]
       || (timerProject ? rows.filter((e) => e.project === timerProject)[0] : null);
-    /* Nothing recognisable to follow: leave the face alone rather than point
-       it at an entry it was never about. */
-    if (!showing) return;
     /* The face is today's last sitting. One from an earlier day is not
        "the sitting just stopped", and the menu bar read 0:34 on a day with
-       nothing tracked; before a timer has run today it reads 0:00. */
-    const ofToday = !IV.onToday || IV.onToday(showing);
+       nothing tracked; before a timer has run today it reads 0:00. Nothing
+       to follow at all reads 0:00 too: leaving the face alone kept whatever
+       the saved desk held, and the phone showed 0:34 that way. */
+    const ofToday = !!showing && (!IV.onToday || IV.onToday(showing));
     const real = ofToday ? Math.max(0, Math.min(TIMER_CEILING, Math.round(showing.minutes || 0))) : 0;
     setMinutes((was) => (was === real ? was : real));
   });
@@ -2921,16 +2920,16 @@ function Desk(props) {
 
   /* ---------- the phone (October 2026) ----------
      A home screen on the wallpaper, as a phone has: the space switcher and
-     notifications along the top, the timer and today's figures as widgets,
-     every app in a grid, and the four daily ones in a dock. An app opens
-     full screen over it, with the desk's own screens, so the phone has
+     notifications in a floating bar, the timer and today's figures, and
+     every app in a grid. No dock and no widgets: the dock sat under Safari's
+     own toolbar, and a widget floated over every app. An app opens full
+     screen over it, with the desk's own screens, so the phone has
      everything the desk has; Back walks the app's history and then comes
      home. */
   const phoneGo = (id, record) => { setPhoneHome(false); open(id, record); };
   const phoneGrid = DOCK_ALL.filter((id) => id !== 'widgets' && APPS[id])
     .map((id) => ({ id: id, label: APPS[id].label }))
     .concat(installed.filter((aid) => window.IVADD.byId(aid)).map((aid) => ({ id: 'addon:' + aid, label: window.IVADD.byId(aid).name })));
-  const PHONE_DOCK = ['time', 'projects', 'invoices', 'clients'];
   const phoneWho = String(IV.business.ownerName || (window.IV_SESSION && window.IV_SESSION.name) || '').split(' ')[0];
   const phoneHour = baseDate().getHours();
   const phoneHello = (phoneHour < 12 ? 'Good morning' : phoneHour < 18 ? 'Good afternoon' : 'Good evening') + (phoneWho ? ', ' + phoneWho : '');
@@ -2955,6 +2954,13 @@ function Desk(props) {
     />
   );
   const phoneCard = { position: 'relative', borderRadius: 22, background: 'var(--p-white)', boxShadow: 'var(--shadow-sm)', color: 'var(--text-title)' };
+  /* One bar for the home screen and for every app: a white pill floating
+     clear of the status bar and the sides, the same size in both places.
+     It is positioned, so the menus that open from it (the spaces,
+     notifications) hang below it rather than off the top of the screen. */
+  const PHONE_BAR_H = 56;
+  const phoneBar = { position: 'absolute', zIndex: 900, top: 'calc(env(safe-area-inset-top, 0px) + 8px)', left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 6, height: PHONE_BAR_H, padding: '0 8px' };
+  const phoneBelowBar = 'calc(env(safe-area-inset-top, 0px) + ' + (8 + PHONE_BAR_H + 12) + 'px)';
   const showHome = phoneHome || !activeWin;
 
   const phoneShell = (
@@ -2962,19 +2968,18 @@ function Desk(props) {
       {/* ---- home ---- */}
       <div data-phone-home="" aria-hidden={showHome ? undefined : 'true'} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', visibility: showHome ? 'visible' : 'hidden' }}>
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}><WallLayers w={wall} /></div>
-        <div data-phone-scroll="" style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 118px)' }}>
-          <div data-part="menubar" data-phone-top="" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
-            {window.IVTEAM && window.IVTEAM.SpaceMenu ? (
-              <window.IVTEAM.SpaceMenu onManage={() => { setSettingsTab('team'); phoneGo('settings'); }} onToast={setToast} />
-            ) : <C.Wordmark height={20} />}
-            <span style={{ flex: 1 }} />
-            {phoneBell(false)}
-            <button type="button" aria-label="Settings" onClick={() => phoneGo('settings')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', flex: '0 0 auto' }}>
-              <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={30} />
-            </button>
-          </div>
-
-          <div style={{ margin: '18px 4px 16px' }}>
+        <div data-part="menubar" data-phone-bar="" data-phone-top="" style={phoneBar}>
+          {window.IVTEAM && window.IVTEAM.SpaceMenu ? (
+            <window.IVTEAM.SpaceMenu onManage={() => { setSettingsTab('team'); phoneGo('settings'); }} onToast={setToast} />
+          ) : <span style={{ display: 'inline-flex', paddingLeft: 8 }}><C.Wordmark height={20} /></span>}
+          <span style={{ flex: 1 }} />
+          {phoneBell(false)}
+          <button type="button" aria-label="Settings" onClick={() => phoneGo('settings')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', flex: '0 0 auto' }}>
+            <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={34} />
+          </button>
+        </div>
+        <div data-phone-scroll="" style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: phoneBelowBar + ' 16px calc(env(safe-area-inset-bottom, 0px) + 96px)' }}>
+          <div style={{ margin: '6px 4px 16px' }}>
             <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 'var(--fw-medium)', color: 'var(--p-black)' }}>
               {baseDate().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
@@ -3031,20 +3036,12 @@ function Desk(props) {
 
         </div>
 
-        {/* the dock */}
-        <nav data-part="tabbar" aria-label="Dock" style={{ position: 'absolute', left: 16, right: 16, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)', display: 'flex', justifyContent: 'space-around', padding: 10, borderRadius: 28, background: 'var(--p-white)', boxShadow: 'var(--shadow-md)', zIndex: 2 }}>
-          {PHONE_DOCK.map((id) => (
-            <button key={id} type="button" aria-label={APPS[id].label} onClick={() => phoneGo(id)} style={{ display: 'inline-flex', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}>
-              <window.IVICONS.AppIcon app={id} size={54} />
-            </button>
-          ))}
-        </nav>
       </div>
 
       {/* ---- an app, full screen ---- */}
       {!showHome && activeWin ? (
         <div data-phone-app-view="" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg-page)' }}>
-          <div data-part="menubar" style={{ position: 'relative', zIndex: 900, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, minHeight: 54, padding: '0 8px', paddingTop: 'env(safe-area-inset-top, 0px)', background: 'var(--p-white)', borderBottom: '1px solid var(--rule)' }}>
+          <div data-part="menubar" data-phone-bar="" style={phoneBar}>
             <button
               type="button"
               aria-label={histAt(activeWin, -1) ? (backLabelFor(activeWin) || 'Back') : 'Home'}
@@ -3065,7 +3062,7 @@ function Desk(props) {
               </button>
             ) : <span style={{ width: 74, flex: '0 0 auto' }} />}
           </div>
-          <div key={activeWin.key} data-phone-screen="" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div key={activeWin.key} data-phone-screen="" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', paddingTop: phoneBelowBar }}>
             {screenFor(activeWin)}
           </div>
         </div>
@@ -3620,8 +3617,9 @@ function Desk(props) {
         ) : null}
 
         {/* App widgets: optional, removable, and stacked below the core
-            three on the same lattice, so the column stays a column. */}
-        {addonWidgets.map((aid) => {
+            three on the same lattice, so the column stays a column. A phone
+            has no widgets: on a 390px screen one floats over every app. */}
+        {(phone ? [] : addonWidgets).map((aid) => {
           const a = window.IVADD.byId(aid);
           if (!a || !a.widget || installed.indexOf(aid) === -1) return null;
           const key = 'aw:' + aid;
