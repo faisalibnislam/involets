@@ -113,7 +113,6 @@ export function home() {
     </div>
     <div class="store-in" id="app-store">
     <div class="store-copy">
-        <span class="eyebrow">App Store</span>
         <h3 class="h2">Thirty small apps. All included.</h3>
         <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
         <ul class="chips">
