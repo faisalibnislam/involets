@@ -56,7 +56,7 @@ restyling raw HTML, and style against its tokens (`var(--*)`), never raw hex.
 | `app/involets-auth.jsx` | Landing desk, marketing bands, login/sign-up/reset, landing widgets. |
 | `app/involets-store-meta.js` | `window.IVMETA` — the store's editable layer (see below). |
 | `app/data.9.js` | `window.IV` — the data layer and its seed: 8 projects across 5 clients, 23 entries over two working weeks. Deliberately small and dense; see the note at the top of the file before adding records. |
-| `app/involets-pages.8.jsx`, `app/involets-mobile.jsx` | Static pages, the phone build. |
+| `app/involets-pages.8.jsx`, `app/involets-mobile.jsx` | Static pages; the OLD phone build, reached now only when the `platform` tweak asks for `mobile` (see "Phones and tablets"). |
 
 ## The backend
 
@@ -218,6 +218,26 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   only the wallpaper until the sign-in card is there. A step's check is a fact about `window`; add
   one when a new module becomes part of the desk's first render.
 
+## Phones and tablets
+
+**A phone gets the desk.** Since October 2026 every viewport renders `IVS.Desktop`; at or under
+`PHONE_MAX` (560px) it lays itself out as a phone (`phoneShell` in `involets-desktop.jsx`): a home screen
+on the wallpaper (the space switcher, notifications and the avatar along the top, a compact timer, every
+app in a four-column grid, Today and Unbilled, and a white dock of four), and each app full screen under
+a header with Back (the app's history) and Home. Because the screens are the desk's own, the phone has
+every feature the desk has. Screens adapt with `window.usePhone()` (`involets-screens.jsx`): `ScreenHeader`
+drops the title and back button the phone header already shows (`keepBack` keeps a back that header does
+not know, as in the App Store), Settings becomes a list that opens one section at a time, the App Store's
+rail becomes a search field and a row of chips, and the Timesheet's day list has compact rows. The
+`[data-phone]` block in `app.html` turns dialogs into bottom sheets and menus into action sheets.
+`involets-mobile.jsx` (`MobileApp`) is the old phone build, kept only for the `platform: 'mobile'` tweak.
+
+**A tablet gets the desk as it is**, one window at a time below `MIN_DESKTOP`, with the menu bar's date and
+name dropped under 1100px and larger targets on a coarse pointer (the tablet block in `app.html`).
+
+**Signed out, the power-on screen** shows only the wallpaper, and after 700ms without the sign-in screen
+the card returns with a moving bar (`is-slow`), so a phone compiling the modules never looks stuck.
+
 ## Teams and the Team plan
 
 **A space is personal or a team's.** The desk shows one space at a time (`IVDB.setSpace`, the
@@ -229,6 +249,17 @@ owned rows with no `teamId`** — so every query on `clients`, `projects`, `entr
 leaks into their own desk (`timer.ts`, `account.ts` and `desk.ts` all do). In a team's rows `userId` is
 who wrote the row, kept when a teammate edits it; the desk reads it as `by`. Projects carry `owner`
 (a member's user id). A team has its own `businessSettings` row (`by_team`): letterhead and numbering.
+
+**Moving a project between spaces** (`teams.moveProject`, `IVTEAM.MoveProjectDialog`, the "Move to …"
+items in every project menu): the project moves with its time entries and its invoices; its client is
+matched by name in the destination or copied there; ids are kept where free and renamed where not (an
+invoice's `entryIds` follow). Into a team: any member of an active team. Out of a team: the project's
+owner or the team's owner or an admin (`IVTEAM.moveTargets` offers only what the server allows). A
+running timer blocks it. The client drops the moved rows from IV and the shadow after the mutation, so a
+save in flight cannot resurrect them.
+
+**A team's picture** is `teams.mark`: a data URL the client cuts to 128px (`IVTEAM.squareImage`), set by
+an owner or admin (`teams.setMark`), drawn by `IVTEAM.TeamMark` wherever the team's letter was.
 
 **Who pays.** The plan is on the person (`users.plan`, `planSource` "stripe" or "gift"); holding it
 lets them own one team. Members join free. A team whose owner no longer holds the plan is read-only
@@ -277,6 +308,11 @@ cannot be undone by the person they are done to: a new password, a new email add
 deleting the account (`requireStepUp` in `convex/account.ts`). `IV2FA.useGate()` is kept for its
 callers' shape and no longer asks anything. Recovery codes are ten single-use strings; the console
 can see whether 2FA is on, never the secret.
+
+**Staff can delete an account** from the console (Users → a person → Delete…, owner and admin only):
+`admin.deleteUser` asks for the account's email typed back, ends every sign-in (`account.shutAccess`, shared
+with deleting your own), writes the audit log and schedules `account.purge`. The permanent owner and your
+own account cannot be deleted there.
 
 **Deleting an account is real.** Settings → Account → Delete (`IV2FA.DeleteAccount`) asks for the
 address typed back, then `account:deleteAccount` ends every sign-in at once and `account:purge`

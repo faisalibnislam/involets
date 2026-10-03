@@ -1541,6 +1541,14 @@ window.IVDB = window.IVDB || {};
       return true;
     },
 
+    /* Delete somebody's account (owner or admin): `confirm` is their email. */
+    deleteUser: async function (id, confirm) {
+      if (!client || !session) return false;
+      try { await client.mutation('admin:deleteUser', { id: id, confirm: confirm }); }
+      catch (e) { throw new Error(said(e, 'The account could not be deleted.')); }
+      return true;
+    },
+
     /* Called when setup finishes: what was chosen goes to the account. */
     completeOnboarding: async function (setup) {
       if (!session) throw new Error('Sign in first');
@@ -1759,6 +1767,38 @@ window.IVDB = window.IVDB || {};
     setRole: function (team, user, role) { return call('mutation', 'teams:setRole', { team: team, user: user, role: role }); },
     remove: function (team, user) { return call('mutation', 'teams:removeMember', { team: team, user: user }); },
     leave: function (team) { return call('mutation', 'teams:leave', { team: team }); },
+    /* The team's picture as a data URL, or null for its letter again. */
+    setMark: function (team, mark) { return call('mutation', 'teams:setMark', mark ? { team: team, mark: mark } : { team: team }, 'The picture could not be saved.'); },
+    /* Move a project, with its time and invoices, from the space on screen
+       to `to` (a team id, or '' for the personal space). Anything still
+       being saved goes first; then the moved rows leave this desk at once,
+       and from the shadow too, so the next save neither puts them back nor
+       sends their deletion. The live query confirms it a moment later. */
+    moveProject: async function (projectId, to) {
+      for (var waited = 0; busy() && waited < 8000; waited += 100) {
+        await new Promise(function (ok) { setTimeout(ok, 100); });
+      }
+      var args = { project: projectId };
+      if (space) args.from = space;
+      if (to) args.to = to;
+      var out = await call('mutation', 'teams:moveProject', args, 'The project could not be moved.');
+      var IV = window.IV;
+      if (IV) {
+        var proj = (IV.projectsAll || IV.projects || []).filter(function (x) { return x.id === projectId; })[0];
+        var gone = { projects: {}, entries: {}, invoices: {} };
+        gone.projects[projectId] = true;
+        (IV.entries || []).forEach(function (e) { if (e.project === projectId) gone.entries[e.id] = true; });
+        (IV.invoices || []).forEach(function (i) { if (i.projectId === projectId || (proj && !i.projectId && i.project === proj.name)) gone.invoices[i.id] = true; });
+        IV.projectsAll = (IV.projectsAll || []).filter(function (x) { return !gone.projects[x.id]; });
+        IV.projects = (IV.projects || []).filter(function (x) { return !gone.projects[x.id]; });
+        IV.entries = (IV.entries || []).filter(function (x) { return !gone.entries[x.id]; });
+        IV.invoices = (IV.invoices || []).filter(function (x) { return !gone.invoices[x.id]; });
+        Object.keys(gone).forEach(function (t) { if (shadow[t]) Object.keys(gone[t]).forEach(function (id) { delete shadow[t][id]; }); });
+        if (typeof IV.recount === 'function') IV.recount();
+        if (typeof IV.bump === 'function') IV.bump();
+      }
+      return out;
+    },
   };
 
   /* --------------------------------------------------------- billing ---

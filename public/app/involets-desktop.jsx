@@ -881,6 +881,10 @@ function Desk(props) {
     return six.concat(kept.filter((id) => DOCK_FIXED.indexOf(id) === -1));
   });
   const [drawer, setDrawer] = React.useState(false);
+  /* The phone opens on its home screen, not on whatever window was open last. */
+  const [phoneHome, setPhoneHome] = React.useState(true);
+  /* A project on its way to another space: { project, to } while the dialog is up. */
+  const [moveAsk, setMoveAsk] = React.useState(null);
   /* Kept with the rest of the desk's preferences rather than inside the drawer,
      which is unmounted whenever it is shut. */
   const [drawerLayout, setDrawerLayout] = React.useState((saved && saved.drawerLayout) || 'List');
@@ -1117,7 +1121,11 @@ function Desk(props) {
     /* Nothing recognisable to follow: leave the face alone rather than point
        it at an entry it was never about. */
     if (!showing) return;
-    const real = Math.max(0, Math.min(TIMER_CEILING, Math.round(showing.minutes || 0)));
+    /* The face is today's last sitting. One from an earlier day is not
+       "the sitting just stopped", and the menu bar read 0:34 on a day with
+       nothing tracked; before a timer has run today it reads 0:00. */
+    const ofToday = !IV.onToday || IV.onToday(showing);
+    const real = ofToday ? Math.max(0, Math.min(TIMER_CEILING, Math.round(showing.minutes || 0))) : 0;
     setMinutes((was) => (was === real ? was : real));
   });
 
@@ -2745,6 +2753,8 @@ function Desk(props) {
     { divider: true },
     { id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => editProject(pr) },
     { id: 'invoice', label: 'Create invoice', icon: 'file-text', onSelect: () => open('createInvoice', pr) },
+    /* to another space, with its time and invoices (IVTEAM.MoveProjectDialog) */
+    ...((window.IVTEAM && window.IVTEAM.moveTargets ? window.IVTEAM.moveTargets(pr) : []).map((t) => ({ id: 'mv:' + t.id, label: 'Move to ' + t.name, icon: 'folder-input', onSelect: () => setMoveAsk({ project: pr, to: t }) }))),
     { divider: true },
     pr.archived
       ? { id: 'restore', label: 'Restore project', icon: 'rotate-ccw', onSelect: () => restoreProject(pr) }
@@ -2892,7 +2902,7 @@ function Desk(props) {
         wallpaper={<WallpaperScreen current={paper} onPick={setPaper} embedded />}
       />
     );
-    if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
+    if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onMove={(pr, t) => setMoveAsk({ project: pr, to: t })} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
     if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
     if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} pageSize={docPageSize} onPageSize={setDocPageSize} />;
@@ -2908,118 +2918,157 @@ function Desk(props) {
 
   const activeWin = wins.filter((w) => w.key === focus)[0] || wins[wins.length - 1];
 
-  const phoneShell = (
-    <div
-      data-phone-shell=""
-      style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--bg-page)' }}
-    >
-      {/* The status bar carries only what is worth interrupting for: a running
-          timer and anything unread. 390px has no room for chrome that is
-          merely nice to have. */}
-      <div
-        data-part="menubar"
-        style={{
-          position: 'relative', zIndex: 900, flex: '0 0 auto',
-          display: 'flex', alignItems: 'center', gap: 8,
-          minHeight: 48, padding: '0 10px 0 12px',
-          paddingTop: 'env(safe-area-inset-top, 0px)',
-          background: 'var(--bar-bg, rgb(255 253 249 / .82))',
-          backdropFilter: 'blur(26px) saturate(1.8)', WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
-          borderBottom: '1px solid var(--border-hairline)',
-        }}
-      >
-        {activeWin && histAt(activeWin, -1) ? (
-          <button
-            type="button"
-            aria-label={backLabelFor(activeWin) || 'Back'}
-            onClick={() => step(activeWin.key, -1)}
-            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, marginLeft: -6, flex: '0 0 auto', border: 'none', borderRadius: 'var(--radius-pill)', background: 'transparent', color: 'var(--text-title)', cursor: 'pointer' }}
-          >
-            <Icon name="chevron-left" size={20} />
-          </button>
-        ) : (
-          <C.Wordmark mark height={19} />
-        )}
-        <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {activeWin ? titleFor(activeWin.app, activeWin.record) : 'Involets'}
+  /* ---------- the phone (October 2026) ----------
+     A home screen on the wallpaper, as a phone has: the space switcher and
+     notifications along the top, the timer and today's figures as widgets,
+     every app in a grid, and the four daily ones in a dock. An app opens
+     full screen over it, with the desk's own screens, so the phone has
+     everything the desk has; Back walks the app's history and then comes
+     home. */
+  const phoneGo = (id, record) => { setPhoneHome(false); open(id, record); };
+  const phoneGrid = DOCK_ALL.filter((id) => id !== 'widgets' && APPS[id])
+    .map((id) => ({ id: id, label: APPS[id].label }))
+    .concat(installed.filter((aid) => window.IVADD.byId(aid)).map((aid) => ({ id: 'addon:' + aid, label: window.IVADD.byId(aid).name })));
+  const PHONE_DOCK = ['time', 'projects', 'invoices', 'clients'];
+  const phoneWho = String(IV.business.ownerName || (window.IV_SESSION && window.IV_SESSION.name) || '').split(' ')[0];
+  const phoneHour = baseDate().getHours();
+  const phoneHello = (phoneHour < 12 ? 'Good morning' : phoneHour < 18 ? 'Good afternoon' : 'Good evening') + (phoneWho ? ', ' + phoneWho : '');
+  const phoneBell = (onGlass) => (
+    <C.BarMenu
+      align="right"
+      panelWidth={296}
+      label={
+        <span data-phone-round={onGlass ? '' : undefined} style={{ position: 'relative', display: 'inline-flex', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: onGlass ? 'rgb(255 255 255 / .82)' : 'transparent', color: 'var(--text-title)' }}>
+          <Icon name="bell" size={18} />
+          {unread && notif.badge !== false ? <span style={{ position: 'absolute', top: 7, right: 8, width: 8, height: 8, borderRadius: '50%', background: 'var(--status-overdue)', border: '2px solid var(--p-white)' }} /> : null}
         </span>
-
-        {running ? (
-          <button
-            type="button"
-            aria-label="Open the timesheet"
-            onClick={() => open('time')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 10px', flex: '0 0 auto', border: 'none', borderRadius: 'var(--radius-pill)', background: 'var(--paper-lavender)', color: 'var(--ink-lavender)', cursor: 'pointer' }}
-          >
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--status-running)' }} />
-            <Duration minutes={minutes} format="clock" size="sm" />
-          </button>
-        ) : null}
-
-        <C.BarMenu
-          align="right"
-          panelWidth={296}
-          label={
-            <span style={{ position: 'relative', display: 'inline-flex', width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="bell" size={17} />
-              {unread && notif.badge !== false ? <span style={{ position: 'absolute', top: 2, right: 2, width: 8, height: 8, borderRadius: '50%', background: 'var(--status-overdue)', border: '2px solid var(--surface-paper)' }} /> : null}
-            </span>
-          }
-          render={(dismiss) => (
-            <C.NotificationCentre
-              fresh={fresh}
-              read={readList}
-              onOpen={(n) => { markRead(n.id); n.action(); dismiss(); }}
-              onMarkAll={() => setReadNotes(notes.map((n) => n.id))}
-            />
-          )}
+      }
+      render={(dismiss) => (
+        <C.NotificationCentre
+          fresh={fresh}
+          read={readList}
+          onOpen={(n) => { markRead(n.id); setPhoneHome(false); n.action(); dismiss(); }}
+          onMarkAll={() => setReadNotes(notes.map((n) => n.id))}
         />
+      )}
+    />
+  );
+  const phoneCard = { position: 'relative', borderRadius: 22, background: 'var(--p-white)', boxShadow: 'var(--shadow-sm)', color: 'var(--text-title)' };
+  const showHome = phoneHome || !activeWin;
+
+  const phoneShell = (
+    <div data-phone-shell="" style={{ position: 'absolute', inset: 0, zIndex: 1, overflow: 'hidden', background: 'var(--bg-page)' }}>
+      {/* ---- home ---- */}
+      <div data-phone-home="" aria-hidden={showHome ? undefined : 'true'} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', visibility: showHome ? 'visible' : 'hidden' }}>
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}><WallLayers w={wall} /></div>
+        <div data-phone-scroll="" style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 118px)' }}>
+          <div data-part="menubar" data-phone-top="" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
+            {window.IVTEAM && window.IVTEAM.SpaceMenu ? (
+              <window.IVTEAM.SpaceMenu onManage={() => { setSettingsTab('team'); phoneGo('settings'); }} onToast={setToast} />
+            ) : <C.Wordmark height={20} />}
+            <span style={{ flex: 1 }} />
+            {phoneBell(false)}
+            <button type="button" aria-label="Settings" onClick={() => phoneGo('settings')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', flex: '0 0 auto' }}>
+              <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={30} />
+            </button>
+          </div>
+
+          <div style={{ margin: '18px 4px 16px' }}>
+            <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 'var(--fw-medium)', color: 'var(--p-black)' }}>
+              {baseDate().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+            </span>
+            <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-serif)', fontSize: 28, lineHeight: 1.15, letterSpacing: '-0.02em', color: 'var(--p-black)' }}>{phoneHello}</span>
+          </div>
+
+          {/* the timer, compact: the clock, what it is on, and one big button */}
+          <div data-phone-widget="timer" style={Object.assign({}, phoneCard, { padding: '16px 16px 12px' })}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 'var(--fw-medium)' }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: running ? 'var(--status-running)' : 'var(--border-strong)' }} />
+                  {running ? 'Tracking' : 'Timer'}
+                </span>
+                <Duration minutes={minutes} size="timer" format="clock" style={{ display: 'block', marginTop: 6 }} />
+                <button type="button" onClick={() => editTimer()} style={{ display: 'block', maxWidth: '100%', marginTop: 2, padding: 0, border: 'none', background: 'transparent', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-secondary)', textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                  {running && p.id ? p.name + ' · ' + p.client : (IV.projects.length ? 'Choose what to track' : 'Nothing running')}
+                </button>
+              </div>
+              <TimerButton running={running} size="lg" onClick={toggleTimer} label={running ? 'Stop timer' : 'Start timer'} />
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--rule)' }}>
+              <Button size="sm" variant="ghost" iconLeft="plus" onClick={() => openSheet({ mode: 'add' })}>Add time</Button>
+              <span style={{ flex: 1 }} />
+              <Button size="sm" variant="ghost" iconLeft="clock" onClick={() => phoneGo('time')}>Timesheet</Button>
+            </div>
+          </div>
+
+          {/* every app */}
+          <div data-phone-grid="" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '18px 6px', marginTop: 22 }}>
+            {phoneGrid.map((a) => (
+              <button key={a.id} type="button" onClick={() => phoneGo(a.id)} aria-label={a.label}
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: 0, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}>
+                <window.IVICONS.AppIcon app={a.id.replace(/^addon:/, '')} icon={a.id.indexOf('addon:') === 0 && window.IVADD.byId(a.id.slice(6)) ? window.IVADD.byId(a.id.slice(6)).icon : undefined} size={58} lift />
+                <span data-phone-label="" style={{ maxWidth: '100%', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 'var(--fw-medium)', lineHeight: 1.2, color: 'var(--p-black)', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '1px 6px', borderRadius: 999, background: 'rgb(255 255 255 / .62)' }}>{a.label}</span>
+              </button>
+            ))}
+          </div>
+          {/* today and unbilled, side by side */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 24 }}>
+            <button type="button" data-phone-widget="today" onClick={() => phoneGo('time')} style={Object.assign({}, phoneCard, { padding: 16, border: 'none', textAlign: 'left', cursor: 'pointer' })}>
+              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 'var(--fw-medium)', marginBottom: 8 }}>Today</span>
+              <Duration minutes={todayTracked} size="lg" />
+              <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-secondary)' }}>{todayCaption}</span>
+            </button>
+            <button type="button" data-phone-widget="unbilled" onClick={() => { setProjectFilter('Unbilled'); phoneGo('projects'); }} style={Object.assign({}, phoneCard, { padding: 16, border: 'none', textAlign: 'left', cursor: 'pointer', background: 'var(--paper-butter)' })}>
+              <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 'var(--fw-medium)', marginBottom: 8 }}>Unbilled</span>
+              <Money amount={unbilled} size="lg" />
+              <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                {unbilledProjects.length ? 'across ' + unbilledProjects.length + (unbilledProjects.length === 1 ? ' project' : ' projects') : 'everything is billed'}
+              </span>
+            </button>
+          </div>
+
+        </div>
+
+        {/* the dock */}
+        <nav data-part="tabbar" aria-label="Dock" style={{ position: 'absolute', left: 16, right: 16, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)', display: 'flex', justifyContent: 'space-around', padding: 10, borderRadius: 28, background: 'var(--p-white)', boxShadow: 'var(--shadow-md)', zIndex: 2 }}>
+          {PHONE_DOCK.map((id) => (
+            <button key={id} type="button" aria-label={APPS[id].label} onClick={() => phoneGo(id)} style={{ display: 'inline-flex', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}>
+              <window.IVICONS.AppIcon app={id} size={54} />
+            </button>
+          ))}
+        </nav>
       </div>
 
-      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {activeWin ? (
-          <div key={activeWin.key} data-phone-screen="" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {/* ---- an app, full screen ---- */}
+      {!showHome && activeWin ? (
+        <div data-phone-app-view="" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg-page)' }}>
+          <div data-part="menubar" style={{ position: 'relative', zIndex: 900, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, minHeight: 54, padding: '0 8px', paddingTop: 'env(safe-area-inset-top, 0px)', background: 'var(--p-white)', borderBottom: '1px solid var(--rule)' }}>
+            <button
+              type="button"
+              aria-label={histAt(activeWin, -1) ? (backLabelFor(activeWin) || 'Back') : 'Home'}
+              onClick={() => (histAt(activeWin, -1) ? step(activeWin.key, -1) : setPhoneHome(true))}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 2, height: 40, padding: '0 10px 0 4px', flex: '0 0 auto', border: 'none', borderRadius: 999, background: 'transparent', color: 'var(--text-title)', fontFamily: 'var(--font-sans)', fontSize: 15, cursor: 'pointer' }}
+            >
+              <Icon name="chevron-left" size={22} />
+              {histAt(activeWin, -1) ? 'Back' : 'Home'}
+            </button>
+            <span style={{ flex: 1, minWidth: 0, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 16, fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {titleFor(activeWin.app, activeWin.record)}
+            </span>
+            {running ? (
+              <button type="button" aria-label="Open the timesheet" onClick={() => open('time')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 10px', flex: '0 0 auto', border: 'none', borderRadius: 999, background: 'var(--paper-sage)', color: 'var(--text-title)', cursor: 'pointer' }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--status-running)' }} />
+                <Duration minutes={minutes} format="clock" size="sm" />
+              </button>
+            ) : <span style={{ width: 74, flex: '0 0 auto' }} />}
+          </div>
+          <div key={activeWin.key} data-phone-screen="" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             {screenFor(activeWin)}
           </div>
-        ) : null}
-      </div>
-
-      {/* Four apps a freelancer opens daily, and everything else behind More —
-          five 44px targets is what fits the thumb, not eleven dock tiles. */}
-      <nav
-        data-part="tabbar"
-        aria-label="Apps"
-        style={{
-          flex: '0 0 auto', display: 'flex', alignItems: 'stretch', zIndex: 800,
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          background: 'var(--bar-bg, rgb(255 253 249 / .82))',
-          backdropFilter: 'blur(26px) saturate(1.8)', WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
-          borderTop: '1px solid var(--border-hairline)',
-        }}
-      >
-        {PHONE_TABS.concat(['__more']).map((id) => {
-          const more = id === '__more';
-          const on = !more && activeWin && activeWin.app === id;
-          const label = more ? 'More' : APPS[id].label;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-label={more ? 'All apps' : label}
-              aria-current={on ? 'page' : undefined}
-              onClick={() => (more ? setDrawer(true) : open(id))}
-              style={{
-                flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                gap: 3, minHeight: 56, padding: '7px 2px', border: 'none', background: 'transparent', cursor: 'pointer',
-                color: on ? 'var(--text-title)' : 'var(--text-muted)',
-              }}
-            >
-              <window.IVICONS.AppIcon app={more ? 'drawer' : id} size={26} style={{ opacity: on ? 1 : 0.62 }} />
-              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: on ? 'var(--fw-semibold)' : 'var(--fw-regular)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{label}</span>
-            </button>
-          );
-        })}
-      </nav>
+        </div>
+      ) : null}
     </div>
   );
 
@@ -3208,7 +3257,7 @@ function Desk(props) {
             panelWidth={214}
             label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
               <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={20} />
-              <span style={{ color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>{String(IV.business.ownerName || IV.business.name || '').trim().split(' ')[0] || 'You'}</span>
+              <span data-menu-name="" style={{ color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>{String(IV.business.ownerName || IV.business.name || '').trim().split(' ')[0] || 'You'}</span>
             </span>}
             render={(dismiss) => (
               <React.Fragment>
@@ -3532,6 +3581,10 @@ function Desk(props) {
         />
         </div>
 
+        {moveAsk && window.IVTEAM && window.IVTEAM.MoveProjectDialog ? (
+          <window.IVTEAM.MoveProjectDialog project={moveAsk.project} to={moveAsk.to} onClose={() => setMoveAsk(null)} onToast={setToast}
+            onDone={() => setMoveAsk(null)} />
+        ) : null}
         {drawer ? (
           <C.AppDrawer
             layout={drawerLayout}
@@ -3557,7 +3610,7 @@ function Desk(props) {
 
         {toast ? (
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: DOCK_RESERVE + 12, display: 'flex', justifyContent: 'center', zIndex: C.Z.toast }}>
-            <Toast tone={toast.tone} message={toast.message} actionLabel={toast.actionLabel} onDismiss={() => setToast(null)} />
+            <Toast tone={toast.tone} message={toast.message} actionLabel={toast.actionLabel} onAction={toast.onAction ? () => { toast.onAction(); setToast(null); } : undefined} onDismiss={() => setToast(null)} />
           </div>
         ) : null}
 

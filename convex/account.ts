@@ -143,6 +143,27 @@ export const confirmEmailChange = mutation({
    records then go in batches (purge, below), because a freelancer with
    years of entries is more than one mutation may write, and the user row
    goes last so a purge that is interrupted can always find its way back. */
+/* Everything that lets anybody back into an account: its sign-in methods
+   and every session, the Mac app's and the extension's included. Shared by
+   deleting your own account and by staff deleting one (admin.deleteUser). */
+export async function shutAccess(ctx: MutationCtx, userId: Id<"users">) {
+  const accounts = await ctx.db
+    .query("authAccounts")
+    .withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
+    .collect();
+  for (const a of accounts) {
+    const codes = await ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", a._id)).collect();
+    for (const c of codes) await ctx.db.delete(c._id);
+    await ctx.db.delete(a._id);
+  }
+  const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", userId)).collect();
+  for (const s of sessions) {
+    const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).collect();
+    for (const t of tokens) await ctx.db.delete(t._id);
+    await ctx.db.delete(s._id);
+  }
+}
+
 export const deleteAccount = mutation({
   args: { confirm: v.string() },
   handler: async (ctx, { confirm }) => {
@@ -156,21 +177,7 @@ export const deleteAccount = mutation({
       throw new ConvexError({ code: "forbidden", message: "The console's permanent owner cannot be deleted from Settings." });
     }
 
-    const accounts = await ctx.db
-      .query("authAccounts")
-      .withIndex("userIdAndProvider", (q) => q.eq("userId", who.userId))
-      .collect();
-    for (const a of accounts) {
-      const codes = await ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", a._id)).collect();
-      for (const c of codes) await ctx.db.delete(c._id);
-      await ctx.db.delete(a._id);
-    }
-    const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", who.userId)).collect();
-    for (const s of sessions) {
-      const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).collect();
-      for (const t of tokens) await ctx.db.delete(t._id);
-      await ctx.db.delete(s._id);
-    }
+    await shutAccess(ctx, who.userId);
 
     await ctx.db.insert("auditLog", {
       at: Date.now(), actor: "the account holder", actorRole: who.user.role ?? "user",

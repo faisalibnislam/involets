@@ -98,7 +98,7 @@ export const mine = query({
       const count = (await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", t._id)).collect()).length;
       const owner = await ctx.db.get(t.ownerId);
       teams.push({
-        id: t._id, name: t.name, role: m.role, members: count,
+        id: t._id, name: t.name, mark: t.mark ?? null, role: m.role, members: count,
         owner: personOf(owner).name, active: !!owner && owner.plan === "team",
       });
     }
@@ -137,7 +137,7 @@ export const members = query({
       invites.push({ id: i._id, email: i.email, at: i.createdAt, by: personOf(by).name });
     }
     return {
-      team: { id: team._id, name: team.name, active: await teamActive(ctx, team) },
+      team: { id: team._id, name: team.name, mark: team.mark ?? null, active: await teamActive(ctx, team) },
       me: { role: member.role },
       max: TEAM_MAX,
       members: people,
@@ -186,6 +186,20 @@ export const rename = mutation({
     const title = name.trim().slice(0, 60);
     if (!title) throw new ConvexError("Give the team a name.");
     await ctx.db.patch(teamId, { name: title });
+  },
+});
+
+/* The team's picture, or none (back to its letter). Owner or admin. A data
+   URL of an image, kept small: the client cuts it to a 128px square. */
+export const setMark = mutation({
+  args: { team: v.id("teams"), mark: v.optional(v.string()) },
+  handler: async (ctx, { team: teamId, mark }) => {
+    await requireMember(ctx, teamId, ["owner", "admin"]);
+    if (mark !== undefined) {
+      if (!/^data:image\/(png|jpeg|webp);base64,/.test(mark)) throw new ConvexError("That picture could not be read. Try a PNG or JPEG.");
+      if (mark.length > 120000) throw new ConvexError("That picture is too large. Try a smaller one.");
+    }
+    await ctx.db.patch(teamId, { mark });
   },
 });
 
@@ -291,5 +305,117 @@ export const leave = mutation({
     const { member } = await requireMember(ctx, teamId);
     if (member.role === "owner") throw new ConvexError("The owner cannot leave their own team.");
     await ctx.db.delete(member._id);
+  },
+});
+
+/* ---------------------------------------------------------------------------
+   Moving a project between spaces (October 2026): from your personal space
+   into a team you are in, out of a team into your personal space, or from
+   one team to another.
+
+   The project travels with everything that is about it: its time entries
+   and its invoices, so billed hours, rollbacks and the client's history stay
+   whole. Its client is matched to one of the same name in the destination,
+   or copied there (the original stays, it may have other projects). Ids are
+   kept where they are free in the destination and renamed where they are
+   not, and an invoice's entry list follows the renamed entries.
+
+   Into a team: any member, while the team's plan is active. Out of a team:
+   the project's owner, or the team's owner or an admin, so nobody can take
+   shared work away from a team they merely belong to. A running timer has
+   to be stopped first. */
+type Space = { team: Id<"teams"> | null; userId: Id<"users"> };
+
+type Moved = "clients" | "projects" | "entries" | "invoices";
+async function rowsIn<T extends Moved>(ctx: MutationCtx, table: T, s: Space): Promise<Doc<T>[]> {
+  const rows = s.team
+    ? await ctx.db.query(table as Moved).withIndex("by_team", (q) => q.eq("teamId", s.team!)).collect()
+    : (await ctx.db.query(table as Moved).withIndex("by_user", (q) => q.eq("userId", s.userId)).collect()).filter((r) => r.teamId === undefined);
+  return rows as unknown as Doc<T>[];
+}
+
+export const moveProject = mutation({
+  args: { project: v.string(), from: v.optional(v.id("teams")), to: v.optional(v.id("teams")) },
+  handler: async (ctx, { project, from, to }) => {
+    const who = await requireTrusted(ctx);
+    if ((from ?? null) === (to ?? null)) throw new ConvexError({ code: "same", message: "The project is already there." });
+
+    if (from) {
+      const src = await requireMember(ctx, from);
+      if (!(await teamActive(ctx, src.team))) throw new ConvexError({ code: "team-inactive", message: "This team's plan has ended, so its space is read-only." });
+    }
+    let destName = "your personal space";
+    if (to) {
+      const dst = await requireMember(ctx, to);
+      if (!(await teamActive(ctx, dst.team))) throw new ConvexError({ code: "team-inactive", message: "That team's plan has ended, so it cannot take new work." });
+      destName = dst.team.name;
+    }
+    const src: Space = { team: from ?? null, userId: who.userId };
+    const dst: Space = { team: to ?? null, userId: who.userId };
+
+    const srcProjects = await rowsIn(ctx, "projects", src);
+    const proj = srcProjects.find((p) => p.id === project);
+    if (!proj) throw new ConvexError({ code: "not-found", message: "That project is not in this space." });
+    if (from) {
+      const m = await membership(ctx, from, who.userId);
+      const mayTake = !!m && (m.role === "owner" || m.role === "admin" || proj.owner === String(who.userId));
+      if (!mayTake) throw new ConvexError({ code: "forbidden", message: "Only the project's owner or the team's owner or an admin can move it out of the team." });
+    }
+
+    const entries = (await rowsIn(ctx, "entries", src)).filter((e) => e.projectId === project);
+    if (entries.some((e) => e.running)) throw new ConvexError({ code: "running", message: "Stop the timer on this project before moving it." });
+    const invoices = (await rowsIn(ctx, "invoices", src)).filter((i) => i.projectId === project
+      || (!i.projectId && i.project === proj.name && (i.clientId ?? null) === (proj.clientId ?? null)));
+
+    /* ids already used in the destination, per table */
+    const taken = async (table: Moved) => new Set((await rowsIn(ctx, table, dst)).map((r) => r.id));
+    const free = (used: Set<string>, id: string) => {
+      let out = id, n = 1;
+      while (used.has(out)) out = id + "-" + (n++);
+      used.add(out);
+      return out;
+    };
+
+    /* the client: matched by name, or copied */
+    let clientId: string | undefined = proj.clientId;
+    let client: "matched" | "copied" | null = null;
+    if (proj.clientId) {
+      const source = (await rowsIn(ctx, "clients", src)).find((c) => c.id === proj.clientId);
+      if (source) {
+        const there = (await rowsIn(ctx, "clients", dst)).find((c) => clean(c.name) === clean(source.name));
+        if (there) { clientId = there.id; client = "matched"; }
+        else {
+          clientId = free(await taken("clients"), source.id);
+          await ctx.db.insert("clients", {
+            userId: who.userId, id: clientId, name: source.name, contact: source.contact, email: source.email,
+            address: source.address, createdAt: Date.now(), ...(to ? { teamId: to } : {}),
+          });
+          client = "copied";
+        }
+      }
+    }
+
+    const owned = (row: { userId: Id<"users"> }) => (to ? row.userId : who.userId);
+    const projectId = free(await taken("projects"), proj.id);
+    await ctx.db.patch(proj._id, {
+      id: projectId, clientId, teamId: to ?? undefined, userId: owned(proj),
+      owner: to ? String(who.userId) : undefined,
+    });
+
+    const usedEntries = await taken("entries");
+    const renamed: Record<string, string> = {};
+    for (const e of entries) {
+      const id = free(usedEntries, e.id);
+      renamed[e.id] = id;
+      await ctx.db.patch(e._id, { id, projectId, teamId: to ?? undefined, userId: owned(e) });
+    }
+    const usedInvoices = await taken("invoices");
+    for (const i of invoices) {
+      await ctx.db.patch(i._id, {
+        id: free(usedInvoices, i.id), projectId, clientId, teamId: to ?? undefined, userId: owned(i),
+        entryIds: (i.entryIds || []).map((x) => renamed[x] || x),
+      });
+    }
+    return { project: projectId, name: proj.name, to: destName, entries: entries.length, invoices: invoices.length, client };
   },
 });

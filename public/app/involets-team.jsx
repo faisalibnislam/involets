@@ -30,13 +30,37 @@ const teamsApi = () => db().teams || null;
 
 /* The live answer to teams:mine — the plan, the teams, the invitations. */
 function useTeams() {
-  const [data, setData] = React.useState(null);
+  const [data, setData] = React.useState(lastTeams);
   React.useEffect(() => {
     const api = teamsApi();
     if (!api || !api.watch) return undefined;
-    return api.watch((d) => setData(d));
+    return api.watch((d) => { lastTeams = d; setData(d); });
   }, [db().online]);
   return data;
+}
+
+/* The last answer, for menus built outside a component (the desk's project
+   menu asks where a project can move to). The space switcher keeps it
+   current while the desk is open. */
+let lastTeams = null;
+
+/* Where a project in the space on screen can move: Personal, and every team
+   you are in whose plan is active, less the space it is already in. */
+function moveTargets(project) {
+  const here = db().space ? db().space() : '';
+  const out = [];
+  /* Out of a team only for the project's owner or the team's owner or an
+     admin, as the server rules (teams.moveProject); others are not offered
+     a move they would be refused. */
+  if (here) {
+    const role = db().team && db().team.role;
+    const me = db().auth && db().auth.userId ? db().auth.userId() : '';
+    const mayTake = role === 'owner' || role === 'admin' || (project && project.owner && project.owner === me);
+    if (!mayTake) return out;
+    out.push({ id: '', name: 'Personal' });
+  }
+  ((lastTeams && lastTeams.teams) || []).forEach((t) => { if (t.id !== here && t.active) out.push({ id: t.id, name: t.name, mark: t.mark || null }); });
+  return out;
 }
 
 /* The people of one team, live. */
@@ -65,8 +89,9 @@ function Face({ person, size }) {
   );
 }
 
-function TeamMark({ name, size }) {
+function TeamMark({ name, size, src }) {
   const s = size || 18;
+  if (src) return <img src={src} alt="" width={s} height={s} style={{ display: 'block', width: s, height: s, flex: '0 0 auto', borderRadius: Math.round(s * 0.3), objectFit: 'cover' }} />;
   return (
     <span aria-hidden="true" style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: s, height: s, flex: '0 0 auto',
@@ -84,7 +109,7 @@ function SpaceLabel({ waiting }) {
   return (
     <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
       {waiting ? <span aria-label="An invitation is waiting" style={{ position: 'absolute', left: -3, top: -2, width: 7, height: 7, borderRadius: '50%', background: 'var(--p-red)', boxShadow: '0 0 0 2px var(--p-white)' }} /> : null}
-      {team ? <TeamMark name={team.name} size={17} /> : <Icon name="user" size={13} />}
+      {team ? <TeamMark name={team.name} src={team.mark} size={17} /> : <Icon name="user" size={13} />}
       <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{team ? team.name : 'Personal'}</span>
       {team && db().teamInactive ? (
         <span title="This team's plan has ended. Its space is read-only until its owner renews it." style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
@@ -285,7 +310,20 @@ function TeamCard({ teamId, onToast }) {
   return (
     <Card padding="lg">
       <div style={{ ...row, flexWrap: 'wrap' }}>
-        <TeamMark name={data.team.name} size={34} />
+        {manage ? (
+          <label title="Change the team's picture" style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto', cursor: 'pointer' }}>
+            <TeamMark name={data.team.name} src={data.team.mark} size={44} />
+            <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: 'var(--p-white)', boxShadow: 'var(--shadow-sm)', color: 'var(--text-title)' }}><Icon name="camera" size={11} /></span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a picture for the team" style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files && e.target.files[0];
+                e.target.value = '';
+                if (!file || !/^image\//.test(file.type)) return;
+                squareImage(file, 128).then((url) => teamsApi().setMark(teamId, url))
+                  .then(() => onToast({ tone: 'success', message: 'Team picture changed' }), fail);
+              }} />
+          </label>
+        ) : <TeamMark name={data.team.name} src={data.team.mark} size={44} />}
         <div style={{ flex: 1, minWidth: 0 }}>
           {rename !== null ? (
             <div style={{ ...row, gap: 8 }}>
@@ -300,6 +338,7 @@ function TeamCard({ teamId, onToast }) {
             </React.Fragment>
           )}
         </div>
+        {manage && rename === null && data.team.mark ? <Button size="sm" variant="ghost" onClick={() => teamsApi().setMark(teamId, null).then(() => onToast({ tone: 'neutral', message: 'Team picture removed' }), fail)}>Remove picture</Button> : null}
         {manage && rename === null ? <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => setRename(data.team.name)}>Rename</Button> : null}
       </div>
 
@@ -342,14 +381,19 @@ function TeamCard({ teamId, onToast }) {
       {manage && data.team.active ? (
         <div style={{ marginTop: 16 }}>
           <Divider />
-          <div style={{ ...row, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 16 }}>
+          {/* The label above and the hint below the pair, so the field and the
+              button share one line and one height. */}
+          <label htmlFor="tm-invite" style={{ display: 'block', marginTop: 16, marginBottom: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Invite by email</label>
+          <div style={{ ...row, alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 260px' }}>
-              <Input id="tm-invite" type="email" label="Invite by email" placeholder="name@studio.com" value={email}
-                hint={used >= MAX ? 'The team is full. Remove someone or cancel an invitation to invite another.' : (MAX - used) + ' places left. Joining is free for them.'}
+              <Input id="tm-invite" type="email" placeholder="name@studio.com" value={email}
                 onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') invite(); }} />
             </div>
             <Button iconLeft="send" disabled={busy || used >= MAX || !email.trim()} onClick={invite}>{busy ? 'Sending…' : 'Send invite'}</Button>
           </div>
+          <p style={{ margin: '6px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+            {used >= MAX ? 'The team is full. Remove someone or cancel an invitation to invite another.' : (MAX - used) + ' places left. Joining is free for them.'}
+          </p>
         </div>
       ) : null}
 
@@ -454,8 +498,87 @@ function InactiveNote() {
   );
 }
 
+/* A picture cut to a centred square of `size` pixels, as a data URL: small
+   enough to keep on the team's row and draw anywhere. */
+function squareImage(file, size) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That picture could not be read. Try a PNG or JPEG.')); };
+    img.src = url;
+  });
+}
+
+/* ------------------------------------------------- moving a project ---
+   Asked before it happens, because it changes who can see the work. What
+   moves is said in full: the time and the invoices go with the project, and
+   the client is matched or copied. After it, one tap opens the space it went
+   to. */
+function MoveProjectDialog({ project, to, onClose, onToast }) {
+  const { Modal } = DS;
+  const IV = window.IV || {};
+  const [busy, setBusy] = React.useState(false);
+  const entries = (IV.entries || []).filter((e) => e.project === project.id);
+  const invoices = (IV.invoices || []).filter((i) => i.projectId === project.id);
+  const running = entries.some((e) => e.running);
+  const into = to.id ? to.name : 'your personal space';
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const move = () => {
+    setBusy(true);
+    teamsApi().moveProject(project.id, to.id).then((out) => {
+      setBusy(false);
+      onClose();
+      onToast({
+        tone: 'success',
+        message: project.name + ' moved to ' + (to.id ? to.name : 'Personal'),
+        actionLabel: 'Open ' + (to.id ? to.name : 'Personal'),
+        onAction: () => { if (db().setSpace) db().setSpace(to.id); },
+      });
+    }, (e) => { setBusy(false); onToast({ tone: 'danger', message: e.message }); });
+  };
+  return (
+    <Modal
+      open
+      width={480}
+      title={'Move ' + project.name + ' to ' + (to.id ? to.name : 'Personal') + '?'}
+      description={to.id
+        ? 'Everyone in ' + to.name + ' will see it and can change it, and it will be yours as its owner.'
+        : 'It will be in your personal space, where only you can see it. Nobody in the team will see it after this.'}
+      onClose={() => (busy ? null : onClose())}
+      footer={(
+        <React.Fragment>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button iconLeft="folder-input" disabled={busy || running} onClick={move}>{busy ? 'Moving…' : 'Move project'}</Button>
+        </React.Fragment>
+      )}
+    >
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {[
+          ['clock', count(entries.length, 'time entry', 'time entries') + ' go with it'],
+          ['file-text', invoices.length ? count(invoices.length, 'invoice', 'invoices') + ' go with it, numbers unchanged' : 'No invoices to move'],
+          ['users', project.client ? 'Its client, ' + project.client + ', is matched to a client of the same name in ' + into + ', or copied there' : 'It has no client'],
+        ].map(([ic, t]) => (
+          <li key={ic} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-body)' }}>
+            <span style={{ display: 'inline-flex', marginTop: 1, color: 'var(--text-muted)' }}><Icon name={ic} size={16} /></span>{t}
+          </li>
+        ))}
+      </ul>
+      {running ? <Alert tone="warning" title="The timer is running on this project" style={{ marginTop: 14 }}>Stop it first, then move the project.</Alert> : null}
+    </Modal>
+  );
+}
+
 Object.assign(window.IVTEAM, {
   useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, TeamSettings, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  TeamMark, moveTargets, MoveProjectDialog, squareImage,
   PRICE, MAX,
   Loader: () => null,
 });

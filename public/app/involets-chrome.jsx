@@ -409,7 +409,7 @@ function LiveClock({ hour12 }) {
       style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}
       title={tz || Intl.DateTimeFormat().resolvedOptions().timeZone}
     >
-      {date}&nbsp;&nbsp;{time}
+      <span data-menu-date="">{date}&nbsp;&nbsp;</span>{time}
     </span>
   );
 }
@@ -2651,7 +2651,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.6.16';
+const APP_VERSION = '1.7.00';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

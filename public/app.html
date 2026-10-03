@@ -135,6 +135,13 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 #iv-boot.is-out { --iv-left: 0; }
 #iv-boot.is-out .wall { transition: none; }
 #iv-boot.is-out > :not(.wall) { display: none; }
+/* …unless the sign-in screen is slow to arrive (a phone compiles the
+   modules for a few seconds): after a moment the card comes back with a
+   bar that moves without counting, so the wallpaper never looks stuck. */
+#iv-boot.is-out.is-slow > .card { display: flex; }
+#iv-boot.is-out.is-slow .fill { width: 38%; animation: iv-indet 1.1s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+@keyframes iv-indet { from { margin-left: 0; } to { margin-left: 62%; } }
+@media (prefers-reduced-motion: reduce) { #iv-boot.is-out.is-slow .fill { animation: none; width: 100%; opacity: .5; } }
 #iv-boot.is-out.is-open { transition: opacity 220ms ease; opacity: 0; }
 /* The desk's own centred caption ("Waking up your workspace…") said what
    this screen now says, just after it; the desk still assembles, silently. */
@@ -273,9 +280,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       if (wall) wall.style.display = 'none';
     }
     first.setAttribute('aria-label', 'Opening Involets');
+    var slow = setTimeout(function () {
+      if (document.querySelector(ENTRY)) return;
+      var ln = first.querySelector('.line span');
+      if (ln) ln.textContent = 'Opening Involets';
+      first.classList.add('is-slow');
+    }, 700);
     var outTick = setInterval(function () {
       if (!document.querySelector(ENTRY)) return;
       clearInterval(outTick);
+      clearTimeout(slow);
       first.classList.add('is-open');
       setTimeout(function () { first.classList.add('is-gone'); }, 260);
     }, 50);
@@ -1273,6 +1287,21 @@ section > div > header { position: relative; z-index: 20; }
    behind it — the business name below it is the mark in every other case. */
 [data-part="doc"][data-mark="none"] header > div:first-child > span:first-child { display: none !important; }
 
+/* ======================= tablet =======================
+   Between the phone and a full desk (an iPad, a narrow window) the menu bar
+   has the same eight things in less room, and the app's name was drawn over
+   the clock. The date and the account's name step out; the time, the timer
+   and the avatar stay, and the app's name ends in an ellipsis if it must. */
+@media (max-width: 1100px) {
+  [data-part="menubar"] [data-menu-date], [data-part="menubar"] [data-menu-name] { display: none; }
+  [data-part="menubar"] > div[style*="flex: 1 1 0%"] { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+/* A finger, not a pointer: targets on the desk's chrome grow to 40px. */
+@media (pointer: coarse) {
+  [data-part="dock"] button { min-width: 40px; min-height: 40px; }
+  section[data-part="window"] header[data-part="titlebar"] button { min-width: 36px; min-height: 36px; }
+}
+
 /* ======================= phone =======================
    Below 560px the window manager is gone, but the design system's own
    components still size themselves for a desktop: fixed-width dialogs, menus
@@ -1346,6 +1375,9 @@ section > div > header { position: relative; z-index: 20; }
    applied and changed nothing. !important is the fix here, not a bigger
    number. */
 [data-phone] button, [data-phone] [role="tab"], [data-phone] a[role="button"] { min-height: 44px !important; }
+/* A round control (a colour swatch, a timer button) grows wide as well as
+   tall, or the 44px minimum turns a circle into an oval. */
+[data-phone] button[style*="border-radius: 50%"], [data-phone] button[style*="border-radius: 999px"][style*="width"] { min-width: 44px; }
 [data-phone] input, [data-phone] textarea, [data-phone] select {
   min-height: 44px;
   font-size: 16px !important;
@@ -1406,6 +1438,10 @@ section > div > header { position: relative; z-index: 20; }
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
 }
 
+
+/* …but not the phone's home screen: four icons a row is its layout, not a
+   desk grid that ran out of room. */
+[data-phone] div[data-phone-grid][style] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 
 /* The Toast renders role="status", not a data-part. It clears the tab bar. */
 [data-phone] [role="status"] {
@@ -1860,9 +1896,11 @@ class Component extends DCLogic {
        exists, never reached. The default is 'auto' now, which is the state
        the sentence above was describing all along. */
     const asked = this.props.platform;
-    const platform = asked === 'mobile' || asked === 'desktop'
-      ? asked
-      : (this.state.narrow ? 'mobile' : 'desktop');
+    /* A phone gets the desk too, since October 2026: the desk lays itself
+       out as a phone below PHONE_MAX (involets-desktop.jsx) with every screen
+       it has, where the separate phone build had a subset. The tweak can
+       still ask for the old build by name. */
+    const platform = asked === 'mobile' || asked === 'desktop' ? asked : 'desktop';
     const desktop = platform !== 'mobile';
     /* Nobody has signed in yet — and the auth window decides which desk
        follows: logging in returns to a desk with work on it, signing up opens

@@ -11,6 +11,8 @@
  */
 import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { shutAccess } from "./account";
 import type { Id } from "./_generated/dataModel";
 import { requireStaff, requireUser, isStaff, hasMfa } from "./lib/access";
 
@@ -226,5 +228,33 @@ export const setPlan = mutation({
       what: plan === "team" ? `Gave ${name} the Team plan free` : `Ended the free Team plan for ${name}`,
       target: String(id),
     });
+  },
+});
+
+/* Delete somebody's account, as staff: the same thing deleting it from
+   Settings does (every sign-in ends at once, then account.purge removes the
+   rest in batches and hands any team on), asked of an owner or admin who
+   types the account's email back. The permanent owner, and your own account,
+   cannot be deleted from here. Written to the audit log in the same
+   transaction. */
+export const deleteUser = mutation({
+  args: { id: v.id("users"), confirm: v.string() },
+  handler: async (ctx, { id, confirm }) => {
+    const who = await requireStaff(ctx, ["owner", "admin"]);
+    const u = await ctx.db.get(id);
+    if (!u) throw new ConvexError("That account is already gone.");
+    if (u.rootOwner) throw new ConvexError("The console's permanent owner cannot be deleted.");
+    if (id === who.userId) throw new ConvexError("Delete your own account from Settings → Account.");
+    const email = (u.email ?? "").toLowerCase();
+    if (!email || confirm.trim().toLowerCase() !== email) {
+      throw new ConvexError("Type the account's email address exactly to confirm.");
+    }
+    await shutAccess(ctx, id);
+    await ctx.db.insert("auditLog", {
+      at: Date.now(), actor: who.user.name || who.user.email || "", actorRole: who.user.role ?? "admin",
+      icon: "trash-2", what: `Deleted ${u.name || email}\u2019s account`, target: String(id),
+    });
+    await ctx.scheduler.runAfter(0, internal.account.purge, { userId: id });
+    return { ok: true };
   },
 });

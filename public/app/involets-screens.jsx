@@ -69,7 +69,7 @@ window.IVS = window.IVS || {};
 /* ===== shell.jsx ===== */
 (function(){
 const IVS = window.IVS;
-const { Sidebar, MobileNav, IconButton, Button, Toast, Avatar, Tooltip } = window.DaylineDesignSystem_8d2489;
+const { Sidebar, MobileNav, IconButton, Button, Toast, Avatar, Tooltip, Icon } = window.DaylineDesignSystem_8d2489;
 
 /* The components' documented minimum widths, from readme.md. Layout decisions
    are derived from these, never from hand-picked viewport numbers. */
@@ -95,6 +95,23 @@ function useViewport() {
     return () => window.removeEventListener('resize', on);
   }, []);
   return { width: w, railed: w < 1024 };
+}
+
+/* Whether the desk is laid out as a phone: at or under PHONE_MAX (560px,
+   involets-desktop.jsx), where every screen is full screen under the phone's
+   own header. Screens use it to drop what that header already shows (their
+   title, their back button) and to stack what a 341px column cannot hold
+   side by side. */
+const PHONE_QUERY = '(max-width: 560px)';
+function usePhone() {
+  const read = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(PHONE_QUERY).matches : false);
+  const [on, setOn] = React.useState(read);
+  React.useEffect(() => {
+    const on2 = () => setOn(read());
+    window.addEventListener('resize', on2);
+    return () => window.removeEventListener('resize', on2);
+  }, []);
+  return on;
 }
 
 /* Measures a container and answers whether a given column share clears a
@@ -184,7 +201,32 @@ function AppShell({ view, onView, timer, toast, onToastClose, children }) {
   );
 }
 
-function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows, style }) {
+function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows, style, keepBack }) {
+  const phone = usePhone();
+  if (phone) {
+    /* The phone's header already names the screen and has Back: what is
+       left is the eyebrow and the actions, in one row that wraps. */
+    return (
+      <header style={Object.assign({ padding: '14px var(--screen-gutter, 16px) 12px', background: 'transparent' }, style)}>
+        {/* A back that the phone's header does not know about (the App
+            Store's own pages) stays, as a link. */}
+        {keepBack && onBack ? (
+          <button type="button" onClick={onBack} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 10, padding: 0, border: 'none', background: 'transparent', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+            <Icon name="chevron-left" size={16} />{backLabel || 'Back'}
+          </button>
+        ) : null}
+        {keepBack && title ? <h1 style={{ margin: '0 0 8px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1> : null}
+        {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
+        {eyebrow ? <div style={{ marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{eyebrow}</div> : null}
+        {primary || actions ? (
+          <div data-phone-actions="" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {primary}{actions}
+          </div>
+        ) : null}
+        {children}
+      </header>
+    );
+  }
   return (
     <header style={Object.assign(
       { padding: tight ? '22px var(--screen-gutter, 36px) 14px' : '26px var(--screen-gutter, 36px) 18px', borderBottom: '1px solid var(--border-hairline)' },
@@ -247,10 +289,10 @@ function SectionHead({ title, action }) {
   );
 }
 
-Object.assign(window, { AppShell, AccountRow, ScreenHeader, Scroll, SectionHead, useViewport, useFold, MIN });
+Object.assign(window, { AppShell, AccountRow, ScreenHeader, Scroll, SectionHead, useViewport, useFold, usePhone, MIN });
 /* And into IVS directly: the design system publishes template screens
    under these same global names, so nothing may snapshot window.* later. */
-Object.assign(window.IVS, { ScreenHeader, Scroll });
+Object.assign(window.IVS, { ScreenHeader, Scroll, usePhone });
 
 })();
 
@@ -323,6 +365,25 @@ function SetupSteps({ steps, next }) {
 /* The same three steps once the desk has something on it: one quiet row above
    the real dashboard, gone for good when the third is done. */
 function SetupStrip({ steps, next, done }) {
+  /* On a phone the three steps are a list, one a line, and the next
+     action spans the card. */
+  const phone = window.usePhone ? window.usePhone() : false;
+  if (phone) {
+    return (
+      <Card padding="md" style={{ marginBottom: 18 }}>
+        <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Getting started · {done} of 3 done</span>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '12px 0 14px' }}>
+          {steps.map((s, n) => (
+            <span key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <StepChip n={n + 1} done={s.done} current={!!next && next.key === s.key} size={24} />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: s.done ? 'var(--text-faint)' : 'var(--text-title)', textDecoration: s.done ? 'line-through' : 'none' }}>{s.title}</span>
+            </span>
+          ))}
+        </span>
+        {next ? <Button fullWidth onClick={next.onAction}>{next.label}</Button> : null}
+      </Card>
+    );
+  }
   return (
     <Card padding="md" style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', marginBottom: 22 }}>
       <span style={{ display: 'block' }}>
@@ -725,6 +786,9 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
   /* What the user wrote wins over what the entry shipped with. */
 
   const onStartTimer = () => onToggleRunning && onToggleRunning(true);
+  /* On a phone: the week strip without its date line, and the day list as
+     compact rows (see the phone branch in the day list below). */
+  const phone = window.usePhone ? window.usePhone() : false;
   /* Nothing to track against is a different empty state from a quiet week. */
   const noProjects = window.IV.projects.length === 0;
   const IV = window.IV;
@@ -962,27 +1026,35 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                   {d.letter}
                 </span>
                 {/* the date says which Monday, which the letter alone cannot */}
+                {phone ? null : (
                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: on ? 'var(--accent)' : 'var(--text-muted)' }}>
                   {d.date}
                 </span>
-                <span className="iv-duration-lg" style={{ fontSize: 15, color: on ? 'var(--accent)' : d.mins ? 'var(--text-title)' : 'var(--text-faint)' }}>
+                )}
+                <span className="iv-duration-lg" style={{ fontSize: phone ? 12 : 15, color: on ? 'var(--accent)' : d.mins ? 'var(--text-title)' : 'var(--text-faint)' }}>
                   {Math.floor(d.mins / 60) + ':' + String(d.mins % 60).padStart(2, '0')}
                 </span>
               </button>
             );
           })}
-          <span style={{ width: 1, background: 'var(--border-hairline)', margin: '0 8px' }} />
-          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', minWidth: 84 }}>
+          {phone ? null : <span style={{ width: 1, background: 'var(--border-hairline)', margin: '0 8px' }} />}
+          {phone ? null : <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', minWidth: 84 }}>
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>Week</span>
             <span className="iv-duration-lg" style={{ fontSize: 17, color: 'var(--text-title)' }}>
               {Math.floor(weekMins / 60) + ':' + String(weekMins % 60).padStart(2, '0')}
             </span>
-          </span>
+          </span>}
         </div>
         )}
+        {phone && !isMonth ? (
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 }}>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>This week</span>
+            <span className="iv-duration-lg" style={{ fontSize: 17, color: 'var(--text-title)' }}>{Math.floor(weekMins / 60) + ':' + String(weekMins % 60).padStart(2, '0')}</span>
+          </div>
+        ) : null}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-          <span style={{ width: 260 }}>
+          <span style={{ width: phone ? '100%' : 260 }}>
             <C.PickerField
               id="tm-project"
               size="sm"
@@ -1145,6 +1217,77 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
               const p = IV.projectById(e.project);
               return s + (p && p.model === 'hourly' ? ((e.running ? timerMinutes : e.minutes) / 60) * p.rate : 0);
             }, 0);
+            if (phone) {
+              /* The phone's day: its name and total, then a card per project
+                 with a compact row per entry: play, what it was (two lines
+                 at most) with its value, the time, and the menu. */
+              const groups = [];
+              rows.forEach((e) => { let g = groups.filter((x) => x.pid === e.project)[0]; if (!g) { g = { pid: e.project, items: [] }; groups.push(g); } g.items.push(e); });
+              return (
+                <section key={d.key} data-day-list="" style={{ marginBottom: 22 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: (di ? 26 : 4) + 'px 2px 10px' }}>
+                    <span style={{ fontFamily: 'var(--font-serif)', fontSize: 20, fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{d.label}</span>
+                    {d.date ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{d.date}</span> : null}
+                    <span style={{ flex: 1 }} />
+                    <Duration minutes={mins} size="lg" />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {groups.map((g) => {
+                      const p = IV.projectById(g.pid) || { name: 'No project', client: '', tint: 'sky', model: 'hourly', rate: 0 };
+                      const gm = g.items.reduce((a2, e) => a2 + (e.running ? timerMinutes : e.minutes), 0);
+                      return (
+                        <Card key={d.key + '-' + g.pid} padding="none" style={{ overflow: 'hidden' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--paper-' + (p.tint || 'sky') + ')' }}>
+                            <button type="button" onClick={() => onOpenProject && p.id && onOpenProject(p)} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer' }}>
+                              <Icon name="folder" size={16} color={'var(--ink-' + (p.tint || 'sky') + ')'} />
+                              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{p.name}{p.client ? <span style={{ fontWeight: 'var(--fw-regular)', color: 'var(--text-secondary)' }}>{' · ' + p.client}</span> : null}</span>
+                            </button>
+                            <Duration minutes={gm} />
+                          </div>
+                          {g.items.map((e) => {
+                            const m = e.running ? timerMinutes : e.minutes;
+                            const val = p.model === 'hourly' && e.billable ? (m / 60) * p.rate : 0;
+                            const live = e.running && running;
+                            const menu = (x, y) => onRowMenu && onRowMenu({ x: x, y: y }, {
+                              label: e.description || 'Untitled entry',
+                              items: [
+                                { label: 'Edit entry', icon: 'pencil', onSelect: () => openEdit(e) },
+                                { label: e.billable ? 'Mark non-billable' : 'Mark billable', icon: e.billable ? 'circle-slash' : 'circle-dollar-sign', onSelect: () => { IV.updateEntry(e.id, { billable: !e.billable }); onToast({ tone: 'neutral', message: e.billable ? 'Marked non-billable' : 'Marked billable' }); } },
+                                { divider: true },
+                                { label: 'Delete', icon: 'trash-2', danger: true, onSelect: () => onConfirm({
+                                  title: 'Delete this time entry?',
+                                  description: Math.floor(e.minutes / 60) + 'h ' + (e.minutes % 60) + 'm on ' + p.name + '. This can\u2019t be undone.',
+                                  confirmLabel: 'Delete', cancelLabel: 'Keep it',
+                                  onConfirm: () => { IV.deleteEntry(e.id); onToast({ tone: 'neutral', message: 'Time entry deleted' }); },
+                                }) },
+                              ],
+                            });
+                            return (
+                              <div key={e.id} data-entry-row="" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 6px 6px 4px' }}>
+                                <IconButton icon={live ? 'square' : 'play'} label={live ? 'Stop the timer' : 'Resume this entry'} variant="ghost" size="sm"
+                                  onClick={() => (live ? onToggleRunning && onToggleRunning() : onResumeEntry && onResumeEntry(e))} />
+                                <button type="button" onClick={() => openEdit(e)} style={{ flex: 1, minWidth: 0, padding: '4px 0', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer' }}>
+                                  <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontFamily: 'var(--font-sans)', fontSize: 14, color: e.description ? 'var(--text-title)' : 'var(--text-muted)' }}>
+                                    {window.IVDB && window.IVDB.team && e.by && window.IVTEAM && window.IVTEAM.AuthorFace ? <span style={{ display: 'inline-flex', verticalAlign: 'middle', marginRight: 6 }}><window.IVTEAM.AuthorFace by={e.by} size={16} /></span> : null}
+                                    {e.description || 'No description'}
+                                  </span>
+                                  <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)' }}>
+                                    {e.billable ? (val ? null : 'Billable') : 'Non-billable'}{val ? <Money amount={val} size="sm" /> : null}{e.billed ? ' · billed' : ''}
+                                  </span>
+                                </button>
+                                <Duration minutes={m} style={{ flex: '0 0 auto' }} />
+                                <IconButton icon="ellipsis" label={'Actions for ' + (e.description || 'this entry')} variant="ghost" size="sm"
+                                  onClick={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4); }} />
+                              </div>
+                            );
+                          })}
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            }
             return (
               <section key={d.key} data-day-list="" style={{ marginBottom: 26 }}>
                 {/* the first heading tucks under the filter bar; every later one
@@ -1689,7 +1832,7 @@ Object.assign(window.IVS, { ProjectsScreen, TrashScreen, PinnableCard });
 const IVS = window.IVS;
 const { Icon, Breadcrumbs, Tabs, Button, Card, BillingProgress, ProjectStatus, TimeEntryRow, InvoiceRow, Money, Duration, Avatar, KpiCard, Input, MoneyInput, Radio, Toggle, EmptyState, DropdownMenu, IconButton, Link, Alert } = window.DaylineDesignSystem_8d2489;
 
-function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClient, running, timerMinutes, onBack, onCreateInvoice, onOpenInvoice, archived, onArchive, onRestore, onDelete, onOpenInNewWindow, onOpenSheet, onResumeEntry, onToggleRunning, onRowMenu, onToast, onConfirm }) {
+function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAssignClient, running, timerMinutes, onBack, onCreateInvoice, onOpenInvoice, archived, onArchive, onRestore, onDelete, onOpenInNewWindow, onOpenSheet, onResumeEntry, onToggleRunning, onRowMenu, onToast, onConfirm }) {
 
   const IV = window.IV;
   const [gridRef, , gridW] = window.useFold();
@@ -1774,6 +1917,8 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onAssignClie
               items={[
                 { label: 'Edit project', icon: 'pencil', onSelect: () => onEditProject && onEditProject(p) },
                 { label: 'Duplicate', icon: 'copy', onSelect: () => onDuplicate && onDuplicate(p) },
+                /* to another space: Personal, or a team you are in */
+                ...((window.IVTEAM && window.IVTEAM.moveTargets ? window.IVTEAM.moveTargets(p) : []).map((t) => ({ label: 'Move to ' + t.name, icon: 'folder-input', onSelect: () => onMove && onMove(p, t) }))),
                 { divider: true },
                 archived
                   ? { label: 'Restore project', icon: 'rotate-ccw', onSelect: () => onRestore && onRestore(p) }
@@ -3422,12 +3567,20 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
   const tab = tabProp || ownTab;
   const setTab = onTab || setOwnTab;
   const [accent, setAccent] = React.useState(IV.business.accent);
+  /* On a phone the sections are a list of their own and each opens full
+     screen, with a way back to the list. Arriving at a particular section
+     (Manage team, from the space switcher) opens it directly. */
+  const phone = window.usePhone ? window.usePhone() : false;
+  const [phoneList, setPhoneList] = React.useState(tab === 'business');
+  const pick = (id) => { setTab(id); setPhoneList(false); };
 
   return (
     <React.Fragment>
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <nav aria-label="Settings sections" style={{ flex: '0 0 auto', width: 214, background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 14px' }}>
+        <nav aria-label="Settings sections" style={phone
+          ? { display: phoneList ? 'block' : 'none', flex: 1, minWidth: 0, padding: '12px 12px 40px', overflowY: 'auto' }
+          : { flex: '0 0 auto', width: 214, background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
+          <div style={{ display: phone ? 'none' : 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 14px' }}>
             <window.IVICONS.AppIcon app="settings" size={34} />
             <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Settings</span>
           </div>
@@ -3437,13 +3590,13 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
               <button
                 key={sec.id}
                 type="button"
-                onClick={() => setTab(sec.id)}
-                aria-current={on ? 'page' : undefined}
+                onClick={() => pick(sec.id)}
+                aria-current={on && !phone ? 'page' : undefined}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 11, width: '100%', minHeight: 40, padding: '7px 10px', marginBottom: 3,
+                  display: 'flex', alignItems: 'center', gap: 11, width: '100%', minHeight: phone ? 52 : 40, padding: phone ? '10px 14px' : '7px 10px', marginBottom: phone ? 8 : 3,
                   border: 'none', borderRadius: 'var(--radius-md)',
-                  background: on ? 'var(--surface-card)' : 'transparent',
-                  boxShadow: on ? 'var(--highlight-soft), var(--shadow-xs)' : 'none',
+                  background: phone || on ? 'var(--surface-card)' : 'transparent',
+                  boxShadow: phone || on ? 'var(--highlight-soft), var(--shadow-xs)' : 'none',
                   textAlign: 'left', cursor: 'pointer',
                   transition: 'background var(--dur-fast) var(--ease-standard)',
                 }}
@@ -3451,14 +3604,19 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', background: 'var(--paper-' + sec.tint + ')', color: 'var(--ink-' + sec.tint + ')' }}>
                   <Icon name={sec.icon} size={14} />
                 </span>
-                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: on ? 'var(--fw-medium)' : 'var(--fw-regular)', color: on ? 'var(--text-title)' : 'var(--text-secondary)' }}>{sec.label}</span>
-                {on ? <Icon name="chevron-right" size={13} color="var(--text-faint)" /> : null}
+                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: on && !phone ? 'var(--fw-medium)' : 'var(--fw-regular)', color: on || phone ? 'var(--text-title)' : 'var(--text-secondary)' }}>{sec.label}</span>
+                {on || phone ? <Icon name="chevron-right" size={13} color="var(--text-faint)" /> : null}
               </button>
             );
           })}
         </nav>
 
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div style={{ flex: 1, minWidth: 0, display: phone && phoneList ? 'none' : 'flex', flexDirection: 'column', minHeight: 0 }}>
+      {phone ? (
+        <button type="button" onClick={() => setPhoneList(true)} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 0', border: 'none', background: 'transparent', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', cursor: 'pointer', alignSelf: 'flex-start' }}>
+          <Icon name="chevron-left" size={16} />All settings
+        </button>
+      ) : null}
       {tab === 'wallpaper' ? (
         wallpaper
       ) : (

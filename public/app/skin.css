@@ -688,8 +688,10 @@ nav[aria-label="Admin sections"] button {
 /* ---- the menu bar's items ----
    Every item answers the pointer with a light grey pill. They were 22px
    tall, which made a hover read as a sliver; 28px fits the 38px bar with
-   5px either side. */
-[data-part="menubar"] button {
+   5px either side. Only the bar's own items: a menu that opens from it
+   (notifications, the account, the space switcher) keeps its rows' own
+   height, or a two-line notification is cut to 28px. */
+[data-part="menubar"] button:not([data-part="panel"] *) {
   height: 28px !important;
   padding: 0 10px !important;
   border-radius: 999px !important;
