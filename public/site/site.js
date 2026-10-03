@@ -213,6 +213,19 @@
         hold.forEach(function (x) { x.style.transition = ''; });
         requestAnimationFrame(function () { seen(el); });
       });
+      if (still) return;
+      // Figures outside a reveal count up too: money from $0.00, hours from 0:00.
+      [].slice.call(panel.querySelectorAll('[data-count]')).forEach(function (el) { if (!el.closest('[data-reveal]')) countUp(el); });
+      [].slice.call(panel.querySelectorAll('[data-hm]')).forEach(function (el) {
+        var p = el.getAttribute('data-hm').split(':'), to = (+p[0]) * 60 + (+p[1]);
+        var t0 = performance.now();
+        var step = function (now) {
+          var k = Math.min(1, (now - t0) / 900), m = Math.round(to * (1 - Math.pow(1 - k, 3)));
+          el.textContent = Math.floor(m / 60) + ':' + pad(m % 60);
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
     };
     var show = function (i) {
       current = (i + items.length) % items.length;

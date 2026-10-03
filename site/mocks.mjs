@@ -47,10 +47,10 @@ export function timesheetMock() {
   <div class="mw-head"><h4>Timesheet</h4><span class="mw-btn">${icon('plus')} Add time</span></div>
   <div class="mw-seg"><span class="on">Day</span><span>Week</span><span>Month</span></div>
   <div class="ts-week" data-reveal>
-    ${days.map(([d, date, t, h], i) => `<div class="ts-day${i === 3 ? ' today' : ''}"><small>${d}</small><i style="--h:${h}%"></i><b>${t}</b></div>`).join('')}
+    ${days.map(([d, date, t, h], i) => `<div class="ts-day${i === 3 ? ' today' : ''}"><small>${d}</small><i style="--h:${h}%"></i><b data-hm="${t}">${t}</b></div>`).join('')}
   </div>
   <div class="ts-group">
-    <div class="ts-proj">${icon('folder')}<b>Website Rewrite</b><small>Northgate Clinic</small><span>$302.50</span></div>
+    <div class="ts-proj">${icon('folder')}<b>Website Rewrite</b><small>Northgate Clinic</small><span data-count="302.5">$302.50</span></div>
     <div class="ts-row running"><i class="dot"></i><span>Homepage copy rewrite</span><b data-tick="5048">1:24:08</b></div>
     <div class="ts-row">${icon('play')}<span>Pricing page copy</span><b>1:45</b></div>
     <div class="ts-row">${icon('play')}<span>Client call</span><b class="muted">0:45</b></div>
