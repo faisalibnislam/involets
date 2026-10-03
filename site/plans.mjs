@@ -31,6 +31,7 @@ export function planCards({ compact = false } = {}) {
   return `
 <div class="plans">
   <article class="plan">
+    <div class="plan-mark"><span class="icon-tile tint-sage">${icon('user')}</span></div>
     <div class="plan-head">
       <h3 class="plan-name">Personal</h3>
       <p class="plan-blurb">${esc(PLANS.personal.blurb)}</p>
@@ -39,12 +40,17 @@ export function planCards({ compact = false } = {}) {
     <a class="btn btn-paper" href="${SIGNUP}" data-auth="signup">Start free</a>
     <ul class="plan-list">${li(personalList)}</ul>
   </article>
-  <article class="plan plan-team">
+  <article class="plan plan-team" data-bill>
+    <div class="plan-mark">
+      <span class="plan-faces"><span class="tm-face tint-sky">M</span><span class="tm-face tint-sage">J</span><span class="tm-face tint-butter">S</span><span class="tm-face tint-peach">P</span><span class="plan-more">up to ${t.max}</span></span>
+      <span class="plan-cycle" role="group" aria-label="Pay monthly or yearly"><button type="button" class="on" data-bill-to="month" aria-pressed="true">Monthly</button><button type="button" data-bill-to="year" aria-pressed="false">Yearly <em>2 months free</em></button></span>
+    </div>
     <div class="plan-head">
       <h3 class="plan-name">Team <span class="plan-tag">One price, whole team</span></h3>
       <p class="plan-blurb">${esc(t.blurb)}</p>
     </div>
-    <div class="plan-price"><sup>$</sup><b>${t.month}</b><span>a month for the whole team, or $${t.year} a year</span></div>
+    <div class="plan-price"><sup>$</sup><b data-bill-price data-month="${t.month}" data-year="${t.year}">${t.month}</b><span data-bill-note data-month="a month for the whole team, or $${t.year} a year" data-year="a year for the whole team, which is $${t.year / 12} a month">a month for the whole team, or $${t.year} a year</span></div>
+    <p class="plan-math" data-month="For a team of ${t.max}, that is ${Math.round(t.month / t.max * 100)}¢ a person a month." data-year="For a team of ${t.max}, that is $${t.year / t.max} a person a year.">For a team of ${t.max}, that is ${Math.round(t.month / t.max * 100)}¢ a person a month.</p>
     <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start, then add your team</a>
     <ul class="plan-list">${li(teamList)}</ul>
   </article>
