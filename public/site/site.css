@@ -1754,7 +1754,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* How it works: three steps on a line, each with a small piece of the
    product drawn in markup, joined by a dashed path. */
-.how { position: relative; overflow: hidden; background: #AEE2F9; padding: var(--space-10) 0; }
+.how { position: relative; overflow: hidden; background: #E9F5FB; padding: var(--space-10) 0; }
 /* A flat light blue with a black heading, kept compact: less padding, a
    closer heading and shorter pictures. The step cards stay white paper. */
 .how .section-head { margin-bottom: var(--space-8); }
