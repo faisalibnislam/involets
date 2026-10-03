@@ -1320,18 +1320,19 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 
 /* ================================================================
    PANELS (the layout the wireframe sets)
-   The page is a mid grey; on it, every section is a rounded panel 40px in
+   The page is black; on it, every section is a rounded panel 40px in
    from the window's edges with 36px between panels, each in its own colour
    (white where it had none), its content the 1146px column centred inside.
    The first panel meets the top of the window, with the bar hanging over
-   it; the footer is the last, standing on the bottom edge. On the home page
+   it; the closing band and the footer are the last panel together, the
+   band's blue fading to the footer's white, standing on the bottom edge. On the home page
    each section is a panel; on the others the page's own sections read as
    one document, so together they are one panel, then the closing band,
    then the footer.
    ================================================================ */
 :root { --panel-x: 40px; --panel-gap: 36px; --panel-r: 18px; }
 @media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }
-body { background: var(--warm-300); }
+body { background: var(--p-black); }
 body .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .page-head { padding-top: calc(var(--space-11) + var(--nav-h)); }
 main > * { margin-left: var(--panel-x); margin-right: var(--panel-x); background-color: var(--p-white); border-top: 0 !important; border-bottom: 0 !important; }
@@ -1345,10 +1346,11 @@ main:has(> .hero) > .hero { margin-top: 0; border-radius: 0 0 var(--panel-r) var
 main:not(:has(> .hero)) > :has(+ .closing),
 main:not(:has(> .hero)) > :last-child:not(.closing) { border-radius: 0 0 var(--panel-r) var(--panel-r); }
 
-/* the closing band: its own blue panel */
-main > .closing { margin-top: var(--panel-gap); border-radius: var(--panel-r); overflow: hidden; padding: 0; background-color: #AEE2F9; }
+/* the closing band: the top of the last panel, joined to the footer */
+main > .closing { margin-top: var(--panel-gap); border-radius: var(--panel-r) var(--panel-r) 0 0; overflow: hidden; padding: 0; background-color: var(--p-white); }
 .closing .wrap { max-width: none; padding: 0; }
-.closing .cta { width: auto; max-width: none; margin: 0; border-radius: 0; background: #AEE2F9; }
+.closing .cta { width: auto; max-width: none; margin: 0; border-radius: 0; background: linear-gradient(180deg, #AEE2F9 0%, #AEE2F9 62%, var(--p-white) 100%); }
+main:has(> .closing:last-child) + .footer { margin-top: 0; border-radius: 0; padding-top: var(--space-9); }
 
 /* the footer: the last panel, on the bottom edge */
 .footer { width: auto; max-width: none; margin: var(--panel-gap) var(--panel-x) 0; border: 0; border-radius: var(--panel-r) var(--panel-r) 0 0; }
