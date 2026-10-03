@@ -349,7 +349,7 @@ export function teamScene() {
     <div class="pj-bar"><i class="billed" style="--w:62%"></i><i class="unbilled" style="--w:24%"></i></div>
     <div class="tw-proj-foot"><span class="tw-owner">${face('Mira')}Owner: Mira</span><span class="tw-faces">${face('Mira')}${face('Jonah')}${face('Sam')}</span></div>
   </div>
-  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> priya@northgate.studio</span></div>
+  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> <em>priya@northgate.studio</em></span></div>
 </div>`;
 }
 

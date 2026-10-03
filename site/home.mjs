@@ -199,10 +199,10 @@ export function home() {
     </div>
     ${planCards({ compact: true })}
     <ul class="plan-promises">
-      <li>${icon('credit-card')}<span>No card for Personal</span></li>
-      <li>${icon('users')}<span>Members join free</span></li>
-      <li>${icon('rotate-ccw')}<span>Cancel Team any time</span></li>
-      <li>${icon('download')}<span>Your data out as CSV</span></li>
+      <li><i class="butter">${icon('credit-card')}</i><span><b>No card for Personal</b><small>Just an email address.</small></span></li>
+      <li><i class="sage">${icon('users')}</i><span><b>Members join free</b><small>Only the owner pays.</small></span></li>
+      <li><i class="sky">${icon('rotate-ccw')}</i><span><b>Cancel Team any time</b><small>Its work stays, read-only.</small></span></li>
+      <li><i class="grey">${icon('download')}</i><span><b>Your data out as CSV</b><small>From Settings, any time.</small></span></li>
     </ul>
     <div class="btn-row" style="justify-content:center;margin-top:var(--space-7)"><a class="btn btn-paper" href="/pricing">Compare the plans feature by feature ${arrow()}</a></div>
   </div>

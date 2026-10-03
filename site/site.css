@@ -1229,8 +1229,10 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .team-art { position: relative; }
 /* The scene keeps one composition at every width: on a wide column it stays
    at most 600px and centred, so the cards keep overlapping as they do on a
-   laptop instead of drifting to the edges. */
-.tw { position: relative; padding: 96px 0 78px; max-width: 600px; margin: 0 auto; }
+   laptop instead of drifting to the edges. The switcher sits above the
+   members, touching only the card's top edge, and the project card below
+   them, so neither covers a line of the list. */
+.tw { position: relative; padding: 146px 0 96px; max-width: 600px; margin: 0 auto; }
 .tw .team-mini { position: relative; z-index: 1; width: min(420px, 100%); margin-left: auto; }
 .tw-switch { position: absolute; z-index: 3; right: -18px; top: 0; overflow: hidden; width: 210px; padding: 10px; border-radius: 14px; background: var(--surface-paper); box-shadow: var(--highlight-top), var(--shadow-float); color: var(--text-body); }
 .tw-switch small { display: block; padding: 2px 8px 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
@@ -1256,9 +1258,13 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .tw-faces { display: inline-flex; }
 .tw-faces .tm-face { box-shadow: 0 0 0 2px var(--surface-paper); }
 .tw-faces .tm-face + .tm-face { margin-left: -6px; }
-.tw-toast { position: absolute; z-index: 3; left: 0; top: 34px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 999px; background: var(--surface-paper); box-shadow: var(--shadow-float); color: var(--text-secondary); font-size: 12.5px; animation: tw-toast 7s var(--ease-out-soft) infinite; }
+.tw-toast { position: absolute; z-index: 3; left: 0; top: 42px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 999px; background: var(--surface-paper); box-shadow: var(--shadow-float); color: var(--text-secondary); font-size: 12.5px; animation: tw-toast 7s var(--ease-out-soft) infinite; }
 .tw-toast svg { width: 16px; height: 16px; color: var(--status-paid); }
 .tw-toast b { font-weight: var(--fw-medium); color: var(--text-title); margin-right: 4px; }
+.tw-toast em { font-style: normal; }
+/* Two columns on a laptop leave the picture too narrow for the toast and the
+   switcher side by side: the toast keeps only its words there. */
+@media (min-width: 901px) and (max-width: 1180px) { .tw-toast em { display: none; } }
 @keyframes tw-toast {
   0%, 8% { opacity: 0; transform: translateY(14px) scale(.96); }
   16%, 78% { opacity: 1; transform: none; }
@@ -1270,7 +1276,12 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
   .tw .team-mini { width: 100%; }
   .tw-switch { right: 8px; }
 }
-@media (max-width: 560px) { .tw-switch { display: none; } .tw { padding: 64px 0 84px; } .tw-proj { width: 230px; } .tw-toast { top: 4px; } }
+@media (max-width: 560px) { .tw-switch { display: none; } .tw { padding: 64px 0 96px; } .tw-proj { width: 230px; } .tw-toast { top: 4px; } }
+/* On a wide screen the picture grows with its column instead of leaving a
+   600px cluster in a sea of black, and the words keep a readable measure. */
+.team-copy { max-width: 600px; }
+@media (min-width: 1440px) { .tw { zoom: 1.12; } }
+@media (min-width: 1700px) { .tw { zoom: 1.28; } }
 
 
 /* ================================================================
@@ -1299,10 +1310,29 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .plan-cycle em { font-style: normal; padding: 1px 7px; border-radius: 999px; background: var(--p-yellow); color: var(--p-black); font-size: 11px; }
 .plan-price b { transition: opacity .18s var(--ease-standard), transform .18s var(--ease-standard); }
 .plan-price b.swap { opacity: 0; transform: translateY(6px); }
-.plan-promises { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; max-width: 960px; margin: var(--space-8) auto 0; }
-.plan-promises li { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
-.plan-promises svg { width: 17px; height: 17px; color: var(--text-secondary); }
-@media (max-width: 560px) { .plan-mark { flex-wrap: wrap; } .plan-promises { justify-content: flex-start; } }
+/* What holds for both plans: one strip as wide as the cards above, four
+   cells divided by hairlines, each a tinted tile, a label and a line. */
+.plan-promises { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 960px; margin: var(--space-6) auto 0; padding: 6px; border-radius: 18px; background: var(--surface-paper); border: 1px solid var(--border-hairline); box-shadow: var(--highlight-soft), var(--shadow-sm); }
+.plan-promises li { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; }
+.plan-promises li + li { border-left: 1px solid var(--border-hairline); }
+.plan-promises i { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; color: var(--p-black); }
+.plan-promises i.butter { background: var(--paper-butter); }
+.plan-promises i.sage { background: var(--paper-sage); }
+.plan-promises i.sky { background: var(--paper-sky); }
+.plan-promises i.grey { background: var(--surface-sunken); }
+.plan-promises svg { width: 17px; height: 17px; }
+.plan-promises b { display: block; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); line-height: 1.35; color: var(--text-title); }
+.plan-promises small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+@media (max-width: 960px) {
+  .plan-promises { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-promises li:nth-child(3) { border-left: 0; }
+  .plan-promises li:nth-child(n+3) { border-top: 1px solid var(--border-hairline); }
+}
+@media (max-width: 560px) {
+  .plan-promises { grid-template-columns: minmax(0, 1fr); }
+  .plan-promises li + li { border-left: 0; border-top: 1px solid var(--border-hairline); }
+}
+@media (max-width: 560px) { .plan-mark { flex-wrap: wrap; } }
 
 /* Questions: the heading and a way to ask on the left, held in place while
    the answers scroll by; each question a card of its own that opens
