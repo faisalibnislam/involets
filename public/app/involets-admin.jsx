@@ -1228,7 +1228,7 @@ function Wallpapers({ role, hidden, onHide, def, onDefault, onAudit }) {
           return (
             <Card key={w.id} padding="none" style={{ overflow: 'hidden', opacity: off ? 0.5 : 1 }}>
               <div style={{ position: 'relative', height: 104, overflow: 'hidden', borderBottom: '1px solid var(--border-hairline)' }}>
-                {S && S.WallLayers ? <S.WallLayers w={w} /> : null}
+                {S && S.WallLayers ? <S.WallLayers w={w} thumb /> : null}
               </div>
               <div style={{ padding: '11px 13px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 9 }}>
