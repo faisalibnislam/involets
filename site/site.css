@@ -252,7 +252,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero .demo { margin-top: var(--space-8); }
 /* Under the demo: the line that says what it is, and the two ways in. */
 .hero-after { text-align: center; margin-top: var(--space-8); }
-.hero-after .lede { margin: 0 auto; max-width: 46rem; font-size: clamp(1rem, 1.4vw, 1.125rem); line-height: 1.6; color: var(--p-black); text-wrap: balance; }
+.hero-after .lede { margin: 0 auto; max-width: 62rem; font-size: clamp(1rem, 1.7vw, 1.3125rem); line-height: 1.55; color: var(--p-black); text-wrap: balance; }
 .hero-after .btn-row { justify-content: center; margin-top: var(--space-6); }
 .script-note { font-family: var(--font-script); font-weight: var(--fw-script); font-size: var(--fs-script-sm); color: var(--accent-ink); }
 
