@@ -2806,7 +2806,20 @@ main:not(:has(> .hero)) > :last-child:not(.closing) { border-radius: 0 0 var(--p
 /* the closing band: the top of the last panel, joined to the footer */
 main > .closing { margin-top: var(--panel-gap); border-radius: var(--panel-r) var(--panel-r) 0 0; overflow: hidden; padding: 0; background-color: var(--p-white); }
 .closing .wrap { max-width: none; padding: 0; }
-.closing .cta { width: auto; max-width: none; margin: 0; border-radius: 0; background: linear-gradient(180deg, #AEE2F9 0%, #AEE2F9 62%, var(--p-white) 100%); }
+/* A mesh of the band's blue (#AEE2F9) and white: pools of each over the blue,
+   under a white wash at the foot so the band still fades into the footer.
+   The first layer is on top. */
+.closing .cta {
+  width: auto; max-width: none; margin: 0; border-radius: 0;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / 0) 70%, var(--p-white) 100%),
+    radial-gradient(38% 46% at 18% 22%, var(--p-white) 0%, rgb(255 255 255 / 0) 72%),
+    radial-gradient(34% 44% at 84% 30%, rgb(255 255 255 / .9) 0%, rgb(255 255 255 / 0) 70%),
+    radial-gradient(30% 40% at 52% 58%, rgb(255 255 255 / .7) 0%, rgb(255 255 255 / 0) 70%),
+    radial-gradient(42% 50% at 36% 46%, #AEE2F9 0%, rgb(174 226 249 / 0) 72%),
+    radial-gradient(40% 50% at 70% 64%, #AEE2F9 0%, rgb(174 226 249 / 0) 72%),
+    #AEE2F9;
+}
 main:has(> .closing:last-child) + .footer { margin-top: 0; border-radius: 0; padding-top: var(--space-9); }
 
 /* the footer: the last panel, on the bottom edge */
