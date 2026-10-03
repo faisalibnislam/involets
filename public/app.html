@@ -257,11 +257,14 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     else {
       /* the power-on screen shows the wallpaper the desk will open on: the
          one saved with the desk (involets-desktop.jsx, WALLPAPERS) */
-      var WALLS = { hills: 'app/wallpapers/hills.webp' };
+      var WALLS = {
+        hills: ['app/wallpapers/hills.jpg', 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)'],
+        'blue-hills': ['app/wallpapers/blue-hills.jpg', 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)'],
+      };
       try {
         var desk = JSON.parse(localStorage.getItem('involet.desktop.v7') || 'null');
         var mine = desk && WALLS[desk.paper];
-        if (mine) first.querySelector('.wall').style.backgroundImage = 'url("' + mine + '"), linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)';
+        if (mine) first.querySelector('.wall').style.backgroundImage = 'url("' + mine[0] + '"), ' + mine[1];
       } catch (e) {}
     }
     run(first, ENTRY);
