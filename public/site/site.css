@@ -1620,7 +1620,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, #A3DFFD 0%, #A7DFFB 12%, #ACE2FD 25%, #B2E3FC 37%, #B8E5FC 50%, #CDEDFD 100%);
+  /* Bliss MLS 1's own sky, deep at the top and pale at the horizon */
+  background: linear-gradient(180deg, #2FAEF0 0%, #47B8F1 25%, #62C3F3 50%, #7ACEF3 75%, #93D8F4 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
@@ -1640,7 +1641,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @media (prefers-reduced-motion: reduce) { .hero-clouds::before, .hero-clouds::after { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, rgb(205 237 253 / 0), #CDEDFD);
+  background: linear-gradient(180deg, rgb(147 216 244 / 0), #93D8F4);
 }
 .hero { padding-bottom: var(--space-10); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
