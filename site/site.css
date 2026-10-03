@@ -691,7 +691,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .store-art.live .mw-body { position: relative; overflow: hidden; height: calc(680px * var(--s, 1)); padding: 0; }
 .store-art.live .mw-body > :not(iframe) { display: none; }
 .store-art iframe { position: absolute; left: 0; top: 0; width: 1040px; height: 680px; border: 0; transform: scale(var(--s, 1)); transform-origin: 0 0; }
-.store-copy .h2 { margin-top: var(--space-3); }
+.store-copy .h2 { margin-top: 0; }
 .store-copy .lede { margin-top: var(--space-4); }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-6); }
 .chips li { padding: 6px 12px; border-radius: var(--radius-pill); background: var(--surface-raised); border: 1px solid var(--border-hairline); box-shadow: var(--shadow-xs); font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); color: var(--text-secondary); }
