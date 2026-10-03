@@ -1583,7 +1583,7 @@ function LandingDesk({ onDone, start }) {
   };
 
   /* Inside the home page's hero (/app?demo) the desk stands on its own
-     picture, the hills under a wide sky; the real desk keeps the meadow. */
+     picture, the hills under a wide sky; the real desk keeps its own. */
   const baseWall = (window.IVS && window.IVS.defaultWall) || null;
   const wall = baseWall && IN_HERO ? Object.assign({}, baseWall, { src: 'app/wallpapers/demo-hills.webp' }) : baseWall;
   const WL = window.IVS && window.IVS.WallLayers;

@@ -192,7 +192,7 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   inline through `site/icons.mjs`.
 - **Project colours** are the ten in `IVC.FOLDER_COLOURS`; older ids resolve through
   `FOLDER_ALIAS` as projects load.
-- The wallpapers are photographs in `app/wallpapers` (Meadow, the default; Hills; Blue hills — the hills are full-size 3840px JPEGs, used as delivered), listed in
+- The wallpapers are photographs in `app/wallpapers` (Blue hills, the default; Hills; Meadow — the hills are full-size 3840px JPEGs, used as delivered), listed in
   `WALLPAPERS` in `involets-desktop.jsx`; the power-on screen in `app.html` starts on the one saved
   with the desk. The interface's colours do not follow the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
@@ -365,7 +365,7 @@ Four rules hold the site together:
 - **No screenshots on the home page.** Every picture of the product there is HTML from
   `site/mocks.mjs`, animated where it helps. (Feature pages still use `public/site/shots/`.)
   The hero's background is a light blue gradient with clouds drifting across it in a CSS loop
-  (`public/site/hero-wisps.webp`); it is the site's alone, and the desk keeps its meadow.
+  (`public/site/hero-wisps.webp`); it is the site's alone, and the desk keeps its own wallpapers.
 
 - **Every claim is something the desk does today.** The pages say nothing about budgets, emailing
   invoices, taking payments, a timer on the phone, deleting an account from Settings or the Mac app,
