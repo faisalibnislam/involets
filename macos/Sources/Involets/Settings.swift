@@ -365,7 +365,7 @@ private struct Footer: View {
       Link(destination: Site.url.appendingPathComponent(path)) {
         Text(title)
           .font(Face.sans(11.5, .medium))
-          .foregroundStyle(hovering ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.secondary))
+          .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
           .underline(hovering)
       }
       .buttonStyle(.plain)

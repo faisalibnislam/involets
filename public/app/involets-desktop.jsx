@@ -166,7 +166,7 @@ function folderGround(tint) {
    module scope: seventeen files load in parallel and IVC is filled by one of
    them a moment after this one evaluates. */
 const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
-const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#4C9EE8');
+const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#B0E1F5');
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
 /* The wallpapers are photographs, in app/wallpapers; adding another is a
@@ -3876,7 +3876,7 @@ function StaffTitle() {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
       Admin
-      <span style={{ display: 'inline-flex', alignItems: 'center', height: 16, padding: '0 6px', borderRadius: 'var(--radius-xs)', background: '#14161B', color: '#C3C8F8', fontFamily: 'var(--font-sans)', fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', height: 16, padding: '0 6px', borderRadius: 'var(--radius-xs)', background: '#14161B', color: '#B0E1F5', fontFamily: 'var(--font-sans)', fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)' }}>
         Staff
       </span>
     </span>

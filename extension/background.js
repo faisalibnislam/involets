@@ -516,7 +516,8 @@ function badgeText(entry) {
 async function showNow(type) {
   if (type === 'start') {
     await chrome.action.setBadgeText({ text: '0m' });
-    await chrome.action.setBadgeBackgroundColor({ color: '#4F5CB2' });
+    await chrome.action.setBadgeBackgroundColor({ color: '#B0E1F5' });
+    if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#000000' });
   } else if (type === 'stop') {
     await chrome.action.setBadgeText({ text: '' });
   }
@@ -525,7 +526,9 @@ async function showNow(type) {
 async function paintBadge() {
   const entry = await running();
   await chrome.action.setBadgeText({ text: badgeText(entry) });
-  await chrome.action.setBadgeBackgroundColor({ color: '#4F5CB2' });
+  /* the one blue, #B0E1F5, with black words on it (app/skin.css) */
+  await chrome.action.setBadgeBackgroundColor({ color: '#B0E1F5' });
+  if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#000000' });
   /* ON THE MINUTE, NOT A MINUTE AFTER INSTALL. A plain one-minute period
      fires at whatever second the alarm happened to be made, so the badge
      turned over up to 59 seconds after the panel did. The next firing is

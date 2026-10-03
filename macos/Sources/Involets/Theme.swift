@@ -27,17 +27,17 @@ enum Paper {
   static let muted = tone(0x756E63, 0xBFB5A2)        // --warm-600 / --warm-400
   static let faint = tone(0x9C9384, 0x9C9384)        // --warm-500, which reads on both
 
-  /* the one accent, which is what "running" looks like everywhere in
-     Involets. On dark paper the ink and the surface swap ends of the ramp:
-     lav-600 on lav-100 is unreadable the other way up. */
-  static let accent = tone(0x4F5CB2, 0xD3D7F5)       // --lav-600 / --lav-200
-  static let accentSurface = tone(0xE9EAFA, 0x313A78) // --lav-100 / --lav-800
+  /* the one blue, #B0E1F5 (--p-blue / --p-sky in app/skin.css), which is
+     what "running" looks like everywhere in Involets. It is a FILL, never
+     words: too pale to read as text, so what sits on it is black, and text
+     that used to be the accent is the ordinary ink. The same in both
+     appearances, as on the web. */
+  static let accent = tone(0xB0E1F5, 0xB0E1F5)       // --p-blue
+  static let accentSurface = tone(0xE3F4FB, 0x34474F) // the blue at 35% on paper / on dark paper
   /* what sits ON the accent when the accent is the fill */
-  static let onAccent = tone(0xFFFDF9, 0x12100C)
-  /* The accent as a FILL under white — a switch that is on, a prominent
-     button. lav-600 in both appearances: the dark-mode accent above is a
-     pale ink for text on dark paper, and white on it does not read. */
-  static let accentFill = tone(0x4F5CB2, 0x4F5CB2)   // --lav-600
+  static let onAccent = tone(0x000000, 0x000000)
+  /* the accent as a fill: a switch that is on, a prominent button */
+  static let accentFill = tone(0xB0E1F5, 0xB0E1F5)   // --p-blue
 
   /* the tinted papers: butter for a question, sage kept for a confirmation */
   static let butter = tone(0xFBF3DA, 0x584512)       // --but-100 / --but-800

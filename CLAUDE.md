@@ -171,6 +171,14 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   overdue money and destructive actions. The brand colours are fills, not inks: where a colour
   would be words, the words are black and the colour moves to the dot, fill or arrow beside them.
   Every line of text clears 4.5:1; check new screens against that.
+- **One blue: `#B0E1F5`.** `--p-blue` and `--p-sky` are both it, and every blue in the product
+  is it or a lighter shade of it (mixed toward white), never darker: the tints in the skin, the
+  site's bands and hero (all `color-mix` of `--p-sky`), the blue app tiles (`FC.blue/sky/indigo`,
+  which therefore take a black glyph), the two blue project colours, the extension's badge
+  (black text) and the Mac panel (`Theme.swift`, `Paper.accent`). It is too pale to be words, a
+  focus ring or a link arrow, so those are black. Not covered, on purpose: the invoice inks a
+  freelancer picks for their own documents, the wallpapers' loading colours (they match the
+  photos) and the evening wash over the wallpaper.
 - **Type.** Circular Std from `public/app/fonts` (WOFF2), set by re-pointing the design system's
   own tokens in the skin (THE TYPE SYSTEM block): six levels (page title 26, section 17, item 15,
   body 14, supporting 13, micro 11/12) and figures stepped 20 / 24 / 32 with the timer at 34.
@@ -190,8 +198,8 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
 - **Icons.** `FLAT` in `involets-icons.jsx`: one design for every app (a tile from twelve `FC`
   colours, a Phosphor duotone glyph in white, black on yellow). The site draws the same table
   inline through `site/icons.mjs`.
-- **Project colours** are the ten in `IVC.FOLDER_COLOURS`; older ids resolve through
-  `FOLDER_ALIAS` as projects load.
+- **Project colours** are the nine in `IVC.FOLDER_COLOURS` (Deep blue went with the one-blue
+  rule and resolves to Blue); older ids resolve through `FOLDER_ALIAS` as projects load.
 - The wallpapers are photographs in `app/wallpapers` (Bliss MLS 1, the default; Blue hills; Hills; Meadow). Bliss MLS 1 is served in cuts from its 11520px original: 6K for desktops, 4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`); Blue hills and Hills are 3840px JPEGs used as delivered, listed in
   `WALLPAPERS` in `involets-desktop.jsx`; the power-on screen in `app.html` starts on the one saved
   with the desk. The interface's colours do not follow the wallpaper.

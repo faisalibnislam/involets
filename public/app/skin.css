@@ -94,8 +94,12 @@
   --p-grey-2: #DDE1E3;
   --p-white: #FFFFFF;
   --p-black: #000000;
-  --p-blue: #5094D4;
-  --p-sky: #98D9F5;            /* the middle of the light blues (Bliss MLS 1's sky): every other light blue is a lighter or darker shade of it */
+  /* THE BLUE. One light blue, #B0E1F5; every blue in Involets is this or a
+     lighter shade of it (mixed toward white), never a darker one. The blue
+     and the sky are the same colour now: the names stay because everything
+     else is mixed from them. */
+  --p-blue: #B0E1F5;
+  --p-sky: #B0E1F5;
   --p-red: #E5372B;
 
   /* Words in a brand colour. Yellow, green and the blue are fills: none of
@@ -196,14 +200,14 @@
   --border-subtle: rgb(0 0 0 / .13);
   --border-strong: color-mix(in srgb, var(--p-black) 18%, var(--p-grey-2));
   --border-glass: rgb(255 255 255 / .8);
-  --border-focus: var(--p-blue);
+  --border-focus: var(--p-black);   /* a light blue edge would not show on white */
   --border-selected: color-mix(in srgb, var(--p-blue) 45%, var(--p-sky));
 
   /* the desk's accent is the palette's blue, whatever the wallpaper.
      Large areas take the sky at a fraction: full sky is right for a chip,
      too heavy for a selected row, and far too heavy for a whole sidebar. */
   --accent: var(--p-blue);
-  --accent-rgb: 80 148 212;
+  --accent-rgb: 176 225 245;
   --accent-surface: color-mix(in srgb, var(--p-sky) 50%, var(--p-white));
   --accent-edge: var(--p-sky);
   --accent-wash: color-mix(in srgb, var(--p-sky) 20%, var(--p-white));
@@ -284,8 +288,8 @@
   --shadow-float: 0 2px 6px rgb(var(--shadow-ink) / .05), 0 24px 56px -20px rgb(var(--shadow-ink) / .28);
   --highlight-soft: inset 0 0 0 0 transparent;
   --highlight-top: inset 0 0 0 0 transparent;
-  --ring: 0 0 0 3px rgb(80 148 212 / .3);
-  --focus-ring: 0 0 0 2px var(--p-white), 0 0 0 5px rgb(80 148 212 / .35);
+  --ring: 0 0 0 3px rgb(176 225 245 / .9);
+  --focus-ring: 0 0 0 2px var(--p-white), 0 0 0 4px var(--p-black);   /* black: the light blue does not show on white */
 }
 
 /* app.html steps --text-muted darker on #dc-root, which beats :root, so the
@@ -476,9 +480,11 @@ nav[aria-label="Admin sections"] {
    the lavender family theme.css pins to the old house blue, and the colours
    app.html derives for the thirteen older ids. */
 :root {
-  --f-sky: var(--p-sky);
+  /* two blues: Blue is the blue itself, Sky a lighter shade of it; Deep blue
+     would have to be darker, so it is Blue now */
+  --f-sky: color-mix(in srgb, var(--p-sky) 60%, var(--p-white));
   --f-lavender: var(--p-blue);
-  --f-ocean: color-mix(in srgb, var(--p-blue) 70%, var(--p-black));
+  --f-ocean: var(--f-lavender);
   --f-mint: color-mix(in srgb, var(--p-green) 35%, var(--p-white));
   --f-sage: var(--p-green);
   --f-moss: color-mix(in srgb, var(--p-green) 70%, var(--p-black));
@@ -487,10 +493,10 @@ nav[aria-label="Admin sections"] {
   --f-cream: var(--p-grey-2);
   --f-ink: var(--p-black);
   --paper-sky: color-mix(in srgb, var(--p-sky) 55%, var(--p-white)); --edge-sky: var(--p-sky);
-  --mount-sky: color-mix(in srgb, var(--p-sky) 50%, var(--p-blue)); --ink-sky: var(--p-black);
+  --mount-sky: var(--f-sky); --ink-sky: var(--p-black);
   --paper-lavender: color-mix(in srgb, var(--f-lavender) 18%, var(--p-white)); --edge-lavender: color-mix(in srgb, var(--f-lavender) 40%, var(--p-white));
   --mount-lavender: var(--f-lavender); --ink-lavender: var(--p-black);
-  --paper-ocean: color-mix(in srgb, var(--p-blue) 28%, var(--p-white)); --edge-ocean: color-mix(in srgb, var(--p-blue) 60%, var(--p-white));
+  --paper-ocean: var(--paper-lavender); --edge-ocean: var(--edge-lavender);
   --mount-ocean: var(--f-ocean); --ink-ocean: var(--p-black);
   --paper-mint: color-mix(in srgb, var(--f-mint) 45%, var(--p-white)); --edge-mint: var(--f-mint);
   --mount-mint: color-mix(in srgb, var(--f-mint) 50%, var(--p-green)); --ink-mint: var(--p-black);
@@ -630,12 +636,12 @@ nav[aria-label="Admin sections"] button {
   padding-right: 40px;
 }
 
-/* A link's words are black (see the text shades); its arrow or icon carries
-   the brand blue, which is enough contrast for a shape (3:1), not for text.
-   A button wrapped in a link is still a button: its icon keeps the
-   button's own colour. */
+/* A link's words are black (see the text shades), and so is its arrow or
+   icon: the light blue is a fill, too pale on white for a shape. A button
+   wrapped in a link is still a button: its icon keeps the button's own
+   colour. */
 #dc-root a [data-icon]:not(button [data-icon]) {
-  background: var(--p-blue) !important;
+  background: var(--p-black) !important;
 }
 
 /* ---- window tabs ----
