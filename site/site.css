@@ -667,6 +667,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 /* Every window is the same height: it fills the stage and runs off its
    bottom edge, whatever its content. */
 .tour-panel .mw { height: calc(100% + 24px); box-shadow: var(--highlight-top), var(--shadow-float); }
+/* The window fades into the stage at the bottom rather than being cut off. */
+.tour-stage > .tour-panel { -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 96%); mask-image: linear-gradient(180deg, #000 62%, transparent 96%); }
 @media (max-width: 900px) {
   .tour { grid-template-columns: minmax(0, 1fr); }
   .tour-stage { min-height: 400px; order: -1; }
