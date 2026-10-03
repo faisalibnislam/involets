@@ -95,7 +95,7 @@
   --p-white: #FFFFFF;
   --p-black: #000000;
   --p-blue: #5094D4;
-  --p-sky: #CAE6FF;
+  --p-sky: #CAEDFF;            /* the sky of Bliss MLS 1 (hue 200), at the old sky's lightness */
   --p-red: #E5372B;
 
   /* Words in a brand colour. Yellow, green and the blue are fills: none of

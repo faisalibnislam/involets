@@ -338,7 +338,7 @@ function BarMenu({ label, children, align, panelWidth, active, onOpenChange, ren
    a file both read, rather than a second one that would start identical and
    not stay that way. */
 const FOLDER_COLOURS = [
-  { id: 'sky', label: 'Sky', hex: '#CAE6FF' }, { id: 'lavender', label: 'Blue', hex: '#5094D4' },
+  { id: 'sky', label: 'Sky', hex: '#CAEDFF' }, { id: 'lavender', label: 'Blue', hex: '#5094D4' },
   { id: 'ocean', label: 'Deep blue', hex: '#386894' }, { id: 'mint', label: 'Light green', hex: '#B0EDD0' },
   { id: 'sage', label: 'Green', hex: '#1DCB78' }, { id: 'moss', label: 'Deep green', hex: '#148E54' },
   { id: 'butter', label: 'Yellow', hex: '#FDCA41' }, { id: 'amber', label: 'Deep yellow', hex: '#CAA234' },
@@ -2649,7 +2649,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.5.11';
+const APP_VERSION = '1.5.12';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';
