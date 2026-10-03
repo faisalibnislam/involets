@@ -198,8 +198,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  /* White at the top, the one blue (#B0E1F5) at the foot. */
-  background: linear-gradient(180deg, var(--p-white) 0%, var(--p-sky) 100%);
+  /* White at the top and the foot, the one blue (#B0E1F5) through the middle. */
+  background: linear-gradient(180deg, var(--p-white) 0%, var(--p-sky) 50%, var(--p-white) 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
@@ -219,7 +219,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @media (prefers-reduced-motion: reduce) { .hero-clouds::before, .hero-clouds::after { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, rgb(176 225 245 / 0), var(--p-sky));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0), var(--p-white));
 }
 .hero { padding-bottom: var(--space-10); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
@@ -258,7 +258,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 /* The live desk, in a window of its own. The frame is drawn here; inside it
    the real /app runs at a fixed 1440×834 and is scaled to fit, so it lays out
    exactly as it does on a laptop at every width. site.js does the scaling. */
-.demo { position: relative; margin: var(--space-10) auto 0; max-width: 1240px; }
+.demo { position: relative; margin: var(--space-10) auto 0; }
 .demo-frame {
   position: relative; border-radius: var(--radius-xl); overflow: hidden;
   isolation: isolate; transform: translateZ(0); /* its own layer, so nothing behind it repaints the live desk */
