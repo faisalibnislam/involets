@@ -369,6 +369,14 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 Run `node scripts/build-site.mjs && node scripts/build-seo.mjs` after any change in `site/`, and commit
 the output — nothing in the Vercel build regenerates it.
 
+**The layout is panels.** The page is a mid grey (`--warm-300`); every section is a rounded panel
+40px in from the window's edges with 36px between panels (12px and 12px on a phone), in its own
+colour (white where it has none), its content the 1146px column (`--wrap`) centred inside. The
+first panel meets the top of the window under the hanging bar; the closing band is its own panel;
+the footer is the last, on the bottom edge. On the home page each section is a panel; on every
+other page the page's own sections are one panel together. It is all one block at the end of
+`site/site.css` (PANELS).
+
 Four rules hold the site together:
 
 - **No screenshots on the home page.** Every picture of the product there is HTML from
