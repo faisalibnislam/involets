@@ -1148,6 +1148,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 }
 @media (max-width: 560px) { .sec-points { grid-template-columns: 1fr; } .sec-2fa { grid-template-columns: 38px 1fr; } .sec-code { grid-column: 1 / -1; justify-self: start; } }
 
+#anywhere { background: var(--p-white); }
 /* ---- Beyond the browser tab: one scene on the desk's own meadow. A Mac
    menu bar across the top, a browser with the extension's popup under its
    toolbar button, and the menu bar app's panel under its clock. */
