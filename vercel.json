@@ -5,6 +5,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/google07748382ecfb80e9.html",
+      "destination": "/google07748382ecfb80e9.txt"
+    },
+    {
       "source": "/app",
       "destination": "/app.html"
     }
@@ -17,6 +21,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/google07748382ecfb80e9.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/html; charset=utf-8"
+        }
+      ]
+    },
     {
       "source": "/involets-extension.zip",
       "headers": [
