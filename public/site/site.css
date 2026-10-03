@@ -2427,6 +2427,15 @@ body > main { flex: 1 0 auto; }
   border: 1px solid rgb(0 0 0 / .05); border-bottom: none; border-radius: 18px 18px 0 0;
 }
 @media (max-width: 560px) { .footer { width: calc(100% - 32px); } }
+/* The closing band and the footer are one card: the band is its sky-blue
+   top, the footer runs on under it with no gap, at the same width, and the
+   band's blue fades to the footer's white where they meet. */
+.section.closing { padding-bottom: 0; }
+.closing .wrap { max-width: none; padding: 0; }
+.closing .cta { width: calc(100% - 40px); max-width: 1084px; box-sizing: border-box; margin: 0 auto; border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, var(--p-sky) 0%, color-mix(in srgb, var(--p-sky) 45%, var(--p-white)) 70%, var(--p-white) 100%); }
+main:has(> .closing:last-child) + .footer { margin-top: 0; border-top: 0; border-radius: 0; padding-top: var(--space-9); }
+@media (max-width: 560px) { .closing .cta { width: calc(100% - 32px); } }
 .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: var(--space-7); }
 .footer .logo { height: 22px; width: auto; color: var(--text-title); }
 .footer-blurb { margin-top: var(--space-4); max-width: 18rem; color: var(--text-secondary); line-height: var(--lh-body-sm); }

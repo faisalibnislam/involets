@@ -259,7 +259,7 @@ export function shot(name, alt, { cls = '', eager = false } = {}) {
 /* The closing band most pages end on. */
 export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. Free for personal use; bring your team in when you are ready.', secondary = true } = {}) {
   return `
-<section class="section">
+<section class="section closing">
   <div class="wrap">
     <div class="cta">
       <div class="cta-clouds" aria-hidden="true"></div>
