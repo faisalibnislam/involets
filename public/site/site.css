@@ -787,7 +787,7 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
   --p-white: #FFFFFF;
   --p-black: #000000;
   --p-blue: #5094D4;
-  --p-sky: #CAEDFF;            /* the sky of Bliss MLS 1 (hue 200), at the old sky's lightness */
+  --p-sky: #98D9F5;            /* the middle of the light blues (Bliss MLS 1's sky): every other light blue is a lighter or darker shade of it */
   --p-red: #E5372B;
 
   /* Words in a brand colour. Yellow, green and the blue are fills: none of
@@ -862,7 +862,7 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
 
   /* ---- surfaces and text ---- */
   --bg-page: var(--p-grey-1);
-  --bg-page-deep: var(--p-sky);
+  --bg-page-deep: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
   --surface-paper: var(--p-white);
   --surface-card: var(--p-white);
   --surface-raised: var(--p-white);
@@ -1621,7 +1621,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
   /* Bliss MLS 1's own sky, deep at the top and pale at the horizon */
-  background: linear-gradient(180deg, #2FAEF0 0%, #47B8F1 25%, #62C3F3 50%, #7ACEF3 75%, #93D8F4 100%);
+  background: linear-gradient(180deg, #2FAEF0 0%, #47B8F1 25%, #62C3F3 50%, #7ACEF3 75%, var(--p-sky) 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
@@ -1641,7 +1641,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @media (prefers-reduced-motion: reduce) { .hero-clouds::before, .hero-clouds::after { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, rgb(147 216 244 / 0), #93D8F4);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 0%, transparent), var(--p-sky));
 }
 .hero { padding-bottom: var(--space-10); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
@@ -1705,7 +1705,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    by 834 and scaled with it, so when the live one appears over it, it is the
    same picture carrying on. On a phone, where the live desk never loads, the
    drawn desk stands in instead. */
-.demo-boot { position: absolute; left: 0; top: 0; width: 1440px; height: 834px; transform-origin: 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #CFECFB; }
+.demo-boot { position: absolute; left: 0; top: 0; width: 1440px; height: 834px; transform-origin: 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--p-sky) 50%, var(--p-white)); }
 .db-wall { position: absolute; inset: 0; background: url("/app/wallpapers/bliss-mls-1-thumb.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%); filter: blur(40px) saturate(1.1); transform: scale(1.25); }
 .db-card { position: relative; display: flex; flex-direction: column; align-items: center; width: 300px; box-sizing: border-box; padding: 34px 28px 24px; background: #fff; border-radius: 18px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 24px 60px -18px rgb(0 0 0 / .35); }
 .db-mark { display: block; width: 156px; height: 32px; background: #000; -webkit-mask: url("/app/logo/involets-full.svg") center / contain no-repeat; mask: url("/app/logo/involets-full.svg") center / contain no-repeat; }
@@ -1746,7 +1746,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* How it works: three steps on a line, each with a small piece of the
    product drawn in markup, joined by a dashed path. */
-.how { position: relative; overflow: hidden; background: #DDF2FD; padding: var(--space-10) 0; }
+.how { position: relative; overflow: hidden; background: color-mix(in srgb, var(--p-sky) 32%, var(--p-white)); padding: var(--space-10) 0; }
 /* A flat light blue with a black heading, kept compact: less padding, a
    closer heading and shorter pictures. The step cards stay white paper. */
 .how .section-head { margin-bottom: var(--space-8); }
@@ -1803,7 +1803,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .mini-paid { display: flex; align-items: center; gap: 12px; padding: 16px 18px; color: var(--text-muted); }
 .mini-paid svg { width: 18px; height: 18px; }
 .mini-paid .pill { padding: 4px 10px; border-radius: var(--radius-xs); font-size: 11px; font-weight: var(--fw-semibold); letter-spacing: .08em; text-transform: uppercase; }
-.mini-paid .sent { background: var(--status-sent-surface); color: var(--status-sent); border: 1px solid var(--status-sent-edge); }
+.mini-paid .sent { background: var(--status-sent-surface); color: var(--p-blue-ink); border: 1px solid var(--status-sent-edge); }
 .mini-paid .stamp {
   padding: 6px 14px; border: 2.5px solid var(--status-paid); border-radius: 8px; color: var(--status-paid);
   font: var(--fw-bold) 20px/1 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; transform: rotate(-8deg);
@@ -1881,7 +1881,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .mw-seg.sm span { padding: 2px 7px; }
 .pill { display: inline-block; padding: 2px 7px; border-radius: var(--radius-xs); font-style: normal; font-size: 9.5px; font-weight: var(--fw-semibold); letter-spacing: .06em; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
 .pill.late { color: var(--status-overdue); background: var(--status-overdue-surface); border-color: var(--status-overdue-edge); }
-.pill.sent { color: var(--status-sent); background: var(--status-sent-surface); border-color: var(--status-sent-edge); }
+.pill.sent { color: var(--p-blue-ink); background: var(--status-sent-surface); border-color: var(--status-sent-edge); } /* words black, the blue in the fill */
 .pill.paid { color: var(--status-paid); background: var(--status-paid-surface); border-color: var(--status-paid-edge); }
 .pill.draft { color: var(--text-secondary); background: var(--surface-sunken); border-color: var(--border-subtle); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--status-running); animation: iv-pulse 2s var(--ease-standard) infinite; flex: 0 0 auto; }
@@ -2305,7 +2305,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 .cta {
   position: relative; overflow: hidden; padding: var(--space-12) var(--space-9); border-radius: var(--radius-3xl); text-align: center;
   isolation: isolate; color: var(--text-title);
-  background: linear-gradient(180deg, #A3DFFD 0%, #ACE2FD 25%, #B8E5FC 50%, #CDEDFD 100%);
+  background: linear-gradient(180deg, var(--p-sky) 0%, color-mix(in srgb, var(--p-sky) 50%, var(--p-white)) 100%);
 }
 .cta > * { position: relative; }
 /* The hero's clouds, drifting across the closing band the same way: two rows
@@ -2621,7 +2621,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
    layers: the members list, the space switcher over it, a project with its
    owner, and an invitation going out (it slides in and out). */
 .team-band { position: relative; overflow: hidden; isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: var(--space-10) var(--space-9); }
-.team-band::before { content: ""; position: absolute; z-index: -1; width: 620px; height: 620px; right: -140px; top: -180px; border-radius: 50%; background: radial-gradient(closest-side, rgb(163 223 253 / .28), transparent); pointer-events: none; }
+.team-band::before { content: ""; position: absolute; z-index: -1; width: 620px; height: 620px; right: -140px; top: -180px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--p-sky) 34%, transparent), transparent); pointer-events: none; }
 .team-price { display: flex; align-items: center; gap: 18px; margin-top: var(--space-7); padding: 16px 20px; border-radius: 18px; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .12); }
 .team-price > b { display: inline-flex; align-items: flex-start; font-family: var(--font-serif); font-weight: 700; font-size: 56px; line-height: 1; color: var(--p-white); }
 .team-price > b sup { font-size: 22px; line-height: 1.4; margin-right: 2px; }
@@ -2679,7 +2679,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .plan-mark .icon-tile { width: 44px; height: 44px; margin: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .plan-mark .icon-tile svg { width: 20px; height: 20px; }
 /* The Team card wears the hero's sky across its top. */
-.plan-team { background: linear-gradient(180deg, #CDEDFD 0, var(--p-white) 260px); border-color: rgb(80 148 212 / .28); }
+.plan-team { background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 55%, var(--p-white)) 0, var(--p-white) 260px); border-color: rgb(80 148 212 / .28); }
 .plan-faces { display: inline-flex; align-items: center; }
 .plan-av { display: block; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-lavender); box-shadow: inset 0 0 0 1px rgb(var(--shadow-ink) / .1); }
 .plan-faces img { display: block; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-sky); box-shadow: 0 0 0 2px var(--p-white); }
