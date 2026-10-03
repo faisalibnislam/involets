@@ -92,11 +92,12 @@ export function home() {
 
 <section class="section-tight paper-band" id="features">
   <div class="wrap">
-    <div class="section-head center" style="margin-bottom:var(--space-8)">
-      <span class="eyebrow">What is in it</span>
-      <h2 class="h2">The work, the hours and the money</h2>
-    </div>
     <div class="tour" data-tour>
+      <div class="tour-side">
+      <div class="tour-head">
+        <span class="eyebrow">What is in it</span>
+        <h2 class="h2">The work, the hours and the money</h2>
+      </div>
       <div class="tour-list" role="tablist" aria-label="What is in it">
         ${FEATURES.map((f, i) => `<div class="tour-item${i === 0 ? ' on' : ''}" data-tint="${f.tint}">
           <button class="tour-tab" type="button" role="tab" id="tour-tab-${f.slug}" aria-controls="tour-${f.slug}" aria-selected="${i === 0}">
@@ -106,6 +107,7 @@ export function home() {
           <a class="go" href="/features/${f.slug}">Learn more about ${f.eyebrow.toLowerCase()} ${arrow()}</a>
           <span class="tour-bar" aria-hidden="true"><i></i></span>
         </div>`).join('\n        ')}
+      </div>
       </div>
       <div class="tour-stage tint-${FEATURES[0].tint} grain">
         ${FEATURES.map((f, i) => `<div class="tour-panel${i === 0 ? ' on' : ''}" id="tour-${f.slug}" role="tabpanel" aria-labelledby="tour-tab-${f.slug}">${f.mock()}</div>`).join('\n        ')}
