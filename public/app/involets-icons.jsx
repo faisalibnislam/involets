@@ -1892,7 +1892,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
         aria-hidden="true"
         style={Object.assign(
           { display: 'block', flex: '0 0 auto' },
-          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(sf * 0.04)) + 'px ' + Math.max(2, Math.round(sf * 0.07)) + 'px rgb(0 0 0 / .14))' } : null,
+          lift ? { filter: 'drop-shadow(0 ' + Math.max(.5, sf * 0.02).toFixed(1) + 'px ' + Math.max(1, sf * 0.035).toFixed(1) + 'px rgb(0 0 0 / .07))' } : null,
           style
         )}
       >
@@ -1923,7 +1923,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
                corners, and clipping would cut off art past the tile's edge */
             backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
           },
-          lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(s0 * 0.045)) + 'px ' + Math.max(2, Math.round(s0 * 0.075)) + 'px rgb(var(--shadow-ink) / .085))' } : null,
+          lift ? { filter: 'drop-shadow(0 ' + Math.max(.5, s0 * 0.0225).toFixed(1) + 'px ' + Math.max(1, s0 * 0.0375).toFixed(1) + 'px rgb(var(--shadow-ink) / .043))' } : null,
           style
         )}
       />
@@ -1972,7 +1972,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
       aria-hidden="true"
       style={Object.assign(
         { display: 'block', flex: '0 0 auto' },
-        lift ? { filter: 'drop-shadow(0 ' + Math.max(1, Math.round(s * 0.045)) + 'px ' + Math.max(2, Math.round(s * 0.075)) + 'px rgb(var(--shadow-ink) / .085))' } : null,
+        lift ? { filter: 'drop-shadow(0 ' + Math.max(.5, s * 0.0225).toFixed(1) + 'px ' + Math.max(1, s * 0.0375).toFixed(1) + 'px rgb(var(--shadow-ink) / .043))' } : null,
         style
       )}
     >

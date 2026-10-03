@@ -3061,7 +3061,7 @@ function Desk(props) {
         backdropFilter: 'blur(26px) saturate(1.8)',
         WebkitBackdropFilter: 'blur(26px) saturate(1.8)',
         borderBottom: '1px solid var(--border-glass)',
-        boxShadow: 'var(--highlight-top), var(--bar-drop, 0 1px 0 rgb(var(--shadow-ink) / .024), 0 10px 20px -12px rgb(var(--shadow-ink) / .18))',
+        boxShadow: 'var(--highlight-top), var(--bar-drop, 0 .5px 0 rgb(var(--shadow-ink) / .012), 0 5px 10px -6px rgb(var(--shadow-ink) / .09))',
         fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)',
         userSelect: 'none', opacity: locked ? 0.5 : 1, pointerEvents: locked ? 'none' : 'auto',
       }}>

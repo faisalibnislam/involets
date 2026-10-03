@@ -321,7 +321,7 @@ function Printer({ invoiceId, onDone }) {
               background: 'var(--surface-paper)',
               border: '1px solid var(--border-subtle)',
               borderRadius: '2px 2px 0 0',
-              boxShadow: '0 -2px 6px rgb(var(--shadow-ink) / .12)',
+              boxShadow: '0 -1px 3px rgb(var(--shadow-ink) / .06)',
               transform: 'translateY(' + (out ? '-42px' : '46px') + ')',
               transition: 'transform 1.5s var(--ease-out-soft)',
             }}
