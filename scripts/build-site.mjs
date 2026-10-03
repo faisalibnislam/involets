@@ -36,7 +36,7 @@ for (const t of TOKENS) {
   css += `\n/* ---- tokens/${t}.css ---- */\n` + text;
 }
 css += '\n/* ---- app/theme.css ---- */\n' + fs.readFileSync(path.join(PUBLIC, 'app/theme.css'), 'utf8');
-/* The desk's skin (the October 2026 look: Circular Std, the brand palette,
+/* The desk's skin (the October 2026 look: Inter and Inter Tight, the brand palette,
    pill controls) applies to the site too, so the brochure and the product
    are one thing. Its font URLs are relative to app/, so they are made
    absolute here. Its #dc-root and [data-part] rules find nothing on the

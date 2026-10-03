@@ -224,8 +224,8 @@ export function page({ route, title, description, body, ld = [], preloadShot, ty
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#EDF1F3">
-<link rel="preload" href="/app/fonts/circular-std-book.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/app/fonts/circular-std-medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/app/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/app/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${preloadShot ? `<link rel="preload" href="${preloadShot}" as="image" fetchpriority="high">\n` : ''}<link rel="stylesheet" href="/site/site.css?v=__CSS_VERSION__">
 <script defer src="/site/site.js?v=__JS_VERSION__"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>

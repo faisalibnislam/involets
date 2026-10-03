@@ -180,15 +180,16 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   freelancer picks for their own documents, the wallpapers' loading colours (they match the
   photos), the evening wash over the wallpaper, and the middle of the home page hero's
   gradient (`#86CFF7`, white at the top and the foot), chosen by eye.
-- **Type.** Circular Std from `public/app/fonts` (WOFF2), set by re-pointing the design system's
+- **Type.** Inter for words and Inter Tight for titles and figures (the design system's
+  `--font-serif` slot), variable WOFF2 in `public/app/fonts` from Fontsource, under the SIL Open
+  Font License (the `*-OFL.txt` files beside them). Set by re-pointing the design system's
   own tokens in the skin (THE TYPE SYSTEM block): six levels (page title 26, section 17, item 15,
   body 14, supporting 13, micro 11/12) and figures stepped 20 / 24 / 32 with the timer at 34.
-  Circular has Book, Medium and Bold and no 600, so `--fw-semibold` is Medium: most text is Book,
-  emphasis is Medium, and nothing is Bold by default. Small labels are sentence case; capitals
-  only for a page's eyebrow, table heads, sidebar category heads and status badges. Natural-width
-  digits (its tabular ones are very wide). Circular is a commercial face: the web licence has to
-  cover involets.com. Buttons: black pill primary with icon and label centred, white pill with a
-  grey outline secondary.
+  `--fw-semibold` is Medium: most text is Regular, emphasis is Medium, and nothing is Bold by
+  default. Small labels are sentence case; capitals only for a page's eyebrow, table heads,
+  sidebar category heads and status badges. Natural-width digits. The Circular Std files are
+  still in `public/app/fonts` and nothing loads them. Buttons: black pill primary with icon and
+  label centred, white pill with a grey outline secondary.
 - **Shape.** Every control is a pill (buttons, fields, chips, tabs). The menu bar hangs from the
   top edge, 20px in from the sides, with only its bottom corners rounded; every signed-out
   page has the same bar and, turned over, the same footer standing on the bottom edge (the site

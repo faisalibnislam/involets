@@ -207,7 +207,7 @@ async function copyDir(from, to) {
 
 const carried = await carry();
 
-/* The desk's skin (Circular Std, the brand palette, pill controls) and the
+/* The desk's skin (Inter and Inter Tight, the brand palette, pill controls) and the
    fonts it names, so the popup and the desk's own timer panel are one
    thing. Carried in, never fetched: nothing the popup draws with may come
    off the network (below). */

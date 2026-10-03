@@ -48,16 +48,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
      step, under a white card; when the desk mounts, the card steps back and
      the sharp wallpaper hands over to the desk's own.
      The script below the markup owns it; nothing in the app needs to know. -->
-<link rel="preload" href="app/fonts/circular-std-book.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="app/fonts/circular-std-medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="app/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="app/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: "Circular Std"; src: url("app/fonts/circular-std-book.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("app/fonts/circular-std-medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("app/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter Tight"; src: url("app/fonts/inter-tight-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 #iv-boot {
   position: fixed; inset: 0; z-index: 2147483000; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: #CDECF9; color: #000;   /* the one blue (#B0E1F5) at 60% */
-  font-family: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   cursor: default; user-select: none;
 }
@@ -174,7 +174,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   var has = function (ns, key) { return !!(w[ns] && w[ns][key]); };
   var started = Date.now(), typeLoaded = !document.fonts;
   if (document.fonts && document.fonts.load) {
-    Promise.all([document.fonts.load('400 16px "Circular Std"'), document.fonts.load('500 16px "Circular Std"')])
+    Promise.all([document.fonts.load('400 16px "Inter"'), document.fonts.load('500 16px "Inter Tight"')])
       .then(function () { typeLoaded = true; }, function () { typeLoaded = true; });
   }
   var DESK = '[data-part="menubar"], [data-part="dock"], [data-phone-app]';
@@ -1721,7 +1721,7 @@ section > div > header { position: relative; z-index: 20; }
 }
 
 </style>
-<!-- The October 2026 look: Circular Std (app/fonts), and the skin
+<!-- The October 2026 look: Inter and Inter Tight (app/fonts), and the skin
      that restyles the app's tokens and chrome. Last in the head so it wins;
      only this document links it. -->
 <link rel="stylesheet" href="app/skin.css">

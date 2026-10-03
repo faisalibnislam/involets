@@ -1,8 +1,8 @@
 /* The October 2026 look, for the app only.
  *
  * Sky-blue ground, white cards, black pill buttons, green and yellow as the
- * two live colours, cool greys for everything else. One typeface, Circular
- * Std, for words and figures alike.
+ * two live colours, cool greys for everything else. Inter for words, Inter
+ * Tight for titles and figures.
  *
  * Linked by app.html alone, after the design system's tokens, theme.css and
  * the long override block, so it wins on equal terms; the marketing site and
@@ -13,33 +13,32 @@
  * shape set inline.
  */
 
-/* Circular Std, from app/fonts (converted to WOFF2 from the OTF files).
-   Book is the body, Medium the headings, labels and buttons, Bold the large
-   figures; Light and Black are declared but only downloaded if something
-   asks for them. A glyph Circular lacks (₹, say) falls through to the
-   system face, one character at a time. */
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-book.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-bookitalic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-mediumitalic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
-@font-face { font-family: "Circular Std"; src: url("fonts/circular-std-black.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
+/* Inter for words and Inter Tight for titles and figures, from app/fonts:
+   variable WOFF2 (every weight in one file) from Fontsource, under the SIL
+   Open Font License (Inter-OFL.txt, Inter-Tight-OFL.txt). Latin is what
+   nearly every page needs; Latin Extended is only fetched when a character
+   from it appears. A glyph neither has falls through to the system face. */
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin-ext-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Inter Tight"; src: url("fonts/inter-tight-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Inter Tight"; src: url("fonts/inter-tight-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Inter Tight"; src: url("fonts/inter-tight-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Inter Tight"; src: url("fonts/inter-tight-latin-ext-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 
 :root {
-  /* ---- type: one family ----
-     Circular Std for everything. The design system's serif slot points at
-     it too, so a heading set "in the serif" is simply a heading. */
-  --font-serif: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-sans: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  /* the handwritten accent goes too: one family, everywhere */
-  --font-script: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* ---- type: Inter, and Inter Tight for titles ----
+     The design system's serif slot is where titles and figures ask for
+     their face, so it points at Inter Tight; everything else is Inter. */
+  --font-serif: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* the handwritten accent goes too */
+  --font-script: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --fw-script: 500;
   /* ---- THE TYPE SYSTEM ----
-     Six levels, three weights. Circular comes in Book (400), Medium (500)
-     and Bold (700); there is no 600, so the design system's "semibold" is
-     Medium here, which is the single biggest change: labels, badges, active
+     Six levels, three weights: Regular (400), Medium (500) and Bold (700).
+     The design system's "semibold" is Medium here, which is the single biggest change: labels, badges, active
      tabs and card titles stop being bold. Hierarchy comes from size, tracking
      and colour first, weight second, and most text is Book.
 
@@ -298,7 +297,7 @@
 
 /* Headings: everything that asked for the serif (through a type class, or
    inline as fontFamily var(--font-serif), which the attribute selector
-   finds) is Circular Medium with the tracking of its level. */
+   finds) is Inter Tight Medium with the tracking of its level. */
 .iv-display-xl, .iv-display-lg, .iv-display-md, .iv-display-sm, .iv-title-lg, .iv-title-md, .iv-quote,
 [style*="font-serif"] {
   font-weight: 500 !important;
@@ -697,9 +696,8 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
 }
 
 /* ---- figures ----
-   Circular's tabular figures are very wide, and so are its tabular colon
-   and comma: "0:00" read as "0 : 00", "2,400" as "2 , 400". Natural widths
-   everywhere; a sum still lines up in a column because columns are
+   Natural-width figures everywhere (tabular ones spread "0:00" and
+   "2,400" apart); a sum still lines up in a column because columns are
    right-aligned. */
 #dc-root, #dc-root * {
   font-variant-numeric: proportional-nums !important;
@@ -707,7 +705,7 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
 }
 
 /* Small uppercase labels ("THIS WEEK", "OUTSTANDING") stay on one line:
-   Circular sets wider than the old face, and a label broken over two
+   a label broken over two
    lines throws its card's rows out of line with its neighbours'. */
 #dc-root [style*="text-transform: uppercase"] { white-space: nowrap; }
 
