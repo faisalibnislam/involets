@@ -1694,6 +1694,11 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 /* Compact, so the live desk below starts well above the fold. */
 .hero-copy .display { font-size: clamp(2.1rem, 4.2vw, 3.25rem); }
 .hero .demo { margin-top: var(--space-8); }
+/* Under the demo: the line that says what it is, and the two ways in. */
+.hero-after { text-align: center; margin-top: var(--space-8); }
+.hero-after .lede { margin: 0 auto; max-width: 40rem; font-size: clamp(1rem, 1.4vw, 1.125rem); color: var(--p-black); }
+@media (min-width: 900px) { .hero-after .lede { max-width: none; white-space: nowrap; } }
+.hero-after .btn-row { justify-content: center; margin-top: var(--space-6); }
 .script-note { font-family: var(--font-script); font-weight: var(--fw-script); font-size: var(--fs-script-sm); color: var(--accent-ink); }
 
 /* The live desk, in a window of its own. The frame is drawn here; inside it
