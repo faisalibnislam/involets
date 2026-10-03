@@ -266,8 +266,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .script-note { font-family: var(--font-script); font-weight: var(--fw-script); font-size: var(--fs-script-sm); color: var(--accent-ink); }
 
 /* The live desk, in a window of its own. The frame is drawn here; inside it
-   the real /app runs at a fixed 1440×834 and is scaled to fit, so it lays out
-   exactly as it does on a laptop at every width. site.js does the scaling. */
+   the real /app runs 1440 wide and is scaled to fit, so it lays out exactly
+   as it does on a laptop at every width. site.js does the scaling, and makes
+   the stage 40px shorter than 1440 by 834 with the desk filling it. */
 .demo { position: relative; margin: var(--space-10) auto 0; }
 .demo-frame {
   position: relative; border-radius: var(--radius-xl); overflow: hidden;
