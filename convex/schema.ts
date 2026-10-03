@@ -239,6 +239,9 @@ export default defineSchema({
     name: v.string(),
     ownerId: v.id("users"),
     createdAt: v.number(),
+    /* The team's picture: a small square image as a data URL (the client
+       cuts it to 128px), shown wherever the team's letter was. */
+    mark: v.optional(v.string()),
   }).index("by_owner", ["ownerId"]),
 
   teamMembers: defineTable({

@@ -136,13 +136,13 @@ type Owned = "clients" | "projects" | "entries" | "invoices" | "trash";
 export const load = query({
   args: { team: v.optional(v.id("teams")) },
   handler: async (ctx, { team: teamId }) => {
-    let space: { id: Id<"teams">; name: string; role: string; active: boolean } | null = null;
+    let space: { id: Id<"teams">; name: string; mark: string | null; role: string; active: boolean } | null = null;
     let people: { id: string; name: string; avatar: string | null; avatarPhoto: string | null; role: string }[] = [];
     let rowsOf: <T extends Owned>(table: T) => Promise<any[]>;
     let business;
     if (teamId) {
       const { team, member } = await requireMember(ctx, teamId);
-      space = { id: team._id, name: team.name, role: member.role, active: await teamActive(ctx, team) };
+      space = { id: team._id, name: team.name, mark: team.mark ?? null, role: member.role, active: await teamActive(ctx, team) };
       const ms = await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
       for (const m of ms) {
         const u = await ctx.db.get(m.userId);

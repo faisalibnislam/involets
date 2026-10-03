@@ -454,8 +454,9 @@ const STATE_STATUS = {
   pending: ['unbilled', 'Unverified'],
   dormant: ['archived', 'Dormant'],
   suspended: ['overdue', 'Suspended'],
+  deleted: ['archived', 'Deleted'],
 };
-const STATE_RANK = { active: 0, pending: 1, dormant: 2, suspended: 3 };
+const STATE_RANK = { active: 0, pending: 1, dormant: 2, suspended: 3, deleted: 4 };
 
 function Users({ role, onAudit, overrides, onOverride, onOpen }) {
   const [q, setQ] = React.useState('');
@@ -614,6 +615,26 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
   const [plan, setPlan] = React.useState({ plan: u.plan || 'personal', source: u.planSource || null, interval: u.planInterval || null });
   const [planAsk, setPlanAsk] = React.useState(null);
   const [planBusy, setPlanBusy] = React.useState(false);
+  /* Deleting is real: it ends every sign-in and purges the account on the
+     server (admin.deleteUser), after the email is typed back. */
+  const [delAsk, setDelAsk] = React.useState(false);
+  const [delText, setDelText] = React.useState('');
+  const [delBusy, setDelBusy] = React.useState(false);
+  const deleteNow = () => {
+    const db = window.IVDB && window.IVDB.auth;
+    if (!db || !db.deleteUser) { if (onToast) onToast({ tone: 'danger', message: 'Deleting needs the server; it is not connected here.' }); return; }
+    setDelBusy(true);
+    db.deleteUser(u.id, delText).then(() => {
+      setDelBusy(false);
+      setDelAsk(false);
+      set('deleted', { icon: 'trash-2', what: 'Deleted ' + u.name + '\u2019s account', target: u.id });
+      if (onToast) onToast({ tone: 'success', message: u.name + '\u2019s account is deleted' });
+      if (onReload) onReload();
+    }, (e) => {
+      setDelBusy(false);
+      if (onToast) onToast({ tone: 'danger', message: e.message });
+    });
+  };
   const planWord = plan.plan === 'team'
     ? 'Team · ' + (plan.source === 'stripe' ? 'paid' + (plan.interval ? ', ' + (plan.interval === 'year' ? '$60 a year' : '$6 a month') : '') : 'given by Involets')
     : 'Personal (free)';
@@ -773,11 +794,31 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
               </span>
             </span>
             {can(role, 'delete')
-              ? <Button size="sm" variant="secondary" iconLeft="trash-2" onClick={() => set('deleted', { icon: 'trash-2', what: 'Deleted ' + u.name + '\u2019s workspace', target: u.id })}>Delete…</Button>
+              ? <Button size="sm" variant="secondary" iconLeft="trash-2" disabled={st === 'deleted'} onClick={() => { setDelText(''); setDelAsk(true); }}>{st === 'deleted' ? 'Deleted' : 'Delete…'}</Button>
               : <OnlyAdmin what="Deleting an account" />}
           </div>
         </div>
       </Card>
+
+      {delAsk ? (
+        <Modal
+          open
+          width={470}
+          title={'Delete ' + u.name + '\u2019s account?'}
+          description={'Every sign-in ends now, and their projects, time, invoices and settings are removed for good. A team they own passes to its longest-standing member. Type ' + (u.email || 'their email address') + ' to confirm.'}
+          onClose={() => (delBusy ? null : setDelAsk(false))}
+          footer={(
+            <React.Fragment>
+              <Button variant="ghost" disabled={delBusy} onClick={() => setDelAsk(false)}>Cancel</Button>
+              <Button variant="tinted" tint="coral" iconLeft="trash-2" disabled={delBusy || delText.trim().toLowerCase() !== String(u.email || '').toLowerCase()} onClick={deleteNow}>
+                {delBusy ? 'Deleting…' : 'Delete account'}
+              </Button>
+            </React.Fragment>
+          )}
+        >
+          <Input value={delText} onChange={(e) => setDelText(e.target.value)} placeholder={u.email || 'email address'} autoFocus />
+        </Modal>
+      ) : null}
 
       {planAsk ? (
         <Modal

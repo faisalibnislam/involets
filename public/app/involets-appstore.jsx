@@ -682,6 +682,30 @@ function StoreRail({ cat, setCat, counts, installedCount, q, setQ }) {
       {count != null ? <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontVariantNumeric: 'tabular-nums', color: 'var(--text-faint)' }}>{count}</span> : null}
     </button>
   );
+  /* On a phone the rail is a bar across the top: the search, then every
+     section as a chip in one row that scrolls sideways. */
+  const phone = window.usePhone ? window.usePhone() : false;
+  if (phone) {
+    const chip = (id, label, count, on) => (
+      <button key={id} type="button" onClick={() => setCat(id)} aria-current={on ? 'page' : undefined}
+        style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', border: '1px solid ' + (on ? 'transparent' : 'var(--border-subtle)'), borderRadius: 999, background: on ? 'var(--p-black)' : 'var(--surface-card)', color: on ? 'var(--p-white)' : 'var(--text-title)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+        {label}{count != null ? <span style={{ opacity: 0.6, fontVariantNumeric: 'tabular-nums' }}>{count}</span> : null}
+      </button>
+    );
+    return (
+      <nav aria-label="App Store sections" style={{ flex: '0 0 auto', padding: '12px 0 8px' }}>
+        <div style={{ padding: '0 16px 10px' }}>
+          <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Search apps" style={{ width: '100%' }} />
+        </div>
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '0 16px 4px', scrollbarWidth: 'none' }}>
+          {chip('home', 'Home', null, cat === 'home')}
+          {chip('all', 'All apps', window.IVADD.CATALOG.length, cat === 'all')}
+          {chip('installed', 'Installed', installedCount, cat === 'installed')}
+          {window.IVADD.CATEGORIES.map((c) => chip(c, c, counts[c] || 0, cat === c))}
+        </div>
+      </nav>
+    );
+  }
   return (
     <nav aria-label="App Store sections" style={{ flex: '0 0 auto', width: 196, background: 'var(--surface-sunken)', padding: 12, overflowY: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 14px' }}>
@@ -719,6 +743,7 @@ function AppStoreScreen({ view, onView, stateOf, ctx, dataFor, onInstall, onOpen
           title={app.name}
           onBack={() => onView(null)}
           backLabel="Back to the App Store"
+          keepBack
         />
       ) : null}
       {online === false ? (
@@ -729,7 +754,7 @@ function AppStoreScreen({ view, onView, stateOf, ctx, dataFor, onInstall, onOpen
           </span>
         </div>
       ) : null}
-      <div style={{ position: 'relative', display: 'flex', flex: 1, minHeight: 0 }}>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: window.usePhone && window.usePhone() ? 'column' : 'row', flex: 1, minHeight: 0 }}>
         {app ? null : <StoreRail cat={q.trim() ? null : cat} setCat={(c) => { setCat(c); setQ(''); }} counts={counts} installedCount={installedCount} q={q} setQ={setQ} />}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       {app ? (
