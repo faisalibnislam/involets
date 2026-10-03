@@ -242,9 +242,11 @@ function AuthHead({ title, sub }) {
   );
 }
 
-function AuthFoot({ children }) {
+/* `stack` sets the line above a full-width button (the way between signing
+   in and signing up is a secondary button, not a link). */
+function AuthFoot({ children, stack }) {
   return (
-    <div style={{ marginTop: 18, paddingTop: 15, borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
+    <div style={{ marginTop: 18, paddingTop: 15, borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'stretch' : 'center', justifyContent: 'center', gap: stack ? 10 : 6, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
       {children}
     </div>
   );
@@ -490,9 +492,9 @@ function AuthCard({ start, onDone, onHeight }) {
           </div>
           <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Opening your desk…' : 'Log in'}</Button>
         </div>
-        <AuthFoot>
+        <AuthFoot stack>
           <span>New to Involets?</span>
-          <Quiet onClick={() => go('signup')}>Create an account</Quiet>
+          <Button type="button" variant="secondary" fullWidth size="lg" onClick={() => go('signup')}>Create an account</Button>
         </AuthFoot>
       </React.Fragment>
     );
@@ -513,9 +515,9 @@ function AuthCard({ start, onDone, onHeight }) {
           </p>
           <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</Button>
         </div>
-        <AuthFoot>
+        <AuthFoot stack>
           <span>Already have an account?</span>
-          <Quiet onClick={() => go('login')}>Log in</Quiet>
+          <Button type="button" variant="secondary" fullWidth size="lg" onClick={() => go('login')}>Log in</Button>
         </AuthFoot>
       </React.Fragment>
     );
@@ -1696,7 +1698,8 @@ function Loader() { return null; }
 /* THE SIGN-IN SCREEN. The way in is: the landing page (/), then this, then
    the desk. A signed-out visit to /app used to open a second, desk-shaped
    landing page around the login window; now it is just the sign-in card on
-   the wallpaper, with the wordmark above it (a link back to the site). The
+   the wallpaper, with the wordmark at the card's top left (a link back to
+   the site). The
    desk-shaped landing page lives on only inside the home page's hero
    (/app?demo), where it is the live demo. */
 function SignInScreen({ onDone, start: asked }) {
@@ -1722,10 +1725,11 @@ function SignInScreen({ onDone, start: asked }) {
         {S.WallLayers && wall ? <S.WallLayers w={wall} /> : null}
       </div>
       <div style={{ position: 'relative', zIndex: 1, minHeight: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: '48px 16px' }}>
-        <a href="/" aria-label="Involets home" style={{ display: 'block', color: 'var(--text-title)' }}>
-          <span role="img" aria-label="Involets" style={{ display: 'block', width: 132, height: 27, background: 'currentColor', WebkitMask: 'url("app/logo/involets-full.svg") center / contain no-repeat', mask: 'url("app/logo/involets-full.svg") center / contain no-repeat' }} />
-        </a>
         <div style={{ width: '100%', maxWidth: 420, boxSizing: 'border-box', background: 'var(--surface-card)', borderRadius: 'var(--radius-xl)', boxShadow: '0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -2px rgb(0 0 0 / .07), 0 24px 56px -18px rgb(0 0 0 / .28)', overflow: 'hidden' }}>
+          {/* the wordmark sits in the card, at its top left (a link back to the site) */}
+          <a href="/" aria-label="Involets home" style={{ display: 'inline-block', margin: '26px 28px 0', color: 'var(--text-title)' }}>
+            <span role="img" aria-label="Involets" style={{ display: 'block', width: 112, height: 23, background: 'currentColor', WebkitMask: 'url("app/logo/involets-full.svg") left center / contain no-repeat', mask: 'url("app/logo/involets-full.svg") left center / contain no-repeat' }} />
+          </a>
           {/* keyed on the step the app asks for (sign in, sign up, setup,
               the two-factor code), so a change of step reopens the card there */}
           <AuthCard key={start || 'login'} start={start} onDone={enter} />
