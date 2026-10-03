@@ -1,174 +1,104 @@
-# Involets — the desk, with a server behind it
+# Involets
 
-Time tracking and invoicing for freelancers and small teams, drawn as a desktop environment.
-Free for personal use; the Team plan ($6 a month or $60 a year for up to 30 people) adds a shared team space.
-The product is unchanged: same seventeen modules, same design components, same
-conventions in [CLAUDE.md](CLAUDE.md). What is new is that the data, the
-accounts and the email are real.
+Time tracking and invoicing for freelancers and small teams, drawn as a desktop environment:
+wallpaper, menu bar, dock, widgets and windows. Personal use is free with every feature; the
+Team plan is $6 a month or $60 a year for a whole team of up to 30 people.
+
+Live at **[www.involets.com](https://www.involets.com)**. The desk is at `/app`; everything else
+on the site is a static marketing site generated from `site/`.
+
+How the code is organised, and the conventions every change follows, are in
+**[CLAUDE.md](CLAUDE.md)**. Read it before changing anything.
+
+## The pieces
 
 | Piece | What it does |
 | --- | --- |
-| **Supabase** | Postgres for the working store, Auth for accounts, row policies for who reads what. |
-| **Vercel** | Serves the static desk and runs the three functions in `api/`. |
-| **Resend** | Delivers the messages `IVMAIL.send` used to only pretend to send. |
+| **The desk** (`public/app.html`, `public/app/*.jsx`) | The product. Plain scripts compiled in the browser, no bundler; every screen opens in a window, and below 560px the same desk lays itself out as a phone. |
+| **Convex** (`convex/`) | The database and every server function: the desk's data (`desk.load` is a live query), accounts and sign-in (Convex Auth), two-factor, teams, support, mail, billing state and the staff console. |
+| **Vercel** | Serves `public/` and runs the endpoints in `api/` (the timer API for the extension and the Mac app, billing, support, inbound mail). The production build also deploys `convex/`. |
+| **Resend** | Sends the sign-in codes and notifications, and receives replies to support emails. |
+| **Stripe** | Takes payment for the Team plan on Stripe's own pages; its webhook updates the plan. |
 
-## The shape of it
+## The repository
 
 ```
-public/          the desk, exactly as the design project drew it
-  app/           the seventeen modules, plus the two new ones below
-  _ds/           the design system bundle and tokens
-  app.html       the product, at /app  admin.html   the staff console
-  index.html     the marketing site's home, generated from site/ by scripts/build-site.mjs
-api/
-  config.js      the two public values the browser is allowed to know
-  mail/send.js   the one place a message leaves the building
-  mail/read.js   the read mark, which is the one field a reader owns
-supabase/migrations/   0001 schema · 0002 policies · 0003 derived · 0004 hardening · 0005 mail
+public/            what Vercel serves
+  app.html         the desk (/app)          admin.html  the staff console (/admin)
+  app/             the desk's modules, skin.css, fonts, wallpapers, icons
+  _ds/             the design system bundle and tokens
+  index.html …     the marketing site, GENERATED from site/ (do not edit here)
+site/              the marketing site's source: pages, guides, comparisons, tools
+convex/            schema and server functions
+api/               Vercel endpoints (call Convex with the caller's token)
+extension/         the Chrome extension (installed unpacked for now)
+macos/             the Mac menu bar app (Swift panel, the extension's background.js behind it)
+scripts/           the site build, the extension build, the Vercel build, the dev server
+docs/              launch-kit.md: Search Console, directory listings, Chrome Web Store copy
+supabase/          history only: the database before the move to Convex (September 2026)
 ```
 
-Two files carry the whole integration, and both fill existing namespaces **in
-place** — the convention the rest of the project runs on:
-
-- **`public/app/involets-backend.js`** — `window.IVDB`. Replaces `IV.persist`,
-  the `IVACC` account calls and `IVMAIL`, and adds `IVDB.auth`.
-- **`public/app/involets-support-sync.js`** — refills `window.IVSUP` from
-  `support_tickets` / `support_messages` / `support_notes`, so the desk and the
-  console are finally two people rather than two tabs.
-
-**The off switch is the point.** If `/api/config` answers `configured: false`,
-or the document is opened off disk, neither file installs anything and the desk
-runs on local storage exactly as the prototype did. Opening a `.dc.html`
-straight from the repository still works, and the console stays silent.
-
-## What is stored, and what is counted
-
-`app/involets-store.jsx` keeps one rule: nothing is stored that can be counted.
-That rule survived the move. A project's tracked minutes, a client's unbilled
-value and its project count are views — `project_totals` and `client_totals` —
-not columns, so they cannot drift.
-
-Record ids stay text (`wr`, `e1`, `INV-0142`) and every table is keyed
-`(user_id, id)`, because those are the ids the screens already read.
-
-## Who reads what
-
-One desk belongs to one person. Every table in the working set is owner-only
-through `auth.uid()`, **with no staff exception** — the console does not read a
-freelancer's projects, clients, invoices or time, and turning that on later
-should be a deliberate change with a reason next to it.
-
-Teams (October 2026) are the one sharing there is: a team's rows carry its
-`teamId`, and every member of that team reads and writes them (`convex/teams.ts`
-checks membership on each call). A person's own rows — no `teamId` — stay theirs
-alone, and staff still read neither.
-
-Support is the shared surface: staff see the whole queue, a person sees their
-own threads, and internal notes are staff-only as a row policy rather than a
-habit. Two-factor keeps its own wall — the secret is owner-only, and the console
-reads `profiles.twofa_on`, which carries *that* it is on and nothing else.
-
-Verified against a live pair of accounts: forging another `user_id`, promoting
-yourself to staff, posting a message wearing the staff badge, and reading
-somebody else's secret are each refused by a policy.
-
-## URLs
-
-`cleanUrls` serves each document without its extension, so the desk is `/`, the
-staff console is `/admin`, and the static pages are `/terms`, `/privacy`,
-`/support`, `/review`, `/extension`.
-
-`/app` and `/console` are **redirects** to the first two rather than rewrites:
-under `cleanUrls` a rewrite to `/admin.html` resolves against nothing and 404s,
-and a redirect also shows the reader where they actually ended up.
-
-## Running it
+## Running it locally
 
 ```bash
 npm install
-node scripts/dev-server.mjs      # http://localhost:4321
+npx convex dev            # your own Convex dev deployment; writes .env.local
+node scripts/dev-server.mjs
 ```
 
-That server serves `public/` and runs `api/` the way the platform does, so the
-whole thing can be checked without the Vercel CLI. With no environment set it
-answers `configured: false` and you get the local-storage desk.
+The dev server is at http://localhost:4321. It serves `public/` and runs `api/` the way Vercel
+does, reading the Convex URL from `.env.local`. Without an account, `CONVEX_AGENT_MODE=anonymous
+npx convex dev` runs a deployment on this machine instead.
+
+Two things that save time, both explained in CLAUDE.md under "Verifying a change": test an edit in
+a **new tab** (the page keeps its first compile of each module), and test against
+http://127.0.0.1:4321 as well as localhost (separate storage, so it behaves like a first visit).
+
+## The marketing site
+
+`/`, `/features/*`, `/pricing`, `/for/*`, `/compare/*`, `/guides/*`, `/tools/*`, `/help/*` and the
+legal and support pages are plain HTML generated from `site/`. After any change there:
+
+```bash
+node scripts/build-site.mjs && node scripts/build-seo.mjs
+```
+
+and commit the output in `public/`. Nothing in the Vercel build regenerates it.
 
 ## Environment
 
-Copy `.env.example`. Only one of these is a secret, and it belongs to the
-functions in `api/`.
+Copy `.env.example` to `.env.local` for local work. In Vercel these are set on Production only.
 
-There is **no service-role key**. `mail_log` has to be written past its own
-read-only policy, and the obvious way to do that was a credential that bypasses
-row security entirely — a very large key for two inserts. The writes go through
-`record_mail` / `mark_mail` instead: `SECURITY DEFINER`, bounded to the caller,
-defined in migration `0005`. Nothing this deployment holds can read another
-person's desk.
-
-| Name | Where it comes from |
+| Name | What it is |
 | --- | --- |
-| `SUPABASE_URL` | the project's API URL |
-| `SUPABASE_ANON_KEY` | the publishable key — public by design |
-| `RESEND_API_KEY` | **secret.** Sending permission only |
-| `MAIL_FROM` | `Involets <notifications@involets.com>` |
-| `MAIL_REPLY_TO` | where a reply to a notification lands |
-| `APP_URL` | used to build the link inside a notification |
+| `CONVEX_URL` | The deployment's URL. Public: the desk connects to it directly. |
+| `CONVEX_DEPLOY_KEY` | **Secret.** Lets the build deploy `convex/`, and lets two endpoints call internal functions. |
+| `RESEND_API_KEY` | **Secret.** Also set on the Convex deployment, which sends the sign-in codes itself. |
+| `MAIL_FROM`, `MAIL_REPLY_TO` | The sender and reply-to of every email. |
+| `APP_URL` | Used to build links inside emails. |
+| `RESEND_WEBHOOK_SECRET`, `RESEND_READ_KEY` | **Secret.** Inbound mail: verifying Resend's webhook and reading received messages. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | **Secret.** The Team plan. Without them every billing endpoint answers `billing-off`. |
 
-## Email
+## Deploying
 
-`IVMAIL.send` keeps its argument shape, so the eight call sites did not change.
-It now posts to `/api/mail/send`, which is the only thing holding the Resend
-key.
+A merge to `main` builds production on Vercel. `scripts/vercel-build.mjs` deploys `convex/` first
+when `CONVEX_DEPLOY_KEY` is set, so a schema change and the code that needs it land together. Add a
+field as optional, backfill it, and only then make it required, in separate deploys.
 
-The rule that makes that endpoint safe to expose: **a signed-in person may send
-to their own address and nobody else's.** Staff may additionally write to the
-requester on a ticket they name. Without it, an authenticated session would be
-a free relay from a verified domain.
+Pushes are batched: every push builds a preview and the account has a daily deployment limit. The
+app's version (`APP_VERSION` in `involets-chrome.jsx`) goes up with every push that changes what
+the app does. Details, and what to check when a merge does not deploy, are under "Shipping" in
+CLAUDE.md.
 
-Confirmation and password reset are **not** sent through that endpoint —
-Supabase Auth mints those tokens, so it sends those messages. Point Auth's SMTP
-at Resend so they arrive on the same paper as everything else.
+## The extension and the Mac app
 
-Every message is recorded in `mail_log` before the attempt, so one that Resend
-drops is visible in Emails → Outbox as `failed` rather than silently missing.
-
-## Applying the Supabase config
-
-`supabase/config.toml` and the three templates are the intent; the project is
-the state. `.github/workflows/supabase-config.yml` closes that gap: a merge to
-`main` that touches `supabase/**` links the project, prints the diff into the
-job log and pushes.
-
-**The pull request is the gate, not the prompt.** `config push` writes every
-property the file declares, and a run with no TTY proceeds without asking — so
-the review of the diff has to happen before the merge, not during the job. The
-workflow prints `config diff` immediately before writing, so what was applied
-stays recoverable from the log afterwards.
-
-On a pull request the workflow runs one check and no push: it regenerates the
-auth templates and fails if they differ from what is committed. Hand-editing
-`supabase/templates/*.html` is how the auth mail drifts away from the product
-mail, and that check is what catches it while somebody can still act on it.
-
-It needs two repository secrets:
-
-| Secret | Where it comes from |
-| --- | --- |
-| `SUPABASE_ACCESS_TOKEN` | a personal access token, supabase.com/dashboard/account/tokens |
-| `RESEND_API_KEY` | the same key `config.toml` reads through `env(...)` |
-
-To apply it by hand instead, `./scripts/push-auth-config.sh` does the same
-three steps and asks before writing.
-
-**A template change takes a few minutes to reach the mailer.** A message sent
-straight after a merge can still use the previous template, which reads
-exactly like a failed push. Wait and send another before concluding anything.
+The Chrome extension is built from `extension/` on every deploy into `public/involets-extension.zip`
+and installs unpacked from [/extension](https://www.involets.com/extension). The Mac app in
+`macos/` is a native panel in front of the extension's own `background.js`; `macos/README.md`
+covers building it. Both share a version line in `extension/manifest.json`, separate from the
+desk's.
 
 ## Staff
 
-`role` is not the account holder's to set — a restrictive policy refuses
-self-promotion. Make somebody staff deliberately:
-
-```sql
-update public.profiles set role = 'staff' where email = 'you@involets.com';
-```
+The console is at `/admin`. Staff roles are given from the console itself, by its owner; the
+permanent owner is marked `rootOwner` on their user row and cannot be removed or deleted.
