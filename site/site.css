@@ -452,6 +452,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .pill.late { color: var(--status-overdue); background: var(--status-overdue-surface); border-color: var(--status-overdue-edge); }
 .pill.sent { color: var(--status-sent); background: var(--status-sent-surface); border-color: var(--status-sent-edge); }
 .pill.paid { color: var(--status-paid); background: var(--status-paid-surface); border-color: var(--status-paid-edge); }
+.pill.draft { color: var(--text-secondary); background: var(--surface-sunken); border-color: var(--border-subtle); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--status-running); animation: iv-pulse 2s var(--ease-standard) infinite; flex: 0 0 auto; }
 
 .ts-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0; }
@@ -470,6 +471,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .ts-proj b { font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 14px; color: var(--text-title); }
 .ts-proj small { color: var(--text-muted); }
 .ts-proj span { margin-left: auto; font-weight: var(--fw-semibold); color: var(--text-title);  }
+.ts-group + .ts-group { margin-top: 8px; }
+.ts-proj.peach { background: var(--paper-peach); color: var(--ink-peach); }
 .ts-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border-hairline); }
 .ts-row svg { width: 12px; height: 12px; color: var(--text-muted); }
 .ts-row span { flex: 1; }
@@ -516,6 +519,18 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .rp-chart .unbilled { background: var(--bar-unbilled); border-radius: 0; }
 .rp-chart .col:nth-child(2) i { transition-delay: .08s; } .rp-chart .col:nth-child(3) i { transition-delay: .16s; } .rp-chart .col:nth-child(4) i { transition-delay: .24s; } .rp-chart .col:nth-child(5) i { transition-delay: .32s; } .rp-chart .col:nth-child(6) i { transition-delay: .4s; }
 .rp-chart small { font-size: 10px; color: var(--text-muted); padding-bottom: 6px; }
+/* Under the chart: who the money came from, each with a share bar. */
+.rp-clients { margin-top: 10px; border: 1px solid var(--border-hairline); border-radius: 10px; overflow: hidden; }
+.rp-clients-head, .rp-client { display: grid; grid-template-columns: 1fr 64px 76px; gap: 8px; align-items: center; padding: 7px 10px; }
+.rp-clients-head { background: var(--surface-sunken); }
+.rp-clients-head small { font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: var(--fw-semibold); }
+.rp-clients-head small + small, .rp-client em { text-align: right; }
+.rp-client { border-top: 1px solid var(--border-hairline); }
+.rp-client span { min-width: 0; }
+.rp-client b { display: block; font-weight: var(--fw-medium); color: var(--text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-client i { display: block; height: 4px; margin-top: 4px; width: var(--w); border-radius: 2px; background: var(--bar-billed); }
+.rp-client em { font-style: normal; color: var(--text-secondary); }
+.rp-client em:last-child { font-weight: var(--fw-semibold); color: var(--text-title); }
 
 .mw-store .mw-body { padding: 0; }
 .st { display: grid; grid-template-columns: 150px 1fr; min-height: 330px; }
@@ -628,7 +643,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .tour-item:hover { background: rgb(255 255 255 / .6); }
 .tour-item.on { background: var(--p-white); border-color: var(--border-hairline); box-shadow: var(--highlight-soft), var(--shadow-md); }
 .tour-tab { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; width: 100%; padding: 18px 20px; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
-.tour-tab .icon-tile { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.tour-tab .icon-tile { width: 44px; height: 44px; margin: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
+/* Closed, an item is one line: the icon and the title centred on each other. */
+.tour-item:not(.on) .tour-tab { align-items: center; }
 .tour-tab .icon-tile svg { width: 20px; height: 20px; }
 .tour-words b { display: block; font-size: var(--fs-title-md, 19px); line-height: 1.25; font-weight: var(--fw-medium); color: var(--text-title); }
 .tour-words small { display: block; margin-top: 4px; font-size: var(--fs-body-md); line-height: 1.45; color: var(--text-secondary); }
