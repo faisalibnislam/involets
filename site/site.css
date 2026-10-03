@@ -1231,9 +1231,12 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .team-price span { font-size: var(--fs-body-sm); line-height: 1.5; color: rgb(255 255 255 / .74); }
 .team-price strong { display: block; font-size: var(--fs-body-md); font-weight: var(--fw-medium); color: var(--p-white); }
 .team-art { position: relative; }
-.tw { position: relative; padding: 96px 0 78px; }
-.tw .team-mini { position: relative; z-index: 1; width: min(400px, 100%); margin-left: auto; }
-.tw-switch { position: absolute; z-index: 3; right: -18px; top: 0; width: 210px; padding: 10px; border-radius: 14px; background: var(--surface-paper); box-shadow: var(--highlight-top), var(--shadow-float); color: var(--text-body); }
+/* The scene keeps one composition at every width: on a wide column it stays
+   at most 600px and centred, so the cards keep overlapping as they do on a
+   laptop instead of drifting to the edges. */
+.tw { position: relative; padding: 96px 0 78px; max-width: 600px; margin: 0 auto; }
+.tw .team-mini { position: relative; z-index: 1; width: min(420px, 100%); margin-left: auto; }
+.tw-switch { position: absolute; z-index: 3; right: -18px; top: 0; overflow: hidden; width: 210px; padding: 10px; border-radius: 14px; background: var(--surface-paper); box-shadow: var(--highlight-top), var(--shadow-float); color: var(--text-body); }
 .tw-switch small { display: block; padding: 2px 8px 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
 .tw-sp { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 9px; font-size: 13px; }
 .tw-sp b { flex: 1; font-weight: var(--fw-medium); color: var(--text-title); }
@@ -1241,12 +1244,13 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .tw-sp .tm-face { border-radius: 50%; }
 .tw-sp.on { background: var(--surface-sunken); }
 .tw-sp > svg { width: 15px; height: 15px; color: var(--text-title); }
-.tw-sp.new { border-top: 1px solid var(--border-hairline); border-radius: 0; margin-top: 4px; padding-top: 10px; color: var(--text-secondary); }
+.tw-sp.new { position: relative; margin-top: 9px; color: var(--text-secondary); }
+.tw-sp.new::before { content: ""; position: absolute; left: 8px; right: 8px; top: -5px; height: 1px; background: var(--border-hairline); }
 .tw-sp.new svg { width: 15px; height: 15px; margin: 0 4px; }
 .tw-sp.new b { color: var(--text-secondary); }
 .tw-proj { position: absolute; z-index: 2; left: 0; bottom: 0; width: 250px; padding: 14px 14px 12px; border-radius: 14px; background: var(--surface-paper); box-shadow: var(--highlight-top), var(--shadow-float); color: var(--text-body); font-size: 12px; }
 .tw-proj-top { position: relative; }
-.tw-tab { position: absolute; left: 0; top: -15px; width: 42px; height: 5px; border-radius: 0 0 4px 4px; background: var(--mount-sky); }
+.tw-tab { position: absolute; left: 0; top: -6px; width: 42px; height: 5px; border-radius: 999px; background: var(--mount-sky); }
 .tw-proj-top b { display: block; font-size: 14px; font-weight: var(--fw-medium); color: var(--text-title); }
 .tw-proj-top small { display: block; color: var(--text-muted); font-size: 11px; }
 .tw-proj .pj-bar i { width: var(--w); }
