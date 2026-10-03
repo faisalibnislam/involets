@@ -19,13 +19,13 @@ const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
    The marketing site's nav and footer (site/layout.mjs, site/site.css), drawn
    again here for the pages the site does not build: support, privacy, terms
    and the extension page. Change both together. */
-/* The site's bar (site/site.css, .nav): white, centred, at most 1084px wide (20px in when narrower),
+/* The site's bar (site/site.css, .nav): white, centred, at most 1146px wide (20px in when narrower),
    hanging from the top edge and rounded only at its foot. */
 function SiteHeader({ page }) {
   return (
     <header
       style={{
-        position: 'sticky', top: 0, zIndex: 20, width: 'calc(100% - 40px)', maxWidth: 1084, margin: '0 auto', boxSizing: 'border-box',
+        position: 'sticky', top: 0, zIndex: 20, width: 'calc(100% - 40px)', maxWidth: 1146, margin: '0 auto', boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', gap: 18, height: 48, padding: '0 8px 0 24px',
         background: 'var(--p-white)',
         border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
@@ -70,14 +70,14 @@ const FOOTER_COLUMNS = [
   ['Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']]],
 ];
 
-/* The nav turned over: white, centred, at most 1084px wide (20px in when narrower), flush with the bottom
+/* The nav turned over: white, centred, at most 1146px wide (20px in when narrower), flush with the bottom
    edge and rounded only at its head. */
 function SiteFooter() {
   const link = { color: 'var(--text-secondary)', textDecoration: 'none' };
   return (
     <footer
       style={{
-        width: 'calc(100% - 40px)', maxWidth: 1084, boxSizing: 'border-box', margin: '24px auto 0', padding: '80px 0 48px',
+        width: 'calc(100% - 40px)', maxWidth: 1146, boxSizing: 'border-box', margin: '24px auto 0', padding: '80px 0 48px',
         fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)',
         background: 'var(--p-white)',
         border: '1px solid rgb(0 0 0 / .05)', borderBottom: 'none', borderRadius: '18px 18px 0 0',
