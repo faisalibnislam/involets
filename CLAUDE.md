@@ -175,7 +175,8 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   is it or a lighter shade of it (mixed toward white), never darker: the tints in the skin, the
   site's bands and hero (all `color-mix` of `--p-sky`), the blue app tiles (`FC.blue/sky/indigo`,
   which therefore take a black glyph), the two blue project colours, the extension's badge
-  (black text) and the Mac panel (`Theme.swift`, `Paper.accent`). It is too pale to be words, a
+  (black text) and the Mac panel (`Theme.swift`, `Paper.accent`). The one exception is the App Store's own icon
+  tile (`FC.ocean`, `#1E8DB8`, with a white shopping bag), darker on purpose so the white glyph reads. It is too pale to be words, a
   focus ring or a link arrow, so those are black. Not covered, on purpose: the invoice inks a
   freelancer picks for their own documents, the wallpapers' loading colours (they match the
   photos), the evening wash over the wallpaper, and the deepest blue in the home page hero's
