@@ -35,6 +35,12 @@ function win(key, body, cls = '') {
 </div>`;
 }
 
+/* The people in the sample data wear the desk's own avatars (public/app/
+   avatars, cut to 96px in public/site/avatars), one each, so a person has
+   the same face wherever they appear. */
+const FACES = { Mira: '01', Sam: '04', Jonah: '07', Priya: '13' };
+export const face = (who, cls = 'tm-face') => `<img class="${cls} av" src="/site/avatars/av-${FACES[who]}.png" alt="" width="96" height="96" loading="lazy">`;
+
 const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* A figure that counts up to itself when it scrolls into view. */
@@ -209,7 +215,7 @@ export function deskMock() {
   <div class="mw dm-overview">
     <div class="mw-bar"><i class="mw-x"></i>${appIcon('overview', 15)}<span>Overview</span><i class="mw-more">···</i></div>
     <div class="mw-body">
-      <h4 class="dm-hello"><span class="avatar">M</span>Good afternoon, Mira</h4>
+      <h4 class="dm-hello">${face('Mira', 'avatar')}Good afternoon, Mira</h4>
       <div class="dm-alert">${icon('triangle-alert')}<div><b>One invoice is overdue</b><small>INV-0142 passed the due date.</small></div><span>Review</span></div>
       <div class="dm-kpis">
         <div><small>Today</small><b data-tick="20820" data-format="hm">5h 47m</b><span>timer still running</span></div>
@@ -322,7 +328,7 @@ export function teamScene() {
   return `<div class="tw" aria-hidden="true">
   <div class="tw-switch">
     <small>Spaces</small>
-    <span class="tw-sp"><span class="tm-face tint-sky">M</span><b>Personal</b></span>
+    <span class="tw-sp">${face('Mira')}<b>Personal</b></span>
     <span class="tw-sp on"><span class="tm-mark">N</span><b>Northgate Studio</b>${icon('check')}</span>
     <span class="tw-sp new">${icon('plus')}<b>New team</b></span>
   </div>
@@ -330,7 +336,7 @@ export function teamScene() {
   <div class="tw-proj">
     <div class="tw-proj-top"><span class="tw-tab"></span><b>Website Rewrite</b><small>Northgate Clinic</small></div>
     <div class="pj-bar"><i class="billed" style="--w:62%"></i><i class="unbilled" style="--w:24%"></i></div>
-    <div class="tw-proj-foot"><span class="tw-owner"><span class="tm-face tint-sky">M</span>Owner: Mira</span><span class="tw-faces"><span class="tm-face tint-sky">M</span><span class="tm-face tint-sage">J</span><span class="tm-face tint-butter">S</span></span></div>
+    <div class="tw-proj-foot"><span class="tw-owner">${face('Mira')}Owner: Mira</span><span class="tw-faces">${face('Mira')}${face('Jonah')}${face('Sam')}</span></div>
   </div>
   <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> priya@northgate.studio</span></div>
 </div>`;
@@ -338,12 +344,12 @@ export function teamScene() {
 
 /* A team's people, as Settings → Team draws them (involets-team.jsx). */
 export function teamMock() {
-  const row = (face, tint, name, mail, role, wait) => `<div class="tm-row"><span class="tm-face tint-${tint}">${face}</span><div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
+  const row = (who, name, mail, role, wait) => `<div class="tm-row">${face(who)}<div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
   return `<div class="mini team-mini" aria-hidden="true">
   <div class="tm-head"><span class="tm-mark">N</span><div><b>Northgate Studio</b><small>4 of 30 people · Team, $6 a month</small></div></div>
-  ${row('M', 'sky', 'Mira Alvarez', 'mira@northgate.studio', 'Owner')}
-  ${row('J', 'sage', 'Jonah Reyes', 'jonah@northgate.studio', 'Admin')}
-  ${row('S', 'butter', 'Sam Okafor', 'sam@northgate.studio', 'Member')}
-  ${row('P', 'peach', 'priya@northgate.studio', 'Invited today', 'Invited', true)}
+  ${row('Mira', 'Mira Alvarez', 'mira@northgate.studio', 'Owner')}
+  ${row('Jonah', 'Jonah Reyes', 'jonah@northgate.studio', 'Admin')}
+  ${row('Sam', 'Sam Okafor', 'sam@northgate.studio', 'Member')}
+  ${row('Priya', 'priya@northgate.studio', 'Invited today', 'Invited', true)}
 </div>`;
 }

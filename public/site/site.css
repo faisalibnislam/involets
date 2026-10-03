@@ -2488,6 +2488,8 @@ body > main { flex: 1 0 auto; }
 .tm-face { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; font-weight: var(--fw-medium); font-size: 13px; color: var(--text-title); }
 .tm-row em { font-style: normal; font-size: 12px; font-weight: var(--fw-medium); padding: 3px 10px; border-radius: 999px; background: var(--surface-sunken); color: var(--text-title); }
 .tm-row em.tm-wait { background: var(--paper-butter); }
+/* An avatar in place of a lettered circle: the picture fills the circle. */
+img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; background: var(--paper-sky); }
 @media (max-width: 900px) { .team-band { grid-template-columns: 1fr; padding: var(--space-7); } .team-points { grid-template-columns: 1fr; } }
 .team-hero { display: flex; justify-content: center; padding: var(--space-9) var(--space-6); }
 .team-hero .team-mini { width: min(540px, 100%); }

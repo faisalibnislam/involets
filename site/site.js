@@ -262,6 +262,17 @@
     var plans = card.closest('.plans'); if (plans) plans.classList.add('armed');
     var price = card.querySelector('[data-bill-price]');
     var words = [].slice.call(card.querySelectorAll('[data-month]'));
+    // The figure keeps the width of its widest value ($60), so the switch
+    // beside it stays where it is when the price changes.
+    var holdWidth = function () {
+      var was = price.textContent, w = 0;
+      price.style.minWidth = '';
+      ['month', 'year'].forEach(function (k) { price.textContent = price.getAttribute('data-' + k); w = Math.max(w, price.getBoundingClientRect().width); });
+      price.textContent = was;
+      price.style.minWidth = Math.ceil(w) + 'px';
+    };
+    holdWidth();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(holdWidth);
     var btns = [].slice.call(card.querySelectorAll('[data-bill-to]'));
     btns.forEach(function (b) {
       b.addEventListener('click', function () {
