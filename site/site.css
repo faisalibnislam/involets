@@ -76,7 +76,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .h2 { font-size: clamp(2rem, 4.4vw, var(--fs-display-md)); line-height: var(--lh-display-md); letter-spacing: var(--ls-display-md); }
 .h3 { font-size: clamp(1.5rem, 3vw, var(--fs-display-sm)); line-height: var(--lh-display-sm); letter-spacing: var(--ls-display-sm); }
 .h4 { font-size: var(--fs-title-md); line-height: var(--lh-title-md); letter-spacing: var(--ls-title-md); }
-.lede { font-family: var(--font-subtitle); font-size: var(--fs-read-lg); line-height: var(--lh-body-lg); color: var(--text-secondary); max-width: 40rem; }
+/* Subtitles: black, and 85% of the reading size. */
+.lede { font-family: var(--font-subtitle); font-size: calc(var(--fs-read-lg) * .85); line-height: var(--lh-body-lg); color: var(--p-black); max-width: 40rem; }
 .muted { color: var(--text-muted); }
 .small { font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); }
 .center { text-align: center; }
@@ -232,7 +233,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 }
 .hero { padding-bottom: var(--space-10); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
-.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(1rem, 1.4vw, 1.125rem); color: var(--p-black); }
+.hero-copy .lede { margin: var(--space-4) auto 0; font-size: clamp(.85rem, 1.19vw, .956rem); color: var(--p-black); }
 /* One line where there is room for it; it wraps on narrower screens. */
 @media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
 /* The headline's last word turns over: invoices, reports, profits, three
@@ -260,7 +261,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .hero .demo { margin-top: var(--space-8); }
 /* Under the demo: the line that says what it is, and the two ways in. */
 .hero-after { text-align: center; margin-top: var(--space-8); }
-.hero-after .lede { margin: 0 auto; max-width: 62rem; font-size: clamp(1rem, 1.7vw, 1.3125rem); line-height: 1.55; color: var(--p-black); text-wrap: balance; }
+.hero-after .lede { margin: 0 auto; max-width: 62rem; font-size: clamp(.85rem, 1.445vw, 1.116rem); line-height: 1.55; color: var(--p-black); text-wrap: balance; }
 .hero-after .btn-row { justify-content: center; margin-top: var(--space-6); }
 .script-note { font-family: var(--font-script); font-weight: var(--fw-script); font-size: var(--fs-script-sm); color: var(--accent-ink); }
 
@@ -909,7 +910,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 .cta-clouds::after { width: calc(100% + 900px); background: url("/site/hero-wisps.webp") -320px 250px / 900px auto repeat-x; animation-name: drift-far; animation-duration: 120s; }
 @media (prefers-reduced-motion: reduce) { .cta-clouds::before, .cta-clouds::after { animation: none; } }
 .cta h2 { color: var(--text-title); }
-.cta .lede { color: var(--text-title); margin: var(--space-4) auto 0; }
+.cta .lede { color: var(--p-black); margin: var(--space-4) auto 0; }
 .cta .btn-row { justify-content: center; margin-top: var(--space-8); }
 .cta .btn-paper { color: var(--text-title); }
 /* The three promises under the closing band's button: each a frosted pill on
@@ -1076,7 +1077,7 @@ body > main { flex: 1 0 auto; }
 /* On the black band the words turn white and the buttons swap: the primary
    is the white pill, the secondary a white outline. */
 .team-band .h2, .team-band .eyebrow, .team-points li { color: var(--p-white); }
-.team-band .lede { color: rgb(255 255 255 / .78); }
+.team-band .lede { color: var(--p-white); }
 .team-band .btn-primary { color: var(--p-black); background: var(--p-white); box-shadow: none; }
 .team-band .btn-primary:hover { color: var(--p-black); background: color-mix(in srgb, var(--p-white) 88%, var(--p-black)); box-shadow: none; }
 .team-band .btn-paper { color: var(--p-white); background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4); }

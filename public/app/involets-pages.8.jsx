@@ -180,7 +180,7 @@ const H1 = ({ children }) => (
   <h1 style={{ margin: '0 0 10px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-display-sm)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.018em', color: 'var(--text-title)' }}>{children}</h1>
 );
 const Lede = ({ children }) => (
-  <p style={{ margin: '0 0 34px', fontFamily: 'var(--font-subtitle)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{children}</p>
+  <p style={{ margin: '0 0 34px', fontFamily: 'var(--font-subtitle)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--p-black)', textWrap: 'pretty' }}>{children}</p>
 );
 const H2 = ({ children }) => (
   <h2 style={{ margin: '38px 0 12px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{children}</h2>

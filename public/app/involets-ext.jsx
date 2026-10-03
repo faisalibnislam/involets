@@ -891,7 +891,7 @@ function Extension() {
                 <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.02em', lineHeight: 1.12, color: 'var(--text-title)' }}>
                   Your timer, one click from any tab.
                 </h1>
-                <p style={{ margin: '14px 0 0', fontFamily: 'var(--font-subtitle)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                <p style={{ margin: '14px 0 0', fontFamily: 'var(--font-subtitle)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--p-black)', textWrap: 'pretty' }}>
                   Start and stop the clock without leaving what you are doing, and see what today
                   comes to. It is the same timer as the one on your desk, with the same projects and the
                   same figures, so there is nothing new to learn and nowhere for a second set of
