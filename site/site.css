@@ -679,8 +679,6 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .tour-panel.on .mw-time .ts-group + .ts-group .ts-row:nth-child(3) { animation-delay: .95s; }
 @keyframes tour-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tour-panel.on .mw-time .ts-group, .tour-panel.on .mw-time .ts-row { animation: none; } }
-/* The window fades into the stage at the bottom rather than being cut off. */
-.tour-stage > .tour-panel { -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 96%); mask-image: linear-gradient(180deg, #000 62%, transparent 96%); }
 @media (max-width: 900px) {
   .tour { grid-template-columns: minmax(0, 1fr); }
   .tour-stage { min-height: 400px; order: -1; }
