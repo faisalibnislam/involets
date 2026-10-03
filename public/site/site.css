@@ -2127,6 +2127,11 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .tour-stage.tint-peach { outline-color: var(--paper-peach); }
 .tour-stage.tint-sky { outline-color: var(--paper-sky); }
 .tour-stage.tint-coral { outline-color: var(--paper-coral); }
+/* On the home page the stage and the tiles are white on the white panel; a
+   hairline keeps their edges. The tint classes stay for the tab script. */
+#features .tour-stage { background-color: var(--p-white); outline-color: var(--border-hairline); }
+#features .tour-stage::after { display: none; }
+#features .tour-tab .icon-tile { background: var(--p-white); box-shadow: inset 0 0 0 1px var(--border-hairline), var(--shadow-xs); }
 /* .tour-stage > so it outranks .grain > *, which would put every panel back in the flow. */
 .tour-stage > .tour-panel { position: absolute; inset: 0; padding: 44px 44px 0; opacity: 0; transform: translateY(18px) scale(.98); transition: opacity .45s var(--ease-standard), transform .6s var(--ease-out-soft); pointer-events: none; }
 .tour-panel.on { opacity: 1; transform: none; pointer-events: auto; }
