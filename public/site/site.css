@@ -2674,8 +2674,8 @@ body > main { flex: 1 0 auto; }
 /* Monthly or yearly: shown once site.js has armed it. */
 .plan-cycle { display: none; padding: 3px; border-radius: 999px; background: rgb(255 255 255 / .75); border: 1px solid rgb(0 0 0 / .08); }
 .plans.armed .plan-cycle { display: inline-flex; }
-/* Beside the price, at the right, centred on the figure. */
-.plan-price .plan-cycle { flex: 0 0 auto; align-self: center; margin: 0 0 0 auto; font-family: var(--font-sans); }
+/* Beside the price, centred on the figure, about 26px from it. */
+.plan-price .plan-cycle { flex: 0 0 auto; align-self: center; margin: 0 0 0 22px; font-family: var(--font-sans); }
 .plan-cycle button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-secondary); white-space: nowrap; }
 .plan-cycle button.on { background: var(--p-black); color: var(--p-white); }
 .plan-cycle em { font-style: normal; padding: 1px 7px; border-radius: 999px; background: var(--p-yellow); color: var(--p-black); font-size: 11px; }
