@@ -178,7 +178,8 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   (black text) and the Mac panel (`Theme.swift`, `Paper.accent`). It is too pale to be words, a
   focus ring or a link arrow, so those are black. Not covered, on purpose: the invoice inks a
   freelancer picks for their own documents, the wallpapers' loading colours (they match the
-  photos) and the evening wash over the wallpaper.
+  photos), the evening wash over the wallpaper, and the home page hero's sky gradient
+  (`#B4E5F9` to `#74CEF7`), kept by choice.
 - **Type.** Circular Std from `public/app/fonts` (WOFF2), set by re-pointing the design system's
   own tokens in the skin (THE TYPE SYSTEM block): six levels (page title 26, section 17, item 15,
   body 14, supporting 13, micro 11/12) and figures stepped 20 / 24 / 32 with the timer at 34.
