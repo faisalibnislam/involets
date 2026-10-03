@@ -54,6 +54,11 @@ export function timesheetMock() {
     <div class="ts-row running"><i class="dot"></i><span>Homepage copy rewrite</span><b data-tick="5048">1:24:08</b></div>
     <div class="ts-row">${icon('play')}<span>Pricing page copy</span><b>1:45</b></div>
     <div class="ts-row">${icon('play')}<span>Client call</span><b class="muted">0:45</b></div>
+  </div>
+  <div class="ts-group">
+    <div class="ts-proj peach">${icon('folder')}<b>Bilingual Brochure</b><small>Foldwell Logistics</small><span>Fixed</span></div>
+    <div class="ts-row">${icon('play')}<span>Spanish layout, pages 1 to 6</span><b>2:10</b></div>
+    <div class="ts-row">${icon('play')}<span>Proof corrections</span><b>0:40</b></div>
   </div>`, 'mw-time');
 }
 
@@ -70,6 +75,11 @@ export function invoicesMock() {
     <div class="iv-row"><b>INV-0142</b><span>Northgate Clinic</span><i class="pill late">6 days late</i><em class="owed">$2,320.50</em></div>
     <div class="iv-row" data-cycle="paid" data-every="3600"><b>INV-0141</b><span>Foldwell Logistics</span><i class="pill sent">Sent</i><i class="pill paid">Paid</i><em>$2,380.00</em></div>
     <div class="iv-row"><b>INV-0140</b><span>Palewood Press</span><i class="pill paid">Paid</i><em>$1,359.58</em></div>
+    <div class="iv-row"><b>INV-0139</b><span>Ardley Foundation</span><i class="pill sent">Sent</i><em>$880.00</em></div>
+    <div class="iv-row"><b>INV-0138</b><span>Northgate Clinic</span><i class="pill paid">Paid</i><em>$1,240.00</em></div>
+    <div class="iv-row"><b>INV-0137</b><span>Foldwell Logistics</span><i class="pill paid">Paid</i><em>$600.00</em></div>
+    <div class="iv-row"><b>INV-0136</b><span>Ardley Foundation</span><i class="pill paid">Paid</i><em>$1,020.00</em></div>
+    <div class="iv-row"><b>INV-0143</b><span>Palewood Press</span><i class="pill draft">Draft</i><em>$412.50</em></div>
   </div>`, 'mw-inv');
 }
 
@@ -80,6 +90,10 @@ export function projectsMock() {
     ['Bilingual Brochure', 'Foldwell Logistics', 'peach', 48, 30, 'Fixed · $1,200 left'],
     ['Manuscript Edit', 'Palewood Press', 'sage', 90, 6, '$96.00 unbilled'],
     ['Grant Application', 'Ardley Foundation', 'lavender', 30, 44, '$880.00 unbilled'],
+    ['Annual Report', 'Northgate Clinic', 'plum', 74, 12, '$215.00 unbilled'],
+    ['Podcast Show Notes', 'Palewood Press', 'butter', 55, 20, 'Fixed · $350 left'],
+    ['Board Pack', 'Ardley Foundation', 'teal', 20, 15, '$140.00 unbilled'],
+    ['Signage Copy', 'Foldwell Logistics', 'ocean', 85, 10, '$60.00 unbilled'],
   ];
   return win('projects', `
   <div class="mw-head"><h4>Projects</h4><span class="mw-btn">${icon('plus')} New project</span></div>
@@ -94,6 +108,7 @@ export function projectsMock() {
 /* ------------------------------------------------------------------ reports */
 export function reportsMock() {
   const months = [['Apr', 40, 10], ['May', 62, 8], ['Jun', 48, 18], ['Jul', 75, 12], ['Aug', 58, 22], ['Sep', 70, 26]];
+  const clients = [['Northgate Clinic', '46h 20m', '$2,560.50', 100], ['Foldwell Logistics', '38h 05m', '$2,380.00', 93], ['Palewood Press', '24h 40m', '$1,359.58', 53], ['Ardley Foundation', '12h 50m', '$436.38', 17]];
   return win('reports', `
   <div class="mw-head"><h4>Reports</h4><span class="mw-seg sm"><span>30 days</span><span class="on">6 months</span><span>Year</span></span></div>
   <div class="rp-kpis" data-reveal>
@@ -104,6 +119,10 @@ export function reportsMock() {
   </div>
   <div class="rp-chart" data-reveal>
     ${months.map(([m, b, u]) => `<div class="col"><span class="stack"><i class="unbilled" style="--h:${u}%"></i><i class="billed" style="--h:${b}%"></i></span><small>${m}</small></div>`).join('')}
+  </div>
+  <div class="rp-clients">
+    <div class="rp-clients-head"><small>By client</small><small>Hours</small><small>Billed</small></div>
+    ${clients.map(([n, h, b, w]) => `<div class="rp-client"><span><b>${n}</b><i style="--w:${w}%"></i></span><em>${h}</em><em>${b}</em></div>`).join('')}
   </div>`, 'mw-rep');
 }
 
