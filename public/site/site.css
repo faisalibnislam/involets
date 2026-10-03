@@ -2728,7 +2728,10 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
    laptop instead of drifting to the edges. The switcher sits above the
    members, touching only the card's top edge, and the project card below
    them, so neither covers a line of the list. */
-.tw { position: relative; padding: 146px 0 96px; max-width: 600px; margin: 0 auto; }
+.tw { position: relative; padding: 84px 0 74px; max-width: 600px; margin: 0 auto; }
+/* Rows a little closer than Settings draws them, so the scene stays short. */
+.tw .tm-head { padding: 8px 0 10px; }
+.tw .tm-row { padding: 8px 0; }
 .tw .team-mini { position: relative; z-index: 1; width: min(420px, 100%); margin-left: auto; }
 .tw-switch { position: absolute; z-index: 3; right: -18px; top: 0; overflow: hidden; width: 210px; padding: 10px; border-radius: 14px; background: var(--surface-paper); box-shadow: var(--highlight-top), var(--shadow-float); color: var(--text-body); }
 .tw-switch small { display: block; padding: 2px 8px 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
@@ -2742,7 +2745,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .tw-sp.new::before { content: ""; position: absolute; left: 8px; right: 8px; top: -5px; height: 1px; background: var(--border-hairline); }
 .tw-sp.new svg { width: 15px; height: 15px; margin: 0 4px; }
 .tw-sp.new b { color: var(--text-secondary); }
-.tw-proj { position: absolute; z-index: 2; left: 0; bottom: 0; width: 250px; padding: 14px 14px 12px; border-radius: 14px; background: var(--surface-paper); box-shadow: var(--highlight-top), var(--shadow-float); color: var(--text-body); font-size: 12px; }
+.tw-proj { position: absolute; z-index: 2; left: 0; bottom: 0; width: 230px; padding: 14px 14px 12px; border-radius: 14px; background: var(--surface-paper); box-shadow: var(--highlight-top), var(--shadow-float); color: var(--text-body); font-size: 12px; }
 .tw-proj-top { position: relative; }
 .tw-tab { position: absolute; left: 0; top: -6px; width: 42px; height: 5px; border-radius: 999px; background: var(--mount-sky); }
 .tw-proj-top b { display: block; font-size: 14px; font-weight: var(--fw-medium); color: var(--text-title); }
@@ -2754,7 +2757,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .tw-faces { display: inline-flex; }
 .tw-faces .tm-face { box-shadow: 0 0 0 2px var(--surface-paper); }
 .tw-faces .tm-face + .tm-face { margin-left: -6px; }
-.tw-toast { position: absolute; z-index: 3; left: 0; top: 42px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 999px; background: var(--surface-paper); box-shadow: var(--shadow-float); color: var(--text-secondary); font-size: 12.5px; animation: tw-toast 7s var(--ease-out-soft) infinite; }
+.tw-toast { position: absolute; z-index: 3; left: 0; top: 30px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 999px; background: var(--surface-paper); box-shadow: var(--shadow-float); color: var(--text-secondary); font-size: 12.5px; animation: tw-toast 7s var(--ease-out-soft) infinite; }
 .tw-toast svg { width: 16px; height: 16px; color: var(--status-paid); }
 .tw-toast b { font-weight: var(--fw-medium); color: var(--text-title); margin-right: 4px; }
 .tw-toast em { font-style: normal; }
@@ -2772,7 +2775,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
   .tw .team-mini { width: 100%; }
   .tw-switch { right: 8px; }
 }
-@media (max-width: 560px) { .tw-switch { display: none; } .tw { padding: 64px 0 96px; } .tw-proj { width: 230px; } .tw-toast { top: 4px; } }
+@media (max-width: 560px) { .tw-switch { display: none; } .tw { padding: 56px 0 74px; } .tw-toast { top: 4px; } }
 /* On a wide screen the picture grows with its column instead of leaving a
    600px cluster in a sea of black, and the words keep a readable measure. */
 .team-copy { max-width: 600px; }
