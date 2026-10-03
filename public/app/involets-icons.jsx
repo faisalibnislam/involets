@@ -1855,6 +1855,16 @@ function flatOf(app) {
   return FLAT[k] || FLAT[FLAT_ALIAS[k]] || null;
 }
 
+/* The colour of an app's tile and a light ground drawn from it, for a
+   surface that should follow the icon (the App Store's cards). The light
+   tiles, yellow and the blues, are mixed in more so they still show. */
+function tileOf(app) {
+  const flat = flatOf(app);
+  if (!flat) return null;
+  const tile = FC[flat[0]];
+  return { tile: tile, ground: 'color-mix(in srgb, ' + tile + ' ' + (FC_LIGHT[flat[0]] ? 45 : 14) + '%, #FFFFFF)' };
+}
+
 function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint }) {
 
   const key = ART[app] ? app : (ART['addon:' + app] ? 'addon:' + app : app);
@@ -1987,7 +1997,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
 
 function hasIcon(app) { return !!(flatOf(app) || ART[app] || SUPPLIED[app]); }
 
-Object.assign(window.IVICONS, { AppIcon: AppIcon, hasIcon: hasIcon });
+Object.assign(window.IVICONS, { AppIcon: AppIcon, hasIcon: hasIcon, tileOf: tileOf });
 })();
 
 /* ===== avatars.jsx =====
