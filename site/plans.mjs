@@ -8,7 +8,9 @@ import { icon, esc, PLANS, SIGNUP } from './layout.mjs';
 const yes = () => `<span class="cmp-yes">${icon('check')}<span class="sr-only">Included</span></span>`;
 const no = () => `<span class="cmp-no">${icon('minus')}<span class="sr-only">Not included</span></span>`;
 
-/* Two cards. `compact` drops the longer lists, for the home page. */
+/* Two cards. `compact` drops the longer lists, for the home page. The faces
+   are the desk's own avatars (public/app/avatars), at the size drawn here,
+   in public/site/avatars. */
 export function planCards({ compact = false } = {}) {
   const t = PLANS.team;
   const personalList = [
@@ -31,7 +33,7 @@ export function planCards({ compact = false } = {}) {
   return `
 <div class="plans">
   <article class="plan">
-    <div class="plan-mark"><span class="icon-tile tint-sage">${icon('user')}</span></div>
+    <div class="plan-mark"><img class="plan-av" src="/site/avatars/av-01.png" alt="" width="44" height="44" loading="lazy"></div>
     <div class="plan-head">
       <h3 class="plan-name">Personal</h3>
       <p class="plan-blurb">${esc(PLANS.personal.blurb)}</p>
@@ -42,7 +44,7 @@ export function planCards({ compact = false } = {}) {
   </article>
   <article class="plan plan-team" data-bill>
     <div class="plan-mark">
-      <span class="plan-faces"><span class="tm-face tint-sky">M</span><span class="tm-face tint-sage">J</span><span class="tm-face tint-butter">S</span><span class="tm-face tint-peach">P</span><span class="plan-more">up to ${t.max}</span></span>
+      <span class="plan-faces">${['04', '07', '10', '13'].map((n) => `<img src="/site/avatars/av-${n}.png" alt="" width="32" height="32" loading="lazy">`).join('')}<span class="plan-more">up to ${t.max}</span></span>
       <span class="plan-cycle" role="group" aria-label="Pay monthly or yearly"><button type="button" class="on" data-bill-to="month" aria-pressed="true">Monthly</button><button type="button" data-bill-to="year" aria-pressed="false">Yearly <em>2 months free</em></button></span>
     </div>
     <div class="plan-head">

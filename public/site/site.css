@@ -2659,14 +2659,16 @@ body > main { flex: 1 0 auto; }
    Pricing and questions (home page; the plan cards are /pricing's too)
    ================================================================ */
 .plan { position: relative; overflow: hidden; }
-.plan-mark { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.plan-mark { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.plan-faces { flex: 0 0 auto; }
 .plan-mark .icon-tile { width: 44px; height: 44px; margin: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .plan-mark .icon-tile svg { width: 20px; height: 20px; }
 /* The Team card wears the hero's sky across its top. */
 .plan-team { background: linear-gradient(180deg, #CDE8FD 0, var(--p-white) 260px); border-color: rgb(80 148 212 / .28); }
 .plan-faces { display: inline-flex; align-items: center; }
-.plan-faces .tm-face { width: 32px; height: 32px; box-shadow: 0 0 0 2px var(--p-white); }
-.plan-faces .tm-face + .tm-face { margin-left: -8px; }
+.plan-av { display: block; width: 44px; height: 44px; border-radius: 12px; background: var(--paper-lavender); box-shadow: inset 0 0 0 1px rgb(var(--shadow-ink) / .1); }
+.plan-faces img { display: block; width: 32px; height: 32px; border-radius: 50%; background: var(--paper-sky); box-shadow: 0 0 0 2px var(--p-white); }
+.plan-faces img + img { margin-left: -8px; }
 .plan-more { margin-left: 10px; white-space: nowrap; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
 .plan-team .plan-tag { background: var(--p-white); }
 /* Monthly or yearly: shown once site.js has armed it. */
