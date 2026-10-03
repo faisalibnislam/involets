@@ -44,7 +44,7 @@ export function planCards({ compact = false } = {}) {
   </article>
   <article class="plan plan-team" data-bill>
     <div class="plan-mark">
-      <span class="plan-faces">${['04', '07', '10', '13'].map((n) => `<img src="/site/avatars/av-${n}.png" alt="" width="32" height="32" loading="lazy">`).join('')}<span class="plan-more">up to ${t.max}</span></span>
+      <span class="plan-faces">${['04', '07', '10', '13'].map((n) => `<img src="/site/avatars/av-${n}.png" alt="" width="44" height="44" loading="lazy">`).join('')}<span class="plan-more">up to ${t.max}</span></span>
     </div>
     <div class="plan-head">
       <h3 class="plan-name">Team <span class="plan-tag">One price, whole team</span></h3>
