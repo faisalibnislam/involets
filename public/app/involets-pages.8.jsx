@@ -20,12 +20,12 @@ const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
    again here for the pages the site does not build: support, privacy, terms
    and the extension page. Change both together. */
 /* The site's bar (site/site.css, .nav): white, centred, at most 1146px wide (20px in when narrower),
-   hanging from the top edge and rounded only at its foot. */
+   hanging from the top edge and rounded only at its foot, over the first panel below it. */
 function SiteHeader({ page }) {
   return (
     <header
       style={{
-        position: 'sticky', top: 0, zIndex: 20, width: 'calc(100% - 40px)', maxWidth: 1146, margin: '0 auto', boxSizing: 'border-box',
+        position: 'sticky', top: 0, zIndex: 20, width: 'calc(100% - 40px)', maxWidth: 1146, margin: '0 auto -48px', boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', gap: 18, height: 48, padding: '0 8px 0 24px',
         background: 'var(--p-white)',
         border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
@@ -77,13 +77,13 @@ function SiteFooter() {
   return (
     <footer
       style={{
-        width: 'calc(100% - 40px)', maxWidth: 1146, boxSizing: 'border-box', margin: '24px auto 0', padding: '80px 0 48px',
+        boxSizing: 'border-box', margin: 'var(--panel-gap, 36px) var(--panel-x, 40px) 0', padding: '80px 0 48px',
         fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)',
         background: 'var(--p-white)',
-        border: '1px solid rgb(0 0 0 / .05)', borderBottom: 'none', borderRadius: '18px 18px 0 0',
+        borderRadius: 'var(--panel-r, 18px) var(--panel-r, 18px) 0 0',
       }}
     >
-      <div style={{ maxWidth: 'var(--container-site, 1180px)', margin: '0 auto', padding: '0 clamp(16px, 4vw, 48px)', boxSizing: 'border-box' }}>
+      <div style={{ maxWidth: 'calc(1146px + 2 * clamp(16px, 4vw, 48px))', margin: '0 auto', padding: '0 clamp(16px, 4vw, 48px)', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 40 }}>
           <div style={{ flex: '1.6 1 220px', minWidth: 0 }}>
             <a href="/" aria-label="Involets home" style={{ display: 'inline-block' }}>
@@ -111,6 +111,17 @@ function SiteFooter() {
   );
 }
 
+/* The page's panel (the site's PANELS, site/site.css): white, in from the
+   window's edges, meeting the top of the window under the hanging bar and
+   rounded at its foot. The black page shows round it. */
+function Panel({ children }) {
+  return (
+    <div style={{ flex: '1 0 auto', margin: '0 var(--panel-x, 40px)', paddingTop: 48, background: 'var(--p-white)', borderRadius: '0 0 var(--panel-r, 18px) var(--panel-r, 18px)' }}>
+      {children}
+    </div>
+  );
+}
+
 /* ---------- the signed-out frame ---------- */
 function Shell({ children, page }) {
   return (
@@ -123,12 +134,14 @@ function Shell({ children, page }) {
            side of a blue-grey workspace, and a cream page beside it reads as a
            different product. The two washes are the same pair the landing
            hero uses. */
-        background: PAGE_WASH,
+        background: 'var(--p-black)',
         color: 'var(--text-body)',
       })}
     >
       <SiteHeader page={page} />
-      <main style={{ flex: '1 0 auto', width: '100%', maxWidth: 760, margin: '0 auto', padding: '46px 22px 90px', boxSizing: 'border-box' }}>{children}</main>
+      <Panel>
+        <main style={{ width: '100%', maxWidth: 760, margin: '0 auto', padding: '46px 22px 90px', boxSizing: 'border-box' }}>{children}</main>
+      </Panel>
       <SiteFooter />
     </div>
   );
@@ -556,5 +569,5 @@ function Loader() { return null; }
    copy that drifts — see involets-ext.jsx, which is the /extension page. */
 const PAGE_WASH = 'radial-gradient(90% 60% at 10% 0%, var(--paper-lavender) 0%, rgba(0,0,0,0) 60%), radial-gradient(70% 50% at 95% 4%, var(--paper-sky) 0%, rgba(0,0,0,0) 58%), var(--accent-surface)';
 
-window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader, PAGE_WASH: PAGE_WASH, SiteHeader: SiteHeader, SiteFooter: SiteFooter };
+window.IVPAGES = { Privacy: Privacy, Terms: Terms, Support: Support, Loader: Loader, PAGE_WASH: PAGE_WASH, SiteHeader: SiteHeader, SiteFooter: SiteFooter, Panel: Panel };
 })();

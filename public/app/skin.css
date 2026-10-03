@@ -735,3 +735,12 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
 #dc-root div[style*="background: var(--accent-surface)"]:has(> [data-icon]:only-child) {
   border-radius: 50% !important;
 }
+
+
+/* ---- the signed-out pages' panels ----
+   The site (site/site.css, PANELS) and the pages the app draws outside the
+   desk (support, privacy, terms, the extension page) are laid out the same
+   way: a black page, and rounded panels this far in from the window's
+   edges and this far apart. */
+:root { --panel-x: 40px; --panel-gap: 36px; --panel-r: 18px; }
+@media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }

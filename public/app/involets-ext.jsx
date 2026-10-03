@@ -853,7 +853,7 @@ function Extension() {
   const wash = P.PAGE_WASH || 'var(--accent-surface)';
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: wash, color: 'var(--text-body)' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: P.Panel ? 'var(--p-black)' : wash, color: 'var(--text-body)' }}>
       {/* The signed-out bar every page outside the desk shares
           (IVPAGES.SiteHeader); this page's own header is the fallback for
           when that module has not arrived. */}
@@ -878,141 +878,147 @@ function Extension() {
       </header>
       )}
 
-      <div style={{ flex: '1 0 auto', padding: '38px 22px 64px' }}>
-        <div style={{ maxWidth: 1080, margin: '0 auto' }}>
+      {(() => {
+        /* the page's content, in the shared panel when there is one */
+        const content = (
+        <div style={{ flex: '1 0 auto', padding: '38px 22px 64px' }}>
+          <div style={{ maxWidth: 1080, margin: '0 auto' }}>
 
-          {/* ---- what it is, and the file ---- */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: 40, alignItems: 'start', marginBottom: 46 }}>
-            <div style={{ minWidth: 0 }}>
-              <span style={Object.assign({}, label, { display: 'block', marginBottom: 8, color: 'var(--text-secondary)' })}>Involets for Chrome</span>
-              <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.02em', lineHeight: 1.12, color: 'var(--text-title)' }}>
-                Your timer, one click from any tab.
-              </h1>
-              <p style={{ margin: '14px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                Start and stop the clock without leaving what you are doing, and see what today
-                comes to. It is the same timer as the one on your desk, with the same projects and the
-                same figures, so there is nothing new to learn and nowhere for a second set of
-                numbers to appear.
-              </p>
+            {/* ---- what it is, and the file ---- */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: 40, alignItems: 'start', marginBottom: 46 }}>
+              <div style={{ minWidth: 0 }}>
+                <span style={Object.assign({}, label, { display: 'block', marginBottom: 8, color: 'var(--text-secondary)' })}>Involets for Chrome</span>
+                <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 'var(--fw-regular)', letterSpacing: '-0.02em', lineHeight: 1.12, color: 'var(--text-title)' }}>
+                  Your timer, one click from any tab.
+                </h1>
+                <p style={{ margin: '14px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-lg)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                  Start and stop the clock without leaving what you are doing, and see what today
+                  comes to. It is the same timer as the one on your desk, with the same projects and the
+                  same figures, so there is nothing new to learn and nowhere for a second set of
+                  numbers to appear.
+                </p>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
-                <Button iconLeft="download" onClick={() => { window.location.href = '/involets-extension.zip'; }}>
-                  Download for Chrome
-                </Button>
-                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-                  Free, and works in Chrome, Edge and Brave.
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
+                  <Button iconLeft="download" onClick={() => { window.location.href = '/involets-extension.zip'; }}>
+                    Download for Chrome
+                  </Button>
+                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                    Free, and works in Chrome, Edge and Brave.
+                  </span>
+                </div>
+
+                <p style={{ margin: '16px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                  You will need an Involets account. Sign in with it in the popup, or press Connect
+                  to pick up the desk you are already signed in to.
+                </p>
               </div>
 
-              <p style={{ margin: '16px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-                You will need an Involets account. Sign in with it in the popup, or press Connect
-                to pick up the desk you are already signed in to.
+              {/* Pressing Start on this is a better description than a
+                  paragraph about it would be. */}
+              <div style={{ minWidth: 0 }}>
+                {/* 380 is the frame with the 330px popup inside it and room to
+                    breathe; under that it scales rather than clips. */}
+                <FitWidth min={380}>
+                  <Browser
+                    badge={state !== 'signedout' ? badgeMinutes() : null}
+                    open={open}
+                    onToggle={() => setOpen((v) => !v)}
+                  >
+                    {/* The account block is half of what this popup now looks
+                        like, and the mock was drawing the popup without one —
+                        a picture of an older product. The sample persona is
+                        the same Mira the live demo runs on. */}
+                    {open ? (
+                      <Popup
+                        live
+                        state={state}
+                        onState={setState}
+                        who={{ name: 'Mira Alvarez', email: 'mira@studio.com', avatar: 'av-07' }}
+                        onSignOut={() => setState('signedout')}
+                        onClose={() => setOpen(false)}
+                      />
+                    ) : null}
+                  </Browser>
+                </FitWidth>
+                <p style={{ margin: '12px 2px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                  This one is live, and it is the timer from your menu bar: press play on a row,
+                  open the ⋯ beside it, or step back a week. Logging out from the account block is
+                  real too, and signing in brings it back.
+                </p>
+              </div>
+            </div>
+
+            {/* ---- installing it ---- */}
+            <div
+              style={{
+                padding: '24px 26px 10px', marginBottom: 46,
+                background: 'var(--surface-paper)', border: '1px solid var(--border-hairline)',
+                borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)',
+              }}
+            >
+              <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>
+                Installing it takes about a minute
+              </h2>
+              <p style={{ margin: '8px 0 4px', maxWidth: 620, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                Involets is not on the Chrome Web Store yet, so it installs the way developers install
+                extensions: from a folder on your computer. Chrome calls this <strong>unpacked</strong>.
+                It is a normal, supported thing to do; it just takes four steps instead of one.
+              </p>
+
+              <ol style={{ margin: '14px 0 0', padding: 0, listStyle: 'none' }}>
+                <Step n={1} title="Download and unzip it">
+                  Put the folder somewhere you will not delete by accident. Chrome reads the
+                  extension from that folder every time it starts, so it has to stay put.
+                </Step>
+                <Step n={2} title="Open Chrome's extensions page">
+                  Go to <Key>chrome://extensions</Key> and turn on <strong>Developer mode</strong> with
+                  the switch at the top right.
+                </Step>
+                <Step n={3} title="Load unpacked">
+                  Press <strong>Load unpacked</strong>, then choose the folder you just unzipped.
+                  Involets appears in your toolbar. Pin it if it is hiding under the puzzle piece.
+                </Step>
+                <Step n={4} title="Sign in">
+                  Open the popup and sign in with your Involets email and password, or press
+                  <strong> Connect to your desk</strong> to take the session from the desk you are
+                  already signed in to, with no password at all.
+                </Step>
+              </ol>
+
+              <p style={{ margin: '4px 0 18px', paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-muted)', textWrap: 'pretty' }}>
+                Chrome may remind you about developer-mode extensions each time it opens. That notice
+                is about where the extension came from, not about what it does, and it will go once
+                Involets is on the Web Store.
               </p>
             </div>
 
-            {/* Pressing Start on this is a better description than a
-                paragraph about it would be. */}
-            <div style={{ minWidth: 0 }}>
-              {/* 380 is the frame with the 330px popup inside it and room to
-                  breathe; under that it scales rather than clips. */}
-              <FitWidth min={380}>
-                <Browser
-                  badge={state !== 'signedout' ? badgeMinutes() : null}
-                  open={open}
-                  onToggle={() => setOpen((v) => !v)}
-                >
-                  {/* The account block is half of what this popup now looks
-                      like, and the mock was drawing the popup without one —
-                      a picture of an older product. The sample persona is
-                      the same Mira the live demo runs on. */}
-                  {open ? (
-                    <Popup
-                      live
-                      state={state}
-                      onState={setState}
-                      who={{ name: 'Mira Alvarez', email: 'mira@studio.com', avatar: 'av-07' }}
-                      onSignOut={() => setState('signedout')}
-                      onClose={() => setOpen(false)}
-                    />
-                  ) : null}
-                </Browser>
-              </FitWidth>
-              <p style={{ margin: '12px 2px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-                This one is live, and it is the timer from your menu bar: press play on a row,
-                open the ⋯ beside it, or step back a week. Logging out from the account block is
-                real too, and signing in brings it back.
-              </p>
-            </div>
-          </div>
-
-          {/* ---- installing it ---- */}
-          <div
-            style={{
-              padding: '24px 26px 10px', marginBottom: 46,
-              background: 'var(--surface-paper)', border: '1px solid var(--border-hairline)',
-              borderRadius: 'var(--radius-card)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)',
-            }}
-          >
-            <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>
-              Installing it takes about a minute
+            {/* ---- what it does, and what it will not ---- */}
+            <h2 style={{ margin: '0 0 6px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>
+              What it does
             </h2>
-            <p style={{ margin: '8px 0 4px', maxWidth: 620, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-              Involets is not on the Chrome Web Store yet, so it installs the way developers install
-              extensions: from a folder on your computer. Chrome calls this <strong>unpacked</strong>.
-              It is a normal, supported thing to do; it just takes four steps instead of one.
+            <p style={{ margin: '0 0 20px', maxWidth: 620, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+              One job, done properly, and a short list of things it deliberately leaves to the desk.
             </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginBottom: 40 }}>
+              <Note icon="keyboard" title="A shortcut, not a hunt" body="Alt+Shift+T opens the popup with the field focused, and the same keys stop a running timer." />
+              <Note icon="badge-check" title="The toolbar wears the clock" body="While something is running the button carries the elapsed time, so whatever tab you are on is enough to see it." />
+              <Note icon="cloud-off" title="Offline is normal" body="The clock keeps going. An entry made offline lands on the desk when the connection comes back." />
+              <Note icon="folder" title="It never invents a project" body="You start from work already on your desk. There is no way to make a project, a client or an invoice from here." />
+              <Note icon="user" title="It says whose desk it is" body="Your name, your address and your picture sit in the head, so two accounts are never mistaken for one. Press them to open the desk, or to log out. Logging out leaves nothing of yours in the browser." />
+              <Note icon="bell-off" title="It does not interrupt" body="No notifications, no nudges, no prompts about idle time. The one thing it will do is keep counting." />
+            </div>
 
-            <ol style={{ margin: '14px 0 0', padding: 0, listStyle: 'none' }}>
-              <Step n={1} title="Download and unzip it">
-                Put the folder somewhere you will not delete by accident. Chrome reads the
-                extension from that folder every time it starts, so it has to stay put.
-              </Step>
-              <Step n={2} title="Open Chrome's extensions page">
-                Go to <Key>chrome://extensions</Key> and turn on <strong>Developer mode</strong> with
-                the switch at the top right.
-              </Step>
-              <Step n={3} title="Load unpacked">
-                Press <strong>Load unpacked</strong>, then choose the folder you just unzipped.
-                Involets appears in your toolbar. Pin it if it is hiding under the puzzle piece.
-              </Step>
-              <Step n={4} title="Sign in">
-                Open the popup and sign in with your Involets email and password, or press
-                <strong> Connect to your desk</strong> to take the session from the desk you are
-                already signed in to, with no password at all.
-              </Step>
-            </ol>
-
-            <p style={{ margin: '4px 0 18px', paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-              Chrome may remind you about developer-mode extensions each time it opens. That notice
-              is about where the extension came from, not about what it does, and it will go once
-              Involets is on the Web Store.
-            </p>
-          </div>
-
-          {/* ---- what it does, and what it will not ---- */}
-          <h2 style={{ margin: '0 0 6px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>
-            What it does
-          </h2>
-          <p style={{ margin: '0 0 20px', maxWidth: 620, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            One job, done properly, and a short list of things it deliberately leaves to the desk.
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginBottom: 40 }}>
-            <Note icon="keyboard" title="A shortcut, not a hunt" body="Alt+Shift+T opens the popup with the field focused, and the same keys stop a running timer." />
-            <Note icon="badge-check" title="The toolbar wears the clock" body="While something is running the button carries the elapsed time, so whatever tab you are on is enough to see it." />
-            <Note icon="cloud-off" title="Offline is normal" body="The clock keeps going. An entry made offline lands on the desk when the connection comes back." />
-            <Note icon="folder" title="It never invents a project" body="You start from work already on your desk. There is no way to make a project, a client or an invoice from here." />
-            <Note icon="user" title="It says whose desk it is" body="Your name, your address and your picture sit in the head, so two accounts are never mistaken for one. Press them to open the desk, or to log out. Logging out leaves nothing of yours in the browser." />
-            <Note icon="bell-off" title="It does not interrupt" body="No notifications, no nudges, no prompts about idle time. The one thing it will do is keep counting." />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', paddingTop: 22, borderTop: '1px solid var(--border-hairline)' }}>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-              Something not working?
-            </span>
-            <a href="/support" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Get help</a>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', paddingTop: 22, borderTop: '1px solid var(--border-hairline)' }}>
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+                Something not working?
+              </span>
+              <a href="/support" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)' }}>Get help</a>
+            </div>
           </div>
         </div>
-      </div>
+        );
+        return P.Panel ? <P.Panel>{content}</P.Panel> : content;
+      })()}
       {P.SiteFooter ? <P.SiteFooter /> : null}
     </div>
   );
