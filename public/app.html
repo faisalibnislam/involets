@@ -56,7 +56,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 #iv-boot {
   position: fixed; inset: 0; z-index: 2147483000; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: #CFE7FB; color: #000;
+  background: #CFECFB; color: #000;
   font-family: "Circular Std", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   cursor: default; user-select: none;
@@ -253,6 +253,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
      first frame while the desk loads (site/home.mjs, the demo's stand-in),
      so the hand-over is one picture continuing, not two cut together. */
   var inDemo = /[?&]demo(=|&|$)/.test(location.search);
+  if (inDemo || /[?&]store(=|&|$)/.test(location.search)) document.documentElement.classList.add('on-site');
   if (signedIn || inDemo) {
     if (inDemo) {
       first.classList.add('is-demo');
@@ -391,6 +392,13 @@ input[type="checkbox"], input[type="radio"],
 [style*="cursor: pointer"],
 [style*="cursor: grab"] { cursor: default !important; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
+/* Shown inside the home page (the hero's demo, the App Store section) the app
+   wears the site's arrow, so the pointer does not change shape at the frame's
+   edge. The boot script marks the page (html.on-site). */
+html.on-site body { cursor: url("app/cursor.svg") 4 4, default; cursor: -webkit-image-set(url("app/cursor.svg") 1x, url("app/cursor@2x.svg") 2x) 4 4, default; }
+html.on-site a, html.on-site button, html.on-site [role="button"], html.on-site [role="menuitem"], html.on-site [role="option"], html.on-site [role="tab"], html.on-site summary, html.on-site label,
+html.on-site input[type="checkbox"], html.on-site input[type="radio"],
+html.on-site [style*="cursor: pointer"], html.on-site [style*="cursor: grab"] { cursor: url("app/cursor.svg") 4 4, default !important; cursor: -webkit-image-set(url("app/cursor.svg") 1x, url("app/cursor@2x.svg") 2x) 4 4, default !important; }
 
 /* An open dropdown must clear the cards below it. Its panel is a positioned
    descendant, so raising the panel alone is not enough — every ancestor between
