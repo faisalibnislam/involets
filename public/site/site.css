@@ -2547,6 +2547,9 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .sec-points small { display: block; margin-top: 2px; font-size: var(--fs-body-sm); line-height: 1.45; color: var(--text-secondary); }
 .sec-copy .btn-row { margin-top: var(--space-8); }
 .sec-stage { padding: 40px 40px 0; border-radius: 22px; overflow: hidden; height: 500px; }
+/* The section, its stage and the points' tiles all stand on one pale blue. */
+#security { background: #E9F5FB; }
+#security .sec-stage, #security .sec-points .icon-tile { background: #E9F5FB; }
 .sec-win { height: calc(100% + 24px); box-shadow: var(--highlight-top), var(--shadow-float); }
 .sec-win .mw-bar span { margin-left: 0; }
 .sec-on { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--status-paid-surface); border: 1px solid var(--status-paid-edge); color: var(--text-title); font-size: 11px; font-weight: var(--fw-semibold); }
