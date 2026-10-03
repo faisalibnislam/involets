@@ -178,10 +178,10 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   (black text) and the Mac panel (`Theme.swift`, `Paper.accent`). It is too pale to be words, a
   focus ring or a link arrow, so those are black. Not covered, on purpose: the invoice inks a
   freelancer picks for their own documents, the wallpapers' loading colours (they match the
-  photos), the evening wash over the wallpaper, and the middle of the home page hero's
-  gradient (`#86CFF7`, white at the top and the foot), chosen by eye.
+  photos), the evening wash over the wallpaper, and the deepest blue in the home page hero's
+  mesh gradient (`#86CFF7`, with the one blue, white at the top and the foot), chosen by eye.
 - **Type.** Inter for words and Inter Tight for titles and figures (the design system's
-  `--font-serif` slot), variable WOFF2 in `public/app/fonts` from Fontsource, under the SIL Open
+  `--font-serif` slot) and subtitles (`--font-subtitle`, the ledes, at their own weight), variable WOFF2 in `public/app/fonts` from Fontsource, under the SIL Open
   Font License (the `*-OFL.txt` files beside them). Set by re-pointing the design system's
   own tokens in the skin (THE TYPE SYSTEM block): six levels (page title 26, section 17, item 15,
   body 14, supporting 13, micro 11/12) and figures stepped 20 / 24 / 32 with the timer at 34.
