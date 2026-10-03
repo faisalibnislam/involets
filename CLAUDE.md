@@ -369,8 +369,8 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 Run `node scripts/build-site.mjs && node scripts/build-seo.mjs` after any change in `site/`, and commit
 the output — nothing in the Vercel build regenerates it.
 
-**The layout is panels.** The page is black; every section is a rounded panel
-40px in from the window's edges with 36px between panels (12px and 12px on a phone), in its own
+**The layout is panels.** The page is `#F1F9FD`; every section is a rounded panel
+20px in from the window's edges with 20px between panels (12px and 12px on a phone), in its own
 colour (white where it has none), its content the 1146px column (`--wrap`) centred inside. The
 first panel meets the top of the window under the hanging bar; the closing band and the footer are
 the last panel together (the band's blue fading into the footer's white), on the bottom edge. On the home page each section is a panel; on every

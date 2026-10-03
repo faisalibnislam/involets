@@ -77,7 +77,7 @@ function SiteFooter() {
   return (
     <footer
       style={{
-        boxSizing: 'border-box', margin: 'var(--panel-gap, 36px) var(--panel-x, 40px) 0', padding: '80px 0 48px',
+        boxSizing: 'border-box', margin: 'var(--panel-gap, 20px) var(--panel-x, 20px) 0', padding: '80px 0 48px',
         fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)',
         background: 'var(--p-white)',
         borderRadius: 'var(--panel-r, 18px) var(--panel-r, 18px) 0 0',
@@ -113,10 +113,10 @@ function SiteFooter() {
 
 /* The page's panel (the site's PANELS, site/site.css): white, in from the
    window's edges, meeting the top of the window under the hanging bar and
-   rounded at its foot. The black page shows round it. */
+   rounded at its foot. The pale blue page (#F1F9FD) shows round it. */
 function Panel({ children }) {
   return (
-    <div style={{ flex: '1 0 auto', margin: '0 var(--panel-x, 40px)', paddingTop: 48, background: 'var(--p-white)', borderRadius: '0 0 var(--panel-r, 18px) var(--panel-r, 18px)' }}>
+    <div style={{ flex: '1 0 auto', margin: '0 var(--panel-x, 20px)', paddingTop: 48, background: 'var(--p-white)', borderRadius: '0 0 var(--panel-r, 18px) var(--panel-r, 18px)' }}>
       {children}
     </div>
   );
@@ -134,7 +134,7 @@ function Shell({ children, page }) {
            side of a blue-grey workspace, and a cream page beside it reads as a
            different product. The two washes are the same pair the landing
            hero uses. */
-        background: 'var(--p-black)',
+        background: '#F1F9FD',
         color: 'var(--text-body)',
       })}
     >
