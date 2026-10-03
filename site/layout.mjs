@@ -245,17 +245,6 @@ ${footer()}
 export const tick = () => icon('circle-check');
 export const arrow = () => icon('arrow-right');
 
-/* A window of the real desk, from scripts/site-shots.mjs. The rounding is a
-   percentage of the picture's own size so it shrinks with the picture and
-   stays the window's 16px corner at any width. */
-const SIZES = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/site/shots/sizes.json'), 'utf8'));
-export function shot(name, alt, { cls = '', eager = false } = {}) {
-  const s = SIZES[name];
-  if (!s) throw new Error('No screenshot called ' + name + '. Run scripts/site-shots.mjs');
-  const rx = (16 / s.w * 100).toFixed(2), ry = (16 / s.h * 100).toFixed(2);
-  return `<img class="shot ${cls}" src="/site/shots/${name}.webp" width="${s.w}" height="${s.h}" alt="${esc(alt)}" style="border-radius:${rx}% / ${ry}%"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
-}
-
 /* The closing band most pages end on. */
 export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. Free for personal use; bring your team in when you are ready.', secondary = true } = {}) {
   return `

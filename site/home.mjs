@@ -1,6 +1,6 @@
 /* The home page. Every claim on it is something the desk does today. Kept
    short on purpose: the live desk in the hero does most of the explaining. */
-import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD } from './layout.mjs';
+import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD, OG_IMAGE } from './layout.mjs';
 import { planCards } from './plans.mjs';
 import { teamScene, securityMock, anywhereScene, deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, storeIcon, STORE_APPS } from './mocks.mjs';
 
@@ -237,7 +237,7 @@ ${closing({ secondary: false })}
       {
         ...APP_LD,
         description: 'Time tracking and invoicing for freelancers and small teams, drawn as a desktop: a timer, a timesheet, projects, clients, PDF invoices, reports and shared team spaces.',
-        image: SITE + '/site/shots/desk.webp',
+        image: OG_IMAGE,
         publisher: { '@id': SITE + '/#org' },
         featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Shared team spaces for up to 30 people', 'Project owners and team roles', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
       },

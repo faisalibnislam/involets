@@ -1978,6 +1978,27 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .iv-row span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .iv-row em { font-style: normal; font-weight: var(--fw-semibold); color: var(--text-title);  }
 .iv-row em.owed { color: var(--money-owed); }
+/* Clients, drawn: a row per client with its mark, its terms and two sums. */
+.cl-list { border: 1px solid var(--border-hairline); border-radius: 10px; overflow: hidden; }
+.cl-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 84px 92px; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border-hairline); }
+.cl-row:first-child { border-top: 0; }
+.cl-head { padding-top: 7px; padding-bottom: 7px; background: var(--surface-sunken); }
+.cl-head small { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; font-weight: var(--fw-semibold); color: var(--text-muted); }
+.cl-head small:nth-child(n+3), .cl-row em { text-align: right; }
+.cl-mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; font-style: normal; font-size: 10.5px; font-weight: var(--fw-semibold); color: var(--text-title); }
+.cl-row b { display: block; font-weight: var(--fw-medium); color: var(--text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-row span small { display: block; font-size: 10.5px; color: var(--text-muted); }
+.cl-row em { font-style: normal; font-weight: var(--fw-semibold); color: var(--text-title); }
+.cl-row em.owed { color: var(--money-owed); }
+/* Overview, drawn at the windows' own scale. */
+.ov-hello { display: flex; align-items: center; gap: 10px; }
+.ov-av { width: 32px; height: 32px; }
+.ov-alert { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: var(--paper-butter); border: 1px solid var(--edge-butter); }
+.ov-alert svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--text-title); }
+.ov-alert span { flex: 1; } .ov-alert b { display: block; color: var(--text-title); font-weight: var(--fw-semibold); } .ov-alert small { color: var(--text-secondary); font-size: 11px; }
+.ov-alert i { font-style: normal; padding: 4px 10px; border-radius: 999px; background: var(--surface-raised); box-shadow: var(--btn-depth-paper-sm); color: var(--text-title); font-weight: var(--fw-semibold); font-size: 11px; }
+.ov-kpis { grid-template-columns: repeat(4, 1fr); }
+.ov-sub { margin: 12px 0 8px; font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 15px; color: var(--text-title); }
 [data-cycle="paid"] .pill.paid { display: none; }
 [data-cycle="paid"].on .pill.sent { display: none; }
 [data-cycle="paid"].on .pill.paid { display: inline-block; animation: stamp .45s var(--ease-settle); }
@@ -2061,7 +2082,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .dm-timer .stop i { width: 13px; height: 13px; border: 2px solid var(--accent); border-radius: 3px; }
 .dm-week { left: 24px; top: 244px; width: 216px; }
 .dm-week .bars { display: flex; align-items: flex-end; gap: 7px; height: 60px; margin: 14px 0; }
-.dm-week .bars i { flex: 1; border-radius: 4px 4px 2px 2px; background: var(--mount-sky); }
+.dm-week .bars i { flex: 1; border-radius: 4px 4px 2px 2px; background: var(--p-black); } /* black: a blue bar disappears into the widget */
 .dm-widget .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-hairline); }
 .dm-widget .row small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); font-weight: var(--fw-semibold); }
 .dm-widget .row b { font-family: var(--font-serif); font-weight: 700; font-size: 24px; color: var(--text-title); }
@@ -2394,7 +2415,17 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--highlight-soft), v
 
 /* A feature page's hero picture, under its header. */
 .hero-shot { margin-top: var(--space-9); padding: var(--space-8); border-radius: var(--radius-3xl); }
-.hero-shot .shot { max-width: 980px; margin: 0 auto; }
+/* The feature pages' pictures are drawn windows (site/mocks.mjs, mockShot):
+   laid out at their design width and zoomed to the column by site.js, so
+   the type is set at the size it is read rather than scaled as pixels. */
+.shot-mock { position: relative; max-width: 980px; margin: 0 auto; overflow: hidden; text-align: left; }
+.shot-in { margin: 0 auto; }
+.shot-in > .mw { box-shadow: var(--highlight-top), var(--shadow-md); }
+.shot-desk { border-radius: 16px; box-shadow: var(--shadow-md); }
+.shot-desk-in { position: relative; width: 1440px; height: 834px; }
+.shot-desk-in > .desk-mock { position: absolute; inset: 0; }
+.shot-desk .desk-mock::before { display: none; }   /* the hero's sky wash is the start-up screen's; here the desk shows its wallpaper */
+.feature-art .shot-mock { max-width: none; }
 @media (max-width: 720px) { .hero-shot { padding: var(--space-4); border-radius: var(--radius-2xl); } }
 
 /* ---------- help centre ---------- */

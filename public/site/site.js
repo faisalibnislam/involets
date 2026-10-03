@@ -19,6 +19,29 @@
     });
   });
 
+  /* ---- the feature pages' drawn windows ----
+     Each is laid out at its design width (data-fit) and zoomed to the
+     column, so the type is set at the size it is read and stays sharp. */
+  [].forEach.call(document.querySelectorAll('[data-fit]'), function (el) {
+    var inner = el.firstElementChild, w0 = +el.getAttribute('data-fit');
+    if (!inner || !w0) return;
+    /* A window is fluid, so on a narrow column it is laid out narrower
+       rather than shrunk past .8 (its type would fall to a few pixels);
+       the desk is a fixed 1440 by 834 and only ever scales. */
+    var fluid = !el.classList.contains('shot-desk');
+    var fitShot = function () {
+      var w = el.clientWidth;
+      if (!w) return;
+      var z = Math.min(1.4, w / w0);
+      if (fluid && z < .8) { z = .8; inner.style.width = (w / z) + 'px'; }
+      else if (fluid) inner.style.width = w0 + 'px';
+      inner.style.zoom = z;
+    };
+    fitShot();
+    if ('ResizeObserver' in window) new ResizeObserver(fitShot).observe(el);
+    else window.addEventListener('resize', fitShot);
+  });
+
   /* ---- the live desk in the hero ----
      The real /app, signed out, in a frame. It is the heaviest thing on the
      site (the desk compiles its modules in the page), so it is not asked for

@@ -361,15 +361,14 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 
 | File | What it holds |
 | --- | --- |
-| `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `shot()`, `faq()`, `closing()`. |
+| `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `faq()`, `closing()`. |
 | `site/home.mjs`, `site/features.mjs`, `site/pricing.mjs`, `site/help.mjs` | The pages. `help.mjs` holds every help article. |
 | `site/plans.mjs` | The two plans drawn once — `planCards()` and the comparison `compareTable()` — for the home page and `/pricing`. |
 | `site/usecases.mjs` | `/for/freelancers`, `/for/agencies`, `/for/consultants`: one page per audience, from `FOR_NAV` in `layout.mjs`. |
-| `site/mocks.mjs` | The desk drawn in HTML for the home page: windows, the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
+| `site/mocks.mjs` | The desk drawn in HTML for every page: windows (`mockShot()` for the feature pages), the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
 | `site/site.css`, `site/site.js` | The site's styles (on the design system's tokens) and the little that runs in the browser. |
 | `scripts/build-site.mjs` | Writes the pages and `public/site/site.css` (tokens + `app/theme.css` + `site.css`, one file). |
 | `scripts/build-seo.mjs` | Then robots.txt and the sitemap, which lists these pages with `lastmod` from git. |
-| `scripts/site-shots.mjs` | Retakes every screenshot (`public/site/shots/`) from the real signed-out desk, with the dev server running. |
 
 Run `node scripts/build-site.mjs && node scripts/build-seo.mjs` after any change in `site/`, and commit
 the output — nothing in the Vercel build regenerates it.
@@ -384,8 +383,11 @@ other page the page's own sections are one panel together. It is all one block a
 
 Four rules hold the site together:
 
-- **No screenshots on the home page.** Every picture of the product there is HTML from
-  `site/mocks.mjs`, animated where it helps. (Feature pages still use `public/site/shots/`.)
+- **No screenshots anywhere on the site.** Every picture of the product is HTML from
+  `site/mocks.mjs`, animated where it helps. The feature pages use `mockShot()`: the same windows
+  laid out at a design width and zoomed to their column by `site.js` (`[data-fit]`), reflowing
+  narrower rather than shrinking past .8 on a phone. `public/site/shots/` and the script that took
+  them were removed in October 2026.
   The hero's background is a light blue gradient with clouds drifting across it in a CSS loop
   (`public/site/hero-wisps.webp`); it is the site's alone, and the desk keeps its own wallpapers.
 

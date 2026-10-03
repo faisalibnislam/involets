@@ -2,9 +2,9 @@
    FEATURE_NAV in layout.mjs; the pages themselves are below. Claims are held
    to what the desk does today — no budgets, no emailing invoices, no payments
    taken, nothing about the Mac app (it is not something people can download). */
-import { page, icon, arrow, tick, shot, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
+import { page, icon, arrow, tick, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
 import { articleBySlug } from './help.mjs';
-import { extensionMock, macMock, teamMock } from './mocks.mjs';
+import { extensionMock, macMock, teamMock, mockShot } from './mocks.mjs';
 
 const FEATURES = {
   'time-tracking': {
@@ -289,7 +289,7 @@ function featurePage(slug) {
       <div class="prose">
         ${f.detail.map(([h, p]) => `<h2>${esc(h)}</h2>\n        <p>${p.includes('<a ') ? p : esc(p)}</p>`).join('\n        ')}
       </div>
-      <div>${f.shot2 ? `<div class="feature-art tint-${nav.tint} grain">${shot(f.shot2[0], f.shot2[1])}</div>` : `
+      <div>${f.shot2 ? `<div class="feature-art tint-${nav.tint} grain">${mockShot(f.shot2[0], f.shot2[1], 560)}</div>` : `
         <div class="card" style="padding:var(--space-7)">
           <span class="eyebrow">In the help centre</span>
           <ul class="topic" style="list-style:none;margin-top:var(--space-4)">${helpCards.map((a) => `<li><a href="/help/${a.slug}" style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--border-hairline);color:var(--text-body)">${esc(a.title)} ${icon('chevron-right', 'style="width:15px;height:15px;flex:0 0 auto;color:var(--text-faint)"')}</a></li>`).join('')}</ul>
@@ -321,7 +321,7 @@ function featurePage(slug) {
         <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>
       </div>
     </div>
-    ${f.shot ? `<div class="hero-shot tint-${nav.tint} grain">${shot(f.shot[0], f.shot[1], { eager: true })}</div>` : ''}
+    ${f.shot ? `<div class="hero-shot tint-${nav.tint} grain">${mockShot(f.shot[0], f.shot[1])}</div>` : ''}
     ${f.art === 'team' ? `<div class="hero-shot tint-${nav.tint} grain team-hero">${teamMock()}</div>` : ''}
   </div>
 </header>
