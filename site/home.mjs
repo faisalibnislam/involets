@@ -48,7 +48,7 @@ export function home() {
     </div>
 
     <div class="hero-after">
-      <p class="lede">Track hours, send invoices, see what you earn. Free on your own, $6 a month for your team.</p>
+      <p class="lede">Involets is free time tracking and invoicing for freelancers. Start a timer on the desk, in Chrome or from the Mac menu bar, turn the hours into PDF invoices in any currency, and see what every client and project earns you. Teams of up to 30 share one space for $6 a month.</p>
       <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a><a class="btn btn-paper btn-lg" href="#how">See how it works</a></div>
     </div>
 
