@@ -28,7 +28,6 @@ export function home() {
   <div class="wrap">
     <div class="hero-copy">
       <h1 class="display">Your time, turned into <span class="rotate" aria-hidden="true"><span><i>invoices</i><i>reports</i><i>profits</i><i>invoices</i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
-      <p class="lede">Track hours, send invoices, see what you earn. Free on your own, $6 a month for your team.</p>
     </div>
 
     <div class="demo" id="demo">
@@ -46,6 +45,11 @@ export function home() {
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="hero-after">
+      <p class="lede">Track hours, send invoices, see what you earn. Free on your own, $6 a month for your team.</p>
+      <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a><a class="btn btn-paper btn-lg" href="#how">See how it works</a></div>
     </div>
 
   </div>
