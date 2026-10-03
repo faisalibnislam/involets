@@ -34,11 +34,22 @@
 
     var mock = stage.querySelector('.desk-mock');
     var boot = stage.querySelector('.demo-boot');
+    /* The desk is 1440 wide, scaled to the stage. The stage is 40px shorter
+       than 1440 by 834 would make it, and the desk inside is given the
+       height that fills it, so it lays out to the window it is in (the dock
+       stays on the bottom edge) rather than being cropped. */
     var fit = function () {
-      var k = 'scale(' + (stage.clientWidth / 1440) + ')';
-      if (mock) mock.style.transform = k;
-      if (boot) boot.style.transform = k;
-      if (frame) frame.style.transform = k;
+      var w = stage.clientWidth, s = w / 1440;
+      if (!w) return;
+      var h = Math.max(120, Math.round(w * 834 / 1440) - 40);
+      stage.style.aspectRatio = 'auto';
+      stage.style.height = h + 'px';
+      var k = 'scale(' + s + ')', inner = (h / s) + 'px';
+      [mock, boot, frame].forEach(function (el) {
+        if (!el) return;
+        el.style.transform = k;
+        el.style.height = inner;
+      });
     };
     fit();
 
