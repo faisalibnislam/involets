@@ -177,6 +177,7 @@ const WALLPAPERS = [
   { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)' },
   { id: 'hills', label: 'Hills', src: 'app/wallpapers/hills.jpg', ground: 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)' },
   { id: 'blue-hills', label: 'Blue hills', src: 'app/wallpapers/blue-hills.jpg', ground: 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)', isDefault: true },
+  { id: 'bliss-mls-1', label: 'Bliss MLS 1', src: 'app/wallpapers/bliss-mls-1.jpg', ground: 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)' },
 ];
 const DEFAULT_WALL = WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0];
 
