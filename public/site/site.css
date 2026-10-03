@@ -1461,8 +1461,12 @@ a:hover { color: var(--text-link-hover); text-decoration: underline; text-underl
 
 /* One arrow, everywhere: the rule app.html argues for in full, said again
    because every document carries its own CSS. No hand on a link, a button or
-   a summary; text fields keep their caret. */
-a, button, summary, label, [role="button"], [role="tab"] { cursor: default !important; }
+   a summary; text fields keep their caret. On the site the arrow is our own
+   (public/app/cursor.svg, the pointer from the demo's button: black with a
+   white edge so it reads on the sky and on the black bands), hotspot at its
+   tip; the 2x drawing keeps it sharp on a Retina screen. */
+html { cursor: url("/app/cursor.svg") 4 4, default; cursor: -webkit-image-set(url("/app/cursor.svg") 1x, url("/app/cursor@2x.svg") 2x) 4 4, default; }
+a, button, summary, label, [role="button"], [role="tab"] { cursor: url("/app/cursor.svg") 4 4, default !important; cursor: -webkit-image-set(url("/app/cursor.svg") 1x, url("/app/cursor@2x.svg") 2x) 4 4, default !important; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 
 .skip { position: absolute; left: 16px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-md); }
