@@ -1201,7 +1201,8 @@ function WeekWidget({ frame }) {
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 50 }}>
         {days.map(([d, m], i) => (
           <span key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: '100%', height: Math.max(3, Math.round((m / peak) * 40)), borderRadius: 3, background: m ? 'var(--mount-sky)' : 'var(--surface-sunken)', boxShadow: 'var(--shadow-inset-hairline)' }} />
+            {/* black on the widget's blue: a blue bar disappears into it */}
+            <span style={{ width: '100%', height: Math.max(3, Math.round((m / peak) * 40)), borderRadius: 3, background: m ? 'var(--p-black)' : 'rgb(0 0 0 / .1)' }} />
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{d}</span>
           </span>
         ))}
