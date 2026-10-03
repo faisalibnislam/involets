@@ -235,8 +235,20 @@ export function extensionMock() {
 </div>`;
 }
 
-export function macMock() {
+/* The menu bar app's panel, as Model.swift and PanelView.swift draw it. */
+function macPanel() {
   const week = [['M', 70], ['T', 80], ['W', 98], ['T', 38], ['F', 0], ['S', 0], ['S', 0]];
+  return `<div class="mac-panel">
+    <div class="mac-run"><i class="dot"></i><div><small>Running</small><b data-tick="5048">1:24:08</b><span>Homepage copy rewrite</span></div><span class="popup-stop"><i></i></span></div>
+    <div class="mac-week" data-reveal>${week.map(([d, h], i) => `<span class="${i === 3 ? 'today' : ''}"><i style="--h:${h}%"></i><small>${d}</small></span>`).join('')}</div>
+    <div class="mac-row">${icon('play')}<span>Pricing page copy</span><b>1:45</b></div>
+    <div class="mac-row">${icon('play')}<span>Client call</span><b>0:45</b></div>
+    <div class="mac-foot"><span>${icon('plus')} Add time</span><span>Today <b>3h 12m</b></span></div>
+  </div>
+`;
+}
+
+export function macMock() {
   return `<div class="mac" aria-hidden="true">
   <div class="mac-bar">
     <span class="mac-item on"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"><b data-tick="5048" data-format="hm">1:24</b></span>
@@ -244,13 +256,83 @@ export function macMock() {
     <span class="mac-item">${icon('battery-full')}</span>
     <span class="mac-item">Fri 10:46</span>
   </div>
-  <div class="mac-panel">
-    <div class="mac-run"><i class="dot"></i><div><small>Running</small><b data-tick="5048">1:24:08</b><span>Homepage copy rewrite</span></div><span class="popup-stop"><i></i></span></div>
-    <div class="mac-week" data-reveal>${week.map(([d, h], i) => `<span class="${i === 3 ? 'today' : ''}"><i style="--h:${h}%"></i><small>${d}</small></span>`).join('')}</div>
-    <div class="mac-row">${icon('play')}<span>Pricing page copy</span><b>1:45</b></div>
-    <div class="mac-row">${icon('play')}<span>Client call</span><b>0:45</b></div>
-    <div class="mac-foot"><span>${icon('plus')} Add time</span><span>Today <b>3h 12m</b></span></div>
+  ${macPanel()}
+</div>`;
+}
+
+/* Beyond the browser tab, as one scene: a Mac on the meadow, a browser with
+   the extension's popup open under its toolbar button, and the menu bar app
+   dropped down under its own clock. Every clock is the same [data-tick], so
+   the three tick together. */
+export function anywhereScene() {
+  return `<div class="scene" aria-hidden="true">
+  <div class="scene-menubar">
+    <span class="scene-mb-left"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"><b>Involets</b><span>File</span><span>Edit</span><span>View</span><span>Window</span></span>
+    <span class="scene-mb-right">
+      <span class="mac-item on"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"><b data-tick="5048" data-format="hm">1:24</b></span>
+      <span class="mac-item">${icon('wifi')}</span>
+      <span class="mac-item">${icon('battery-full')}</span>
+      <span class="mac-item">Fri 10:46</span>
+    </span>
   </div>
+  <div class="scene-browser">
+    <div class="sb-tabs"><span class="sb-dots"><i></i><i></i><i></i></span><span class="sb-tab on">Homepage brief · Northgate</span><span class="sb-tab">Inbox</span></div>
+    <div class="sb-bar"><span class="sb-url">northgate.clinic/brief/homepage</span><span class="sb-ext on"><img src="/app/logo/involets-mark.svg" alt="" width="14" height="14"></span><span class="sb-ext">${icon('puzzle')}</span></div>
+    <div class="sb-page">
+      <i style="width:46%"></i><i style="width:82%"></i><i style="width:74%"></i><i style="width:88%"></i><i style="width:38%"></i>
+      <span class="sb-img"></span>
+      <i style="width:80%"></i><i style="width:66%"></i>
+    </div>
+  </div>
+  <div class="scene-pop">${extensionMock()}</div>
+  <div class="scene-mac">${macPanel()}</div>
+  <div class="scene-kbd"><kbd class="kbd">Alt</kbd><kbd class="kbd">Shift</kbd><kbd class="kbd">T</kbd><span>starts and stops it from any tab</span></div>
+</div>`;
+}
+
+/* Settings → Security, drawn: two-factor on with a code counting down, the
+   devices signed in, and the export. */
+export function securityMock() {
+  const dev = (ic, name, when, now) => `<div class="sec-dev"><span class="sec-dev-ic">${icon(ic)}</span><div><b>${name}</b><small>${when}</small></div>${now ? '<em class="pill paid">This device</em>' : '<span class="sec-out">Sign out</span>'}</div>`;
+  return `<div class="mw sec-win" aria-hidden="true">
+  <div class="mw-bar"><i class="mw-x"></i><span>Settings</span><i class="mw-more">···</i></div>
+  <div class="mw-body">
+    <div class="mw-head"><h4>Security</h4><span class="sec-on">${icon('shield-check')} Protected</span></div>
+    <div class="sec-2fa">
+      <span class="sec-2fa-ic">${icon('key-round')}</span>
+      <div><b>Two-factor sign-in</b><small>On · authenticator app · 10 recovery codes</small></div>
+      <div class="sec-code"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"></circle><circle class="run" cx="18" cy="18" r="15"></circle></svg><b data-totp>482 913</b></div>
+    </div>
+    <p class="sec-sub">Signed in on</p>
+    <div class="sec-devices">
+      ${dev('laptop', 'Safari on a MacBook Air', 'Now · London', true)}
+      ${dev('puzzle', 'Chrome extension', '2 hours ago · London')}
+      ${dev('monitor', 'Involets for Mac', 'Yesterday · London')}
+      ${dev('smartphone', 'Safari on an iPhone', '3 days ago · Leeds')}
+    </div>
+    <div class="sec-export"><span class="sec-dev-ic">${icon('download')}</span><div><b>Your data, as CSV</b><small>Clients, projects, time and invoices</small></div><span class="mw-btn">${icon('download')} Export</span></div>
+  </div>
+</div>`;
+}
+
+/* The Teams band's picture: the members list, with the space switcher from
+   the menu bar over it, a project with its owner, and an invitation going
+   out. */
+export function teamScene() {
+  return `<div class="tw" aria-hidden="true">
+  <div class="tw-switch">
+    <small>Spaces</small>
+    <span class="tw-sp"><span class="tm-face tint-sky">M</span><b>Personal</b></span>
+    <span class="tw-sp on"><span class="tm-mark">N</span><b>Northgate Studio</b>${icon('check')}</span>
+    <span class="tw-sp new">${icon('plus')}<b>New team</b></span>
+  </div>
+  ${teamMock()}
+  <div class="tw-proj">
+    <div class="tw-proj-top"><span class="tw-tab"></span><b>Website Rewrite</b><small>Northgate Clinic</small></div>
+    <div class="pj-bar"><i class="billed" style="--w:62%"></i><i class="unbilled" style="--w:24%"></i></div>
+    <div class="tw-proj-foot"><span class="tw-owner"><span class="tm-face tint-sky">M</span>Owner: Mira</span><span class="tw-faces"><span class="tm-face tint-sky">M</span><span class="tm-face tint-sage">J</span><span class="tm-face tint-butter">S</span></span></div>
+  </div>
+  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> priya@northgate.studio</span></div>
 </div>`;
 }
 

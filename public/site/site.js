@@ -257,6 +257,18 @@
     } else panels.forEach(function (p) { if (p.classList.contains('on')) replay(p); });
   }
 
+  /* ---- Security: the authenticator code ----
+     Each time the ring runs out, the code turns over to six new digits. */
+  var totp = document.querySelector('[data-totp]');
+  if (totp && !still) {
+    var ring = totp.parentNode.querySelector('.run');
+    if (ring) ring.addEventListener('animationiteration', function () {
+      var d = String(Math.floor(Math.random() * 1e6)); while (d.length < 6) d = '0' + d;
+      totp.style.opacity = '0';
+      setTimeout(function () { totp.textContent = d.slice(0, 3) + ' ' + d.slice(3); totp.style.opacity = ''; }, 200);
+    });
+  }
+
   /* ---- How it works plays ----
      It waits for the visitor: nothing moves until most of the three steps
      are on screen. Then the clock runs up from 0:00:00 to its time and ticks

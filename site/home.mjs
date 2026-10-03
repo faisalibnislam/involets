@@ -1,8 +1,8 @@
 /* The home page. Every claim on it is something the desk does today. Kept
    short on purpose: the live desk in the hero does most of the explaining. */
-import { page, icon, arrow, tick, closing, faq, faqLd, SITE, SIGNUP, APP_LD } from './layout.mjs';
+import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD } from './layout.mjs';
 import { planCards } from './plans.mjs';
-import { teamMock, deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, extensionMock, macMock, storeIcon, STORE_APPS } from './mocks.mjs';
+import { teamScene, securityMock, anywhereScene, deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, storeIcon, STORE_APPS } from './mocks.mjs';
 
 export const HOME_FAQ = [
   { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
@@ -129,17 +129,22 @@ export function home() {
   </div>
 </section>
 
-<section class="section-tight">
+<section class="section-tight" id="security">
   <div class="wrap">
-    <div class="section-head center" style="margin-bottom:var(--space-8)">
-      <span class="eyebrow">Security and privacy</span>
-      <h2 class="h2">Your books stay yours</h2>
-    </div>
-    <div class="cards four">
-      <div class="card"><span class="icon-tile tint-lavender">${icon('key-round')}</span><h3>Two-factor sign-in</h3><p>With ten recovery codes.</p></div>
-      <div class="card"><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><h3>Every device, listed</h3><p>Sign any of them out.</p></div>
-      <div class="card"><span class="icon-tile tint-butter">${icon('mail-check')}</span><h3>Codes, not links</h3><p>Email changes are confirmed.</p></div>
-      <div class="card"><span class="icon-tile tint-sage">${icon('download')}</span><h3>Your data, as CSV</h3><p>Export it any time.</p></div>
+    <div class="sec-band">
+      <div class="sec-copy">
+        <span class="eyebrow">${icon('shield-check', 'style="width:14px;height:14px"')} Security and privacy</span>
+        <h2 class="h2">Your books stay yours</h2>
+        <p class="lede">Your clients, rates and invoices sit behind a sign-in only you can pass, and all of it leaves with you whenever you like.</p>
+        <ul class="sec-points">
+          <li><span class="icon-tile tint-lavender">${icon('key-round')}</span><div><b>Two-factor sign-in</b><small>An authenticator code, and ten recovery codes.</small></div></li>
+          <li><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><div><b>Every device, listed</b><small>See where you are signed in and sign any of it out.</small></div></li>
+          <li><span class="icon-tile tint-butter">${icon('mail-check')}</span><div><b>Codes, not links</b><small>A new email address is confirmed with a code.</small></div></li>
+          <li><span class="icon-tile tint-sage">${icon('download')}</span><div><b>Your data, as CSV</b><small>Export everything, any time.</small></div></li>
+        </ul>
+        <div class="btn-row"><a class="btn btn-paper" href="/features/security">How it is kept safe ${arrow()}</a></div>
+      </div>
+      <div class="sec-stage tint-lavender grain">${securityMock()}</div>
     </div>
   </div>
 </section>
@@ -149,22 +154,12 @@ export function home() {
     <div class="section-head center" style="margin-bottom:var(--space-8)">
       <span class="eyebrow">Beyond the browser tab</span>
       <h2 class="h2">The timer, wherever you work</h2>
+      <p class="lede">One clock in three places: the desk, your Chrome toolbar and the Mac menu bar. Start it in one and stop it in another.</p>
     </div>
-    <div class="duo">
-      <div class="tint-butter grain">
-        <span class="eyebrow">${icon('chrome', 'style="width:14px;height:14px"')} Chrome extension</span>
-        <h3 class="h3">In your toolbar</h3>
-        <p>Start and stop from any tab. <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> works too.</p>
-        ${extensionMock()}
-        <div class="btn-row"><a class="btn btn-paper" href="/extension">Get the extension ${arrow()}</a></div>
-      </div>
-      <div class="tint-lavender grain">
-        <span class="eyebrow">${icon('laptop', 'style="width:14px;height:14px"')} Mac app</span>
-        <h3 class="h3">In your menu bar</h3>
-        <p>The running time sits next to your clock. One click opens the week.</p>
-        ${macMock()}
-        <div class="btn-row"><a class="btn btn-paper" href="/features/time-tracking#mac">How it works ${arrow()}</a></div>
-      </div>
+    ${anywhereScene()}
+    <div class="scene-ctas">
+      <a class="scene-cta" href="/extension"><span class="icon-tile tint-butter">${icon('chrome')}</span><div><b>Chrome extension</b><small>The timer in your toolbar, on every tab.</small></div><span class="go">Get it ${arrow()}</span></a>
+      <a class="scene-cta" href="/features/time-tracking#mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><div><b>Mac app</b><small>The running time next to your clock.</small></div><span class="go">How it works ${arrow()}</span></a>
     </div>
   </div>
 </section>
@@ -175,17 +170,15 @@ export function home() {
       <div class="team-copy">
         <span class="eyebrow">${icon('users', 'style="width:14px;height:14px"')} Teams</span>
         <h2 class="h2">Bring your team into the same desk</h2>
-        <p class="lede">A team space holds the team&rsquo;s clients, projects, time and invoices. Everybody in it sees the same work, every project has an owner, and your personal space stays your own.</p>
-        <ul class="team-points">
-          <li>${tick()}<span>Up to 30 people, one price: $6 a month</span></li>
-          <li>${tick()}<span>Invite by email; joining is free</span></li>
-          <li>${tick()}<span>Owners on projects, and who tracked what</span></li>
-          <li>${tick()}<span>Invoices from the whole team&rsquo;s hours</span></li>
-        </ul>
+        <p class="lede">A team space holds the team&rsquo;s clients, projects, time and invoices. Every project has an owner, everybody sees who tracked what, and your personal space stays your own.</p>
+        <div class="team-price">
+          <b><sup>$</sup>6</b>
+          <span><strong>a month for the whole team</strong>Up to 30 people. Inviting is by email, and joining is free.</span>
+        </div>
         <div class="btn-row"><a class="btn btn-primary" href="/features/teams">How teams work ${arrow()}</a><a class="btn btn-paper" href="/pricing">Compare plans</a></div>
       </div>
-      <div class="team-art" aria-hidden="true">
-        ${teamMock()}
+      <div class="team-art">
+        ${teamScene()}
       </div>
     </div>
   </div>
