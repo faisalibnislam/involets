@@ -1584,10 +1584,12 @@ function LandingDesk({ onDone, start }) {
     }
   };
 
-  /* Inside the home page's hero (/app?demo) the desk stands on its own
-     picture, the hills under a wide sky; the real desk keeps its own. */
+  /* Inside the home page's hero (/app?demo) the desk stands on Bliss MLS 1,
+     at its 4K cut: the demo is a 1440px desk drawn smaller, so the 6K one
+     would be weight nobody sees. */
   const baseWall = (window.IVS && window.IVS.defaultWall) || null;
-  const wall = baseWall && IN_HERO ? Object.assign({}, baseWall, { src: 'app/wallpapers/demo-hills.webp' }) : baseWall;
+  const bliss = ((window.IVS && window.IVS.WALLPAPERS) || []).filter((w) => w.id === 'bliss-mls-1')[0] || baseWall;
+  const wall = bliss && IN_HERO ? Object.assign({}, bliss, { cuts: null, src: 'app/wallpapers/bliss-mls-1-4k.jpg' }) : baseWall;
   const WL = window.IVS && window.IVS.WallLayers;
 
   return (
