@@ -894,6 +894,8 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
   --border-hairline: rgb(0 0 0 / .08);
   --border-subtle: rgb(0 0 0 / .13);
   --border-strong: color-mix(in srgb, var(--p-black) 18%, var(--p-grey-2));
+  /* every horizontal divider, one very light grey (see DIVIDERS) */
+  --rule: rgb(0 0 0 / .06);
   --border-glass: rgb(255 255 255 / .8);
   --border-focus: var(--p-black);   /* a light blue edge would not show on white */
   --border-selected: color-mix(in srgb, var(--p-blue) 45%, var(--p-sky));
@@ -1056,7 +1058,7 @@ section[data-part="window"] {
 }
 section[data-part="window"] > header[data-part="titlebar"] {
   background: var(--p-white) !important;
-  border-bottom-color: rgb(0 0 0 / .06) !important;
+  border-bottom-color: var(--rule) !important;
 }
 
 /* the close control is a pill, like every other small control on the desk */
@@ -1441,6 +1443,21 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
    edges and this far apart. */
 :root { --panel-x: 20px; --panel-gap: 20px; --panel-r: 18px; }
 @media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }
+
+
+/* ---- DIVIDERS ----
+   Every horizontal line between rows, under a header, above a total or
+   inside a menu is the same very light grey, --rule, whichever token or
+   tint the screen asked for (hairline, subtle, strong, a tint's edge, the
+   design system's own warm greys). Matched on the inline style, which is
+   how every screen and design-system component draws them: a 1px top or
+   bottom border, or a 1px-tall strip. Full outlines (border: 1px …) are
+   not dividers and keep their colour; 2px marks (an active tab) are not
+   matched. */
+[style*="border-top: 1px solid"]:not([style*="border-top: 1px solid transparent"]) { border-top-color: var(--rule) !important; }
+[style*="border-bottom: 1px solid"]:not([style*="border-bottom: 1px solid transparent"]) { border-bottom-color: var(--rule) !important; }
+[style*="height: 1px"][style*="background: var(--border-"] { background: var(--rule) !important; }
+[data-entry-row] + [data-entry-row] { border-top-color: var(--rule) !important; }
 
 /* ---- site/site.css ---- */
 /* The marketing site: home, features, pricing and the help centre.
