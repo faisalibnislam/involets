@@ -2436,7 +2436,7 @@ body > main { flex: 1 0 auto; }
 .section.closing { padding-bottom: 0; }
 .closing .wrap { max-width: none; padding: 0; }
 .closing .cta { width: calc(100% - 40px); max-width: 1084px; box-sizing: border-box; margin: 0 auto; border-radius: 18px 18px 0 0;
-  background: linear-gradient(180deg, var(--p-sky) 0%, color-mix(in srgb, var(--p-sky) 45%, var(--p-white)) 70%, var(--p-white) 100%); }
+  background: linear-gradient(180deg, #AEE2F9 0%, #AEE2F9 62%, var(--p-white) 100%); }
 main:has(> .closing:last-child) + .footer { margin-top: 0; border-top: 0; border-radius: 0; padding-top: var(--space-9); }
 @media (max-width: 560px) { .closing .cta { width: calc(100% - 32px); } }
 .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: var(--space-7); }
@@ -2580,11 +2580,11 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 @media (max-width: 560px) { .sec-points { grid-template-columns: 1fr; } .sec-2fa { grid-template-columns: 38px 1fr; } .sec-code { grid-column: 1 / -1; justify-self: start; } }
 
 #anywhere { background: var(--p-white); }
-/* ---- Beyond the browser tab: one scene on the desk's own meadow. A Mac
+/* ---- Beyond the browser tab: one scene on the desk's default wallpaper (Bliss MLS 1). A Mac
    menu bar across the top, a browser with the extension's popup under its
    toolbar button, and the menu bar app's panel under its clock. */
 .section-head .lede { margin-left: auto; margin-right: auto; max-width: 40rem; }
-.scene { position: relative; height: 540px; border-radius: 22px; overflow: hidden; background: url("/app/wallpapers/meadow.webp") center 60% / cover no-repeat; box-shadow: var(--highlight-soft), var(--shadow-md); }
+.scene { position: relative; height: 540px; border-radius: 22px; overflow: hidden; background: url("/app/wallpapers/bliss-mls-1-4k.jpg") center bottom / cover no-repeat, #4DB2EF; box-shadow: var(--highlight-soft), var(--shadow-md); }
 .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(0 0 0 / .08)); pointer-events: none; }
 .scene > * { position: absolute; z-index: 1; }
 .scene-menubar { left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 0 12px; background: rgb(255 255 255 / .62); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 12.5px; color: var(--text-title); z-index: 3; }
