@@ -190,11 +190,11 @@ private struct WeekStrip: View {
         VStack(spacing: 3) {
           Text(cell.heading)
             .font(Face.sans(9, .medium)).tracking(0.6)
-            .foregroundStyle(cell.isToday ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.tertiary))
+            .foregroundStyle(cell.isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
           Text(cell.number)
             .font(Face.sans(13, chosen ? .semibold : .regular))
             .monospacedDigit()
-            .foregroundStyle(chosen ? AnyShapeStyle(Paper.onAccent) : (cell.isToday ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.primary)))
+            .foregroundStyle(chosen ? AnyShapeStyle(Paper.onAccent) : AnyShapeStyle(.primary))
             .frame(width: 27, height: 27)
             .glassy(.circle, tint: chosen ? Paper.accent : nil, showing: chosen || hovering)
           /* Blank rather than 0:00 while the week is on its way: a total of
@@ -363,7 +363,7 @@ private struct Row: View {
 
       Text(hhmm(entry.minutes))
         .font(Face.figure(15)).monospacedDigit()
-        .foregroundStyle(entry.running ? AnyShapeStyle(Paper.accent) : AnyShapeStyle(.primary))
+        .foregroundStyle(AnyShapeStyle(.primary))
 
       /* A button that says what it does. A 28-point circle with a triangle
          in it is legible once you have learnt it; "Start" needs no learning,

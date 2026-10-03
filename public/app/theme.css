@@ -11,25 +11,25 @@
  * them, and before the skin, which overrides it.
  */
 :root {
-  --accent: rgb(58 111 216);
-  --accent-rgb: 58 111 216;
+  --accent: rgb(176 225 245);   /* #B0E1F5, the one blue */
+  --accent-rgb: 176 225 245;
   --accent-surface: rgb(238 238 239);
-  --accent-edge: rgb(214 221 236);
+  --accent-edge: rgb(176 225 245);
   --accent-wash: rgb(245 244 240);
-  --accent-ink: rgb(56 107 209);
+  --accent-ink: rgb(0 0 0);
   --surface-sunken: rgb(231 233 239);
   --field-bg: rgb(238 239 240);
-  --border-focus: rgb(58 111 216);
-  --border-selected: rgb(190 204 233);
-  --text-link: rgb(53 101 196);
-  --text-link-hover: rgb(40 77 151);
-  --ring: 0 0 0 3px rgb(58 111 216 / .26);
-  --btn-primary-bg: rgb(58 111 216);
-  --status-running: rgb(58 111 216);
+  --border-focus: rgb(0 0 0);
+  --border-selected: rgb(176 225 245);
+  --text-link: rgb(0 0 0);
+  --text-link-hover: rgb(0 0 0);
+  --ring: 0 0 0 3px rgb(176 225 245 / .9);
+  --btn-primary-bg: rgb(0 0 0);
+  --status-running: rgb(29 203 120);
   --paper-lavender: rgb(235 236 239);
-  --edge-lavender: rgb(210 218 236);
-  --mount-lavender: rgb(146 174 228);
-  --ink-lavender: rgb(58 110 215);
+  --edge-lavender: rgb(208 237 249);
+  --mount-lavender: rgb(176 225 245);
+  --ink-lavender: rgb(0 0 0);
 
   /* The ground every signed-out page stands on: two soft washes over the
      cool surface, which is what stops a flat panel reading as a form. */
@@ -56,12 +56,12 @@
  */
 :root {
   --mount-teal: #33A9A0;
-  --mount-indigo: #5A65D6;
+  --mount-indigo: #B0E1F5;
   --mount-plum: #A063C4;
   --mount-rose: #DE6E92;
   --mount-clay: #B4785A;
   --mount-moss: #7A9E4B;
-  --mount-ocean: #2F7EB5;
+  --mount-ocean: #B0E1F5;
   --mount-amber: #D98A2B;
   --mount-slate: #6C7A8C;
   --mount-mint: #5EC29A;

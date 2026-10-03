@@ -3,7 +3,7 @@
    The desk is stationery — warm paper, a serif for figures and headings, no
    emoji, sentence case. A notification that arrives looking like a SaaS
    receipt is a different product, so the template is the same paper: warm-50
-   page, a cream sheet, the lavender accent on the one action, and the sender
+   page, a cream sheet, the one action a black pill like the desk's, and the sender
    line in Recoleta's nearest web-safe stand-in.
 
    Tables and inline styles rather than anything modern, because this is read
@@ -17,8 +17,7 @@ const T = {
   ink: '#211E19',    // --warm-900
   quiet: '#756E63',  // --warm-600
   faint: '#9C9384',  // --warm-500
-  accent: '#4F5CB2', // --lav-600
-  accentInk: '#313A78',
+  accent: '#000000', // the primary button: black, as on the desk and the site
 };
 
 const SERIF = "Recoleta, 'Iowan Old Style', Georgia, 'Times New Roman', serif";

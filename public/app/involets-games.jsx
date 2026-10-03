@@ -116,7 +116,7 @@ function Playing({ card, small }) {
   if (!card) return <span style={{ display: 'block', width: w, height: h }} />;
   if (!card.up) {
     return (
-      <span style={{ display: 'block', width: w, height: h, borderRadius: 6, background: 'linear-gradient(150deg, #6E77C8 0%, #4F5CB2 60%, #3D4796 100%)', border: '1px solid rgb(var(--shadow-ink) / .22)', boxShadow: 'inset 0 1px 0 rgb(255 255 255 / .28), var(--shadow-xs)' }}>
+      <span style={{ display: 'block', width: w, height: h, borderRadius: 6, background: 'linear-gradient(150deg, #E3F4FB 0%, #CDECF9 45%, #B0E1F5 100%)', border: '1px solid rgb(var(--shadow-ink) / .22)', boxShadow: 'inset 0 1px 0 rgb(255 255 255 / .28), var(--shadow-xs)' }}>
         <span style={{ display: 'block', margin: 5, height: 'calc(100% - 10px)', borderRadius: 3, border: '1px dashed rgb(255 255 255 / .34)' }} />
       </span>
     );

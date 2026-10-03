@@ -630,25 +630,25 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
  * them, and before the skin, which overrides it.
  */
 :root {
-  --accent: rgb(58 111 216);
-  --accent-rgb: 58 111 216;
+  --accent: rgb(176 225 245);   /* #B0E1F5, the one blue */
+  --accent-rgb: 176 225 245;
   --accent-surface: rgb(238 238 239);
-  --accent-edge: rgb(214 221 236);
+  --accent-edge: rgb(176 225 245);
   --accent-wash: rgb(245 244 240);
-  --accent-ink: rgb(56 107 209);
+  --accent-ink: rgb(0 0 0);
   --surface-sunken: rgb(231 233 239);
   --field-bg: rgb(238 239 240);
-  --border-focus: rgb(58 111 216);
-  --border-selected: rgb(190 204 233);
-  --text-link: rgb(53 101 196);
-  --text-link-hover: rgb(40 77 151);
-  --ring: 0 0 0 3px rgb(58 111 216 / .26);
-  --btn-primary-bg: rgb(58 111 216);
-  --status-running: rgb(58 111 216);
+  --border-focus: rgb(0 0 0);
+  --border-selected: rgb(176 225 245);
+  --text-link: rgb(0 0 0);
+  --text-link-hover: rgb(0 0 0);
+  --ring: 0 0 0 3px rgb(176 225 245 / .9);
+  --btn-primary-bg: rgb(0 0 0);
+  --status-running: rgb(29 203 120);
   --paper-lavender: rgb(235 236 239);
-  --edge-lavender: rgb(210 218 236);
-  --mount-lavender: rgb(146 174 228);
-  --ink-lavender: rgb(58 110 215);
+  --edge-lavender: rgb(208 237 249);
+  --mount-lavender: rgb(176 225 245);
+  --ink-lavender: rgb(0 0 0);
 
   /* The ground every signed-out page stands on: two soft washes over the
      cool surface, which is what stops a flat panel reading as a form. */
@@ -675,12 +675,12 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
  */
 :root {
   --mount-teal: #33A9A0;
-  --mount-indigo: #5A65D6;
+  --mount-indigo: #B0E1F5;
   --mount-plum: #A063C4;
   --mount-rose: #DE6E92;
   --mount-clay: #B4785A;
   --mount-moss: #7A9E4B;
-  --mount-ocean: #2F7EB5;
+  --mount-ocean: #B0E1F5;
   --mount-amber: #D98A2B;
   --mount-slate: #6C7A8C;
   --mount-mint: #5EC29A;
@@ -786,8 +786,12 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
   --p-grey-2: #DDE1E3;
   --p-white: #FFFFFF;
   --p-black: #000000;
-  --p-blue: #5094D4;
-  --p-sky: #98D9F5;            /* the middle of the light blues (Bliss MLS 1's sky): every other light blue is a lighter or darker shade of it */
+  /* THE BLUE. One light blue, #B0E1F5; every blue in Involets is this or a
+     lighter shade of it (mixed toward white), never a darker one. The blue
+     and the sky are the same colour now: the names stay because everything
+     else is mixed from them. */
+  --p-blue: #B0E1F5;
+  --p-sky: #B0E1F5;
   --p-red: #E5372B;
 
   /* Words in a brand colour. Yellow, green and the blue are fills: none of
@@ -888,14 +892,14 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
   --border-subtle: rgb(0 0 0 / .13);
   --border-strong: color-mix(in srgb, var(--p-black) 18%, var(--p-grey-2));
   --border-glass: rgb(255 255 255 / .8);
-  --border-focus: var(--p-blue);
+  --border-focus: var(--p-black);   /* a light blue edge would not show on white */
   --border-selected: color-mix(in srgb, var(--p-blue) 45%, var(--p-sky));
 
   /* the desk's accent is the palette's blue, whatever the wallpaper.
      Large areas take the sky at a fraction: full sky is right for a chip,
      too heavy for a selected row, and far too heavy for a whole sidebar. */
   --accent: var(--p-blue);
-  --accent-rgb: 80 148 212;
+  --accent-rgb: 176 225 245;
   --accent-surface: color-mix(in srgb, var(--p-sky) 50%, var(--p-white));
   --accent-edge: var(--p-sky);
   --accent-wash: color-mix(in srgb, var(--p-sky) 20%, var(--p-white));
@@ -976,8 +980,8 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
   --shadow-float: 0 2px 6px rgb(var(--shadow-ink) / .05), 0 24px 56px -20px rgb(var(--shadow-ink) / .28);
   --highlight-soft: inset 0 0 0 0 transparent;
   --highlight-top: inset 0 0 0 0 transparent;
-  --ring: 0 0 0 3px rgb(80 148 212 / .3);
-  --focus-ring: 0 0 0 2px var(--p-white), 0 0 0 5px rgb(80 148 212 / .35);
+  --ring: 0 0 0 3px rgb(176 225 245 / .9);
+  --focus-ring: 0 0 0 2px var(--p-white), 0 0 0 4px var(--p-black);   /* black: the light blue does not show on white */
 }
 
 /* app.html steps --text-muted darker on #dc-root, which beats :root, so the
@@ -1168,9 +1172,11 @@ nav[aria-label="Admin sections"] {
    the lavender family theme.css pins to the old house blue, and the colours
    app.html derives for the thirteen older ids. */
 :root {
-  --f-sky: var(--p-sky);
+  /* two blues: Blue is the blue itself, Sky a lighter shade of it; Deep blue
+     would have to be darker, so it is Blue now */
+  --f-sky: color-mix(in srgb, var(--p-sky) 60%, var(--p-white));
   --f-lavender: var(--p-blue);
-  --f-ocean: color-mix(in srgb, var(--p-blue) 70%, var(--p-black));
+  --f-ocean: var(--f-lavender);
   --f-mint: color-mix(in srgb, var(--p-green) 35%, var(--p-white));
   --f-sage: var(--p-green);
   --f-moss: color-mix(in srgb, var(--p-green) 70%, var(--p-black));
@@ -1179,10 +1185,10 @@ nav[aria-label="Admin sections"] {
   --f-cream: var(--p-grey-2);
   --f-ink: var(--p-black);
   --paper-sky: color-mix(in srgb, var(--p-sky) 55%, var(--p-white)); --edge-sky: var(--p-sky);
-  --mount-sky: color-mix(in srgb, var(--p-sky) 50%, var(--p-blue)); --ink-sky: var(--p-black);
+  --mount-sky: var(--f-sky); --ink-sky: var(--p-black);
   --paper-lavender: color-mix(in srgb, var(--f-lavender) 18%, var(--p-white)); --edge-lavender: color-mix(in srgb, var(--f-lavender) 40%, var(--p-white));
   --mount-lavender: var(--f-lavender); --ink-lavender: var(--p-black);
-  --paper-ocean: color-mix(in srgb, var(--p-blue) 28%, var(--p-white)); --edge-ocean: color-mix(in srgb, var(--p-blue) 60%, var(--p-white));
+  --paper-ocean: var(--paper-lavender); --edge-ocean: var(--edge-lavender);
   --mount-ocean: var(--f-ocean); --ink-ocean: var(--p-black);
   --paper-mint: color-mix(in srgb, var(--f-mint) 45%, var(--p-white)); --edge-mint: var(--f-mint);
   --mount-mint: color-mix(in srgb, var(--f-mint) 50%, var(--p-green)); --ink-mint: var(--p-black);
@@ -1322,12 +1328,12 @@ nav[aria-label="Admin sections"] button {
   padding-right: 40px;
 }
 
-/* A link's words are black (see the text shades); its arrow or icon carries
-   the brand blue, which is enough contrast for a shape (3:1), not for text.
-   A button wrapped in a link is still a button: its icon keeps the
-   button's own colour. */
+/* A link's words are black (see the text shades), and so is its arrow or
+   icon: the light blue is a fill, too pale on white for a shape. A button
+   wrapped in a link is still a button: its icon keeps the button's own
+   colour. */
 #dc-root a [data-icon]:not(button [data-icon]) {
-  background: var(--p-blue) !important;
+  background: var(--p-black) !important;
 }
 
 /* ---- window tabs ----
@@ -1620,9 +1626,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  /* Bliss MLS 1's own sky, sampled from the gradient as given and turned
-     over: pale at the top, deeper at the foot */
-  background: linear-gradient(180deg, #B4E5F9 0%, #A4DFF9 25%, #94DAF7 50%, #83D4F7 75%, #74CEF7 100%);
+  /* the one blue (--p-sky, #B0E1F5): a lighter shade of it at the top,
+     the blue itself at the foot */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 45%, var(--p-white)) 0%, color-mix(in srgb, var(--p-sky) 72%, var(--p-white)) 50%, var(--p-sky) 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
@@ -1642,7 +1648,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @media (prefers-reduced-motion: reduce) { .hero-clouds::before, .hero-clouds::after { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, rgb(116 206 247 / 0), #74CEF7);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 0%, transparent), var(--p-sky));
 }
 .hero { padding-bottom: var(--space-10); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
@@ -1996,7 +2002,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 /* The hero's stand-in: the desk at its own 1440 by 834, scaled by site.js
    exactly as the live frame is. */
 .desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 834px; transform-origin: 0 0; overflow: hidden; background: url("/app/wallpapers/bliss-mls-1-thumb.jpg") center bottom / cover no-repeat, #4DB2EF; font-size: 14px; }
-.desk-mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30% 24% at 88% 22%, rgb(58 126 224 / .5), transparent 74%), radial-gradient(26% 24% at 14% 76%, rgb(132 180 238 / .4), transparent 74%), linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%); }
+.desk-mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30% 24% at 88% 22%, color-mix(in srgb, var(--p-sky) 70%, transparent), transparent 74%), radial-gradient(26% 24% at 14% 76%, color-mix(in srgb, var(--p-sky) 50%, transparent), transparent 74%), linear-gradient(160deg, color-mix(in srgb, var(--p-sky) 30%, var(--p-white)) 0%, color-mix(in srgb, var(--p-sky) 18%, var(--p-white)) 40%, color-mix(in srgb, var(--p-sky) 8%, var(--p-white)) 72%, color-mix(in srgb, var(--p-sky) 22%, var(--p-white)) 100%); }
 .dm-bar { position: absolute; left: 0; right: 0; top: 0; height: 38px; display: flex; align-items: center; gap: 26px; padding: 0 22px; background: rgb(255 255 255 / .7); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border-hairline); font-size: 14px; color: var(--text-secondary); }
 .dm-bar img { height: 19px; width: auto; margin-right: 8px; }
 .dm-bar em { margin-left: auto; font-style: normal; font-weight: var(--fw-semibold); color: var(--text-title); }
@@ -2448,7 +2454,7 @@ body > main { flex: 1 0 auto; }
   background: var(--p-white); border: 1px solid rgb(0 0 0 / .07); border-radius: 22px;
   box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 18px 40px -22px rgb(0 0 0 / .22);
 }
-.plan-team { border-color: rgb(0 0 0 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 28px 60px -26px rgb(80 148 212 / .45); }
+.plan-team { border-color: rgb(0 0 0 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 28px 60px -26px color-mix(in srgb, var(--p-sky) 90%, transparent); }
 .plan-name { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: var(--fs-title-md); }
 .plan-tag { padding: 3px 10px; border-radius: 999px; background: var(--paper-sky); font-family: var(--font-sans); font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
 .plan-blurb { margin-top: 6px; color: var(--text-secondary); font-size: var(--fs-body-md); }
@@ -2680,7 +2686,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .plan-mark .icon-tile { width: 44px; height: 44px; margin: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .plan-mark .icon-tile svg { width: 20px; height: 20px; }
 /* The Team card wears the hero's sky across its top. */
-.plan-team { background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 55%, var(--p-white)) 0, var(--p-white) 260px); border-color: rgb(80 148 212 / .28); }
+.plan-team { background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 55%, var(--p-white)) 0, var(--p-white) 260px); border-color: var(--p-sky); }
 .plan-faces { display: inline-flex; align-items: center; }
 .plan-av { display: block; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-lavender); box-shadow: inset 0 0 0 1px rgb(var(--shadow-ink) / .1); }
 .plan-faces img { display: block; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-sky); box-shadow: 0 0 0 2px var(--p-white); }

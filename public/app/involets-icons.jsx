@@ -1667,11 +1667,12 @@ const SUPPLIED = {
    over the drawn art and the supplied files below, which stay as the way
    back. */
 const FC = {
-  blue: '#3E7FE6', sky: '#45AEF2', teal: '#15B3A4', green: '#1DBF73', yellow: '#FDCA41', orange: '#FF8740',
-  red: '#F05454', pink: '#EE6AA7', violet: '#7C63F2', indigo: '#4B5BD6', graphite: '#2A2E35', slate: '#7D8996',
+  blue: '#B0E1F5', sky: '#CDECF9', teal: '#15B3A4', green: '#1DBF73', yellow: '#FDCA41', orange: '#FF8740',
+  red: '#F05454', pink: '#EE6AA7', violet: '#7C63F2', indigo: '#B0E1F5', graphite: '#2A2E35', slate: '#7D8996',
 };
-/* the tiles a white glyph cannot read on */
-const FC_LIGHT = { yellow: true };
+/* the tiles a white glyph cannot read on: the yellow, and the blues, which
+   are the one light blue (#B0E1F5) or a lighter shade of it */
+const FC_LIGHT = { yellow: true, blue: true, sky: true, indigo: true };
 /* [tile, glyph] */
 const FLAT = {
   /* the seven core apps, in dock order */
@@ -1868,7 +1869,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
     const duo = DUO_GLYPH[flat[1]];
     /* bare (no tile): the glyph alone, in its tile's colour, for small marks
        on white (a window tab, a list row) */
-    const lineFill = bare ? (FC_LIGHT[flat[0]] ? '#8A6A00' : tile) : ink;
+    const lineFill = bare ? (FC_LIGHT[flat[0]] ? (flat[0] === 'yellow' ? '#8A6A00' : '#111216') : tile) : ink;
     /* the tile is a circle; the glyph fills 34 of its 64 units, the size at
        which a circle's smaller area still leaves it room to breathe */
     const at = bare ? 'translate(4 4) scale(0.21875)' : 'translate(15 15) scale(0.1328125)';

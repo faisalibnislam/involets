@@ -195,9 +195,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  /* Bliss MLS 1's own sky, sampled from the gradient as given and turned
-     over: pale at the top, deeper at the foot */
-  background: linear-gradient(180deg, #B4E5F9 0%, #A4DFF9 25%, #94DAF7 50%, #83D4F7 75%, #74CEF7 100%);
+  /* the one blue (--p-sky, #B0E1F5): a lighter shade of it at the top,
+     the blue itself at the foot */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 45%, var(--p-white)) 0%, color-mix(in srgb, var(--p-sky) 72%, var(--p-white)) 50%, var(--p-sky) 100%);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
@@ -217,7 +217,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 @media (prefers-reduced-motion: reduce) { .hero-clouds::before, .hero-clouds::after { animation: none; } }
 .hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px; pointer-events: none; z-index: -1;
-  background: linear-gradient(180deg, rgb(116 206 247 / 0), #74CEF7);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 0%, transparent), var(--p-sky));
 }
 .hero { padding-bottom: var(--space-10); }
 .hero-copy { text-align: center; max-width: 54rem; margin: 0 auto; }
@@ -571,7 +571,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 /* The hero's stand-in: the desk at its own 1440 by 834, scaled by site.js
    exactly as the live frame is. */
 .desk-mock { position: absolute; left: 0; top: 0; width: 1440px; height: 834px; transform-origin: 0 0; overflow: hidden; background: url("/app/wallpapers/bliss-mls-1-thumb.jpg") center bottom / cover no-repeat, #4DB2EF; font-size: 14px; }
-.desk-mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30% 24% at 88% 22%, rgb(58 126 224 / .5), transparent 74%), radial-gradient(26% 24% at 14% 76%, rgb(132 180 238 / .4), transparent 74%), linear-gradient(160deg, #EAF2FC 0%, #F4F8FD 40%, #FAFBFD 72%, #F2F6FB 100%); }
+.desk-mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30% 24% at 88% 22%, color-mix(in srgb, var(--p-sky) 70%, transparent), transparent 74%), radial-gradient(26% 24% at 14% 76%, color-mix(in srgb, var(--p-sky) 50%, transparent), transparent 74%), linear-gradient(160deg, color-mix(in srgb, var(--p-sky) 30%, var(--p-white)) 0%, color-mix(in srgb, var(--p-sky) 18%, var(--p-white)) 40%, color-mix(in srgb, var(--p-sky) 8%, var(--p-white)) 72%, color-mix(in srgb, var(--p-sky) 22%, var(--p-white)) 100%); }
 .dm-bar { position: absolute; left: 0; right: 0; top: 0; height: 38px; display: flex; align-items: center; gap: 26px; padding: 0 22px; background: rgb(255 255 255 / .7); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border-hairline); font-size: 14px; color: var(--text-secondary); }
 .dm-bar img { height: 19px; width: auto; margin-right: 8px; }
 .dm-bar em { margin-left: auto; font-style: normal; font-weight: var(--fw-semibold); color: var(--text-title); }
@@ -1023,7 +1023,7 @@ body > main { flex: 1 0 auto; }
   background: var(--p-white); border: 1px solid rgb(0 0 0 / .07); border-radius: 22px;
   box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 18px 40px -22px rgb(0 0 0 / .22);
 }
-.plan-team { border-color: rgb(0 0 0 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 28px 60px -26px rgb(80 148 212 / .45); }
+.plan-team { border-color: rgb(0 0 0 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 28px 60px -26px color-mix(in srgb, var(--p-sky) 90%, transparent); }
 .plan-name { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: var(--fs-title-md); }
 .plan-tag { padding: 3px 10px; border-radius: 999px; background: var(--paper-sky); font-family: var(--font-sans); font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
 .plan-blurb { margin-top: 6px; color: var(--text-secondary); font-size: var(--fs-body-md); }
@@ -1255,7 +1255,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .plan-mark .icon-tile { width: 44px; height: 44px; margin: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .plan-mark .icon-tile svg { width: 20px; height: 20px; }
 /* The Team card wears the hero's sky across its top. */
-.plan-team { background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 55%, var(--p-white)) 0, var(--p-white) 260px); border-color: rgb(80 148 212 / .28); }
+.plan-team { background: linear-gradient(180deg, color-mix(in srgb, var(--p-sky) 55%, var(--p-white)) 0, var(--p-white) 260px); border-color: var(--p-sky); }
 .plan-faces { display: inline-flex; align-items: center; }
 .plan-av { display: block; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-lavender); box-shadow: inset 0 0 0 1px rgb(var(--shadow-ink) / .1); }
 .plan-faces img { display: block; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-sky); box-shadow: 0 0 0 2px var(--p-white); }
