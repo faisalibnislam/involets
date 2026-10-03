@@ -19,13 +19,13 @@ const NAMES = { privacy: 'Privacy', terms: 'Terms', support: 'Support' };
    The marketing site's nav and footer (site/layout.mjs, site/site.css), drawn
    again here for the pages the site does not build: support, privacy, terms
    and the extension page. Change both together. */
-/* The site's bar (site/site.css, .nav): white, centred, at most 1146px wide (20px in when narrower),
+/* The site's bar (site/site.css, .nav): white, centred, at most 1440px wide (20px in when narrower),
    hanging from the top edge and rounded only at its foot, over the first panel below it. */
 function SiteHeader({ page }) {
   return (
     <header
       style={{
-        position: 'sticky', top: 0, zIndex: 20, width: 'calc(100% - 40px)', maxWidth: 1146, margin: '0 auto -48px', boxSizing: 'border-box',
+        position: 'sticky', top: 0, zIndex: 20, width: 'calc(100% - 40px)', maxWidth: 1440, margin: '0 auto -48px', boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', gap: 18, height: 48, padding: '0 8px 0 24px',
         background: 'var(--p-white)',
         border: '1px solid rgb(0 0 0 / .05)', borderTop: 'none', borderRadius: '0 0 18px 18px',
@@ -70,7 +70,7 @@ const FOOTER_COLUMNS = [
   ['Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']]],
 ];
 
-/* The nav turned over: white, centred, at most 1146px wide (20px in when narrower), flush with the bottom
+/* The nav turned over: white, centred, at most 1440px wide (20px in when narrower), flush with the bottom
    edge and rounded only at its head. */
 function SiteFooter() {
   const link = { color: 'var(--text-secondary)', textDecoration: 'none' };
@@ -83,7 +83,7 @@ function SiteFooter() {
         borderRadius: 'var(--panel-r, 18px) var(--panel-r, 18px) 0 0',
       }}
     >
-      <div style={{ maxWidth: 'calc(1146px + 2 * clamp(16px, 4vw, 48px))', margin: '0 auto', padding: '0 clamp(16px, 4vw, 48px)', boxSizing: 'border-box' }}>
+      <div style={{ maxWidth: 'calc(1440px + 2 * clamp(16px, 4vw, 48px))', margin: '0 auto', padding: '0 clamp(16px, 4vw, 48px)', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 40 }}>
           <div style={{ flex: '1.6 1 220px', minWidth: 0 }}>
             <a href="/" aria-label="Involets home" style={{ display: 'inline-block' }}>
