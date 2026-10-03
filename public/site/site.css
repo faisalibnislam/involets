@@ -1432,7 +1432,7 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
 /* ---- the signed-out pages' panels ----
    The site (site/site.css, PANELS) and the pages the app draws outside the
    desk (support, privacy, terms, the extension page) are laid out the same
-   way: a #F1F9FD page, and rounded panels this far in from the window's
+   way: a #E9F5FB page, and rounded panels this far in from the window's
    edges and this far apart. */
 :root { --panel-x: 20px; --panel-gap: 20px; --panel-r: 18px; }
 @media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }
@@ -1768,7 +1768,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* How it works: three steps on a line, each with a small piece of the
    product drawn in markup, joined by a dashed path. */
-.how { position: relative; overflow: hidden; background: #E9F5FB; padding: var(--space-10) 0; }
+.how { position: relative; overflow: hidden; background: var(--p-white); padding: var(--space-10) 0; }
 /* A flat light blue with a black heading, kept compact: less padding, a
    closer heading and shorter pictures. The step cards stay white paper. */
 .how .section-head { margin-bottom: var(--space-8); }
@@ -2554,7 +2554,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .sec-copy .btn-row { margin-top: var(--space-8); }
 .sec-stage { padding: 40px 40px 0; border-radius: 22px; overflow: hidden; height: 500px; }
 /* The section, its stage and the points' tiles all stand on one pale blue. */
-#security { background: #E9F5FB; }
+#security { background: var(--p-white); }
 #security .sec-stage, #security .sec-points .icon-tile { background: #E9F5FB; }
 .sec-win { height: calc(100% + 24px); box-shadow: var(--highlight-top), var(--shadow-float); }
 .sec-win .mw-bar span { margin-left: 0; }
@@ -2762,7 +2762,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 
 /* ================================================================
    PANELS (the layout the wireframe sets)
-   The page is #F1F9FD; on it, every section is a rounded panel 20px in
+   The page is #E9F5FB; on it, every section is a rounded panel 20px in
    from the window's edges (the bar's own inset) with 20px between panels, each in its own colour
    (white where it had none), its content the 1146px column centred inside.
    The first panel meets the top of the window, with the bar hanging over
@@ -2774,7 +2774,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
    ================================================================ */
 :root { --panel-x: 20px; --panel-gap: 20px; --panel-r: 18px; }
 @media (max-width: 720px) { :root { --panel-x: 12px; --panel-gap: 12px; } }
-body { background: #F1F9FD; }
+body { background: #E9F5FB; }
 body .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .page-head { padding-top: calc(var(--space-11) + var(--nav-h)); }
 main > * { margin-left: var(--panel-x); margin-right: var(--panel-x); background-color: var(--p-white); border-top: 0 !important; border-bottom: 0 !important; }
