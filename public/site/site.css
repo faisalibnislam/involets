@@ -1669,18 +1669,16 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 /* One line where there is room for it; it wraps on narrower screens. */
 @media (min-width: 900px) { .hero-copy .lede { max-width: none; white-space: nowrap; } }
 /* The headline's last word turns over: invoices, reports, profits, three
-   seconds each, in italic and underlined, sliding up, left-aligned in a slot as wide as the widest so
+   seconds each, upright and underlined, sliding up, left-aligned in a slot as wide as the widest so
    the sentence never shifts. The list repeats its first word at the end so the jump
    back to the start lands on the word already showing. Read whole by screen
    readers and search engines (.sr-only); still for reduced motion. */
 .rotate { display: inline-block; height: 1.12em; line-height: 1.12em; overflow: hidden; vertical-align: bottom; }
 .rotate > span { display: block; animation: rotate-words 9s cubic-bezier(.7, 0, .2, 1) infinite; }
-/* Circular has no italic cut, so the slant is synthesised (the site turns
-   synthesis off everywhere else); the right padding keeps the lean of the
-   last letter inside the slot. */
+/* An <i> for the markup, set upright. */
 .rotate i {
-  display: block; padding-right: .1em; text-align: left;
-  font-style: italic; font-synthesis: style;
+  display: block; text-align: left;
+  font-style: normal;
   text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em;
 }
 @keyframes rotate-words {
