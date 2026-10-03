@@ -192,18 +192,32 @@ export function home() {
       <p class="lede">Personal is everything Involets does, free. Team adds a shared space for up to 30 people, for one price.</p>
     </div>
     ${planCards({ compact: true })}
+    <ul class="plan-promises">
+      <li>${icon('credit-card')}<span>No card for Personal</span></li>
+      <li>${icon('users')}<span>Members join free</span></li>
+      <li>${icon('rotate-ccw')}<span>Cancel Team any time</span></li>
+      <li>${icon('download')}<span>Your data out as CSV</span></li>
+    </ul>
     <div class="btn-row" style="justify-content:center;margin-top:var(--space-7)"><a class="btn btn-paper" href="/pricing">Compare the plans feature by feature ${arrow()}</a></div>
   </div>
 </section>
 
 <section class="section-tight" id="faq">
   <div class="wrap">
-    <div class="section-head center" style="margin-bottom:var(--space-7)">
-      <span class="eyebrow">Questions</span>
-      <h2 class="h2">What people ask first</h2>
+    <div class="faq-band">
+      <div class="faq-side">
+        <span class="eyebrow">Questions</span>
+        <h2 class="h2">What people ask first</h2>
+        <p class="lede">Plans, payments, phones and your data, answered in a line or two.</p>
+        <div class="faq-ask">
+          <span class="icon-tile tint-sky">${icon('message-circle')}</span>
+          <b>Still have a question?</b>
+          <p>A person answers support tickets, usually within a working day.</p>
+          <div class="btn-row"><a class="btn btn-primary" href="/help/contact-support">Ask us ${arrow()}</a><a class="btn btn-paper" href="/help">Help centre</a></div>
+        </div>
+      </div>
+      ${faq(HOME_FAQ)}
     </div>
-    ${faq(HOME_FAQ)}
-    <p class="center muted" style="margin-top:var(--space-7)">More in the <a href="/help">help centre</a>.</p>
   </div>
 </section>
 ${closing({ secondary: false })}

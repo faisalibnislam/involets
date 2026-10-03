@@ -1478,6 +1478,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 @media (max-width: 720px) { .section { padding: var(--section-y-mobile) 0; } .section-tight { padding: var(--space-10) 0; } }
 
 .paper-band { background: var(--surface-paper); border-top: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline); }
+#features.paper-band { border-top: 0; }
 
 /* ---------- type ---------- */
 .eyebrow {
@@ -2605,7 +2606,6 @@ body > main { flex: 1 0 auto; }
    owner, and an invitation going out (it slides in and out). */
 .team-band { position: relative; overflow: hidden; isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: var(--space-10) var(--space-9); }
 .team-band::before { content: ""; position: absolute; z-index: -1; width: 620px; height: 620px; right: -140px; top: -180px; border-radius: 50%; background: radial-gradient(closest-side, rgb(163 213 253 / .28), transparent); pointer-events: none; }
-.team-band::after { content: ""; position: absolute; z-index: -1; inset: 0; background-image: linear-gradient(rgb(255 255 255 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .05) 1px, transparent 1px); background-size: 44px 44px; -webkit-mask-image: radial-gradient(70% 80% at 75% 40%, #000, transparent); mask-image: radial-gradient(70% 80% at 75% 40%, #000, transparent); pointer-events: none; }
 .team-price { display: flex; align-items: center; gap: 18px; margin-top: var(--space-7); padding: 16px 20px; border-radius: 18px; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .12); }
 .team-price > b { display: inline-flex; align-items: flex-start; font-family: var(--font-serif); font-weight: 700; font-size: 56px; line-height: 1; color: var(--p-white); }
 .team-price > b sup { font-size: 22px; line-height: 1.4; margin-right: 2px; }
@@ -2652,3 +2652,60 @@ body > main { flex: 1 0 auto; }
   .tw-switch { right: 8px; }
 }
 @media (max-width: 560px) { .tw-switch { display: none; } .tw { padding: 64px 0 84px; } .tw-proj { width: 230px; } .tw-toast { top: 4px; } }
+
+
+/* ================================================================
+   Pricing and questions (home page; the plan cards are /pricing's too)
+   ================================================================ */
+.plan { position: relative; overflow: hidden; }
+.plan-mark { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.plan-mark .icon-tile { width: 44px; height: 44px; margin: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.plan-mark .icon-tile svg { width: 20px; height: 20px; }
+/* The Team card wears the hero's sky across its top. */
+.plan-team { background: linear-gradient(180deg, #CDE8FD 0, var(--p-white) 260px); border-color: rgb(80 148 212 / .28); }
+.plan-faces { display: inline-flex; align-items: center; }
+.plan-faces .tm-face { width: 32px; height: 32px; box-shadow: 0 0 0 2px var(--p-white); }
+.plan-faces .tm-face + .tm-face { margin-left: -8px; }
+.plan-more { margin-left: 10px; white-space: nowrap; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
+.plan-team .plan-tag { background: var(--p-white); }
+/* Monthly or yearly: shown once site.js has armed it. */
+.plan-cycle { display: none; padding: 3px; border-radius: 999px; background: rgb(255 255 255 / .75); border: 1px solid rgb(0 0 0 / .08); }
+.plans.armed .plan-cycle { display: inline-flex; }
+.plan-cycle button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-secondary); white-space: nowrap; }
+.plan-cycle button.on { background: var(--p-black); color: var(--p-white); }
+.plan-cycle em { font-style: normal; padding: 1px 7px; border-radius: 999px; background: var(--p-yellow); color: var(--p-black); font-size: 11px; }
+.plan-price b { transition: opacity .18s var(--ease-standard), transform .18s var(--ease-standard); }
+.plan-price b.swap { opacity: 0; transform: translateY(6px); }
+.plan-math { margin-top: calc(var(--space-2) * -1); font-size: var(--fs-body-sm); color: var(--text-secondary); }
+.plan-promises { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; max-width: 960px; margin: var(--space-8) auto 0; }
+.plan-promises li { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--text-title); }
+.plan-promises svg { width: 17px; height: 17px; color: var(--text-secondary); }
+@media (max-width: 560px) { .plan-mark { flex-wrap: wrap; } .plan-promises { justify-content: flex-start; } }
+
+/* Questions: the heading and a way to ask on the left, held in place while
+   the answers scroll by; each question a card of its own that opens
+   smoothly where the browser can animate it. */
+.faq-band { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-10); align-items: start; }
+.faq-side { position: sticky; top: calc(var(--nav-h) + var(--space-7)); }
+.faq-side .h2 { margin-top: var(--space-3); }
+.faq-side .lede { margin-top: var(--space-4); }
+.faq-ask { margin-top: var(--space-8); padding: var(--space-6); border-radius: 18px; background: var(--paper-sky); }
+.faq-ask .icon-tile { width: 40px; height: 40px; margin: 0 0 var(--space-4); border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--p-white); }
+.faq-ask .icon-tile svg { width: 19px; height: 19px; }
+.faq-ask b { display: block; font-size: var(--fs-title-sm, 17px); font-weight: var(--fw-medium); color: var(--text-title); }
+.faq-ask p { margin-top: 4px; font-size: var(--fs-body-md); color: var(--text-secondary); }
+.faq-ask .btn-row { margin-top: var(--space-5); }
+.faq-band .faq { max-width: none; margin: 0; border-top: 0; display: grid; gap: 10px; }
+.faq-band .faq details { border: 1px solid var(--border-hairline); border-radius: 18px; background: var(--surface-paper); box-shadow: var(--shadow-xs); transition: box-shadow var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard); }
+.faq-band .faq details:hover { border-color: var(--border-subtle); }
+.faq-band .faq details[open] { box-shadow: var(--highlight-soft), var(--shadow-md); border-color: var(--border-subtle); }
+.faq-band .faq summary { padding: 18px 20px 18px 24px; font-family: var(--font-sans); font-size: var(--fs-body-lg, 17px); font-weight: var(--fw-medium); }
+.faq-band .faq summary svg { width: 32px; height: 32px; padding: 8px; border-radius: 50%; background: var(--surface-sunken); color: var(--text-title); }
+.faq-band .faq details[open] summary svg { background: var(--p-black); color: var(--p-white); }
+.faq-band .faq .answer { padding: 0 72px 20px 24px; font-size: var(--fs-body-md); }
+:root { interpolate-size: allow-keywords; }
+.faq-band .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size .3s var(--ease-out-soft), content-visibility .3s allow-discrete; }
+.faq-band .faq details[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) { .faq-band .faq details::details-content { transition: none; } }
+@media (max-width: 900px) { .faq-band { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); } .faq-side { position: static; } }
+@media (max-width: 560px) { .faq-band .faq .answer { padding-right: 24px; } }

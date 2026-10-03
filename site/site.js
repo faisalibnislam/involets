@@ -257,6 +257,25 @@
     } else panels.forEach(function (p) { if (p.classList.contains('on')) replay(p); });
   }
 
+  /* ---- Pricing: monthly or yearly on the Team card ---- */
+  [].slice.call(document.querySelectorAll('[data-bill]')).forEach(function (card) {
+    var plans = card.closest('.plans'); if (plans) plans.classList.add('armed');
+    var price = card.querySelector('[data-bill-price]');
+    var words = [].slice.call(card.querySelectorAll('[data-month]'));
+    var btns = [].slice.call(card.querySelectorAll('[data-bill-to]'));
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var to = b.getAttribute('data-bill-to');
+        btns.forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        price.classList.add('swap');
+        setTimeout(function () {
+          words.forEach(function (el) { el.textContent = el.getAttribute('data-' + to); });
+          price.classList.remove('swap');
+        }, still ? 0 : 180);
+      });
+    });
+  });
+
   /* ---- Security: the authenticator code ----
      Each time the ring runs out, the code turns over to six new digits. */
   var totp = document.querySelector('[data-totp]');
