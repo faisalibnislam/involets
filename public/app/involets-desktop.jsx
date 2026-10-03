@@ -175,7 +175,8 @@ const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.r
    wallpaper that is no longer offered falls back to the first. */
 const WALLPAPERS = [
   { id: 'meadow', label: 'Meadow', src: 'app/wallpapers/meadow.webp', ground: 'linear-gradient(180deg, #A2D4FD 0%, #B9DEFB 70%, #6FAF3A 100%)', isDefault: true },
-  { id: 'hills', label: 'Hills', src: 'app/wallpapers/hills.webp', ground: 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)' },
+  { id: 'hills', label: 'Hills', src: 'app/wallpapers/hills.jpg', ground: 'linear-gradient(180deg, #7FC7FC 0%, #A6DAFB 70%, #74B83C 100%)' },
+  { id: 'blue-hills', label: 'Blue hills', src: 'app/wallpapers/blue-hills.jpg', ground: 'linear-gradient(180deg, #3F8CF2 0%, #7DBDF6 70%, #6BB13A 100%)' },
 ];
 
 /* The photo is anchored to the foot of the desk so the hills stay in view at

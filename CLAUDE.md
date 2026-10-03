@@ -192,7 +192,7 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   inline through `site/icons.mjs`.
 - **Project colours** are the ten in `IVC.FOLDER_COLOURS`; older ids resolve through
   `FOLDER_ALIAS` as projects load.
-- The wallpapers are photographs in `app/wallpapers` (Meadow, the default, and Hills), listed in
+- The wallpapers are photographs in `app/wallpapers` (Meadow, the default; Hills; Blue hills — the hills are full-size 3840px JPEGs, used as delivered), listed in
   `WALLPAPERS` in `involets-desktop.jsx`; the power-on screen in `app.html` starts on the one saved
   with the desk. The interface's colours do not follow the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
