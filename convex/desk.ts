@@ -35,6 +35,7 @@ const clientRow = v.object({
   contact: v.string(),
   email: v.string(),
   address: v.string(),
+  logo: v.optional(v.string()),
 });
 
 const projectRow = v.object({

@@ -749,7 +749,7 @@ function Desk(props) {
     setClientPick(null);
     setToast({ tone: 'success', message: (c ? c.name : 'Client') + ' added to ' + pr.name });
   };
-  const [clientDraft, setClientDraft] = React.useState({ name: '', contact: '', email: '', address: '', currency: 'USD' });
+  const [clientDraft, setClientDraft] = React.useState({ name: '', contact: '', email: '', address: '', currency: 'USD', logo: '' });
   const [confirm, setConfirm] = React.useState(null);
   const [readNotes, setReadNotes] = React.useState((saved && saved.readNotes) || []);
   const [hoverNote, setHoverNote] = React.useState(null);
@@ -2078,6 +2078,7 @@ function Desk(props) {
       email: c && c.email ? c.email : '',
       address: c && c.address ? c.address : '',
       currency: (c && c.currency) || 'USD',
+      logo: (c && c.logo) || '',
     });
     setClientModal({ mode: spec.mode, client: c || null, returnTo: spec.returnTo || null, forProject: spec.forProject || null });
   };
@@ -3581,9 +3582,13 @@ function Desk(props) {
         />
         </div>
 
+        {/* On the modal layer, as the other dialogs are: inside the wallpaper
+            without it, the dialog opened under the windows. */}
         {moveAsk && window.IVTEAM && window.IVTEAM.MoveProjectDialog ? (
-          <window.IVTEAM.MoveProjectDialog project={moveAsk.project} to={moveAsk.to} onClose={() => setMoveAsk(null)} onToast={setToast}
-            onDone={() => setMoveAsk(null)} />
+          <div style={{ position: 'absolute', inset: 0, zIndex: C.Z.modal + 10 }}>
+            <window.IVTEAM.MoveProjectDialog project={moveAsk.project} to={moveAsk.to} onClose={() => setMoveAsk(null)} onToast={setToast}
+              onDone={() => setMoveAsk(null)} />
+          </div>
         ) : null}
         {drawer ? (
           <C.AppDrawer
@@ -3888,6 +3893,25 @@ function Desk(props) {
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {/* The client's logo, square: cut to 128px as it is chosen. */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <Avatar name={clientDraft.name || 'Client'} src={clientDraft.logo || undefined} size="lg" />
+              <label style={{ display: 'inline-flex' }}>
+                <span className="iv-pick-logo" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 14px', borderRadius: 999, border: '1px solid var(--border-subtle)', background: 'var(--surface-paper)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', cursor: 'pointer' }}>
+                  <Icon name="image-plus" size={14} />{clientDraft.logo ? 'Change logo' : 'Add a logo'}
+                </span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload the client's logo" style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files && e.target.files[0];
+                    e.target.value = '';
+                    if (!file || !/^image\//.test(file.type) || !window.IVTEAM || !window.IVTEAM.squareImage) return;
+                    window.IVTEAM.squareImage(file, 128).then((url) => setClientDraft((d) => Object.assign({}, d, { logo: url })),
+                      (err) => setToast({ tone: 'danger', message: err.message }));
+                  }} />
+              </label>
+              {clientDraft.logo ? <Button size="sm" variant="ghost" onClick={() => setClientDraft(Object.assign({}, clientDraft, { logo: '' }))}>Remove</Button> : null}
+              <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Square works best</span>
+            </div>
             <Input id="cl-name" label="Client name" placeholder="Northgate Clinic" value={clientDraft.name} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { name: e.target.value }))} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(196px,1fr))', gap: 16 }}>
               <Input id="cl-contact" label="Contact person" placeholder="Ivy Chen" value={clientDraft.contact} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { contact: e.target.value }))} />

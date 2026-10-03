@@ -115,6 +115,8 @@ export default defineSchema({
     contact: v.string(),
     email: v.string(),
     address: v.string(),
+    /* The client's square logo as a data URL (cut to 128px), or none. */
+    logo: v.optional(v.string()),
     createdAt: v.number(),
     /* In a team's space: the team. userId is then who wrote the row. */
     teamId: v.optional(v.id("teams")),

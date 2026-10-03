@@ -590,6 +590,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       contact: spec.contact || '',
       email: spec.email || '',
       address: spec.address || '',
+      logo: spec.logo || '',
       currency: spec.currency,
       outstanding: 0,
       unbilled: 0,
