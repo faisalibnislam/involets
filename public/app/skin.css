@@ -33,6 +33,10 @@
      their face, so it points at Inter Tight; everything else is Inter. */
   --font-serif: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* subtitles (a page's or a section's lede) are Inter Tight too, at their
+     own weight: a token of their own, so the heading rules keyed on
+     "font-serif" do not make them Medium */
+  --font-subtitle: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   /* the handwritten accent goes too */
   --font-script: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --fw-script: 500;

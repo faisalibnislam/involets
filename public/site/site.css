@@ -725,6 +725,10 @@ hr{border:none;border-top:1px solid var(--border-hairline);margin:var(--space-6)
      their face, so it points at Inter Tight; everything else is Inter. */
   --font-serif: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* subtitles (a page's or a section's lede) are Inter Tight too, at their
+     own weight: a token of their own, so the heading rules keyed on
+     "font-serif" do not make them Medium */
+  --font-subtitle: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   /* the handwritten accent goes too */
   --font-script: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --fw-script: 500;
@@ -1514,7 +1518,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
 .h2 { font-size: clamp(2rem, 4.4vw, var(--fs-display-md)); line-height: var(--lh-display-md); letter-spacing: var(--ls-display-md); }
 .h3 { font-size: clamp(1.5rem, 3vw, var(--fs-display-sm)); line-height: var(--lh-display-sm); letter-spacing: var(--ls-display-sm); }
 .h4 { font-size: var(--fs-title-md); line-height: var(--lh-title-md); letter-spacing: var(--ls-title-md); }
-.lede { font-size: var(--fs-read-lg); line-height: var(--lh-body-lg); color: var(--text-secondary); max-width: 40rem; }
+.lede { font-family: var(--font-subtitle); font-size: var(--fs-read-lg); line-height: var(--lh-body-lg); color: var(--text-secondary); max-width: 40rem; }
 .muted { color: var(--text-muted); }
 .small { font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); }
 .center { text-align: center; }
@@ -1636,9 +1640,17 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
    the smaller, further row drifts slower. Still for reduced motion. */
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  /* White at the top and the foot, #86CFF7 through the middle: deeper than
-     the one blue, chosen for the hero (CLAUDE.md). */
-  background: linear-gradient(180deg, var(--p-white) 0%, #86CFF7 50%, var(--p-white) 100%);
+  /* A mesh: soft pools of blue (#86CFF7, chosen for the hero, CLAUDE.md, and
+     the one blue and its tints) laid over white, under a white wash at the
+     top and the foot so both edges stay white. The first layer is on top. */
+  background:
+    linear-gradient(180deg, var(--p-white) 0%, rgb(255 255 255 / 0) 24%, rgb(255 255 255 / 0) 76%, var(--p-white) 100%),
+    radial-gradient(55% 42% at 14% 42%, #86CFF7 0%, rgb(134 207 247 / 0) 72%),
+    radial-gradient(50% 40% at 86% 58%, #86CFF7 0%, rgb(134 207 247 / 0) 72%),
+    radial-gradient(48% 36% at 62% 32%, var(--p-sky) 0%, rgb(176 225 245 / 0) 70%),
+    radial-gradient(52% 38% at 38% 68%, var(--p-sky) 0%, rgb(176 225 245 / 0) 70%),
+    radial-gradient(40% 30% at 50% 50%, color-mix(in srgb, var(--p-sky) 60%, var(--p-white)) 0%, rgb(255 255 255 / 0) 70%),
+    var(--p-white);
 }
 .hero-clouds {
   position: absolute; left: 0; right: 0; top: 15%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; /* 15% down the hero; the hero clips the rest */
