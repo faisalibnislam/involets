@@ -19,8 +19,7 @@ features, pricing and a help centre — built from `site/` (see "The marketing s
 | --- | --- |
 | `Involets App.dc.html` | The product. Landing desk (signed out), auth, live desk, mobile. |
 | `Involets Admin.dc.html` | The staff console (dark scope). |
-| `Involets Terms.dc.html`, `Involets Privacy.dc.html`, `Involets Support.dc.html` | Static pages. |
-| `Involets Extension.dc.html` | The browser extension: a popup that mounts the desk's own `IVC.TimerPanel`. |
+| `/privacy`, `/terms`, `/support`, `/extension` | Static HTML generated from `site/legal.mjs` since October 2026 (they were DCs, and crawlers saw empty pages). The privacy and terms text, and the support FAQ, are still written once in `app/involets-pages.8.jsx` (the desk shows them too) and read out of it at build time. `app/involets-ext.jsx` still draws the popup inside the real extension. |
 
 Each `.dc.html` is a Design Component: a template, a logic class, and a `data-props` JSON block.
 It opens directly in a browser. The design system is bound at
@@ -356,7 +355,7 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 
 ## The marketing site
 
-`/`, `/features`, `/features/*`, `/pricing`, `/help` and `/help/*` are plain HTML, generated —
+`/`, `/features/*`, `/pricing`, `/for/*`, `/compare/*`, `/guides/*`, `/tools/*`, `/help/*`, `/privacy`, `/terms`, `/support`, `/extension` and the 404 page are plain HTML, generated —
 **edit `site/`, never the files in `public/`**:
 
 | File | What it holds |
@@ -364,7 +363,11 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 | `site/layout.mjs` | The head (SEO tags, Organization/WebSite structured data), the floating nav, the footer, and helpers: `icon()` (Lucide, inlined from `lucide-static`), `faq()`, `closing()`. |
 | `site/home.mjs`, `site/features.mjs`, `site/pricing.mjs`, `site/help.mjs` | The pages. `help.mjs` holds every help article. |
 | `site/plans.mjs` | The two plans drawn once — `planCards()` and the comparison `compareTable()` — for the home page and `/pricing`. |
-| `site/usecases.mjs` | `/for/freelancers`, `/for/agencies`, `/for/consultants`: one page per audience, from `FOR_NAV` in `layout.mjs`. |
+| `site/usecases.mjs` | `/for/*`: one page per audience (freelancers, agencies, consultants, designers, developers, writers, translators), from `FOR_NAV` in `layout.mjs`. |
+| `site/compare.mjs` | `/compare/harvest`, `/compare/toggl`, `/compare/clockify`. Harvest is the main competitor and is listed first everywhere. Every competitor price carries the date it was checked (`CHECKED`); re-check and update both together. Each page says what the other product does that Involets does not. |
+| `site/guides.mjs` | `/guides` and its articles: general advice first, then a short "How Involets does it" section. |
+| `site/tools.mjs` | `/tools/hourly-rate-calculator`: the desk's Rate Calculator sum on a public page (`site.js`, `[data-rate-calc]`). |
+| `site/legal.mjs` | `/privacy`, `/terms`, `/support` (the form posts to `/api/support`, `site.js` `[data-support]`), `/extension` and `404.html`. |
 | `site/mocks.mjs` | The desk drawn in HTML for every page: windows (`mockShot()` for the feature pages), the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
 | `site/site.css`, `site/site.js` | The site's styles (on the design system's tokens) and the little that runs in the browser. |
 | `scripts/build-site.mjs` | Writes the pages and `public/site/site.css` (tokens + `app/theme.css` + `site.css`, one file). |

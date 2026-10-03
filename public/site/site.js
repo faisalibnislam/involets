@@ -42,6 +42,61 @@
     else window.addEventListener('resize', fitShot);
   });
 
+  /* ---- the hourly rate calculator (/tools/hourly-rate-calculator) ----
+     The Rate Calculator app's sum (site/tools.mjs, rateFor), redone as the
+     inputs change. The page arrives with the defaults already worked out. */
+  [].forEach.call(document.querySelectorAll('[data-rate-calc]'), function (form) {
+    var num = function (name) { var v = parseFloat(String(form.elements[name].value).replace(/[^0-9.]/g, '')); return isFinite(v) ? v : 0; };
+    var out = function (name, text) { var el = form.querySelector('[data-out="' + name + '"]'); if (el) el.textContent = text; };
+    var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+    var calc = function () {
+      var income = num('income'), expenses = num('expenses'), weeks = Math.min(52, num('weeks')), hours = num('hours'), billable = num('billable');
+      var billableHours = hours * (billable / 100) * (weeks / 12);
+      var target = billableHours > 0 ? (income + expenses) / billableHours : 0;
+      out('billable', billable + '%');
+      out('rounded', '$' + Math.ceil(target / 5) * 5);
+      out('target', '$' + target.toFixed(2));
+      out('hours', billableHours.toFixed(1) + 'h');
+      out('cover', money(income + expenses));
+      out('yearly', money((income + expenses) * 12));
+    };
+    form.addEventListener('input', calc);
+    calc();
+  });
+
+  /* ---- the support form (/support) ----
+     The same request the old page made: /api/support, carrying the desk's
+     sign-in when this browser has one, so a signed-in person's ticket lands
+     in their Support app; signed out it is filed from the address typed. */
+  [].forEach.call(document.querySelectorAll('[data-support]'), function (form) {
+    var err = form.querySelector('.sp-err'), done = form.querySelector('.sp-done'), btn = form.querySelector('button[type="submit"]');
+    var say = function (msg) { err.textContent = msg; err.hidden = !msg; };
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = function (n) { return String(form.elements[n].value || '').trim(); };
+      var email = v('email'), subject = v('subject'), body = v('body');
+      if (!/.+@.+\..+/.test(email)) return say('Add the email address we should answer.');
+      if (!subject || !body) return say('Add a subject and say what happened.');
+      say('');
+      btn.disabled = true;
+      var headers = { 'content-type': 'application/json' };
+      try {
+        var t = JSON.parse(localStorage.getItem('involet.auth.v1') || 'null');
+        if (t && t.token) headers.authorization = 'Bearer ' + t.token;
+      } catch (x) { /* no storage: send it as a visitor */ }
+      fetch('/api/support', { method: 'POST', headers: headers, body: JSON.stringify({ email: email, subject: subject, body: body, topic: v('topic'), website: v('website') }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (out) { if (!r.ok) throw new Error(out.error || 'That did not send. Try again in a minute.'); return out; }); })
+        .then(function (out) {
+          done.querySelector('b').textContent = 'Sent. Your ticket is ' + (out.id || 'on its way');
+          done.querySelector('span').textContent = 'A person will answer by email at ' + email + ', usually within a working day.';
+          done.hidden = false;
+          form.elements.subject.value = ''; form.elements.body.value = '';
+        })
+        .catch(function (x) { say(String((x && x.message) || x)); })
+        .then(function () { btn.disabled = false; });
+    });
+  });
+
   /* ---- the live desk in the hero ----
      The real /app, signed out, in a frame. It is the heaviest thing on the
      site (the desk compiles its modules in the page), so it is not asked for

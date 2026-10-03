@@ -1716,6 +1716,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
   66.67%, 91.67% { transform: translateY(-50%); }
   100% { transform: translateY(-75%); }
 }
+/* The words are drawn from data-w, so the heading a crawler reads is the
+   sentence in .sr-only beside them, not four words run together. */
+.rotate i::before { content: attr(data-w); }
 @media (prefers-reduced-motion: reduce) { .rotate > span { animation: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* Compact, so the live desk below starts well above the fold. */
@@ -1818,10 +1821,10 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
   position: relative; z-index: 1; display: flex; flex-direction: column;
   padding: 10px 10px 22px; border-radius: 22px; background: var(--p-white);
   border: 1px solid rgb(0 0 0 / .06);
-  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 18px 40px -22px rgb(0 0 0 / .25);
+  box-shadow: 0 .5px 1px rgb(0 0 0 / .025), 0 9px 20px -11px rgb(0 0 0 / .125);   /* half the weight it had */
   transition: transform var(--dur-slow) var(--ease-out-soft), box-shadow var(--dur-slow) var(--ease-standard);
 }
-.flow-step:hover { transform: translateY(-6px); box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 28px 56px -24px rgb(0 0 0 / .3); }
+.flow-step:hover { transform: translateY(-6px); box-shadow: 0 .5px 1px rgb(0 0 0 / .025), 0 14px 28px -12px rgb(0 0 0 / .15); }
 .flow-art {
   display: flex; align-items: center; justify-content: center; height: 160px; border-radius: 14px;
 }
@@ -1839,7 +1842,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .flow-step:nth-child(3) .flow-num { background: var(--paper-sky); }
 .flow-step h3 { margin: var(--space-3) 14px 0; font-size: 22px; line-height: 1.2; }
 .flow-step p { margin: var(--space-2) 14px 0; color: var(--text-secondary); font-size: var(--fs-body-md); }
-.mini { background: var(--surface-paper); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: var(--highlight-soft), var(--shadow-md); color: var(--text-body); font-size: 13px; }
+.mini { background: var(--surface-paper); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: var(--highlight-soft), var(--shadow-sm); color: var(--text-body); font-size: 13px; }
 .mini-timer { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 .mini-timer .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--status-running); animation: iv-pulse 2s var(--ease-standard) infinite; }
 .mini-timer b { display: block; font-family: var(--font-serif); font-weight: 700; font-size: 28px; line-height: 1; color: var(--text-title);  }
@@ -2911,3 +2914,57 @@ main:has(> .closing:last-child) + .footer { margin-top: 0; border-radius: 0; pad
    white panel; the band's own box gives way to the section's. */
 main > #teams { background-color: var(--p-black); }
 #teams .team-band { background: transparent; border-radius: 0; padding: 0; overflow: visible; }
+
+
+/* ---- the hourly rate calculator (site/tools.mjs) ---- */
+.calc { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: var(--space-6); align-items: start; }
+.calc-inputs { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-7); }
+.calc-field { display: flex; flex-direction: column; gap: 6px; }
+.calc-label { display: flex; justify-content: space-between; gap: 10px; font-weight: var(--fw-medium); color: var(--text-title); }
+.calc-field small { color: var(--text-muted); font-size: var(--fs-body-sm); }
+.calc-input { display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 18px; border-radius: 999px; background: var(--surface-sunken); border: 1px solid var(--border-hairline); }
+.calc-input:focus-within { box-shadow: var(--focus-ring); }
+.calc-input input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: var(--fs-body-lg); color: var(--text-title); outline: none; }
+.calc-unit { color: var(--text-muted); }
+.calc-field input[type="range"] { width: 100%; accent-color: var(--p-black); }
+.calc-pct { font-weight: var(--fw-medium); }
+.calc-result { display: flex; flex-direction: column; gap: var(--space-5); position: sticky; top: calc(var(--nav-h) + 24px); }
+.calc-answer { padding: var(--space-7); background: color-mix(in srgb, var(--p-sky) 45%, var(--p-white)); border-color: transparent; }
+.calc-rate { display: flex; align-items: baseline; gap: 10px; margin: var(--space-3) 0 var(--space-2); }
+.calc-rate b { font-family: var(--font-serif); font-weight: 700; font-size: 56px; line-height: 1; color: var(--text-title); }
+.calc-rate span { color: var(--text-secondary); }
+.calc-sums { padding: var(--space-6) var(--space-7); }
+.calc-sums dl { margin: var(--space-3) 0 0; }
+.calc-sums dl div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule, var(--border-hairline)); }
+.calc-sums dt { color: var(--text-secondary); }
+.calc-sums dd { margin: 0; font-weight: var(--fw-medium); color: var(--text-title); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .calc { grid-template-columns: minmax(0, 1fr); } .calc-result { position: static; } }
+
+/* ---- support form, extension page, guides (site/legal.mjs, site/guides.mjs) ---- */
+.sp-form { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-7); }
+.sp-form select { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--text-title); outline: none; }
+.sp-form textarea { width: 100%; padding: 14px 18px; border-radius: 14px; background: var(--surface-sunken); border: 1px solid var(--border-hairline); font: inherit; color: var(--text-title); resize: vertical; }
+.sp-form textarea:focus { outline: none; box-shadow: var(--focus-ring); }
+.sp-form .calc-input input { font-size: var(--fs-body-md); }
+.sp-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sp-err { margin: 0; color: var(--money-owed); }
+.sp-done { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 14px; background: var(--paper-sage); color: var(--text-title); }
+.sp-done[hidden], .sp-err[hidden] { display: none; }
+.ext-art { display: flex; justify-content: center; padding: var(--space-8) var(--space-6); }
+.ext-art .popup { margin: 0; width: min(330px, 100%); }
+.ext-steps { padding: var(--space-8); }
+.ext-steps > p { margin-top: var(--space-3); max-width: 44rem; color: var(--text-secondary); }
+.ext-steps ol { list-style: none; margin: var(--space-6) 0; padding: 0; display: grid; gap: var(--space-5); }
+.ext-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
+.ext-steps li h3 { font-size: var(--fs-body-lg); }
+.ext-steps li p { margin-top: 4px; color: var(--text-secondary); }
+.ext-n { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--p-black); color: var(--p-white); font-weight: var(--fw-medium); }
+.ext-steps code { padding: 2px 8px; border-radius: 6px; background: var(--surface-sunken); font-size: .92em; }
+.prose.guide { max-width: 46rem; }
+.prose.guide h2 { margin-top: var(--space-8); }
+.prose.guide ul { padding-left: 1.2em; }
+.prose.guide li + li { margin-top: 6px; }
+.cmp-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-8); background: color-mix(in srgb, var(--p-sky) 35%, var(--p-white)); border-color: transparent; }
+.cmp-band > div:first-child { flex: 1 1 26rem; }
+/* The sample team's mark is a picture (public/site/airly-mark.png), not a letter. */
+img.tm-mark { display: block; flex: 0 0 auto; object-fit: cover; padding: 0; }

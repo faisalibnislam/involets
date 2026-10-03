@@ -34,38 +34,6 @@ const CLOSE = '<!-- seo:end -->';
 /* `route` is the clean URL (vercel.json sets cleanUrls), not the filename.
    `changefreq`/`priority` are only read by the sitemap. */
 const PAGES = [
-  {
-    file: 'extension.html',
-    route: '/extension',
-    title: 'Chrome extension: the timer in your toolbar · Involets',
-    description: 'The Involets timer, one click from any tab. Start it, stop it and see today’s total without leaving what you are doing.',
-    priority: '0.8',
-    changefreq: 'monthly',
-  },
-  {
-    file: 'support.html',
-    route: '/support',
-    title: 'Support · Involets',
-    description: 'Help with Involets: open a ticket, read the answers to the questions people actually ask, or write to a person.',
-    priority: '0.6',
-    changefreq: 'monthly',
-  },
-  {
-    file: 'privacy.html',
-    route: '/privacy',
-    title: 'Privacy policy · Involets',
-    description: 'What Involets stores, why it stores it, and how to export or delete it. No advertising, no trackers following you around, nothing sold on.',
-    priority: '0.4',
-    changefreq: 'yearly',
-  },
-  {
-    file: 'terms.html',
-    route: '/terms',
-    title: 'Terms of service · Involets',
-    description: 'The terms you agree to by using Involets: free for personal use, and the Team plan at $6 a month for a whole team.',
-    priority: '0.4',
-    changefreq: 'yearly',
-  },
   /* Not for the index. Each is either a private console or a page that only
      means anything when you arrive holding a token, so a crawler reaching it
      finds an error and a searcher reaching it finds somebody else's link. */
@@ -182,7 +150,7 @@ function lastmod(files) {
 }
 
 const entries = [
-  ...SITE_PAGES.map((p) => ({ route: p.route, changefreq: p.changefreq, priority: p.priority, mod: lastmod(p.sources) })),
+  ...SITE_PAGES.filter((p) => p.sitemap !== false).map((p) => ({ route: p.route, changefreq: p.changefreq, priority: p.priority, mod: lastmod(p.sources) })),
   ...PAGES.filter((p) => !p.noindex).map((p) => ({ route: p.route, changefreq: p.changefreq, priority: p.priority, mod: lastmod([path.join('public', p.file)]) })),
 ];
 const urls = entries.map((p) => '  <url>\n'

@@ -37,7 +37,7 @@ const FEATURES = {
   invoicing: {
     title: 'Free invoicing software for freelancers · Involets',
     description: 'Make invoices from tracked hours or a fixed price, add your tax and download a branded PDF. Numbering, due dates and overdue invoices are handled.',
-    h1: 'Invoices made from the work you did',
+    h1: 'Free invoicing for freelancers, made from the hours you tracked',
     lede: 'Pick a project, tick the hours you want to bill and review. Involets numbers the invoice, dates it, works out the tax and gives you a PDF to send.',
     shot: ['invoices', 'The Invoices window with outstanding, overdue and paid totals and a list of invoices'],
     blocks: [
@@ -92,7 +92,7 @@ const FEATURES = {
   reports: {
     title: 'Freelance income and time reports · Involets',
     description: 'See what you billed, what is unbilled, the hours you tracked and your effective hourly rate, for any dates. Free income and time reports.',
-    h1: 'Know what you earned and where the hours went',
+    h1: 'Income and time reports: what you earned and where the hours went',
     lede: 'Reports puts the business on one screen: what you billed, what is still waiting to be billed, the hours behind it and what each hour earned you.',
     shot: ['reports', 'The Reports window showing billed, unbilled, tracked time and effective rate'],
     blocks: [
@@ -179,7 +179,7 @@ const FEATURES = {
   teams: {
     title: 'Team time tracking and invoicing for small teams · Involets',
     description: 'A shared space for up to 30 people to track time, run projects and invoice together. Owners on projects, simple roles, $6 a month for the whole team.',
-    h1: 'One desk for the whole team',
+    h1: 'Team time tracking: one desk for the whole team',
     lede: 'A team space holds the team\'s clients, projects, time and invoices. Everyone in it works from the same record, every project has an owner, and $6 a month covers up to 30 people.',
     art: 'team',
     blocks: [

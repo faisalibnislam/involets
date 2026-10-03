@@ -8,6 +8,7 @@ export const HOME_FAQ = [
   { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
   { q: 'What does the Team plan add?', a: '<p>A shared space where up to 30 people track time, run projects and invoice together, with an owner on every project and roles for who can invite. It is $6 a month or $60 a year. <a href="/features/teams">See how teams work</a>.</p>' },
   { q: 'Is Team priced per person?', a: '<p>No. $6 a month covers the whole team, whether that is two people or thirty. The people you invite join free.</p>' },
+  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole team of up to 30 instead of $9 a person. Harvest emails invoices, takes card payments and has phone apps, which Involets does not yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
   { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
   { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
   { q: 'Can I use it on my phone?', a: '<p>Yes. You can add time, create invoices and mark them paid from your phone.</p>' },
@@ -27,7 +28,7 @@ export function home() {
   <div class="hero-clouds" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
-      <h1 class="display">Your time, turned into <span class="rotate" aria-hidden="true"><span><i>invoices</i><i>reports</i><i>profits</i><i>invoices</i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
+      <h1 class="display">Your time, turned into <span class="rotate" aria-hidden="true"><span><i data-w="invoices"></i><i data-w="reports"></i><i data-w="profits"></i><i data-w="invoices"></i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
     </div>
 
     <div class="demo" id="demo">
@@ -231,7 +232,7 @@ ${closing({ secondary: false })}
 
   return { route: '/', file: 'index.html', html: page({
     route: '/',
-    title: 'Involets: free time tracking and invoicing for freelancers and teams',
+    title: 'Free time tracking and invoicing for freelancers · Involets',
     description: 'Free time tracking and invoicing for freelancers, and a $6 a month team plan for up to 30 people. Track hours, make PDF invoices, see what you earned.',
     ld: [
       {

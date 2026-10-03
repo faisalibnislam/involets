@@ -15,6 +15,7 @@ export const PRICING_FAQ = [
   { q: 'Can I pay yearly?', a: `<p>Yes. $${T.year} a year is the same team for two months less than paying monthly. You can switch between monthly and yearly from billing.</p>` },
   { q: 'How do I cancel?', a: '<p>From Settings, Team, Manage billing. The team stays open until the end of the period you paid for. After that its space becomes read-only: nothing is deleted, and it opens again if you renew.</p>' },
   { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe&rsquo;s own checkout page. Involets never sees your card number.</p>' },
+  { q: 'How does this compare with Harvest?', a: `<p>Harvest charges $9 a person each month on its Teams plan and limits its free plan to one person and two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole team of up to ${T.max}. Harvest emails invoices and takes card payments, which Involets does not. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>` },
   { q: 'Are the App Store apps extra?', a: '<p>No. All thirty are included in Personal and in Team.</p>' },
   { q: 'Do you show ads or sell my data?', a: '<p>No. There is no advertising in Involets and your data is not sold. The <a href="/privacy">privacy policy</a> says what is stored and why.</p>' },
 ];
@@ -56,6 +57,22 @@ export function pricing() {
     </div>
   </div>
 </section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="card cmp-band">
+      <div>
+        <span class="eyebrow">Coming from Harvest?</span>
+        <h2 class="h3" style="margin-top:var(--space-3)">A team of ten pays Harvest $90 a month. It pays Involets $${T.month}.</h2>
+        <p style="margin-top:var(--space-3)">See how Involets compares on features as well as price, including what the others do that Involets does not.</p>
+      </div>
+      <div class="btn-row" style="margin-top:0">
+        <a class="btn btn-primary" href="/compare/harvest">Involets vs Harvest ${arrow()}</a>
+        <a class="btn btn-paper" href="/compare/toggl">vs Toggl Track</a>
+        <a class="btn btn-paper" href="/compare/clockify">vs Clockify</a>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="section paper-band">
   <div class="wrap">
     <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h2">About the plans</h2></div>
@@ -69,7 +86,7 @@ ${closing({ title: 'Start on your own. Bring your team when you are ready.', led
     file: 'pricing.html',
     html: page({
       route,
-      title: 'Pricing: free for personal use, $6 a month for teams · Involets',
+      title: 'Pricing: free for you, $6 a month for your team · Involets',
       description: `Involets is free for personal use, with every feature. The Team plan is $${T.month} a month or $${T.year} a year for a whole team of up to ${T.max} people, not per seat.`,
       ld: [
         crumbsLd(trail),

@@ -389,7 +389,7 @@ export function teamScene() {
   <div class="tw-switch">
     <small>Spaces</small>
     <span class="tw-sp">${face('Mira')}<b>Personal</b></span>
-    <span class="tw-sp on"><span class="tm-mark">N</span><b>Northgate Studio</b>${icon('check')}</span>
+    <span class="tw-sp on"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><b>Airly Studio</b>${icon('check')}</span>
     <span class="tw-sp new">${icon('plus')}<b>New team</b></span>
   </div>
   ${teamMock()}
@@ -398,7 +398,7 @@ export function teamScene() {
     <div class="pj-bar"><i class="billed" style="--w:62%"></i><i class="unbilled" style="--w:24%"></i></div>
     <div class="tw-proj-foot"><span class="tw-owner">${face('Mira')}Owner: Mira</span><span class="tw-faces">${face('Mira')}${face('Jonah')}${face('Sam')}</span></div>
   </div>
-  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> <em>priya@northgate.studio</em></span></div>
+  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> <em>priya@airlystudio.com</em></span></div>
 </div>`;
 }
 
@@ -406,10 +406,10 @@ export function teamScene() {
 export function teamMock() {
   const row = (who, name, mail, role, wait) => `<div class="tm-row">${face(who)}<div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
   return `<div class="mini team-mini" aria-hidden="true">
-  <div class="tm-head"><span class="tm-mark">N</span><div><b>Northgate Studio</b><small>4 of 30 people · Team, $6 a month</small></div></div>
-  ${row('Mira', 'Mira Alvarez', 'mira@northgate.studio', 'Owner')}
-  ${row('Jonah', 'Jonah Reyes', 'jonah@northgate.studio', 'Admin')}
-  ${row('Sam', 'Sam Okafor', 'sam@northgate.studio', 'Member')}
-  ${row('Priya', 'priya@northgate.studio', 'Invited today', 'Invited', true)}
+  <div class="tm-head"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><div><b>Airly Studio</b><small>4 of 30 people · Team, $6 a month</small></div></div>
+  ${row('Mira', 'Mira Alvarez', 'mira@airlystudio.com', 'Owner')}
+  ${row('Jonah', 'Jonah Reyes', 'jonah@airlystudio.com', 'Admin')}
+  ${row('Sam', 'Sam Okafor', 'sam@airlystudio.com', 'Member')}
+  ${row('Priya', 'priya@airlystudio.com', 'Invited today', 'Invited', true)}
 </div>`;
 }
