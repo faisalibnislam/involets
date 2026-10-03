@@ -372,7 +372,7 @@ the output — nothing in the Vercel build regenerates it.
 
 **The layout is panels.** The page is `#E9F5FB`; every section is a rounded panel
 20px in from the window's edges with 20px between panels (12px and 12px on a phone), in its own
-colour (white where it has none), its content the column (`--wrap`, at most 1440px, narrowing with the window) centred inside. The
+colour (white where it has none), its content the column (`--wrap`, at most 1360px, narrowing with the window) centred inside. The
 first panel meets the top of the window under the hanging bar; the closing band and the footer are
 the last panel together (the band's blue fading into the footer's white), on the bottom edge. On the home page each section is a panel; on every
 other page the page's own sections are one panel together. It is all one block at the end of
