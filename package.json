@@ -2,7 +2,7 @@
   "name": "involets",
   "version": "2.4.0",
   "private": true,
-  "description": "Invoicing and time tracking for one person, drawn as a desktop environment.",
+  "description": "Time tracking and invoicing for freelancers and small teams, drawn as a desktop environment.",
   "type": "module",
   "engines": {
     "node": ">=20"
