@@ -95,7 +95,7 @@
   --p-white: #FFFFFF;
   --p-black: #000000;
   --p-blue: #5094D4;
-  --p-sky: #CAEDFF;            /* the sky of Bliss MLS 1 (hue 200), at the old sky's lightness */
+  --p-sky: #98D9F5;            /* the middle of the light blues (Bliss MLS 1's sky): every other light blue is a lighter or darker shade of it */
   --p-red: #E5372B;
 
   /* Words in a brand colour. Yellow, green and the blue are fills: none of
@@ -170,7 +170,7 @@
 
   /* ---- surfaces and text ---- */
   --bg-page: var(--p-grey-1);
-  --bg-page-deep: var(--p-sky);
+  --bg-page-deep: color-mix(in srgb, var(--p-sky) 55%, var(--p-white));
   --surface-paper: var(--p-white);
   --surface-card: var(--p-white);
   --surface-raised: var(--p-white);
