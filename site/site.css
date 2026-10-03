@@ -1355,3 +1355,8 @@ main:has(> .closing:last-child) + .footer { margin-top: 0; border-radius: 0; pad
 /* the footer: the last panel, on the bottom edge */
 .footer { width: auto; max-width: none; margin: var(--panel-gap) var(--panel-x) 0; border: 0; border-radius: var(--panel-r) var(--panel-r) 0 0; }
 @media (max-width: 560px) { .footer { width: auto; } }
+
+/* Teams: the whole section is the black band, not a black card inside a
+   white panel; the band's own box gives way to the section's. */
+main > #teams { background-color: var(--p-black); }
+#teams .team-band { background: transparent; border-radius: 0; padding: 0; overflow: visible; }
