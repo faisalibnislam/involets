@@ -202,9 +202,12 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   inline through `site/icons.mjs`.
 - **Project colours** are the nine in `IVC.FOLDER_COLOURS` (Deep blue went with the one-blue
   rule and resolves to Blue); older ids resolve through `FOLDER_ALIAS` as projects load.
-- The wallpapers are photographs in `app/wallpapers` (Bliss MLS 1, the default; Blue hills; Hills; Meadow). Bliss MLS 1 is served in cuts from its 11520px original: 6K for desktops, 4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`); Blue hills and Hills are 3840px JPEGs used as delivered, listed in
-  `WALLPAPERS` in `involets-desktop.jsx`; the power-on screen in `app.html` starts on the one saved
-  with the desk. The interface's colours do not follow the wallpaper.
+- The wallpaper is one photograph, **Involets Bliss** (id `bliss-mls-1`, the files' name, which
+  saved desks carry), in `app/wallpapers`, served in cuts from its 11520px original: 6K for desktops,
+  4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`), listed in `WALLPAPERS`
+  in `involets-desktop.jsx`. Meadow, Hills and Blue hills were removed in October 2026; a desk saved
+  with one opens on the default. The power-on screen in `app.html` starts on the same picture. The
+  interface's colours do not follow the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
   page, so it is the first paint, before any module compiles. It always plays in full: ten steps,
   each lit only once the module it names has arrived and at least 320ms after the last. It is
