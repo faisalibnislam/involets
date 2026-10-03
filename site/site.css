@@ -660,8 +660,8 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .tour.playing .tour-item.on .tour-bar i { animation: tour-fill 6s linear forwards; }
 .tour:hover .tour-item.on .tour-bar i { animation-play-state: paused; }
 @keyframes tour-fill { to { width: 100%; } }
-.tour-stage { position: relative; min-height: 480px; border-radius: 22px; overflow: hidden; outline: 1px solid; outline-offset: 6px; transition: background-color .5s var(--ease-standard), outline-color .5s var(--ease-standard); }
-/* A 1px ring just outside the stage, in exactly the stage's own colour. */
+.tour-stage { position: relative; min-height: 480px; border-radius: 22px; overflow: hidden; outline: 1px solid; outline-offset: 0; transition: background-color .5s var(--ease-standard), outline-color .5s var(--ease-standard); }
+/* A 1px ring flush against the stage, in exactly the stage's own colour. */
 .tour-stage.tint-sage { outline-color: var(--paper-sage); }
 .tour-stage.tint-peach { outline-color: var(--paper-peach); }
 .tour-stage.tint-sky { outline-color: var(--paper-sky); }
