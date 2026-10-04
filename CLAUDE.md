@@ -304,7 +304,12 @@ invitations and "create a company"; your own letterhead and invoice branding are
 space (a request for one in a company's space opens Company); a company's Export card is at the foot
 of its Company tab instead (`exportCard`). A company's branding and payment methods are on its business row
 (`brand`, `payMethods`; `brandNow`/`payNow` in `involets-desktop.jsx`); the personal space keeps its own
-in the desk state as before. The person's own name and occupation are never a company's: the backend
+in the desk state as before. **A company invoice names its own contact person** (October 2026): any member, admin or owner, picked in the Contact
+person card on New invoice (`IVTEAM.ContactPicker`, default `IVTEAM.contactFor` = the project's owner, else you) and
+changeable from the invoice's page while it is a draft (`IV.setInvoiceContact`). The invoice keeps a copy (`invoices.contact`:
+id, name, title, email, phone), from that person's personal space (`convex/lib/contact.ts`, also used by recurring drafts
+and by `desk.load`'s people). A company's Company tab has no Contact person or Designation fields; the personal space keeps
+its own. The person's own name and occupation are never a company's: the backend
 puts the personal ones on `IV.business` in a company's space and never sends them as the company's, and
 the desk's `biz` state is the personal space's only.
 

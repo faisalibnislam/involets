@@ -1014,6 +1014,8 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     /* The note written on the New invoice screen, the same field the Notes
        block in the preview edits. */
     if (spec.notes && String(spec.notes).trim()) inv.notes = String(spec.notes).trim();
+    /* in a company: the person it names as its contact, a copy */
+    if (spec.contact && spec.contact.id) inv.contact = Object.assign({}, spec.contact);
     IV.invoices.unshift(inv);
     /* the time it bills stops being unbilled */
     (spec.entryIds || []).forEach(function (id) {
@@ -1168,6 +1170,16 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (!inv) return null;
     var next = String(text == null ? '' : text);
     if (next) inv.notes = next; else delete inv.notes;
+    IV.bump();
+    return inv;
+  };
+
+  /* The contact a company's draft names, changed from its page. Only a
+     draft: once it has gone out, it says what the client was sent. */
+  IV.setInvoiceContact = function (id, contact) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv || inv.status !== 'draft' || !contact || !contact.id) return null;
+    inv.contact = Object.assign({}, contact);
     IV.bump();
     return inv;
   };

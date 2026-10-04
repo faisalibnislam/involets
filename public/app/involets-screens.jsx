@@ -2750,6 +2750,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
       entryIds: p.model === 'hourly' ? selected : [],
       pay: savedPay,
       notes: note,
+      contact: inCompany ? contact : null,
     });
     window.IVINV.consume(meta.number);
     if (onCreated) onCreated();
@@ -2780,8 +2781,13 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
   /* What the client should read with it. Kept on the invoice as its notes,
      so the preview's Notes block opens with it and the PDF prints it. */
   const [note, setNote] = React.useState('');
+  /* In a company: who the invoice names as its contact. The project's owner
+     unless somebody picks another (IVTEAM.contactFor). */
+  const inCompany = !!(window.IVDB && window.IVDB.team) && !!window.IVTEAM && !!window.IVTEAM.ContactPicker;
+  const [contact, setContact] = React.useState(() => (inCompany ? window.IVTEAM.contactFor(projectId) : null));
 
   React.useEffect(() => {
+    if (inCompany) setContact(window.IVTEAM.contactFor(projectId));
     const next = IV.entries.filter((e) => e.project === projectId && e.billable && !e.billed);
     setSelected(next.map((e) => e.id));
     const rem = p && p.model === 'fixed' ? Math.max(0, p.price - p.billed) : 0;
@@ -2969,6 +2975,14 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
               <Textarea id="ci-note" label="Note to the client" rows={2} placeholder="Optional. Appears above the payment details" value={note} onChange={(e) => setNote(e.target.value)} />
             </Card>
 
+            {inCompany ? (
+              <Card padding="lg">
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Contact person</h2>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 14 }}>Who the client asks about this invoice. Anyone in {window.IVDB.team.name}; the project's owner unless you pick someone else.</p>
+                <window.IVTEAM.ContactPicker id="ci-contact" value={contact} onChange={setContact} />
+              </Card>
+            ) : null}
+
             <window.IVPAY.PaymentInstructions
               methods={pay}
               onAdd={() => setPicking(true)}
@@ -3150,10 +3164,14 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
      system is bound — so the two lines ride in on the address, which is the
      one field it renders pre-line. Composed here rather than stored that way,
      so Settings keeps three separate fields. */
-  const contact = [biz0.contactName, biz0.contactTitle].filter(Boolean).join(' · ');
+  /* A company invoice names its own contact (two lines: who, and how to
+     reach them); otherwise the letterhead's contact fields, as before. */
+  const contactLines = inv.contact && window.IVTEAM && window.IVTEAM.contactLines
+    ? window.IVTEAM.contactLines(inv.contact)
+    : [[biz0.contactName, biz0.contactTitle].filter(Boolean).join(' · ')];
   const docBusiness = Object.assign({}, IV.business, {
     logo: br.logo === 'uploaded' && br.logoFile ? br.logoFile : undefined,
-    address: [contact, IV.business.address].concat(IV.letterExtra ? IV.letterExtra(IV.business) : []).filter(Boolean).join('\n'),
+    address: contactLines.concat([IV.business.address]).concat(IV.letterExtra ? IV.letterExtra(IV.business) : []).filter(Boolean).join('\n'),
   });
   /* Custom properties, not a fontFamily: the sheet styles every line with
      var(--font-serif) / var(--font-sans) internally, so redefining them on the
@@ -3286,6 +3304,17 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
           </Card>
 
 
+
+          {window.IVDB && window.IVDB.team && window.IVTEAM && window.IVTEAM.ContactPicker ? (
+            <Card padding="md">
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Contact person</div>
+              {/* changeable while it is a draft; once sent it says what the client was sent */}
+              <window.IVTEAM.ContactPicker id="pv-contact" value={inv.contact || null}
+                readOnly={inv.status !== 'draft'}
+                onChange={(c) => { if (IV.setInvoiceContact) IV.setInvoiceContact(inv.id, c); }}
+                hint={inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : (!inv.contact ? 'Nobody is named yet. Pick who the client should ask.' : null)} />
+            </Card>
+          ) : null}
 
           <Card padding="md">
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>Billed to</div>
@@ -4037,10 +4066,21 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                      already somebody's name, an invoice that names nobody gives
                      a client chasing it nothing to chase. Both are optional and
                      neither prints when empty. */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
-                    <Input id="s-contact-name" label="Contact person" {...locked} value={bizNow.contactName || ''} onChange={(e) => onBizNow({ contactName: e.target.value })} placeholder="Optional" />
-                    <Input id="s-contact-title" label="Designation" {...locked} value={bizNow.contactTitle || ''} onChange={(e) => onBizNow({ contactTitle: e.target.value })} placeholder="Optional" hint="Both print under the name on every invoice" />
-                  </div>
+                  {/* A company has no one contact: each invoice names one of its
+                     people (IVTEAM.ContactPicker), so the fields are personal-only. */}
+                  {company ? (
+                    <div style={{ ...{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)' } }}>
+                      <Icon name="user-round" size={16} color="var(--text-muted)" />
+                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                        Each invoice names its own contact person from {company.name}'s people, picked when the invoice is made: the project's owner unless someone else is chosen. Their name, designation, email and phone come from their own personal space.
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+                      <Input id="s-contact-name" label="Contact person" {...locked} value={bizNow.contactName || ''} onChange={(e) => onBizNow({ contactName: e.target.value })} placeholder="Optional" />
+                      <Input id="s-contact-title" label="Designation" {...locked} value={bizNow.contactTitle || ''} onChange={(e) => onBizNow({ contactTitle: e.target.value })} placeholder="Optional" hint="Both print under the name on every invoice" />
+                    </div>
+                  )}
                   <Textarea id="s-addr" label="Address" rows={3} {...locked} value={bizNow.address || ''} onChange={(e) => onBizNow({ address: e.target.value })} />
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                     <Input id="s-email" label="Email" type="email" {...locked} value={bizNow.email || ''} onChange={(e) => onBizNow({ email: e.target.value })} />

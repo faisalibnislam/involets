@@ -454,7 +454,9 @@ export const ARTICLES = [
 </ol>
 <p>A company's details are seen from its own space. To change another company's, switch to it first.</p>
 <h2>What is printed on its invoices</h2>
-<p>The company's name and picture, its address, a contact person and their designation, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
+<p>The company's name and picture, its address, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
+<h2>The contact person on each invoice</h2>
+<p>A company has no single contact person. Each invoice names one of its people, an owner, admin or member, in the ${ui('Contact person')} card while you make it. It starts as the project's owner, or you if the project has none. Their name, designation, email and phone print under the company's name, read from their own personal space: the name and designation from Settings, Branding there (or what they do, under Profile), and the email they sign in with. The invoice keeps a copy, so changing your details later never changes an invoice already sent. While an invoice is a draft you can change its contact from its page; once it is sent, it is fixed.</p>
 <h2>Branding</h2>
 <p>The logo, colours and type on the company's invoices, under ${path('Settings', 'Branding')} in its space, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
 <h2>Payment methods</h2>

@@ -32,6 +32,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
 import { requireMember, teamActive } from "./teams";
 import { queueMail } from "./mail";
+import { contactOf } from "./lib/contact";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DAY = 864e5;
@@ -235,6 +236,9 @@ async function draft(ctx: MutationCtx, s: Doc<"schedules">, k: number, notify: b
        sum of its invoices, read on the desk, never a running figure */
     posted: { minutes: 0, amount: 0 },
     schedule: { project: project.id, period: from, until },
+    /* in a company, named for the project's owner (else whoever set the
+       schedule up), as an invoice made on the desk would be */
+    ...(scope.teamId ? { contact: await contactOf(ctx, (project.owner ? ctx.db.normalizeId("users", project.owner) : null) ?? s.userId) } : {}),
     createdAt: Date.now(),
   });
   s.periods = [...s.periods, from];

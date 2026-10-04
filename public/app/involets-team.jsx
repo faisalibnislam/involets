@@ -756,6 +756,78 @@ function squareImage(file, size) {
   });
 }
 
+/* ------------------------------------------------- the contact person ---
+   In a company every member, admin and owner can be the contact an invoice
+   names (October 2026). The default is the project's owner, else whoever is
+   making it; the details are each person's own, from their personal space
+   (desk.load's people, convex/lib/contact.ts), and the invoice keeps a copy
+   so a sent one never changes. Outside a company there is no picker: the
+   personal letterhead's own contact fields print as before. */
+function contactById(id) {
+  const p = (db().people || []).filter((x) => x.id === id)[0];
+  if (!p) return null;
+  return { id: p.id, name: p.name || '', title: p.title || '', email: p.email || '', phone: p.phone || '' };
+}
+function contactFor(projectId) {
+  const IV = window.IV || {};
+  const proj = IV.projectById ? IV.projectById(projectId) : null;
+  const people = db().people || [];
+  const owner = proj && proj.owner && people.some((x) => x.id === proj.owner) ? proj.owner : '';
+  return contactById(owner || myId()) || (people[0] ? contactById(people[0].id) : null);
+}
+/* The two lines a contact prints: "Name · Designation" and "email · phone". */
+function contactLines(c) {
+  if (!c) return [];
+  return [[c.name, c.title].filter(Boolean).join(' · '), [c.email, c.phone].filter(Boolean).join(' · ')].filter(Boolean);
+}
+
+/* The picker: every person in the company, with their face and designation,
+   and under it exactly what the invoice will print. `value` is a contact
+   ({id, name, title, email, phone}); a person no longer in the company still
+   shows as the invoice has them. `readOnly` shows the printed lines alone. */
+function ContactPicker({ id, value, onChange, readOnly, hint }) {
+  const C = window.IVC;
+  const people = db().people || [];
+  if (!db().team) return null;
+  const me = myId();
+  const current = value && value.id ? value : null;
+  const person = current ? people.filter((x) => x.id === current.id)[0] : null;
+  const printed = contactLines(current);
+  const options = people.map((x) => ({
+    value: x.id,
+    label: x.name + (x.id === me ? ' (you)' : ''),
+    meta: x.title || ROLE_LABEL[x.role] || '',
+  }));
+  if (current && !person) options.unshift({ value: current.id, label: current.name + ' (no longer here)', meta: current.title || '' });
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {!readOnly && C && C.PickerField ? (
+        <C.PickerField id={id || 'contact-pick'} aria-label="Contact person" value={current ? current.id : ''}
+          options={options} onChange={(v) => { const c = contactById(v); if (c && onChange) onChange(c); }} />
+      ) : null}
+      {current ? (
+        <div style={{ ...row, alignItems: 'flex-start', padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)' }}>
+          <Face person={person || { name: current.name, email: current.email }} size={32} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ ...small, display: 'block', marginBottom: 2 }}>{readOnly ? 'Contact person on this invoice' : 'Prints under the company name'}</span>
+            {printed.map((l, i) => (
+              <span key={i} style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: i ? 'var(--fs-body-sm)' : 'var(--fs-body-md)', fontWeight: i ? 'var(--fw-regular)' : 'var(--fw-medium)', color: i ? 'var(--text-secondary)' : 'var(--text-title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l}</span>
+            ))}
+            {!current.title || !current.phone ? (
+              <span style={{ ...small, display: 'block', marginTop: 4 }}>
+                {current.id === me
+                  ? 'Your designation and phone come from your personal space: Settings → Branding there.'
+                  : 'Their designation and phone come from their own personal space.'}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {hint ? <span style={small}>{hint}</span> : null}
+    </div>
+  );
+}
+
 /* ------------------------------------------------- moving a project ---
    Asked before it happens, because it changes who can see the work. What
    moves is said in full: the time and the invoices go with the project, and
@@ -940,7 +1012,7 @@ function MemberEmpty({ what, icon }) {
 }
 
 Object.assign(window.IVTEAM, {
-  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, DeleteCompany, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, DeleteCompany, ContactPicker, contactFor, contactById, contactLines, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
   useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,

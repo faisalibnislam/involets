@@ -492,6 +492,8 @@ window.IVDB = window.IVDB || {};
       notes: i.notes || undefined,
       /* drafted by a recurring project's schedule: { project, period, until } */
       schedule: i.schedule || undefined,
+      /* in a company: who it names as its contact, as copied on */
+      contact: i.contact || undefined,
       sentAt: isoAt(i.sentAt), sentOn: i.sentAt ? stamp(i.sentAt) : undefined,
       paidAt: isoAt(i.paidAt), paidOn: i.paidAt ? stamp(i.paidAt) : undefined,
       client: clientName(i.clientId),
@@ -514,6 +516,7 @@ window.IVDB = window.IVDB || {};
       /* carried back as it came: the row is replaced on every save, and an
          invoice that lost this would no longer say which period it bills */
       schedule: i.schedule && i.schedule.project ? { project: String(i.schedule.project), period: String(i.schedule.period), until: String(i.schedule.until) } : null,
+      contact: i.contact && i.contact.id ? { id: String(i.contact.id), name: String(i.contact.name || ''), title: String(i.contact.title || ''), email: String(i.contact.email || ''), phone: String(i.contact.phone || '') } : null,
     });
   }
 

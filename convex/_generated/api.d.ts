@@ -17,6 +17,7 @@ import type * as desk from "../desk.js";
 import type * as devices from "../devices.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_contact from "../lib/contact.js";
 import type * as lib_mail from "../lib/mail.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as mail from "../mail.js";
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   devices: typeof devices;
   http: typeof http;
   "lib/access": typeof lib_access;
+  "lib/contact": typeof lib_contact;
   "lib/mail": typeof lib_mail;
   "lib/totp": typeof lib_totp;
   mail: typeof mail;

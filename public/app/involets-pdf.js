@@ -354,8 +354,12 @@ window.IVPDF = window.IVPDF || {};
     /* Who signs for the business, under its name — the PDF has room for its
        own line, so it gets one rather than riding in on the address the way
        the on-screen sheet has to. */
-    var who = [biz.contactName, biz.contactTitle].filter(Boolean).join(' \u00b7 ');
+    /* a company invoice names its own contact: who, then how to reach them */
+    var ct = inv.contact && inv.contact.id ? inv.contact : null;
+    var who = ct ? [ct.name, ct.title].filter(Boolean).join(' \u00b7 ') : [biz.contactName, biz.contactTitle].filter(Boolean).join(' \u00b7 ');
     if (who) { text(who, M, y - 11, sans, 9.5); y -= 13; }
+    var reach = ct ? [ct.email, ct.phone].filter(Boolean).join(' \u00b7 ') : '';
+    if (reach) { text(reach, M, y - 11, sans, 9, QUIET); y -= 12; }
 
     [biz.email, biz.phone].filter(Boolean).forEach(function (l) {
       text(l, M, y - 11, sans, 9, QUIET); y -= 12;

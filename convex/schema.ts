@@ -226,6 +226,10 @@ export default defineSchema({
     /* Drafted by a recurring project's schedule: which project, and the
        period it bills (its first and last day). */
     schedule: v.optional(v.object({ project: v.string(), period: v.string(), until: v.string() })),
+    /* In a company: the person named as its contact, copied on when the
+       invoice is made or while it is a draft (October 2026), so a sent
+       invoice never changes under the client. */
+    contact: v.optional(v.object({ id: v.string(), name: v.string(), title: v.string(), email: v.string(), phone: v.string() })),
     createdAt: v.number(),
     /* In a team's space: the team. userId is then who wrote the row. */
     teamId: v.optional(v.id("teams")),
