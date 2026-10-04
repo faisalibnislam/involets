@@ -64,7 +64,7 @@ function SiteHeader({ page }) {
 
 const FOOTER_COLUMNS = [
   ['Product', [['/features', 'All features'], ['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/clients-and-projects', 'Clients and projects'], ['/features/reports', 'Reports'], ['/features/teams', 'Teams'], ['/pricing', 'Pricing']]],
-  ['More', [['/features/desktop', 'The desk'], ['/features/app-store', 'App Store'], ['/features/security', 'Security and privacy'], ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app']]],
+  ['More', [['/features/desktop', 'The desk'], ['/features/app-store', 'App Store'], ['/features/security', 'Security and privacy'], ['/extension', 'Chrome extension'], ['/mac', 'Mac app']]],
   ['Who it is for', [['/for/freelancers', 'Freelancers'], ['/for/agencies', 'Small agencies and studios'], ['/for/consultants', 'Consultants']]],
   ['Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/help/contact-support', 'Contact support'], ['/app', 'Open your desk']]],
   ['Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']]],

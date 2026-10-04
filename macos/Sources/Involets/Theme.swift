@@ -3,112 +3,63 @@ import SwiftUI
 
 /* The product's paper, in Swift.
  *
- * These are the design system's own tokens, copied rather than read, and the
- * copying is the part to be careful about. Every value here appears in
- * `_ds/…/tokens/colors.css` under the name in the comment beside it, and the
- * list is deliberately short: only what the panel actually draws. A token
- * that is not on this list is one the panel does not use, and adding a
- * colour here that is not in that file is how an app starts looking almost
+ * October 2026: the panel is drawn exactly as the Chrome extension's popup
+ * is, which is the desk's own timer panel (IVC.TimerPanel) under the
+ * popup's head. White paper, black ink, the one blue as a fill, pills for
+ * every control, Inter for words and Inter Tight for figures. No material
+ * and no Liquid Glass: those made the Mac a different-looking product from
+ * the one in the browser beside it.
+ *
+ * These are the values app/skin.css resolves the design system's tokens to,
+ * copied rather than read. Every one appears in that file (or the design
+ * system's tokens it re-points) under the name in the comment beside it,
+ * and the list is deliberately short: only what the panel draws. Adding a
+ * colour here that is not in skin.css is how an app starts looking almost
  * like the product.
  *
- * The web panel resolved these at run time and got them right for free. The
- * price of drawing natively is this list; the price of not drawing natively
- * was an origin, a bundler, two megabytes of React and a set of icons that
- * would not load.
+ * Light only, like the extension and the desk. The panel forces the aqua
+ * appearance (Panel.swift, AppDelegate.swift), so a system control that
+ * slips through still draws on white.
  */
 enum Paper {
-  /* the warm scale — paper, and the ink on it */
-  static let paper = tone(0xFFFDF9, 0x211E19)        // --surface-paper / --warm-900
-  static let raised = tone(0xFFFFFF, 0x35312B)       // --surface-raised / --warm-800
-  static let sunken = tone(0xF6F2EA, 0x12100C)       // --warm-100 / --warm-950
-  static let title = tone(0x12100C, 0xFAF7F1)        // --warm-950 / --warm-50
-  static let body = tone(0x211E19, 0xF6F2EA)         // --warm-900 / --warm-100
-  static let secondary = tone(0x544E45, 0xD9D0BF)    // --warm-700 / --warm-300
-  static let muted = tone(0x756E63, 0xBFB5A2)        // --warm-600 / --warm-400
-  static let faint = tone(0x9C9384, 0x9C9384)        // --warm-500, which reads on both
+  static let raised = Color(hex: 0xFFFFFF)           // --surface-raised / --surface-paper
+  static let sunken = Color(hex: 0xEDF1F3)           // --surface-sunken / --p-grey-1
+  static let grey2 = Color(hex: 0xDDE1E3)            // --p-grey-2
+  static let title = Color(hex: 0x000000)            // --text-title / --text-body
+  static let secondary = Color(hex: 0x474747)        // --text-secondary (black 72% on white)
+  static let muted = Color(hex: 0x616161)            // --text-muted (black 62% on white)
+  static let faint = Color(hex: 0x616161)            // --text-faint, which skin.css lifts to muted
 
-  /* the one blue, #B0E1F5 (--p-blue / --p-sky in app/skin.css), which is
-     what "running" looks like everywhere in Involets. It is a FILL, never
-     words: too pale to read as text, so what sits on it is black, and text
-     that used to be the accent is the ordinary ink. The same in both
-     appearances, as on the web. */
-  static let accent = tone(0xB0E1F5, 0xB0E1F5)       // --p-blue
-  static let accentSurface = tone(0xE3F4FB, 0x34474F) // the blue at 35% on paper / on dark paper
-  /* what sits ON the accent when the accent is the fill */
-  static let onAccent = tone(0x000000, 0x000000)
-  /* the accent as a fill: a switch that is on, a prominent button */
-  static let accentFill = tone(0xB0E1F5, 0xB0E1F5)   // --p-blue
+  /* the one blue, #B0E1F5 (--p-blue / --p-sky), which is what "running"
+     looks like everywhere in Involets. A FILL, never words: too pale to read
+     as text, so what sits on it is black. */
+  static let accent = Color(hex: 0xB0E1F5)           // --accent
+  static let accentSurface = Color(hex: 0xD8F0FA)    // --accent-surface (the blue 50% on white)
+  static let accentHover = Color(hex: 0xEEF8FC)      // the blue 16% on white: a lit menu row
 
-  /* the tinted papers: butter for a question, sage kept for a confirmation */
-  static let butter = tone(0xFBF3DA, 0x584512)       // --but-100 / --but-800
-  static let butterEdge = tone(0xF6E5B2, 0x6E561A)   // --but-200 / a step above but-800
-  static let sage = tone(0xE5EEE3, 0x2F4E2D)         // --sag-100 / --sag-800
-  static let sageEdge = tone(0xCADDC7, 0x3D6339)     // --sag-200 / a step above sag-800
+  /* the tinted papers: butter for a question or a warning */
+  static let butter = Color(hex: 0xFEF3D5)           // --paper-butter
+  static let butterEdge = Color(hex: 0xFEE5A0)       // --edge-butter
+  static let cream = Color(hex: 0xEDF1F3)            // --paper-cream
+  static let lavender = Color(hex: 0xF1F9FD)         // --paper-lavender
 
-  /* --border-hairline and --border-subtle are one ink at two strengths, and
-     the ink changes ends with the paper */
-  static let hairline = ink(0x211E19, 0.07, 0xFFFFFF, 0.07)
-  static let border = ink(0x211E19, 0.10, 0xFFFFFF, 0.14)
+  static let coral = Color(hex: 0xA0261E)            // --ink-coral: what ends something
 
-  /* The window that holds the panel when it is pinned is painted with this,
-     so its title bar is the same colour as the head underneath it. */
-  static var nsPaper: NSColor { NSColor(name: nil) { appearance in
-    dark(appearance) ? rgb(0x211E19, 1) : rgb(0xFFFDF9, 1)
-  } }
+  /* --border-hairline and --border-subtle: one ink at two strengths */
+  static let hairline = Color.black.opacity(0.08)
+  static let border = Color.black.opacity(0.13)
 
-  /* DARK MODE IS NOT A SECOND DESIGN.
-   *
-   * Every value above is one of the design system's own tokens at each end
-   * of the same ramp: paper is warm-900 instead of surface-paper, ink is
-   * warm-50 instead of warm-950, and the accent swaps lav-600 for lav-200
-   * because a colour chosen to be read on cream cannot be read on coal.
-   *
-   * It matters more here than on the website. A menu bar panel drops out of
-   * a dark bar at eleven at night, and a cream rectangle doing that is a
-   * torch in the face. The panel was briefly nailed to light -- it had to
-   * be, because the controls were picking their own colours and drawing
-   * white on cream -- and being nailed to light is exactly what makes an
-   * app feel like it was ported rather than written here.
-   */
-  private static func tone(_ light: UInt32, _ dark: UInt32) -> Color {
-    Color(nsColor: NSColor(name: nil) { appearance in
-      Paper.dark(appearance) ? rgb(dark, 1) : rgb(light, 1)
-    })
-  }
-
-  private static func ink(_ light: UInt32, _ lightAlpha: Double, _ darkHex: UInt32, _ darkAlpha: Double) -> Color {
-    Color(nsColor: NSColor(name: nil) { appearance in
-      Paper.dark(appearance) ? rgb(darkHex, darkAlpha) : rgb(light, lightAlpha)
-    })
-  }
-
-  private static func dark(_ appearance: NSAppearance) -> Bool {
-    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-  }
-
-  private static func rgb(_ hex: UInt32, _ alpha: Double) -> NSColor {
-    NSColor(
-      srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
-      green: CGFloat((hex >> 8) & 0xFF) / 255,
-      blue: CGFloat(hex & 0xFF) / 255,
-      alpha: CGFloat(alpha)
-    )
-  }
+  /* the window that holds the panel when it is pinned */
+  static let nsRaised = NSColor.white
 }
 
-/* Two faces, and both of them are already on the Mac.
- *
- * Public Sans is carried in the design system as a variable woff2, and
- * CoreText reads woff2 — so the app registers the same file the website
- * serves rather than shipping a second copy in another format.
- *
- * The figures are set in the serif the token asks for. `--font-serif` is
- * "Recoleta", then Iowan Old Style; Recoleta is licensed for the site and
- * has never been carried into the extension, so every big numeral in the
- * popup has in fact been Iowan Old Style all along. It is a system face
- * here, which means the native panel sets them in exactly what the web one
- * did.
- */
+/* The two faces the desk and the extension use, from the same files the
+   website serves (public/app/fonts, copied in by build.sh). CoreText reads
+   woff2, so there is no second copy in another format to keep in step.
+
+   Both are variable files, and a variable file is asked for by its named
+   instance's PostScript name: "Inter-Regular_Medium", not "Inter-Medium",
+   which CoreText does not know and quietly answers with Helvetica. */
 enum Face {
   private static var registered = false
 
@@ -116,45 +67,42 @@ enum Face {
     guard !registered else { return }
     registered = true
     let fonts = Bundle.main.resourceURL!.appendingPathComponent("web/fonts", isDirectory: true)
-    for name in ["public-sans-latin.woff2", "public-sans-latin-italic.woff2"] {
+    for name in ["inter-latin-wght-normal.woff2", "inter-tight-latin-wght-normal.woff2"] {
       let url = fonts.appendingPathComponent(name)
       guard FileManager.default.fileExists(atPath: url.path) else { continue }
       CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
     }
   }
 
-  /* Kept, because NSFont(name:size:) is a lookup by PostScript name and the
-     panel asks for the same dozen fonts on every single frame. */
   private static var cache: [String: Font] = [:]
 
-  /* By PostScript name: the variable file reports its family as "Public Sans
-     Thin", which is true of one instance of it and useless for asking. */
+  /* Inter, for words. Regular for most text, Medium for emphasis (the
+     desk's --fw-semibold is Medium too), and nothing Bold. */
   static func sans(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
-    let key = "\(weight.postScript)-\(size)"
-    if let font = cache[key] { return font }
-    register()
-    let font = NSFont(name: weight.postScript, size: size).map(Font.init)
-      ?? .system(size: size, weight: weight.system)
-    cache[key] = font
-    return font
+    named("Inter-Regular" + weight.suffix, size: size, fallback: weight.system)
   }
 
-  static func figure(_ size: CGFloat) -> Font {
-    let key = "figure-\(size)"
+  /* Inter Tight, for figures: the timer, a row's duration, a total. */
+  static func figure(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
+    named("InterTight-Regular" + weight.suffix, size: size, fallback: weight.system)
+  }
+
+  private static func named(_ name: String, size: CGFloat, fallback: Font.Weight) -> Font {
+    let key = "\(name)-\(size)"
     if let font = cache[key] { return font }
-    let font = NSFont(name: "IowanOldStyle-Roman", size: size).map(Font.init)
-      ?? .system(size: size, design: .serif)
+    register()
+    let font = NSFont(name: name, size: size).map(Font.init) ?? .system(size: size, weight: fallback)
     cache[key] = font
     return font
   }
 
   enum Weight {
     case regular, medium, semibold
-    var postScript: String {
+    var suffix: String {
       switch self {
-      case .regular: return "PublicSansRoman-Regular"
-      case .medium: return "PublicSansRoman-Medium"
-      case .semibold: return "PublicSansRoman-SemiBold"
+      case .regular: return ""
+      case .medium: return "_Medium"
+      case .semibold: return "_SemiBold"
       }
     }
     var system: Font.Weight {
@@ -164,6 +112,90 @@ enum Face {
       case .semibold: return .semibold
       }
     }
+  }
+}
+
+/* The extension's icons are Lucide (the design system's Icon), so the Mac's
+   are too: the same SVGs, copied in by build.sh with their stroke made
+   black, drawn as templates so they take whatever ink they are given. An
+   SF Symbol beside the web's Lucide is a second icon set. */
+struct Glyph: View {
+  var name: String
+  var size: CGFloat = 14
+  var color: Color = Paper.title
+
+  private static var images: [String: NSImage] = [:]
+
+  static func image(_ name: String) -> NSImage? {
+    if let cached = images[name] { return cached }
+    guard
+      let url = Bundle.main.url(forResource: name, withExtension: "svg", subdirectory: "Resources/icons"),
+      let image = NSImage(contentsOf: url)
+    else { return nil }
+    image.isTemplate = true
+    images[name] = image
+    return image
+  }
+
+  var body: some View {
+    if let image = Self.image(name) {
+      Image(nsImage: image)
+        .renderingMode(.template)
+        .resizable()
+        .interpolation(.high)
+        .frame(width: size, height: size)
+        .foregroundStyle(color)
+        .accessibilityHidden(true)
+    } else {
+      Color.clear.frame(width: size, height: size)
+    }
+  }
+}
+
+/* The account's picture: an uploaded photo (a data URL) wins, then one of
+   the sixteen drawn avatars (app/avatars, copied in by build.sh), then the
+   first letter of the name on the one blue. */
+struct AvatarView: View {
+  var who: Snapshot.Who?
+  var size: CGFloat = 26
+
+  private static var cache: [String: NSImage] = [:]
+
+  private var image: NSImage? {
+    guard let who = who else { return nil }
+    if let photo = who.photo, photo.hasPrefix("data:"), let comma = photo.firstIndex(of: ",") {
+      if let hit = Self.cache[photo] { return hit }
+      let b64 = String(photo[photo.index(after: comma)...])
+      if let data = Data(base64Encoded: b64), let img = NSImage(data: data) {
+        Self.cache[photo] = img
+        return img
+      }
+    }
+    let id = (who.avatar?.isEmpty == false ? who.avatar! : "av-01")
+    if let hit = Self.cache[id] { return hit }
+    if let url = Bundle.main.url(forResource: id, withExtension: "png", subdirectory: "Resources/avatars"),
+       let img = NSImage(contentsOf: url) {
+      Self.cache[id] = img
+      return img
+    }
+    return nil
+  }
+
+  var body: some View {
+    Group {
+      if let image = image {
+        Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+      } else {
+        ZStack {
+          Paper.accent
+          Text(String((who?.name ?? who?.email ?? "?").prefix(1)).uppercased())
+            .font(Face.sans(size * 0.42, .medium)).foregroundStyle(Paper.title)
+        }
+      }
+    }
+    .frame(width: size, height: size)
+    .clipShape(Circle())
+    .overlay(Circle().strokeBorder(Color.black.opacity(0.1), lineWidth: 1))
   }
 }
 

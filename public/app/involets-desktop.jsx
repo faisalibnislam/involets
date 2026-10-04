@@ -2720,6 +2720,20 @@ function Desk(props) {
     try { window.open('/extension', '_blank', 'noopener,noreferrer'); } catch (e) {}
     setToast({ tone: 'neutral', message: 'The extension opened in a new tab' });
   };
+  /* The Mac app is one file (macos/build.sh --dmg, MAC_DMG in
+     site/legal.mjs), so this downloads it rather than sending you to a page
+     to press another button. The page is a click away in the toast. */
+  const getMac = () => {
+    try {
+      const a = document.createElement('a');
+      a.href = '/downloads/Involets.dmg';
+      a.download = 'Involets.dmg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {}
+    setToast({ tone: 'neutral', message: 'Involets.dmg is downloading. Open it and drag Involets into Applications.', actionLabel: 'How to install', onAction: () => { try { window.open('/help/use-the-mac-app', '_blank', 'noopener,noreferrer'); } catch (e) {} } });
+  };
 
   const resetDesktop = () => {
     setWidgetPos({});
@@ -2735,6 +2749,7 @@ function Desk(props) {
     { id: 'overview', label: 'Window overview', icon: 'layout-grid', onSelect: () => setOverview(true) },
     { id: 'widgets', label: 'Widgets…', icon: 'layout-dashboard', onSelect: () => setGallery(true) },
     { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'command', hint: '?', onSelect: () => setShortcuts(true) },
+    { id: 'mac', label: 'Download for Mac', icon: 'laptop', onSelect: getMac },
     { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
     { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
     { divider: true },
@@ -2876,6 +2891,7 @@ function Desk(props) {
         onCurrency={useCurrency}
         onToast={setToast}
         onGetExtension={getExtension}
+        onGetMac={getMac}
         tab={settingsTab}
         onTab={setSettingsTab}
         biz={biz}
@@ -3268,7 +3284,8 @@ function Desk(props) {
                   items={[
                     { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
                     { divider: true },
-    { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
+                    { id: 'mac', label: 'Download for Mac', icon: 'laptop', onSelect: getMac },
+                    { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
                     { id: 'support', label: 'Support', icon: 'life-buoy', onSelect: () => open('support') },
                     { id: 'privacy', label: 'Privacy policy', icon: 'shield', onSelect: () => open('privacy') },
                     { id: 'terms', label: 'Terms of service', icon: 'scale', onSelect: () => open('terms') },

@@ -78,6 +78,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
     panel.preload()
     popover.contentViewController = panel
+    /* Light, always: the panel is the extension's popup, which is white
+       paper whatever the Mac is set to (Theme.swift). */
+    popover.appearance = NSAppearance(named: .aqua)
     popover.behavior = .transient
     popover.animates = false
 
@@ -510,7 +513,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
       window.isMovableByWindowBackground = true
       /* The panel's own paper, so the title bar reads as part of it rather
          than as a grey strip above it. */
-      window.backgroundColor = Paper.nsPaper
+      window.backgroundColor = Paper.nsRaised
+      window.appearance = NSAppearance(named: .aqua)
       /* Above ordinary windows, because the point of it is to stay in sight
          while you work in something else. */
       window.level = .floating

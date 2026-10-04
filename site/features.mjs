@@ -1,7 +1,7 @@
 /* /features and one page per feature. The order and the short names come from
    FEATURE_NAV in layout.mjs; the pages themselves are below. Claims are held
    to what the desk does today — no budgets, no emailing invoices, no payments
-   taken, nothing about the Mac app (it is not something people can download). */
+   taken. The Mac app is a download (/mac), and is described as one. */
 import { page, icon, arrow, tick, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
 import { articleBySlug } from './help.mjs';
 import { extensionMock, macMock, teamMock, mockShot } from './mocks.mjs';
@@ -277,6 +277,7 @@ function featurePage(slug) {
         <h3 class="h3">In your menu bar</h3>
         <p>The running time sits next to your clock. Click it for the week, start or stop, and add time. Right-click lists today's projects. It connects from your desk with one click, no password.</p>
         ${macMock()}
+        <div class="btn-row"><a class="btn btn-paper" href="/mac">Get the Mac app ${arrow()}</a></div>
       </div>
     </div>
   </div>
@@ -387,7 +388,7 @@ function overview() {
     <div class="cards">
       ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3 class="serif-title">${esc(o.name)}</h3><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
       <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h3 class="serif-title">Chrome extension</h3><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
-      <a class="card" href="/features/time-tracking#mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
+      <a class="card" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
       <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Pricing</h3><p>Free for personal use. $6 a month for a whole team.</p><span class="go">See pricing ${arrow()}</span></a>
     </div>
   </div>

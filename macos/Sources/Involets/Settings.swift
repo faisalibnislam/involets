@@ -8,9 +8,11 @@ import SwiftUI
  * account and is set on the desk, where it follows you between machines. A
  * second copy of any of that here would be a second copy to drift.
  *
- * Drawn the way System Settings draws its panes: the product's mark at the
- * top with the version under it, grouped cards of switches, each with the
- * sentence that says what it does, and the account in a card of its own.
+ * Drawn the way the desk draws Settings (October 2026): white paper, the
+ * product's mark at the top with the version under it, cards with a hairline
+ * edge, each switch with the sentence that says what it does, and the
+ * account in a card of its own. The design system's switch and pills, not
+ * the system's, so this window and the panel are one product.
  * The legal pages and the copyright are at the foot and are there whether
  * or not this Mac is connected -- they are about the product, not the
  * account.
@@ -45,6 +47,8 @@ final class SettingsWindowController: NSWindowController {
     window.titlebarAppearsTransparent = true
     window.isMovableByWindowBackground = true
     window.isReleasedWhenClosed = false
+    window.appearance = NSAppearance(named: .aqua)
+    window.backgroundColor = Paper.nsRaised
     super.init(window: window)
 
     let host = NSHostingView(rootView: SettingsView(model: model) { [weak window] in
@@ -109,9 +113,15 @@ final class SettingsModel: ObservableObject {
     dock = DockPresence.isOn
     hotkey = Hotkey.shared.isEnabled
     barTime = MenuBarTime.isOn
-    let session = store.get(["session"])["session"] as? [String: Any]
+    let kept = store.get(["session", "snapshotCache"])
+    let session = kept["session"] as? [String: Any]
     connected = session != nil
-    email = session?["email"] as? String
+    /* A session handed over by Connect carries no address of its own; the
+       last week fetched does, in its `who`, which is where the panel's head
+       reads it too. */
+    let payload = (kept["snapshotCache"] as? [String: Any])?["payload"] as? [String: Any]
+    let who = payload?["who"] as? [String: Any]
+    email = (session?["email"] as? String) ?? (who?["email"] as? String) ?? (payload?["email"] as? String)
   }
 
   func setLogin(_ on: Bool) { LoginItem.set(on); refresh() }
@@ -164,10 +174,10 @@ struct SettingsView: View {
     VStack(spacing: 0) {
       /* The mark, and which build this is. */
       VStack(spacing: 8) {
-        Wordmark(height: 28)
+        Wordmark(height: 24)
         Text(model.version)
-          .font(Face.sans(11))
-          .foregroundStyle(.secondary)
+          .font(Face.sans(12))
+          .foregroundStyle(Paper.muted)
           .textSelection(.enabled)
       }
       .padding(.top, 34)
@@ -215,7 +225,8 @@ struct SettingsView: View {
     .padding(.horizontal, 22)
     .frame(width: Self.width)
     .fixedSize(horizontal: false, vertical: true)
-    .background(.regularMaterial)
+    .background(Paper.raised)
+    .environment(\.colorScheme, .light)
   }
 }
 
@@ -226,18 +237,16 @@ private struct SettingsGroup<Content: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(title)
-        .font(Face.sans(11, .semibold))
-        .foregroundStyle(.secondary)
+      Text(title.uppercased())
+        .font(Face.sans(11, .medium)).tracking(0.66)
+        .foregroundStyle(Paper.muted)
         .padding(.leading, 4)
       VStack(spacing: 0) { content }
         .background(
-          RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(Color(nsColor: .controlBackgroundColor).opacity(0.7))
+          RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.raised)
         )
         .overlay(
-          RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5)
+          RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Paper.border)
         )
     }
     .padding(.bottom, 16)
@@ -246,7 +255,7 @@ private struct SettingsGroup<Content: View>: View {
 
 private struct RowDivider: View {
   var body: some View {
-    Divider().padding(.leading, 14)
+    Paper.hairline.frame(height: 1).padding(.leading, 14)
   }
 }
 
@@ -262,20 +271,15 @@ private struct SwitchRow: View {
     HStack(alignment: .center, spacing: 16) {
       VStack(alignment: .leading, spacing: 3) {
         Text(title)
-          .font(Face.sans(13, .medium))
-          .foregroundStyle(enabled ? .primary : .secondary)
+          .font(Face.sans(14, .medium))
+          .foregroundStyle(enabled ? Paper.title : Paper.muted)
         Text(detail)
-          .font(Face.sans(11.5))
-          .foregroundStyle(.secondary)
+          .font(Face.sans(13))
+          .foregroundStyle(Paper.muted)
           .fixedSize(horizontal: false, vertical: true)
       }
       Spacer(minLength: 8)
-      Toggle(title, isOn: $isOn)
-        .labelsHidden()
-        .toggleStyle(.switch)
-        .controlSize(.small)
-        .tint(Paper.accentFill)
-        .disabled(!enabled)
+      Switch(isOn: $isOn, enabled: enabled)
         .accessibilityLabel(title)
         .accessibilityHint(detail)
     }
@@ -292,34 +296,26 @@ private struct AccountRow: View {
 
   var body: some View {
     HStack(alignment: .center, spacing: 12) {
-      ZStack {
-        Circle().fill(model.connected ? Paper.accentFill : Color(nsColor: .tertiaryLabelColor).opacity(0.35))
-        Image(systemName: model.connected ? "person.fill" : "link")
-          .font(.system(size: 14, weight: .semibold))
-          .foregroundStyle(model.connected ? Color.white : Color.secondary)
-      }
-      .frame(width: 32, height: 32)
+      Glyph(name: model.connected ? "user" : "link", size: 16, color: Paper.title)
+        .frame(width: 34, height: 34)
+        .background(Circle().fill(model.connected ? Paper.accent : Paper.sunken))
 
       VStack(alignment: .leading, spacing: 3) {
         Text(model.connected ? "Connected" : "Not connected")
-          .font(Face.sans(13, .medium))
+          .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
         Text(model.connected
              ? (model.email ?? "your account")
              : "Connecting opens Involets in your browser and hands the session back.")
-          .font(Face.sans(11.5))
-          .foregroundStyle(.secondary)
+          .font(Face.sans(13))
+          .foregroundStyle(Paper.muted)
           .fixedSize(horizontal: false, vertical: true)
           .textSelection(.enabled)
       }
       Spacer(minLength: 8)
       if model.connected {
-        Button("Disconnect…") { model.disconnect() }
-          .controlSize(.regular)
+        PillButton(title: "Disconnect…", style: .secondary) { model.disconnect() }
       } else {
-        Button("Connect this Mac…") { model.connect() }
-          .buttonStyle(.borderedProminent)
-          .tint(Paper.accentFill)
-          .controlSize(.regular)
+        PillButton(title: "Connect this Mac", style: .primary) { model.connect() }
       }
     }
     .padding(.horizontal, 14)
@@ -344,15 +340,15 @@ private struct Footer: View {
         FooterLink(title: "involets.com", path: "")
       }
       Text(copyright + ". All rights reserved.")
-        .font(Face.sans(11))
-        .foregroundStyle(.tertiary)
+        .font(Face.sans(12))
+        .foregroundStyle(Paper.muted)
     }
     .frame(maxWidth: .infinity)
   }
 
   private struct Dot: View {
     var body: some View {
-      Text("·").font(Face.sans(11)).foregroundStyle(.tertiary)
+      Text("·").font(Face.sans(12)).foregroundStyle(Paper.muted)
     }
   }
 
@@ -364,8 +360,8 @@ private struct Footer: View {
     var body: some View {
       Link(destination: Site.url.appendingPathComponent(path)) {
         Text(title)
-          .font(Face.sans(11.5, .medium))
-          .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+          .font(Face.sans(12, .medium))
+          .foregroundStyle(hovering ? Paper.title : Paper.secondary)
           .underline(hovering)
       }
       .buttonStyle(.plain)

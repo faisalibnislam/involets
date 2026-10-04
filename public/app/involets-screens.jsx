@@ -3578,7 +3578,7 @@ const NOW_IN = (tz) => {
    defaultValue and no handler: it could be typed in and it saved nothing.
    These write to IV.business and bump, which is what the store turns into a
    persist — the same path every other edit on the desk takes. */
-function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: tabProp, onTab, brand, onBrand, wallpaper , track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
+function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetMac, tab: tabProp, onTab, brand, onBrand, wallpaper , track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
   const photoInput = React.useRef(null);
   const IV = window.IV;
   const [, bumpDefaults] = React.useReducer((n) => n + 1, 0);
@@ -3898,6 +3898,20 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, tab: t
                 </div>
               </div>
             </Card>
+            {onGetMac ? (
+              <Card padding="lg" tint="sky">
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, flexWrap: 'wrap' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 52, height: 52, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid rgb(var(--shadow-ink) / .10)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
+                    <Icon name="laptop" size={28} color="var(--ink-sky)" />
+                  </span>
+                  <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                    <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Mac app</h2>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>The same timer in your Mac's menu bar, with the running time beside your clock. For macOS 13 or later, Apple silicon and Intel.</p>
+                    <Button size="md" iconLeft="download" onClick={onGetMac}>Download for Mac</Button>
+                  </div>
+                </div>
+              </Card>
+            ) : null}
           </div>
         ) : tab === 'profile' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>

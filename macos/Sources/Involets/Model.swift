@@ -13,6 +13,10 @@ struct Snapshot: Decodable {
   var connected = false
   var offline = false
   var email: String?
+  /* whose account: the popup's head reads the name, the address and the
+     picture from it (api/extension.js; the worker keeps the last one for
+     when it is offline) */
+  var who: Who?
   var today: String?
   var running: Running?
   var week: [WeekDay] = []
@@ -41,6 +45,7 @@ struct Snapshot: Decodable {
     connected = ((try? c.decodeIfPresent(Bool.self, forKey: .connected)) ?? nil) ?? false
     offline = ((try? c.decodeIfPresent(Bool.self, forKey: .offline)) ?? nil) ?? false
     email = try? c.decodeIfPresent(String.self, forKey: .email) ?? nil
+    who = try? c.decodeIfPresent(Who.self, forKey: .who) ?? nil
     today = try? c.decodeIfPresent(String.self, forKey: .today) ?? nil
     running = try? c.decodeIfPresent(Running.self, forKey: .running) ?? nil
     week = ((try? c.decodeIfPresent([WeekDay].self, forKey: .week)) ?? nil) ?? []
@@ -54,7 +59,23 @@ struct Snapshot: Decodable {
   init() {}
 
   enum CodingKeys: String, CodingKey {
-    case connected, offline, email, today, running, week, projects, entries, awaySince, awayKind, pending
+    case connected, offline, email, who, today, running, week, projects, entries, awaySince, awayKind, pending
+  }
+
+  struct Who: Decodable {
+    var name: String?
+    var email: String?
+    var avatar: String?
+    var photo: String?
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      name = try? c.decodeIfPresent(String.self, forKey: .name) ?? nil
+      email = try? c.decodeIfPresent(String.self, forKey: .email) ?? nil
+      avatar = try? c.decodeIfPresent(String.self, forKey: .avatar) ?? nil
+      photo = try? c.decodeIfPresent(String.self, forKey: .photo) ?? nil
+    }
+    enum CodingKeys: String, CodingKey { case name, email, avatar, photo }
   }
 
   struct Running: Decodable {

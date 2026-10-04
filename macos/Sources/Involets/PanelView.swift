@@ -1,27 +1,29 @@
 import SwiftUI
 
-/* The panel, in the Mac's own materials.
+/* The panel, drawn the way the Chrome extension's popup is drawn.
  *
- * Three versions of this have existed, and each was right about something.
+ * Four versions of this have existed. The Chrome popup in a web view (right,
+ * and unable to be a Mac app); the product's paper drawn natively; the Mac's
+ * own materials and Liquid Glass; and this one, October 2026, which is the
+ * second idea done properly: the popup, line for line, in SwiftUI.
  *
- * The first was the Chrome popup in a web view: correct, and unable to be a
- * Mac app — no origin, no network, no keyboard, four megabytes.
+ * The popup is the desk's own timer panel (IVC.TimerPanel in
+ * involets-chrome.jsx) under a head with the wordmark and the account
+ * (Head in involets-ext.jsx). So this is too:
  *
- * The second drew the product's paper natively: the right structure, and
- * still a web page's idea of a surface. A flat cream rectangle dropping out
- * of the menu bar is a picture of an app rather than an app. It does not
- * pick up what is behind it, it does not dim when the window loses focus,
- * and in dark mode it is a torch.
+ *   head      the wordmark, then whose account, which opens a menu
+ *   day row   ‹ TODAY • 4 OCT ›, and Today when you have walked away from it
+ *   week      seven days: a letter in a circle, the day's total under it
+ *   rows      client, project, the time, what it was; play or stop, and ⋯
+ *   footer    Add time, Open Timesheet
  *
- * This one is built from what the system provides: a material for the
- * surface, Liquid Glass for the controls, and the system's own label styles
- * so text has the vibrancy everything else on screen has. What stays
- * Involets is the part that should — the accent that means "running", the
- * two faces, the way a duration is written, and the words.
- *
- * Liquid Glass is asked for by availability rather than assumed, and
- * everything glassy has a bordered fill behind it for a Mac that has none.
+ * Its measures are the web's: 330 wide, 12 of paper round the panel, the
+ * same type sizes, the same pills. What the Mac adds is only what a Mac
+ * needs, and it is drawn in the same hand: the away question, keeping the
+ * panel open, and Settings, all reached from the account's menu.
  */
+let panelWidth: CGFloat = 330
+
 struct PanelView: View {
   @ObservedObject var model: PanelModel
   var pinned: Bool
@@ -34,94 +36,157 @@ struct PanelView: View {
     Group {
       switch model.phase {
       case .loading:
-        Text("One moment…")
-          .font(Face.sans(13))
-          .foregroundStyle(.secondary)
-          .frame(width: 380, height: 168)
+        VStack(spacing: 0) {
+          Head(model: model, pinned: pinned, onPin: onPin, onOpen: onOpen, onSettings: onSettings)
+          Text("One moment…")
+            .font(Face.sans(13)).foregroundStyle(Paper.muted)
+            .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
+            .padding(.horizontal, 16).padding(.vertical, 22)
+        }
+        .frame(width: panelWidth)
       case .signedOut:
         Welcome(onConnect: onConnect, onOpen: { onOpen(nil) })
       case .ready:
         working
       }
     }
-    .background(.regularMaterial)
+    .background(Paper.raised)
+    .environment(\.colorScheme, .light)
   }
 
   private var working: some View {
     VStack(spacing: 0) {
-      DayBar(model: model)
-      WeekStrip(model: model)
+      Head(model: model, pinned: pinned, onPin: onPin, onOpen: onOpen, onSettings: onSettings)
 
+      if model.snapshot.offline {
+        Strip(icon: "cloud-off", text: model.isRunning
+              ? "The clock keeps running. It syncs when you are back."
+              : ((model.snapshot.pending ?? 0) > 0
+                 ? "\(model.snapshot.pending ?? 0) waiting, and sent the moment you are back."
+                 : "Start and stop are kept here and sent when you are back."))
+      }
       if let trouble = model.trouble { Trouble(text: trouble) { model.trouble = nil } }
       if model.snapshot.awaySince != nil { Away(model: model) }
-      if model.snapshot.offline {
-        OfflineStrip(running: model.isRunning, pending: model.snapshot.pending ?? 0)
+
+      VStack(spacing: 0) {
+        if let draft = model.sheet {
+          AddTime(model: model, draft: draft)
+        } else {
+          DayRow(model: model)
+          WeekStrip(model: model)
+          Rows(model: model, onOpen: onOpen)
+          Footer(model: model, onOpen: onOpen)
+        }
       }
-
-      Divider()
-
-      if let draft = model.sheet {
-        AddTime(model: model, draft: draft)
-      } else {
-        Rows(model: model, onOpen: onOpen)
-      }
-
-      Divider()
-      Toolbar(model: model, pinned: pinned, onPin: onPin, onOpen: onOpen, onSettings: onSettings)
+      .padding(12)
     }
-    .frame(width: 380)
+    .frame(width: panelWidth)
     .fixedSize(horizontal: false, vertical: true)
   }
 }
 
-/* --------------------------------------------------------------- the day */
+/* ------------------------------------------------------------------ head */
 
-/* The title bar: which day is on screen, or what is running.
- *
- * A panel wants a title the way a window does — something that says what you
- * are looking at before you read anything else. It is the selected day
- * rather than the app's name, because you know which app you opened and you
- * do not necessarily know which day the strip is sitting on. A running timer
- * outranks the date, because it is the reason you opened this. */
-private struct DayBar: View {
+/* The popup's head: the wordmark, and whose week this is. Name over address,
+   then the picture; the whole block is the button, and behind it is what
+   belongs there. In the browser that is Open Involets and Log out; a Mac adds
+   keeping the panel open and Settings, where disconnecting lives. */
+private struct Head: View {
+  @ObservedObject var model: PanelModel
+  var pinned: Bool
+  var onPin: () -> Void
+  var onOpen: (String?) -> Void
+  var onSettings: () -> Void
+  @State private var hot = false
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Wordmark(height: 16)
+      Spacer(minLength: 0)
+      if model.snapshot.offline {
+        HStack(spacing: 4) {
+          Glyph(name: "cloud-off", size: 11, color: Paper.title)
+          Text("Offline").font(Face.sans(11, .medium)).foregroundStyle(Paper.title)
+        }
+        .padding(.horizontal, 8).frame(height: 20)
+        .background(Capsule().fill(Paper.butter))
+        .overlay(Capsule().strokeBorder(Paper.butterEdge))
+      }
+      if pinned {
+        IconButton(icon: "pin-off", help: "Put the panel back in the menu bar", action: onPin)
+      }
+      PopMenu(items: menu) {
+        HStack(spacing: 8) {
+          VStack(alignment: .trailing, spacing: 1) {
+            Text(first).font(Face.sans(13, .medium)).foregroundStyle(Paper.title).lineLimit(1)
+            if let email = email {
+              Text(email).font(Face.sans(11)).foregroundStyle(Paper.faint).lineLimit(1).truncationMode(.middle)
+            }
+          }
+          .frame(maxWidth: 170, alignment: .trailing)
+          AvatarView(who: model.snapshot.who, size: 26)
+        }
+        .padding(EdgeInsets(top: 3, leading: 9, bottom: 3, trailing: 3))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hot ? Paper.sunken : Color.clear))
+        .contentShape(Rectangle())
+      }
+      .onHover { hot = $0 }
+      .help(email ?? "Your account")
+      .accessibilityLabel("Account: " + (email ?? first))
+    }
+    .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 10))
+    .frame(minHeight: 48)
+    .overlay(alignment: .bottom) { Paper.hairline.frame(height: 1) }
+  }
+
+  private var email: String? {
+    let e = model.snapshot.who?.email ?? model.snapshot.email
+    return (e?.isEmpty ?? true) ? nil : e
+  }
+
+  private var first: String {
+    let name = (model.snapshot.who?.name ?? "").trimmingCharacters(in: .whitespaces)
+    if let word = name.split(separator: " ").first { return String(word) }
+    if let email = email, let user = email.split(separator: "@").first { return String(user) }
+    return "Account"
+  }
+
+  private var menu: [MenuItem] {
+    [
+      .init(title: "Open Involets") { onOpen(nil) },
+      .init(title: pinned ? "Put the panel back in the menu bar" : "Keep the panel open", action: onPin),
+      .separator,
+      .init(title: "Settings…", action: onSettings),
+    ]
+  }
+}
+
+/* ------------------------------------------------------------- the day row */
+
+/* ‹ TODAY • 4 OCT ›, the desk's heading for the selected day: the arrows step
+   a day at a time and never past today, and Today comes back when you have
+   walked away from it. */
+private struct DayRow: View {
   @ObservedObject var model: PanelModel
 
   var body: some View {
-    let live = model.snapshot.liveEntry
-    let project = model.snapshot.project(live?.project)
-
-    HStack(spacing: 8) {
-      if live != nil {
-        /* What is running, and nothing more: the running row below carries
-           its time and its Stop, and a second copy of both up here was one
-           too many -- on a panel whose menu bar item already shows the time. */
-        Circle().fill(Paper.accent).frame(width: 7, height: 7)
-        Text(project?.name ?? "Running")
-          .font(Face.sans(13, .semibold)).lineLimit(1)
-        Spacer(minLength: 4)
-      } else {
-        /* The date in the middle, with the day's total off to one side --
-           laid over rather than beside it, so the title is centred on the
-           panel and not on whatever room the total happens to leave. */
-        ZStack {
-          Text(title).font(Face.sans(13, .semibold))
-          HStack {
-            Spacer(minLength: 0)
-            Text(hhmm(model.dayMinutes))
-              .font(Face.sans(12)).monospacedDigit()
-              .foregroundStyle(.secondary)
-          }
-        }
+    HStack(spacing: 6) {
+      IconButton(icon: "chevron-left", help: "Previous day") { model.stepDay(-1) }
+      Text(title.uppercased())
+        .font(Face.sans(11, .medium)).tracking(0.66)
+        .foregroundStyle(Paper.muted)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+      IconButton(icon: "chevron-right", help: "Next day", enabled: model.canStepForward) { model.stepDay(1) }
+      if !model.isOnToday {
+        PillButton(title: "Today", style: .ghost) { model.goToday() }
       }
     }
-    .padding(.horizontal, 12)
-    .padding(.vertical, 8)
-    .frame(height: 42)
+    .padding(EdgeInsets(top: 0, leading: 2, bottom: 6, trailing: 2))
   }
 
-  /* The selected day as the desk's panel names it: "14 Sep", and
-     "Today • 21 Sep" on today, so the date is there even when it is the
-     obvious one. One spelling across the menu bar, the widget, the
+  /* "14 Sep", and "Today • 21 Sep" on today, so the date is there even when
+     it is the obvious one. One spelling across the menu bar, the widget, the
      extension and this. */
   private var title: String {
     let date = Clock.text(model.day, "d MMM")
@@ -132,83 +197,47 @@ private struct DayBar: View {
 
 /* -------------------------------------------------------------- the week */
 
-/* Numbers rather than letters, because a date is what you are looking for
-   when you look back, and "W" does not say whether it was the 16th. The
-   weekday initials stay as column headings, the way a calendar does it.
-
-   The arrows are the point: /api/extension has always drawn the week around
-   whatever date it is handed, and nothing ever handed it one but today, so
-   no surface in this product could look back a week. */
 private struct WeekStrip: View {
   @ObservedObject var model: PanelModel
 
   var body: some View {
-    HStack(spacing: 0) {
-      /* A day at a time, selecting it; the strip turns over to the next
-         week only when the day walks off its edge. */
-      Step(symbol: "chevron.left", help: "The day before") { model.stepDay(-1) }
+    HStack(spacing: 2) {
       ForEach(model.cells) { cell in
         Day(model: model, cell: cell)
       }
-      Step(symbol: "chevron.right", help: "The day after") { model.stepDay(1) }
-        .disabled(!model.canStepForward)
-        .opacity(model.canStepForward ? 1 : 0.35)
     }
-    .padding(.horizontal, 6)
-    .padding(.bottom, 10)
+    .padding(EdgeInsets(top: 0, leading: 4, bottom: 12, trailing: 4))
+    .overlay(alignment: .bottom) { Paper.hairline.frame(height: 1) }
   }
 
-  private struct Step: View {
-    var symbol: String
-    var help: String
-    var action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-      Button(action: action) {
-        Image(systemName: symbol)
-          .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-          .frame(width: 20, height: 48)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(Press())
-      .onHover { hovering = $0 }
-      .help(help)
-      .accessibilityLabel(help)
-    }
-  }
-
+  /* A letter in a circle and the day's total under it. The chosen day is
+     the one blue with a black letter; today, when it is not chosen, is ringed
+     in it. */
   private struct Day: View {
     @ObservedObject var model: PanelModel
     var cell: PanelModel.Cell
-    @State private var hovering = false
 
     var body: some View {
-      let chosen = cell.day == model.day
+      let on = cell.day == model.day
       Button(action: { model.select(cell.day) }) {
         VStack(spacing: 3) {
-          Text(cell.heading)
-            .font(Face.sans(9, .medium)).tracking(0.6)
-            .foregroundStyle(cell.isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-          Text(cell.number)
-            .font(Face.sans(13, chosen ? .semibold : .regular))
-            .monospacedDigit()
-            .foregroundStyle(chosen ? AnyShapeStyle(Paper.onAccent) : AnyShapeStyle(.primary))
-            .frame(width: 27, height: 27)
-            .glassy(.circle, tint: chosen ? Paper.accent : nil, showing: chosen || hovering)
+          Text(String(cell.heading.prefix(1)))
+            .font(Face.sans(11, .medium))
+            .foregroundStyle(on || cell.isToday ? Paper.title : Paper.muted)
+            .frame(width: 22, height: 22)
+            .background(Circle().fill(on ? Paper.accent : Color.clear))
+            .overlay(Circle().strokeBorder(!on && cell.isToday ? Paper.accent : Color.clear, lineWidth: 1))
           /* Blank rather than 0:00 while the week is on its way: a total of
-             none and a total not yet known are different things, and saying
-             zero for a second is saying something untrue. */
+             none and a total not yet known are different things. */
           Text(cell.pending ? "·" : hhmm(cell.minutes))
-            .font(Face.sans(9)).monospacedDigit()
-            .foregroundStyle(cell.minutes > 0 && !cell.pending ? AnyShapeStyle(.secondary) : AnyShapeStyle(.quaternary))
+            .font(Face.sans(10)).monospacedDigit()
+            .foregroundStyle(on ? Paper.title : (cell.minutes > 0 ? Paper.secondary : Paper.faint))
         }
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
       }
       .buttonStyle(Press())
-      .onHover { hovering = $0 }
       .help(cell.long)
       .accessibilityLabel("\(cell.long), \(hhmm(cell.minutes))")
     }
@@ -217,12 +246,29 @@ private struct WeekStrip: View {
 
 /* ---------------------------------------------------------------- strips */
 
+/* A word on butter across the top, the popup's offline strip. */
+private struct Strip: View {
+  var icon: String
+  var text: String
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Glyph(name: icon, size: 12, color: Paper.secondary)
+      Text(text).font(Face.sans(11)).foregroundStyle(Paper.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, 14).padding(.vertical, 8)
+    .background(Paper.butter)
+    .overlay(alignment: .bottom) { Paper.butterEdge.frame(height: 1) }
+  }
+}
+
 /* The question nobody was ever asked: background.js has recorded the moment
    you went idle since the day it was written, /api/timer/trim has been able
    to stop the clock at that moment for just as long, and nothing ever put
    the question. It waits here rather than arriving as a notification — the
-   extension's own page promises no prompts about idle time, and a Mac having
-   a Notification Centre is not a reason to break it. */
+   extension's own page promises no prompts about idle time. */
 private struct Away: View {
   @ObservedObject var model: PanelModel
 
@@ -231,65 +277,43 @@ private struct Away: View {
     let minutes = max(1, Int(Date().timeIntervalSince(since) / 60))
     let locked = model.snapshot.awayKind == "locked"
 
-    VStack(alignment: .leading, spacing: 9) {
+    VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .top, spacing: 9) {
-        Image(systemName: locked ? "lock" : "clock.badge.exclamationmark")
-          .font(.system(size: 13))
-          .foregroundStyle(.secondary)
+        Glyph(name: locked ? "lock" : "clock", size: 14, color: Paper.secondary)
           .padding(.top, 1)
         Text("The clock kept going while \(locked ? "your Mac was locked" : "you were away") for about \(hm(minutes)).")
-          .font(Face.sans(12))
+          .font(Face.sans(13)).foregroundStyle(Paper.title)
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack(spacing: 8) {
-        GlassButton(title: "Keep it", tint: Paper.accent) { model.keepAway() }
-        GlassButton(title: "Stop it at " + since.formatted(date: .omitted, time: .shortened)) { model.trimAway() }
+        PillButton(title: "Keep it", style: .primary) { model.keepAway() }
+        PillButton(title: "Stop it at " + since.formatted(date: .omitted, time: .shortened), style: .secondary) { model.trimAway() }
       }
-      .padding(.leading, 22)
+      .padding(.leading, 23)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 14)
-    .padding(.vertical, 11)
-    .background(Paper.butter.opacity(0.5))
+    .padding(.horizontal, 14).padding(.vertical, 12)
+    .background(Paper.butter)
+    .overlay(alignment: .bottom) { Paper.butterEdge.frame(height: 1) }
   }
 }
 
-/* The account refused something. Said plainly, and only while it is true:
-   the panel guesses and then reconciles, so a refusal that went unsaid would
-   leave a person believing they had tracked a minute they had not. */
+/* The account refused something. Said plainly, and only while it is true. */
 private struct Trouble: View {
   var text: String
   var dismiss: () -> Void
 
   var body: some View {
     HStack(spacing: 10) {
-      Image(systemName: "exclamationmark.triangle").font(.system(size: 13)).foregroundStyle(.secondary)
-      Text(text).font(Face.sans(12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+      Glyph(name: "triangle-alert", size: 14, color: Paper.coral)
+      Text(text).font(Face.sans(12)).foregroundStyle(Paper.title)
+        .lineLimit(3).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 4)
-      GlassButton(title: "OK", action: dismiss)
+      PillButton(title: "OK", style: .secondary, action: dismiss)
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 8)
-    .background(Paper.butter.opacity(0.5))
-  }
-}
-
-private struct OfflineStrip: View {
-  var running: Bool
-  var pending: Int
-
-  var body: some View {
-    HStack(spacing: 8) {
-      Image(systemName: "icloud.slash").font(.system(size: 11)).foregroundStyle(.secondary)
-      Text(running
-           ? "The clock keeps running. The entry syncs when you are back."
-           : (pending > 0 ? "\(pending) waiting, and sent the moment you are back." : "Kept here, and sent the moment you are back."))
-        .font(Face.sans(11)).foregroundStyle(.secondary)
-      Spacer(minLength: 0)
-    }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 7)
-    .background(Paper.butter.opacity(0.5))
+    .padding(.horizontal, 14).padding(.vertical, 9)
+    .background(Paper.butter)
+    .overlay(alignment: .bottom) { Paper.butterEdge.frame(height: 1) }
   }
 }
 
@@ -302,39 +326,71 @@ private struct Rows: View {
   @ObservedObject var model: PanelModel
   var onOpen: (String?) -> Void
 
-  private let cap = 8
+  private let cap = 6
 
   var body: some View {
     let rows = model.rows
     Group {
       if rows.isEmpty {
-        VStack(spacing: 3) {
-          Text(model.day == model.today ? "Nothing tracked today" : "Nothing tracked that day")
-            .font(Face.sans(13)).foregroundStyle(.secondary)
-          Text("The plus below starts a timer, or files time already spent.")
-            .font(Face.sans(11)).foregroundStyle(.tertiary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
+        Empty(model: model, onOpen: onOpen)
       } else {
         VStack(spacing: 0) {
           ForEach(Array(rows.prefix(cap))) { entry in
             Row(model: model, entry: entry)
-            if entry.id != rows.prefix(cap).last?.id { Divider().padding(.leading, 14) }
           }
           if rows.count > cap {
             Button(action: { onOpen("time") }) {
               Text("\(rows.count - cap) more in the timesheet")
-                .font(Face.sans(11)).foregroundStyle(.secondary)
+                .font(Face.sans(12)).foregroundStyle(Paper.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14).padding(.vertical, 8)
+                .padding(.horizontal, 10).padding(.vertical, 8)
                 .contentShape(Rectangle())
             }
             .buttonStyle(Press())
           }
         }
+        .padding(.horizontal, -6)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
       }
     }
+  }
+}
+
+/* Nothing on the day: a small tilted tile, a line, and the next act. */
+private struct Empty: View {
+  @ObservedObject var model: PanelModel
+  var onOpen: (String?) -> Void
+
+  var body: some View {
+    let none = model.snapshot.trackable.isEmpty
+    let today = model.day == model.today
+    VStack(spacing: 9) {
+      Glyph(name: none ? "folder-plus" : (today ? "timer" : "calendar"), size: 17, color: Paper.title)
+        .frame(width: 34, height: 34)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(none ? Paper.lavender : Paper.cream))
+        .rotationEffect(.degrees(-4))
+      Text(none ? "No projects yet" : (today ? "Nothing tracked today" : "Nothing tracked on " + Clock.text(model.day, "d MMM")))
+        .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
+      if none || !today {
+        Text(none ? "Time is tracked against a project, so that is where to start." : "A quiet day. You can still add the time you worked.")
+          .font(Face.sans(13)).foregroundStyle(Paper.muted)
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: 210)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if none {
+        PillButton(title: "New project", icon: "plus", style: .secondary) { onOpen("projects") }
+      } else if today {
+        PillButton(title: "Start a timer", icon: "play", style: .secondary) {
+          let recent = model.snapshot.latest?.project
+          let seed = model.snapshot.project(recent)?.tracksTime == true ? recent : model.snapshot.trackable.first?.id
+          model.sheet = PanelModel.Draft(entryID: nil, project: seed, day: model.day)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .padding(EdgeInsets(top: 22, leading: 14, bottom: 18, trailing: 14))
   }
 }
 
@@ -345,153 +401,100 @@ private struct Row: View {
 
   var body: some View {
     let project = model.snapshot.project(entry.project)
-    HStack(alignment: .center, spacing: 10) {
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Text(project?.name ?? "Untitled project")
-            .font(Face.sans(13, .semibold)).lineLimit(1)
-          if let client = project?.client, !client.isEmpty {
-            Text("(\(client))").font(Face.sans(12)).foregroundStyle(.secondary).lineLimit(1)
-          }
+    let live = entry.running
+    HStack(alignment: .top, spacing: 10) {
+      VStack(alignment: .leading, spacing: 1) {
+        if let client = project?.client, !client.isEmpty {
+          Text(client.uppercased())
+            .font(Face.sans(11, .medium)).tracking(0.66)
+            .foregroundStyle(Paper.muted).lineLimit(1)
         }
-        Text(entry.description.isEmpty ? "No description" : entry.description)
-          .font(Face.sans(11))
-          .foregroundStyle(entry.description.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
-          .lineLimit(1)
+        Text(project?.name ?? "Untitled project")
+          .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
+          .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        Text(hhmm(entry.minutes))
+          .font(Face.figure(15)).monospacedDigit()
+          .foregroundStyle(Paper.title)
+          .padding(.top, 1)
+        if !entry.description.isEmpty {
+          Text(entry.description)
+            .font(Face.sans(13)).foregroundStyle(Paper.secondary)
+            .lineLimit(1).truncationMode(.tail)
+            .help(entry.description)
+        }
       }
-      Spacer(minLength: 4)
+      .frame(maxWidth: .infinity, alignment: .leading)
 
-      Text(hhmm(entry.minutes))
-        .font(Face.figure(15)).monospacedDigit()
-        .foregroundStyle(AnyShapeStyle(.primary))
+      HStack(spacing: 2) {
+        Button(action: {
+          if live { model.stop() } else { model.start(entry.project, description: entry.description, entry: entry.id) }
+        }) {
+          Glyph(name: live ? "square" : "play", size: 12, color: live ? Paper.title : Paper.secondary)
+            .frame(width: 28, height: 28)
+            .background(Circle().fill(Paper.raised))
+            .overlay(Circle().strokeBorder(live ? Paper.accent : Paper.border, lineWidth: live ? 1.5 : 1))
+            .contentShape(Circle())
+        }
+        .buttonStyle(Press())
+        .help(live ? "Stop the timer" : "Pick this up again")
+        .accessibilityLabel(live ? "Stop the timer" : "Pick up " + (project?.name ?? "this entry") + " again")
 
-      /* A button that says what it does. A 28-point circle with a triangle
-         in it is legible once you have learnt it; "Start" needs no learning,
-         and the room is there. */
-      GlassButton(
-        title: entry.running ? "Stop" : "Start",
-        symbol: entry.running ? "stop.fill" : "play.fill",
-        tint: entry.running ? Paper.accent : nil
-      ) {
-        if entry.running { model.stop() } else { model.start(entry.project, description: entry.description, entry: entry.id) }
+        PopMenu(items: [
+          .init(title: "Edit timer") {
+            model.sheet = PanelModel.Draft(entryID: entry.id, project: entry.project, description: entry.description, minutes: entry.minutes, billable: entry.billable, day: entry.day)
+          },
+          .separator,
+          .init(title: "Delete entry") { model.delete(entry) },
+        ]) {
+          IconFace(icon: "ellipsis")
+        }
+        .help("Edit or delete this entry")
+        .accessibilityLabel("Actions for " + (project?.name ?? "this entry"))
       }
-      .help(entry.running ? "Stop the timer" : "Pick this up again")
-      .accessibilityLabel(entry.running
-        ? "Stop the timer"
-        : "Pick up " + (project?.name ?? "this entry") + " again")
-
-      PopMenu(items: [
-        .init(title: "Edit…") {
-          model.sheet = PanelModel.Draft(entryID: entry.id, project: entry.project, description: entry.description, minutes: entry.minutes, billable: entry.billable, day: entry.day)
-        },
-        .separator,
-        .init(title: "Delete entry") { model.delete(entry) },
-      ]) {
-        Image(systemName: "ellipsis")
-          .font(.system(size: 12))
-          .foregroundStyle(.secondary)
-          .frame(width: 18, height: 26)
-          .contentShape(Rectangle())
-      }
-      .help("Edit or delete this entry")
-      .accessibilityLabel("More for " + (project?.name ?? "this entry"))
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 9)
-    .background(background)
+    .padding(.horizontal, 10).padding(.vertical, 8)
+    .background(
+      RoundedRectangle(cornerRadius: 8, style: .continuous)
+        .fill(live ? Paper.accentSurface : (hovering ? Paper.sunken : Color.clear))
+    )
     .onHover { hovering = $0 }
-  }
-
-  private var background: some View {
-    Group {
-      if entry.running {
-        Paper.accent.opacity(0.14)
-      } else if hovering {
-        Color.primary.opacity(0.05)
-      } else {
-        Color.clear
-      }
-    }
+    .animation(.easeOut(duration: 0.12), value: hovering)
   }
 }
 
-/* --------------------------------------------------------------- toolbar */
+/* ---------------------------------------------------------------- footer */
 
-/* Everything that is not about the day on screen: adding time by hand,
-   keeping the panel open, the timesheet, the week you are in, and settings.
-   One prominent button and the rest quiet, which is the shape a Mac uses for
-   a row of tools — and it gets these five out of the body of the panel,
-   where they were competing with the work. */
-private struct Toolbar: View {
+/* Add time and Open Timesheet, the desk's own footer: two quiet buttons on a
+   hairline, and nothing else competing with the day. */
+private struct Footer: View {
   @ObservedObject var model: PanelModel
-  var pinned: Bool
-  var onPin: () -> Void
   var onOpen: (String?) -> Void
-  var onSettings: () -> Void
 
   var body: some View {
-    HStack(spacing: 7) {
-      Tool(symbol: "plus", help: "Start a timer, or add time by hand", tint: Paper.accent) {
-        /* Every fallback has to be a project the picker will show, or the
-             sheet opens naming one that is not on its own list. */
-        let recent = model.snapshot.latest?.project
-        let seed = model.snapshot.project(recent)?.tracksTime == true ? recent : model.snapshot.trackable.first?.id
-        model.sheet = PanelModel.Draft(entryID: nil, project: seed, day: model.day)
-      }
-      Tool(symbol: pinned ? "pin.slash" : "pin",
-           help: pinned ? "Put the panel back in the menu bar" : "Keep the panel open",
-           action: onPin)
-      Tool(symbol: "calendar", help: "Open the timesheet") { onOpen("time") }
-      /* Shown whenever you are looking at any day but today -- another day
-         of this week counts, which is the commonest way to end up away from
-         it and had no way back but finding the right circle in the strip. */
-      if !model.isOnToday {
-        Button(action: { model.goToday() }) {
-          Text("Today")
-            .font(Face.sans(12, .medium))
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 11)
-            .frame(height: 26)
-            .glassy(.capsule, tint: nil, showing: true)
-            .contentShape(Capsule())
+    HStack(spacing: 6) {
+      if !model.snapshot.trackable.isEmpty {
+        PillButton(title: "Add time", icon: "plus", style: .ghost) {
+          let recent = model.snapshot.latest?.project
+          let seed = model.snapshot.project(recent)?.tracksTime == true ? recent : model.snapshot.trackable.first?.id
+          model.sheet = PanelModel.Draft(entryID: nil, project: seed, day: model.day)
         }
-        .buttonStyle(Press())
-        .help("Back to today")
-        .accessibilityLabel("Back to today")
+        .help("Start a timer, or add time by hand")
       }
       Spacer(minLength: 0)
-      Tool(symbol: "gearshape", help: "Settings", action: onSettings)
+      PillButton(title: "Open Timesheet", icon: "clock", style: .ghost) { onOpen("time") }
     }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 8)
-  }
-
-  private struct Tool: View {
-    var symbol: String
-    var help: String
-    var tint: Color?
-    var action: () -> Void
-
-    var body: some View {
-      Button(action: action) {
-        Image(systemName: symbol)
-          .font(.system(size: 13, weight: tint == nil ? .regular : .semibold))
-          .foregroundStyle(tint == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(Paper.onAccent))
-          .frame(width: 32, height: 26)
-          .glassy(.rect(cornerRadius: 8), tint: tint, showing: true)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(Press())
-      .help(help)
-      .accessibilityLabel(help)
-    }
+    .padding(.top, 8)
+    .overlay(alignment: .top) { Paper.hairline.frame(height: 1) }
   }
 }
 
 /* -------------------------------------------------------- adding by hand */
 
-/* In place rather than in a sheet: a popover that grows a sheet is a window
-   inside a thing that is not a window. */
+/* The desk's one timer editor (IVC.TimerSheet), in place rather than in a
+   sheet: a popover that grows a sheet is a window inside a thing that is not
+   a window. One button, and the duration field decides what it does: empty
+   starts the clock, a length files it (sheetIntent in involets-chrome.jsx,
+   PanelModel.Intent here). */
 private struct AddTime: View {
   @ObservedObject var model: PanelModel
   @State var draft: PanelModel.Draft
@@ -507,109 +510,79 @@ private struct AddTime: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      Text(title).font(Face.sans(13, .semibold))
+    VStack(alignment: .leading, spacing: 12) {
+      Text(title).font(Face.figure(17, .medium)).foregroundStyle(Paper.title)
 
       if shut {
         /* The same sentence the desk and the extension say, because it is
            the same fact about the account. */
         VStack(alignment: .leading, spacing: 4) {
           Text("No hourly project to track against")
-            .font(Face.sans(12, .medium))
-            .foregroundStyle(Paper.body)
+            .font(Face.sans(13, .medium)).foregroundStyle(Paper.title)
           Text(model.snapshot.projects.isEmpty
                ? "Time is tracked by the hour. Add an hourly project and the clock has somewhere to go."
                : "Time is tracked by the hour, and every project you have is priced at a fixed value. Add an hourly project and the clock has somewhere to go.")
-            .font(Face.sans(11))
-            .foregroundStyle(Paper.secondary)
+            .font(Face.sans(12)).foregroundStyle(Paper.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.bottom, 2)
       } else {
-      PopMenu(items: model.snapshot.trackable.map { project in
-        .init(title: project.client.isEmpty ? project.name : "\(project.name) · \(project.client)") {
-          draft.project = project.id
+        Labelled("Project") {
+          PopMenu(items: model.snapshot.trackable.map { project in
+            .init(title: project.client.isEmpty ? project.name : "\(project.name) · \(project.client)") {
+              draft.project = project.id
+            }
+          }) {
+            HStack {
+              Text(model.snapshot.project(draft.project)?.name ?? "Choose a project")
+                .font(Face.sans(13))
+                .foregroundStyle(draft.project == nil ? Paper.muted : Paper.title)
+                .lineLimit(1)
+              Spacer()
+              Glyph(name: "chevron-down", size: 13, color: Paper.muted)
+            }
+            .fieldShape()
+            .contentShape(Rectangle())
+          }
         }
-      }) {
-        HStack {
-          Text(model.snapshot.project(draft.project)?.name ?? "Choose a project")
-            .font(Face.sans(13))
-            .foregroundStyle(draft.project == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-          Spacer()
-          Image(systemName: "chevron.up.chevron.down").font(.system(size: 9)).foregroundStyle(.secondary)
+
+        HStack(alignment: .top, spacing: 8) {
+          Labelled("Time") {
+            TextField("1:30", text: $duration)
+              .textFieldStyle(.plain).font(Face.sans(13)).foregroundStyle(Paper.title)
+              .focused($focus)
+              .fieldShape()
+          }
+          .frame(width: 96)
+          Labelled("Date") {
+            DatePicker("", selection: dayBinding, displayedComponents: .date)
+              .datePickerStyle(.field)
+              .labelsHidden()
+              .font(Face.sans(13))
+              .fixedSize()
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .fieldShape()
+          }
         }
-        .padding(.horizontal, 10).padding(.vertical, 7)
-        .glassy(.rect(cornerRadius: 8), tint: nil, showing: true)
-        .contentShape(Rectangle())
-      }
 
-      /* The system's own field, rather than a drawn one. It was drawn, with
-         a fill and a border chosen by hand, and every unstyled thing in it
-         -- the text, the placeholder, the caret -- went on picking its own
-         colour, which in dark mode was white on cream. */
-      HStack(spacing: 8) {
-        TextField("1h 30", text: $duration)
-          .textFieldStyle(.roundedBorder)
-          .font(Face.sans(13))
-          .frame(width: 92)
-          .focused($focus)
-        TextField("What were you doing?", text: $draft.description)
-          .textFieldStyle(.roundedBorder)
-          .font(Face.sans(13))
-      }
-
-      /* THE DAY, which this sheet could not say before: an entry went to
-         whatever day the strip was showing. The system's own picker, in the
-         field style the row above already uses -- a drawn one here would be
-         a second calendar to keep in step with the desk's. */
-      HStack(spacing: 8) {
-        /* fixedSize, because a field DatePicker in an HStack takes every
-           point offered it and a Spacer does not stop it: it came out 344
-           wide beside a 92-wide duration, which is a date field pretending
-           to be a paragraph. Its intrinsic width rather than a number
-           guessed here, so a locale that writes dates longer still fits. */
-        DatePicker("", selection: dayBinding, displayedComponents: .date)
-          .datePickerStyle(.field)
-          .labelsHidden()
-          .font(Face.sans(13))
-          .fixedSize()
-        if !isToday {
-          Button("Today") { draft.day = PanelModel.localDay }
-            .buttonStyle(.link)
-            .font(Face.sans(11))
+        Labelled("What were you doing?") {
+          TextField("Optional", text: $draft.description)
+            .textFieldStyle(.plain).font(Face.sans(13)).foregroundStyle(Paper.title)
+            .fieldShape()
         }
-        Spacer(minLength: 0)
+
+        HStack(spacing: 10) {
+          Switch(isOn: $draft.billable)
+          Text("Billable").font(Face.sans(13)).foregroundStyle(Paper.title)
+          Spacer(minLength: 0)
+          if !isToday {
+            PillButton(title: "Today", style: .ghost) { draft.day = PanelModel.localDay }
+          }
+        }
       }
 
-      Toggle(isOn: $draft.billable) {
-        Text("Billable").font(Face.sans(12)).foregroundStyle(.secondary)
-      }
-      .toggleStyle(.checkbox)
-      }
-
-      /* WHAT THIS SHEET CAN DO, AND WHEN.
-       *
-       * Save used to be a guard that returned: an entry with no minutes on
-       * it -- the one a running timer is writing to, for instance -- could
-       * have its description changed and the button would do nothing at
-       * all, silently, for ever. A control that cannot act says so by
-       * looking like it cannot.
-       *
-       * And this is the only door now. The panel had a Start in the day bar
-       * and another in the empty day, which is two buttons for an act that
-       * also has one on every row, in the menu bar item and in the Timer
-       * menu. One way in: the plus, and then either start the clock or file
-       * the time that has already gone.
-       *
-       * ONE BUTTON, not two. Start and Add it stood side by side with one of
-       * them always greyed, which is the sheet showing its working: the
-       * duration field has already answered the question, so the button can
-       * simply be the answer. Empty, and it starts the clock; a length, and
-       * it files it. The web says it in the same words off the same reading
-       * -- sheetIntent in involets-chrome.jsx. */
       HStack(spacing: 8) {
         if !shut {
-          GlassButton(title: primaryTitle, symbol: intent == .start ? "play.fill" : nil, tint: ready ? Paper.accent : nil) {
+          PillButton(title: primaryTitle, icon: intent == .start ? "play" : nil, style: .primary, enabled: ready) {
             guard ready else { return }
             if intent == .start {
               guard let project = draft.project else { return }
@@ -619,21 +592,18 @@ private struct AddTime: View {
               commit()
             }
           }
-          .disabled(!ready)
-          .opacity(ready ? 1 : 0.45)
           .keyboardShortcut(.defaultAction)
         }
-        GlassButton(title: shut ? "Close" : "Cancel") { model.sheet = nil }
+        PillButton(title: shut ? "Close" : "Cancel", style: .secondary) { model.sheet = nil }
           .keyboardShortcut(.cancelAction)
+        Spacer(minLength: 0)
       }
+      .padding(.top, 2)
     }
-    .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
-    /* Asked for its own height rather than given one: a stack squeezed into
-       a popover that has not resized yet compresses whatever will compress,
-       which is how the sheet's title ended up under the strip above it. */
+    .padding(.horizontal, 2)
     .fixedSize(horizontal: false, vertical: true)
-    .tint(Paper.accent)
+    .tint(Paper.title)
     .onAppear { focus = true }
   }
 
@@ -642,7 +612,6 @@ private struct AddTime: View {
   /* An account with no hourly project cannot be asked any of this. */
   private var shut: Bool { draft.entryID == nil && model.snapshot.trackable.isEmpty }
 
-  /* The one reading, made in Model.swift where something can check it. */
   private var intent: PanelModel.Intent {
     PanelModel.Intent.of(
       entryID: draft.entryID,
@@ -655,9 +624,8 @@ private struct AddTime: View {
   private var title: String { shut ? "Track time" : intent.sheetTitle }
   private var primaryTitle: String { intent.primaryTitle }
 
-  /* An edit only needs a project. Leaving the length alone is a perfectly
-     ordinary thing to want, and zero is a perfectly ordinary length for the
-     entry a running timer is filling. */
+  /* An edit only needs a project. Zero is a perfectly ordinary length for
+     the entry a running timer is filling. */
   private var ready: Bool {
     guard draft.project != nil else { return false }
     return intent != .add || draft.entryID != nil || (typed ?? 0) > 0
@@ -666,10 +634,9 @@ private struct AddTime: View {
   private var isToday: Bool { (draft.day ?? model.day) == PanelModel.localDay }
 
   /* The stored day is an ISO string; the picker speaks Date. Both ends go
-     through the LOCAL formatter, and that symmetry is the whole of it:
-     Clock.iso reads and writes UTC, so a date parsed there arrives at
-     midnight UTC and a picker west of Greenwich draws it as the day before.
-     A day it cannot read leaves the picker on today. */
+     through the LOCAL formatter: Clock.iso reads and writes UTC, so a date
+     parsed there arrives at midnight UTC and a picker west of Greenwich
+     draws it as the day before. */
   private var dayBinding: Binding<Date> {
     Binding(
       get: { Clock.localFormatter.date(from: draft.day ?? model.day) ?? Date() },
@@ -683,6 +650,32 @@ private struct AddTime: View {
     guard out.project != nil else { return }
     model.sheet = nil
     model.save(out)
+  }
+}
+
+/* A field's label above it, the design system's way. */
+private struct Labelled<Content: View>: View {
+  var label: String
+  @ViewBuilder var content: Content
+  init(_ label: String, @ViewBuilder content: () -> Content) { self.label = label; self.content = content() }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 5) {
+      Text(label).font(Face.sans(12, .medium)).foregroundStyle(Paper.title)
+      content
+    }
+  }
+}
+
+extension View {
+  /* The design system's field: a grey pill with a hairline edge. */
+  func fieldShape() -> some View {
+    self
+      .padding(.horizontal, 12)
+      .frame(height: 34)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Capsule().fill(Paper.sunken))
+      .overlay(Capsule().strokeBorder(Paper.border))
   }
 }
 
@@ -706,102 +699,131 @@ func parseDuration(_ text: String) -> Int? {
   return Int(s)
 }
 
-/* -------------------------------------------------------------- the glass */
+/* ------------------------------------------------------------- controls */
 
-/* LIQUID GLASS, ASKED FOR RATHER THAN ASSUMED.
- *
- * `glassEffect` arrived in macOS 26. This app still says it runs on 13, and
- * a control that vanishes on an older Mac is worse than one that is merely
- * flat there — so the fallback is a bordered fill, which is what those
- * systems draw for the same control anyway. */
-extension View {
-  @ViewBuilder
-  func glassy(_ shape: some Shape & InsettableShape, tint: Color?, showing: Bool) -> some View {
-    if showing {
-      if #available(macOS 26.0, *) {
-        if let tint {
-          self.glassEffect(.regular.tint(tint).interactive(), in: shape)
-        } else {
-          self.glassEffect(.regular.interactive(), in: shape)
-        }
-      } else {
-        self
-          .background(shape.fill(tint ?? Color(nsColor: .controlBackgroundColor)))
-          .overlay(shape.strokeBorder(tint == nil ? Color(nsColor: .separatorColor) : Color.clear))
-      }
-    } else {
-      self
-    }
-  }
-}
-
-/* THE PRESS HAS TO ANSWER.
- *
- * Every button in here was .plain, which draws the label and nothing else:
- * no pressed state, no acknowledgement, nothing between the click and
- * whatever happens next. On a press that is followed by a network round trip
- * -- which most of these are -- that reads as the app having missed it, and
- * the honest response is to click again.
- *
- * It is the cheapest thing in the panel and the largest part of whether it
- * feels quick. Measured, the drawing was never slow: eleven milliseconds a
- * frame before any of the caching this file also gained. What was slow was
- * that nothing moved when you touched it.
- */
+/* THE PRESS HAS TO ANSWER. Every button here acknowledges the click before
+   the network does, or a press followed by a round trip reads as missed. */
 struct Press: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .scaleEffect(configuration.isPressed ? 0.94 : 1)
-      .opacity(configuration.isPressed ? 0.7 : 1)
+      .scaleEffect(configuration.isPressed ? 0.96 : 1)
+      .opacity(configuration.isPressed ? 0.75 : 1)
       .animation(.spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
   }
 }
 
-/* One button, everywhere: a label, sometimes a symbol, and glass under it.
-   Tinted when it is the act being offered, plain when it is the alternative
-   to it. */
-struct GlassButton: View {
+/* The design system's three buttons, all pills: black primary, white with a
+   grey edge secondary, and ghost, which is only a label until the pointer is
+   on it. */
+struct PillButton: View {
+  enum Style { case primary, secondary, ghost }
   var title: String
-  var symbol: String?
-  var tint: Color?
+  var icon: String?
+  var style: Style = .secondary
+  var enabled = true
   var action: () -> Void
+  @State private var hot = false
 
   var body: some View {
-    Button(action: action) {
-      HStack(spacing: 5) {
-        if let symbol { Image(systemName: symbol).font(.system(size: 9)) }
-        Text(title).font(Face.sans(12, .medium))
+    Button(action: { if enabled { action() } }) {
+      HStack(spacing: 6) {
+        if let icon { Glyph(name: icon, size: 14, color: ink) }
+        Text(title).font(Face.sans(13, .medium)).foregroundStyle(ink).lineLimit(1)
       }
-      .foregroundStyle(tint == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(Paper.onAccent))
-      .padding(.horizontal, 11)
-      .padding(.vertical, 5)
-      .glassy(.capsule, tint: tint, showing: true)
+      .padding(.horizontal, style == .ghost ? 10 : 14)
+      .frame(height: 32)
+      .background(Capsule().fill(fill))
+      .overlay(Capsule().strokeBorder(style == .secondary ? Paper.border : Color.clear))
       .contentShape(Capsule())
+      .opacity(enabled ? 1 : 0.45)
     }
     .buttonStyle(Press())
+    .onHover { hot = $0 && enabled }
+    .animation(.easeOut(duration: 0.12), value: hot)
+  }
+
+  private var ink: Color { style == .primary ? .white : Paper.title }
+
+  private var fill: Color {
+    switch style {
+    case .primary: return hot ? Color(hex: 0x262626) : .black
+    case .secondary: return hot ? Paper.sunken : Paper.raised
+    case .ghost: return hot ? Paper.sunken : Color.clear
+    }
   }
 }
 
-/* A REAL MENU.
- *
- * SwiftUI's Menu would do, and does not: it has to be stripped of its
- * indicator and its border to sit in a row this size, and it draws as a
- * placeholder in anything that renders the view rather than hosts it —
- * which is how the panel's own picture came back with a yellow "not
- * supported" square where the ⋯ belongs.
- *
- * An NSMenu is what a Mac opens anyway. It walks with the arrow keys, reads
- * itself to VoiceOver, and knows where the screen edge is. */
-struct PopMenu<Label: View>: View {
-  var items: [Item]
-  @ViewBuilder var label: () -> Label
+/* A 28-point round ghost button holding one icon. */
+struct IconButton: View {
+  var icon: String
+  var help: String
+  var enabled = true
+  var action: () -> Void
 
-  struct Item {
-    var title: String
-    var divider = false
-    var action: () -> Void = {}
-    static var separator: Item { Item(title: "", divider: true) }
+  var body: some View {
+    Button(action: { if enabled { action() } }) {
+      IconFace(icon: icon, enabled: enabled)
+    }
+    .buttonStyle(Press())
+    .help(help)
+    .accessibilityLabel(help)
   }
+}
+
+struct IconFace: View {
+  var icon: String
+  var enabled = true
+  @State private var hot = false
+
+  var body: some View {
+    Glyph(name: icon, size: 15, color: enabled ? Paper.secondary : Paper.grey2)
+      .frame(width: 28, height: 28)
+      .background(Circle().fill(hot && enabled ? Paper.sunken : Color.clear))
+      .contentShape(Circle())
+      .onHover { hot = $0 }
+  }
+}
+
+/* The design system's switch: a black track when it is on, a white knob
+   that slides, grey when it is off. */
+struct Switch: View {
+  @Binding var isOn: Bool
+  var enabled = true
+
+  var body: some View {
+    Button(action: { if enabled { isOn.toggle() } }) {
+      ZStack(alignment: isOn ? .trailing : .leading) {
+        Capsule().fill(isOn ? Color.black : Paper.grey2)
+        Circle().fill(Color.white)
+          .shadow(color: .black.opacity(0.22), radius: 1, y: 1)
+          .padding(2)
+      }
+      .frame(width: 36, height: 22)
+      .opacity(enabled ? 1 : 0.45)
+      .animation(.spring(response: 0.25, dampingFraction: 0.8), value: isOn)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityValue(isOn ? "On" : "Off")
+  }
+}
+
+/* A REAL MENU. An NSMenu is what a Mac opens anyway: it walks with the arrow
+   keys, reads itself to VoiceOver, and knows where the screen edge is. */
+struct MenuItem {
+  var title: String
+  var divider = false
+  var action: () -> Void = {}
+  init(title: String, divider: Bool = false, action: @escaping () -> Void = {}) {
+    self.title = title; self.divider = divider; self.action = action
+  }
+  static var separator: MenuItem { MenuItem(title: "", divider: true) }
+}
+
+struct PopMenu<Label: View>: View {
+  typealias Item = MenuItem
+  var items: [MenuItem]
+  @ViewBuilder var label: () -> Label
 
   var body: some View {
     Button(action: show) { label() }
@@ -810,6 +832,7 @@ struct PopMenu<Label: View>: View {
 
   private func show() {
     let menu = NSMenu()
+    menu.appearance = NSAppearance(named: .aqua)
     for item in items {
       if item.divider { menu.addItem(.separator()); continue }
       let target = MenuAction(item.action)
@@ -819,8 +842,6 @@ struct PopMenu<Label: View>: View {
       entry.representedObject = target
       menu.addItem(entry)
     }
-    /* in: nil means the point is in screen coordinates, which is where the
-       pointer already is. */
     menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
   }
 }
@@ -834,12 +855,9 @@ final class MenuAction: NSObject {
 /* --------------------------------------------------------- not connected */
 
 /* The Involets wordmark, the same drawing the desk and the extension carry
-   (public/app/logo/involets-full.svg, copied in by build.sh). Loaded as a
-   template, so it is ink and not a picture: black on the light panel and
-   white on the dark one, the way the brand is set on either paper. */
+   (public/app/logo/involets-full.svg, copied in by build.sh), in black. */
 struct Wordmark: View {
   var height: CGFloat = 30
-  @Environment(\.colorScheme) private var scheme
 
   private static let image: NSImage? = {
     guard
@@ -857,10 +875,10 @@ struct Wordmark: View {
         .resizable()
         .aspectRatio(contentMode: .fit)
         .frame(height: height)
-        .foregroundStyle(scheme == .dark ? Color.white : Color.black)
+        .foregroundStyle(Color.black)
         .accessibilityLabel("Involets")
     } else {
-      Text("Involets").font(Face.figure(24))
+      Text("Involets").font(Face.figure(height * 0.8, .medium)).foregroundStyle(Paper.title)
     }
   }
 }
@@ -871,23 +889,23 @@ private struct Welcome: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      Wordmark()
-        .padding(.bottom, 16)
-      Text("Connect this Mac").font(Face.figure(19))
+      Wordmark(height: 22)
+        .padding(.bottom, 20)
+      Text("Connect this Mac").font(Face.figure(20, .medium)).foregroundStyle(Paper.title)
       Text("It tracks against the projects on your desk, so it needs to know whose desk it is. There is no password to type. Connecting picks up the session you already have.")
-        .font(Face.sans(12))
-        .foregroundStyle(.secondary)
+        .font(Face.sans(13))
+        .foregroundStyle(Paper.secondary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 7)
+        .padding(.top, 8)
       HStack(spacing: 8) {
-        GlassButton(title: "Connect", tint: Paper.accent, action: onConnect)
-        GlassButton(title: "Open Involets", action: onOpen)
+        PillButton(title: "Connect", style: .primary, action: onConnect)
+        PillButton(title: "Open Involets", style: .secondary, action: onOpen)
       }
-      .padding(.top, 18)
+      .padding(.top, 20)
     }
     .padding(.horizontal, 24)
-    .padding(.vertical, 26)
-    .frame(width: 380)
+    .padding(.vertical, 28)
+    .frame(width: panelWidth)
   }
 }

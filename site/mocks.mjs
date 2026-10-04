@@ -301,15 +301,21 @@ export function extensionMock() {
 </div>`;
 }
 
-/* The menu bar app's panel, as Model.swift and PanelView.swift draw it. */
+/* The menu bar app's panel, as PanelView.swift draws it since October 2026:
+   the extension's popup line for line (the head with the wordmark and the
+   account, the day, the week's letters, the day's rows, the footer). */
 function macPanel() {
-  const week = [['M', 70], ['T', 80], ['W', 98], ['T', 38], ['F', 0], ['S', 0], ['S', 0]];
+  const week = [['M', '3:10'], ['T', '4:05'], ['W', '5:20'], ['T', '3:12'], ['F', '0:00'], ['S', '0:00'], ['S', '0:00']];
+  const row = (client, name, time, live, tick) => `<div class="mp-row${live ? ' live' : ''}"><div><small>${client}</small><b>${name}</b><em${tick ? ` data-tick="${tick}" data-format="hm"` : ''}>${time}</em></div><span class="mp-btn">${live ? '<i class="sq"></i>' : icon('play')}</span></div>`;
   return `<div class="mac-panel">
-    <div class="mac-run"><i class="dot"></i><div><small>Running</small><b data-tick="5048">1:24:08</b><span>Homepage copy rewrite</span></div><span class="popup-stop"><i></i></span></div>
-    <div class="mac-week" data-reveal>${week.map(([d, h], i) => `<span class="${i === 3 ? 'today' : ''}"><i style="--h:${h}%"></i><small>${d}</small></span>`).join('')}</div>
-    <div class="mac-row">${icon('play')}<span>Pricing page copy</span><b>1:45</b></div>
-    <div class="mac-row">${icon('play')}<span>Client call</span><b>0:45</b></div>
-    <div class="mac-foot"><span>${icon('plus')} Add time</span><span>Today <b>3h 12m</b></span></div>
+    <div class="mp-head"><img src="/app/logo/involets-full.svg" alt="" width="70" height="14" loading="lazy"><span class="mp-who"><span><b>Mira</b><small>mira@studio.com</small></span>${face('Mira', 'mp-av')}</span></div>
+    <div class="mp-body">
+      <div class="mp-day">${icon('chevron-left')}<span>Today \u2022 2 Oct</span>${icon('chevron-right')}</div>
+      <div class="mp-week">${week.map(([d, t], i) => `<span class="${i === 3 ? 'on' : ''}"><i>${d}</i><small>${t}</small></span>`).join('')}</div>
+      ${row('Northgate Clinic', 'Homepage copy rewrite', '1:24', true, 5048)}
+      ${row('Palewood Press', 'Pricing page copy', '1:45')}
+      <div class="mp-foot"><span>${icon('plus')} Add time</span><span>${icon('clock')} Open Timesheet</span></div>
+    </div>
   </div>
 `;
 }
