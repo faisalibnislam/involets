@@ -314,8 +314,13 @@ desk says card payments are not open yet. A given plan (`admin:setPlan`, Users â
 actions, owner and admin only, written to the audit log in the same transaction) outlives a
 cancelled subscription; only staff end it.
 
-**What the extension and the Mac app see** is still the personal space: `timer:snapshot` and the
-timer endpoints filter to rows with no `teamId`. Say so wherever the site describes them.
+**What the extension and the Mac app see** is one space at a time, chosen under their head (October 2026):
+`background.js` keeps it in storage (`space`, '' for personal) and sends it as `team` to `/api/extension`,
+`/api/timer/start` and `/api/entries`; every function in `convex/timer.ts` takes the optional `team` and checks
+membership (`spaceOf`, `requireMember`), writes refused into an inactive team. In a team they show the team's
+projects and the caller's OWN entries there. Stop and trim are not scoped: one timer per person across spaces,
+and a snapshot names a timer running in another space (`elsewhere`). `scripts/dev-server.mjs` now sets
+`req.query` as Vercel does; before it, `?team=` and `?week=` were silently dropped locally.
 
 ## Accounts, support and two-factor
 

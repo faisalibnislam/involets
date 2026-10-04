@@ -251,7 +251,7 @@ const MAC_FAQ = [
   { q: 'Is the Involets Mac app free?', a: '<p>Yes. It is part of Involets on both plans, and works with a free Personal account.</p>' },
   { q: 'Which Macs does it run on?', a: '<p>Any Mac with macOS 13 Ventura or later, Apple silicon or Intel. It is one download for both.</p>' },
   { q: 'Do I need the Chrome extension as well?', a: '<p>No. Either one is enough, and they are the same timer: start it in the menu bar and stop it in Chrome, or the other way round.</p>' },
-  { q: 'Does it track team time?', a: '<p>Not yet. The Mac app tracks time in your personal space. In a team’s space, use the desk.</p>' },
+  { q: 'Does it track team time?', a: '<p>Yes. If you are in a team, switch to its space under the panel’s head and the timer tracks against the team’s projects.</p>' },
   { q: 'How do I remove it?', a: '<p>Quit it from its menu, then drag Involets from your Applications folder to the Bin. Your time is in your account, not on the Mac, so nothing is lost.</p>' },
 ];
 

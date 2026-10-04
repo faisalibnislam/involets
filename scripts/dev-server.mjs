@@ -87,6 +87,9 @@ const server = http.createServer(async (req, res) => {
       await stat(file);
       const mod = await import(`${pathToFileURL(file).href}?t=${Date.now()}`);
       req.body = req.method === 'POST' ? await body(req) : {};
+      /* Vercel hands every function req.query; without it here, ?team=,
+         ?week= and DELETE ?id= were quietly ignored on this machine. */
+      req.query = Object.fromEntries(url.searchParams);
       await mod.default(req, shim(res));
     } catch (e) {
       res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'content-type': 'application/json' });

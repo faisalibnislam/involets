@@ -461,7 +461,7 @@ export const ARTICLES = [
   <li>Your desk: windows, dock, widgets, wallpaper and installed apps.</li>
   <li>Your profile, your sign-in and your security settings.</li>
 </ul>
-<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app track time in your personal space.</p>`,
+<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app have their own switcher, under their head: choose a team there to track time against its projects.</p>`,
   },
   {
     meta: 'Owner, admin and member: who can invite people, remove them, change roles and manage billing in an Involets team, and what every member can do.', slug: 'team-roles', topic: 'teams',
@@ -565,6 +565,7 @@ export const ARTICLES = [
   <li>The toolbar icon shows the running time.</li>
   <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
+  <li>In a team, the switcher under the head moves between Personal and the team's space, the way the desk's does.</li>
 </ul>
 <p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p>`,
   },
@@ -594,7 +595,8 @@ export const ARTICLES = [
 </ul>
 <h2>Settings</h2>
 <p>Choose ${ui('Settings')} from your name in the panel. You can open Involets at login, hide it from the Dock, start and stop the timer with <kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> from any app, and choose whether the running time shows in the menu bar. ${ui('Disconnect')} signs this Mac out.</p>
-<p>The Mac app tracks time in your personal space. In a team's space, use the desk.</p>`,
+<h2>Personal or a team</h2>
+<p>If you are in a team, a switcher sits under the head: choose Personal or a team, and the panel shows that space's projects and your time in it. A timer still running in another space says so there, and Stop still reaches it.</p>`,
   },
 
   /* ---------------- account ---------------- */

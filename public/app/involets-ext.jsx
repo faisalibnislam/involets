@@ -182,6 +182,73 @@ function Who({ who, onSignOut, onOpen }) {
   );
 }
 
+/* WHICH SPACE (October 2026).
+ *
+ * The desk shows one space at a time, your own or a team's, and so does the
+ * popup now: a pill under the head, drawn only when there is a team to
+ * switch to, that opens the same list the desk's menu bar does (Personal,
+ * then each team, a tick on the one you are in). Switching asks the worker,
+ * which files new timers and entries in that space from then on. A timer
+ * still running in another space is said, since Stop reaches it from here. */
+function SpaceRow({ spaces, onSpace }) {
+  const [open, setOpen] = React.useState(false);
+  const [hot, setHot] = React.useState(null);
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', key); };
+  }, [open]);
+  const teams = (spaces && spaces.teams) || [];
+  if (!teams.length) return null;
+  const here = (spaces && spaces.space) || '';
+  const cur = here ? teams.filter((t) => t.id === here)[0] : null;
+  const mark = (t, size) => (t
+    ? (t.mark
+      ? <img src={t.mark} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: 5, objectFit: 'cover', flex: '0 0 auto' }} />
+      : <span style={{ display: 'grid', placeItems: 'center', width: size, height: size, borderRadius: 5, flex: '0 0 auto', background: 'var(--p-black)', color: 'var(--p-white)', fontFamily: 'var(--font-sans)', fontSize: Math.round(size * 0.55), fontWeight: 'var(--fw-medium)' }}>{String(t.name || '?').slice(0, 1).toUpperCase()}</span>)
+    : <span style={{ display: 'flex', color: 'var(--text-muted)', flex: '0 0 auto' }}><Icon name="user" size={size - 2} /></span>);
+  const pick = (id) => { setOpen(false); if (id !== here && onSpace) onSpace(id); };
+  const row = (i, id, label, t, hint) => (
+    <button key={id || 'me'} type="button" role="menuitemradio" aria-checked={id === here}
+      onClick={() => pick(id)} onPointerEnter={() => setHot(i)} onPointerLeave={() => setHot((c) => (c === i ? null : c))}
+      style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', minHeight: 34, padding: '0 10px', border: 'none', borderRadius: 'var(--radius-xs)', background: hot === i ? 'color-mix(in oklab, var(--accent) 16%, transparent)' : 'transparent', textAlign: 'left', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-body)' }}>
+      {mark(t, 18)}
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      {hint ? <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{hint}</span> : null}
+      <span style={{ display: 'flex', width: 14, color: 'var(--text-title)' }}>{id === here ? <Icon name="check" size={14} /> : null}</span>
+    </button>
+  );
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px 0' }}>
+      <span ref={ref} style={{ position: 'relative', display: 'inline-flex', minWidth: 0 }}>
+        <button type="button" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} aria-label={'Space: ' + (cur ? cur.name : 'Personal')}
+          onClick={() => setOpen((v) => !v)}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: 200, height: 30, padding: '0 10px 0 7px', borderRadius: 999, border: '1px solid var(--border-subtle)', background: open ? 'var(--surface-sunken)' : 'var(--surface-paper)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
+          {mark(cur, 18)}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur ? cur.name : 'Personal'}</span>
+          <span style={{ display: 'flex', color: 'var(--text-muted)' }}><Icon name="chevrons-up-down" size={13} /></span>
+        </button>
+        {open ? (
+          <span role="menu" style={{ position: 'absolute', top: 36, left: 0, zIndex: 40, width: 220, padding: 5, background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--highlight-soft), var(--shadow-float)', display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <span style={{ padding: '4px 10px 3px', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>Spaces</span>
+            {row(0, '', 'Personal', null)}
+            {teams.map((t, n) => row(n + 1, t.id, t.name, t, t.active === false ? 'plan ended' : ''))}
+          </span>
+        ) : null}
+      </span>
+      {spaces.elsewhere ? (
+        <span style={{ flex: 1, minWidth: 0, textAlign: 'right', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          Timer running in {spaces.elsewhere.name}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function Head({ right, onClose, who, onSignOut, onOpenApp }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', minHeight: 48, boxSizing: 'border-box', padding: '8px 10px 8px 14px', borderBottom: '1px solid var(--border-hairline)' }}>
@@ -373,7 +440,7 @@ function CodeStep({ reason, place, onVerify, onSignOut, onOpenApp, width, flush 
 const hmText = (m) => Math.floor(m / 60) + 'h ' + String(Math.round(m % 60)).padStart(2, '0') + 'm';
 
 function Popup(props) {
-  const { state, offline, width, flush, who, today, host, onSignIn, onConnect, onSignOut, onOpenApp, onClose, onState, twofa, onVerify2fa } = props;
+  const { state, offline, width, flush, who, today, host, onSignIn, onConnect, onSignOut, onOpenApp, onClose, onState, twofa, onVerify2fa, spaces, onSpace } = props;
   const IV = window.IV;
   const C = window.IVC;
 
@@ -612,6 +679,8 @@ function Popup(props) {
           {running ? 'The clock keeps running. It syncs when you are back.' : 'Start and stop are kept here and sent when you are back.'}
         </div>
       ) : null}
+
+      <SpaceRow spaces={spaces} onSpace={onSpace} />
 
       {/* The desk's panel, with the desk's padding round it. */}
       <div style={{ padding: 12 }}>

@@ -58,6 +58,7 @@ struct PanelView: View {
     VStack(spacing: 0) {
       Head(model: model, pinned: pinned, onPin: onPin, onOpen: onOpen, onSettings: onSettings)
       UpdateStrip(updater: Updater.shared)
+      SpaceRow(model: model)
 
       if model.snapshot.offline {
         Strip(icon: "cloud-off", text: model.isRunning
@@ -159,6 +160,79 @@ private struct Head: View {
       .separator,
       .init(title: "Settings…", action: onSettings),
     ]
+  }
+}
+
+/* ------------------------------------------------------------- the space */
+
+/* Which space the panel is in: your own, or a team's, as on the desk and in
+   the extension. Drawn only when there is a team to switch to. A timer still
+   running in another space is said, since Stop reaches it from here. */
+private struct SpaceRow: View {
+  @ObservedObject var model: PanelModel
+  @State private var hot = false
+
+  var body: some View {
+    let teams = model.snapshot.teams
+    if !teams.isEmpty {
+      let cur = teams.first { $0.id == model.snapshot.space }
+      HStack(spacing: 8) {
+        PopMenu(items: [MenuItem(title: "Personal", checked: cur == nil) { model.switchSpace("") }]
+                  + teams.map { t in MenuItem(title: t.active ? t.name : t.name + " (plan ended)", checked: t.id == cur?.id) { model.switchSpace(t.id) } }) {
+          HStack(spacing: 7) {
+            SpaceMark(team: cur, size: 18)
+            Text(cur?.name ?? "Personal").font(Face.sans(13, .medium)).foregroundStyle(Paper.title).lineLimit(1)
+            Glyph(name: "chevrons-up-down", size: 13, color: Paper.muted)
+          }
+          .padding(.leading, 7).padding(.trailing, 10)
+          .frame(height: 30)
+          .background(Capsule().fill(hot ? Paper.sunken : Paper.raised))
+          .overlay(Capsule().strokeBorder(Paper.border))
+          .contentShape(Capsule())
+        }
+        .onHover { hot = $0 }
+        .help("Switch between your own space and a team's")
+        .accessibilityLabel("Space: " + (cur?.name ?? "Personal"))
+        Spacer(minLength: 4)
+        if let away = model.snapshot.elsewhere {
+          Text("Timer running in " + away.name)
+            .font(Face.sans(11)).foregroundStyle(Paper.muted).lineLimit(1)
+        }
+      }
+      .padding(EdgeInsets(top: 10, leading: 12, bottom: 0, trailing: 12))
+    }
+  }
+}
+
+/* A team's picture, or its first letter on black; a person for Personal. */
+private struct SpaceMark: View {
+  var team: Snapshot.Team?
+  var size: CGFloat
+
+  private static var cache: [String: NSImage] = [:]
+
+  var body: some View {
+    if let team = team {
+      if let image = image(team.mark) {
+        Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
+          .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+      } else {
+        Text(String(team.name.prefix(1)).uppercased())
+          .font(Face.sans(size * 0.55, .medium)).foregroundStyle(Color.white)
+          .frame(width: size, height: size)
+          .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.black))
+      }
+    } else {
+      Glyph(name: "user", size: size - 2, color: Paper.muted).frame(width: size, height: size)
+    }
+  }
+
+  private func image(_ mark: String?) -> NSImage? {
+    guard let mark = mark, mark.hasPrefix("data:"), let comma = mark.firstIndex(of: ",") else { return nil }
+    if let hit = Self.cache[mark] { return hit }
+    guard let data = Data(base64Encoded: String(mark[mark.index(after: comma)...])), let img = NSImage(data: data) else { return nil }
+    Self.cache[mark] = img
+    return img
   }
 }
 
@@ -860,9 +934,10 @@ struct Switch: View {
 struct MenuItem {
   var title: String
   var divider = false
+  var checked = false
   var action: () -> Void = {}
-  init(title: String, divider: Bool = false, action: @escaping () -> Void = {}) {
-    self.title = title; self.divider = divider; self.action = action
+  init(title: String, divider: Bool = false, checked: Bool = false, action: @escaping () -> Void = {}) {
+    self.title = title; self.divider = divider; self.checked = checked; self.action = action
   }
   static var separator: MenuItem { MenuItem(title: "", divider: true) }
 }
@@ -885,6 +960,7 @@ struct PopMenu<Label: View>: View {
       let target = MenuAction(item.action)
       let entry = NSMenuItem(title: item.title, action: #selector(MenuAction.fire), keyEquivalent: "")
       entry.target = target
+      entry.state = item.checked ? .on : .off
       /* Held by the item, or the target is gone before the menu is read. */
       entry.representedObject = target
       menu.addItem(entry)

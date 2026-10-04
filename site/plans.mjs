@@ -77,7 +77,7 @@ const ROWS = [
     ['Your personal space alongside the team’s', true, true],
   ]],
   ['Everywhere else', [
-    ['Chrome extension and Mac app timer', true, true, 'They track time in your personal space.'],
+    ['Chrome extension and Mac app timer', true, true, 'In your personal space or the team’s.'],
     ['All thirty App Store apps', true, true],
     ['Two-factor sign-in, device list and CSV export', true, true],
     ['Help from a person', true, true],

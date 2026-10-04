@@ -200,7 +200,7 @@ const FEATURES = {
       { q: 'Is it priced per person?', a: '<p>No. $6 a month or $60 a year covers the whole team, up to 30 people. The people you invite join free.</p>' },
       { q: 'Can my team see my personal projects?', a: '<p>No. Your personal space is yours alone. A team only sees what is in the team\'s space.</p>' },
       { q: 'Can I be in more than one team?', a: '<p>Yes. You can be a member of as many teams as invite you. Each Team plan pays for one team of its own.</p>' },
-      { q: 'Does the Chrome extension track team time?', a: '<p>Not yet. The extension and the Mac app track time in your personal space. In a team\'s space, use the timer on the desk.</p>' },
+      { q: 'Does the Chrome extension track team time?', a: '<p>Yes. The extension and the Mac app have the same switcher as the desk: choose a team and the timer tracks against the team\'s projects, or Personal for your own.</p>' },
       { q: 'What happens to my work if I leave a team?', a: '<p>What you tracked and wrote in the team\'s space stays with the team. Your personal space is not affected.</p>' },
     ],
   },

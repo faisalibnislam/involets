@@ -1,0 +1,9 @@
+{
+  "version": "1.2.0",
+  "minimum": "1.1.0",
+  "url": "/downloads/Involets.dmg",
+  "sha256": "0192b8c6de3b9a45df0ac849a56624504c9341198c92f9628ff136913815fc74",
+  "size": 2130416,
+  "released": "2026-10-04",
+  "notes": "Switch between your own space and a team's from the panel. The panel is drawn like the Chrome extension's, and Involets now updates itself from the website."
+}
