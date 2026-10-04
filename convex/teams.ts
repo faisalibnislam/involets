@@ -16,7 +16,8 @@
  * that is what the space is for.
  */
 import { v, ConvexError } from "convex/values";
-import { query, mutation } from "./_generated/server";
+import { query, mutation, internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTrusted, requireUser } from "./lib/access";
@@ -313,6 +314,71 @@ export const leave = mutation({
     const { member } = await requireMember(ctx, teamId);
     if (member.role === "owner") throw new ConvexError("The owner cannot leave their own company.");
     await ctx.db.delete(member._id);
+  },
+});
+
+/* Deleting a company: its owner only, never an admin (October 2026). The
+   company goes at once for everybody in it: its memberships, its open
+   invitations and the company itself, so no desk can open its space again
+   (a desk that is in it falls back to the personal space, as when someone is
+   removed). Everything in its space is then removed in batches by
+   purgeCompany. The others in it are told by a notice. */
+export const destroy = mutation({
+  args: { team: v.id("teams") },
+  handler: async (ctx, { team: teamId }) => {
+    const { team, member, user } = await requireMember(ctx, teamId);
+    if (member.role !== "owner" || team.ownerId !== member.userId) {
+      throw new ConvexError({ code: "forbidden", message: "Only the company's owner can delete it." });
+    }
+    const members = await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
+    const from = user.name || user.email || "The owner";
+    for (const m of members) {
+      if (m.userId !== member.userId) {
+        const u = await ctx.db.get(m.userId);
+        if (u?.email) {
+          await queueMail(ctx, {
+            to: u.email, name: u.name ?? "", kind: "notice",
+            subject: `${team.name} was deleted`,
+            lines: [
+              `${from} deleted ${team.name} on Involets. Its clients, projects, time and invoices are gone, and it is no longer in your space menu.`,
+              "Your personal space and any other companies you are in are not affected.",
+            ],
+            action: { label: "Open Involets", kind: "team" },
+          });
+        }
+      }
+      await ctx.db.delete(m._id);
+    }
+    for (const i of await ctx.db.query("teamInvites").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect()) {
+      await ctx.db.delete(i._id);
+    }
+    /* the company itself goes to the graveyard too, so the whole of it can
+       be put back within 30 days if this was a mistake */
+    const { _id, _creationTime, ...row } = team;
+    await ctx.db.insert("graveyard", { userId: member.userId, teamId, table: "teams", rowId: String(teamId), row, removedAt: Date.now(), by: member.userId });
+    await ctx.db.delete(teamId);
+    await ctx.scheduler.runAfter(0, internal.teams.purgeCompany, { team: teamId, by: member.userId });
+  },
+});
+
+const PURGE_BATCH = 400;
+/* Each row is copied whole to the graveyard before it goes (kept 30 days and
+   cleared by desk:clearGraveyard, as every other removal is). */
+export const purgeCompany = internalMutation({
+  args: { team: v.id("teams"), by: v.id("users") },
+  handler: async (ctx, { team: teamId, by }) => {
+    let left = PURGE_BATCH;
+    for (const table of ["entries", "invoices", "projects", "clients", "trash", "businessSettings", "schedules"] as const) {
+      if (left <= 0) break;
+      const rows = await (ctx.db.query(table) as any).withIndex("by_team", (q: any) => q.eq("teamId", teamId)).take(left);
+      for (const r of rows) {
+        const { _id, _creationTime, ...row } = r;
+        await ctx.db.insert("graveyard", { userId: r.userId, teamId, table, rowId: String(r.id ?? _id), row, removedAt: Date.now(), by });
+        await ctx.db.delete(_id);
+        left -= 1;
+      }
+    }
+    if (left <= 0) await ctx.scheduler.runAfter(0, internal.teams.purgeCompany, { team: teamId, by });
   },
 });
 

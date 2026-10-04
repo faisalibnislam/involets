@@ -445,7 +445,7 @@ export const ARTICLES = [
     seoTitle: 'Your company’s details, branding and payment methods', meta: 'Each Involets company has its own name, picture, address, contact, tax ID and registration number, printed on its invoices, plus its own branding, payment methods and numbering.', slug: 'company-details', topic: 'companies',
     title: 'Your company’s details',
     summary: 'The name, address and numbers printed on its invoices, its branding, how clients pay it, and its numbering.',
-    keywords: 'company details business name picture logo address contact person designation email phone website tax id vat registration number letterhead branding colours payment methods numbering defaults',
+    keywords: 'company details business name picture logo address contact person designation email phone website tax id vat registration number letterhead branding colours payment methods numbering defaults delete remove company',
     body: `
 <p>Every company has its own details, kept apart from your personal ones and from any other company's. The owner and admins edit them; members see them read-only.</p>
 <ol>
@@ -460,7 +460,9 @@ export const ARTICLES = [
 <h2>Payment methods</h2>
 <p>How the company's clients pay it, printed at the foot of its invoices. See <a href="/help/payment-details">payment details</a> for the kinds you can add.</p>
 <h2>Numbering and defaults</h2>
-<p>The company's own invoice number prefix, tax, terms and due dates. Its numbering never mixes with yours or another company's. See <a href="/help/invoice-numbers-and-due-dates">invoice numbers and due dates</a>.</p>`,
+<p>The company's own invoice number prefix, tax, terms and due dates. Its numbering never mixes with yours or another company's. See <a href="/help/invoice-numbers-and-due-dates">invoice numbers and due dates</a>.</p>
+<h2>Deleting the company</h2>
+<p>Only its owner can delete a company; an admin cannot. In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Delete')} beside it under Your companies. Type <code>delete</code> and press ${ui('Delete company')}. The company and everything in its space go: its clients, projects, time, invoices, details and branding. Everyone else in it loses access at once and is told by email. Your personal space and your other companies are not affected.</p>`,
   },
   {
     slug: 'invite-people-to-your-company', topic: 'companies',

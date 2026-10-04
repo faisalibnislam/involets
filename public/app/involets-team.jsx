@@ -420,6 +420,66 @@ function LeaveCompany({ team, onToast, size, variant }) {
   );
 }
 
+/* DELETING A COMPANY: the owner only (the server refuses anyone else, and
+   only the owned list shows the button). The owner types "delete" and
+   presses Delete company; teams.destroy removes the company for everybody
+   and its space after it, keeping every row in the graveyard for 30 days. */
+function DeleteCompany({ team, onToast }) {
+  const { Modal } = DS;
+  const [open, setOpen] = React.useState(false);
+  const [typed, setTyped] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const here = React.useRef(null);
+  const match = typed.trim().toLowerCase() === 'delete';
+  const close = () => { if (busy) return; setOpen(false); setTyped(''); };
+  const go = () => {
+    if (!match || busy) return;
+    setBusy(true);
+    teamsApi().destroy(team.id).then(() => {
+      setBusy(false); setOpen(false); setTyped('');
+      if (db().space && db().space() === team.id && db().setSpace) db().setSpace('');
+      onToast({ tone: 'neutral', message: team.name + ' deleted' });
+    }, (e) => { setBusy(false); onToast({ tone: 'danger', message: e.message }); });
+  };
+  const above = (node) => {
+    const host = here.current && here.current.closest('[data-part="window"]');
+    return host && window.ReactDOM && window.ReactDOM.createPortal ? window.ReactDOM.createPortal(node, host) : node;
+  };
+  const others = Math.max(0, (team.members || 1) - 1);
+  return (
+    <span ref={here} style={{ display: 'inline-flex' }}>
+      <Button size="sm" variant="secondary" iconLeft="trash-2" onClick={() => setOpen(true)}>Delete</Button>
+      {open ? above(
+        <Modal
+          open
+          width={460}
+          title={'Delete ' + team.name + '?'}
+          description={'This deletes ' + team.name + ' and everything in its space: its clients, projects, time, invoices, details and branding.'
+            + (others ? ' ' + (others === 1 ? 'The other person in it loses' : 'The ' + others + ' other people in it lose') + ' access straight away and are told by email.' : '')
+            + ' Your personal space and your other companies are not affected.'}
+          onClose={close}
+          footer={(
+            <React.Fragment>
+              <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
+              <Button tone="danger" iconLeft="trash-2" disabled={!match || busy} onClick={go}>{busy ? 'Deleting…' : 'Delete company'}</Button>
+            </React.Fragment>
+          )}
+        >
+          <Input
+            id={'delete-' + team.id}
+            label="Type delete to confirm"
+            placeholder="delete"
+            autoComplete="off"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') go(); }}
+          />
+        </Modal>
+      ) : null}
+    </span>
+  );
+}
+
 /* The company's people: members, open invitations, inviting, leaving. */
 function CompanyPeople({ onToast }) {
   const team = db().team;
@@ -604,6 +664,7 @@ function CompanyList({ onToast, onPlan }) {
             <span style={{ ...row, gap: 8, flex: '0 0 auto' }}>
               <Button size="sm" variant="secondary" iconLeft="arrow-right-left" onClick={() => go(t.id)}>Switch</Button>
               {leavable ? <LeaveCompany team={t} onToast={toast} variant="secondary" /> : null}
+              {!leavable && t.role === 'owner' ? <DeleteCompany team={t} onToast={toast} /> : null}
             </span>
           </div>
         ))}
@@ -612,7 +673,7 @@ function CompanyList({ onToast, onPlan }) {
   );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
-      {owned.length ? section('Your companies', 'The companies you own. Switch to one to see and change its details, branding and people.', owned, false) : null}
+      {owned.length ? section('Your companies', 'The companies you own. Switch to one to see and change its details, branding and people, or delete it.', owned, false) : null}
       {joined.length ? section('Companies you have joined', 'Companies someone else owns that you are in. Switch to one to work in it, or leave it.', joined, true) : null}
       <Invitations data={data} onToast={toast} />
       {canCreate ? <CreateTeam onToast={toast} another={teams.length > 0} /> : data.plan !== 'team' ? (
@@ -879,7 +940,7 @@ function MemberEmpty({ what, icon }) {
 }
 
 Object.assign(window.IVTEAM, {
-  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, DeleteCompany, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
   useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,

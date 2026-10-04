@@ -1860,6 +1860,8 @@ window.IVDB = window.IVDB || {};
     setRole: function (team, user, role) { return call('mutation', 'teams:setRole', { team: team, user: user, role: role }); },
     remove: function (team, user) { return call('mutation', 'teams:removeMember', { team: team, user: user }); },
     leave: function (team) { return call('mutation', 'teams:leave', { team: team }); },
+    /* the owner only; the company and its space go for everybody */
+    destroy: function (team) { return call('mutation', 'teams:destroy', { team: team }, 'The company could not be deleted.'); },
     /* The team's picture as a data URL, or null for its letter again. */
     setMark: function (team, mark) { return call('mutation', 'teams:setMark', mark ? { team: team, mark: mark } : { team: team }, 'The picture could not be saved.'); },
     /* Move a project, with its time and invoices, from the space on screen

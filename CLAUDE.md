@@ -296,7 +296,9 @@ and the PDF) and "create another"; its people (members, roles, invitations, leav
 **Branding** tab. It never lists every company. In the
 personal space the tab is called **Companies** and lists the companies you own and, apart, the ones you have
 joined, each with Switch and the joined ones with Leave (`IVTEAM.CompanyList`; leaving anywhere goes through
-`IVTEAM.LeaveCompany`, which asks for "leave" typed back), the
+`IVTEAM.LeaveCompany`, which asks for "leave" typed back; the owned ones with Delete, `IVTEAM.DeleteCompany`, which
+asks for "delete" — `teams.destroy` is owner-only on the server, removes memberships, invitations and the company at
+once and then its space in batches (`teams.purgeCompany`), copying every row, the company too, to the graveyard), the
 invitations and "create a company"; your own letterhead and invoice branding are together on
 **Branding** (tab id `brand`), and **Plan** is its own tab. Plan, Profile and Account are the person's and show only in the personal
 space (a request for one in a company's space opens Company); a company's Export card is at the foot
