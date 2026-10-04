@@ -358,7 +358,7 @@ export const ARTICLES = [
     summary: 'Add your logo, pick an ink colour and choose typefaces in Settings, Branding.',
     keywords: 'brand logo font typeface colour color design invoice look custom',
     body: `
-<p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its branding and details are under ${path('Settings', 'Company')}.</p>
+<p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its logo, colours and type are under ${path('Settings', 'Branding')} and its details under ${path('Settings', 'Company')}.</p>
 <ul>
   <li><strong>Logo</strong>: PNG, JPEG, SVG or WebP, up to 1 MB.</li>
   <li><strong>Ink colour</strong>: one of seven, or any colour by its hex code.</li>
@@ -435,10 +435,10 @@ export const ARTICLES = [
   <li>Press ${ui('Upgrade: $6 a month')}, or choose the yearly price to pay $60 a year.</li>
   <li>Stripe's checkout page opens. Enter your card there and confirm.</li>
   <li>You come back to the desk, on ${path('Settings', 'Plan')}. The plan switches on a moment later, when Stripe confirms it.</li>
-  <li>Choose ${ui('Start a company…')} from the space menu at the top left of the desk, type the company's name and press ${ui('Create company')}.</li>
+  <li>Choose ${ui('New company…')} from the space menu at the top left of the desk, or open ${path('Settings', 'Companies')}. Type the company's name and press ${ui('Create company')}.</li>
 </ol>
 <p>The desk switches to the new company's space straight away. It starts empty, with its own details, invoice branding, payment methods and numbering. Fill them in under ${path('Settings', 'Company')} while you are in its space: see <a href="/help/company-details">Your company's details</a>.</p>
-<div class="note tint-sky"><b>More than one company</b>One Company plan covers every company you start. To add another, choose ${ui('New company…')} from the space menu, or create another from ${path('Settings', 'Company')}. In your personal space, that page lists every company you are in, each with a ${ui('Switch')} button. Being a member of someone else's company costs you nothing.</div>
+<div class="note tint-sky"><b>More than one company</b>One Company plan covers every company you start. To add another, choose ${ui('New company…')} from the space menu, or create another from ${path('Settings', 'Companies')} in your personal space, which lists every company you are in, each with a ${ui('Switch')} button. Being a member of someone else's company costs you nothing.</div>
 <p>Next: <a href="/help/invite-people-to-your-company">invite your people</a>.</p>`,
   },
   {
@@ -456,7 +456,7 @@ export const ARTICLES = [
 <h2>What is printed on its invoices</h2>
 <p>The company's name and picture, its address, a contact person and their designation, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
 <h2>Branding</h2>
-<p>The logo, colours and type on the company's invoices, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
+<p>The logo, colours and type on the company's invoices, under ${path('Settings', 'Branding')} in its space, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
 <h2>Payment methods</h2>
 <p>How the company's clients pay it, printed at the foot of its invoices. See <a href="/help/payment-details">payment details</a> for the kinds you can add.</p>
 <h2>Numbering and defaults</h2>

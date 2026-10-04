@@ -3705,11 +3705,13 @@ const ACCENTS = ['#4F5CB2', '#3B6E96', '#4C7749', '#A45C37', '#A64D47', '#8E7020
 /* The rail, in the order a freelancer would set a desk up: the business
    first, then how it bills, then the desk itself, then the account. */
 const SETTINGS_SECTIONS = [
-  { id: 'business', label: 'Company', icon: 'building-2', tint: 'peach' },
+  /* Companies in the personal space, where it lists them all; Company in a
+     company's own space, where it is that company. */
+  { id: 'business', label: 'Company', labelPersonal: 'Companies', icon: 'building-2', tint: 'peach' },
   /* In the personal space Company lists your companies, and your own
-     letterhead and invoice branding are here; in a company's space both
-     are on its Company tab. */
-  { id: 'brand', label: 'Branding', icon: 'palette', tint: 'lavender', personal: true },
+     letterhead and invoice branding are here; in a company's space its
+     details are on Company and its logo, colours and type here. */
+  { id: 'brand', label: 'Branding', icon: 'palette', tint: 'lavender' },
   { id: 'invoicing', label: 'Invoicing', icon: 'file-text', tint: 'sage' },
   { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
   { id: 'wallpaper', label: 'Wallpaper', icon: 'image', tint: 'sky' },
@@ -3833,7 +3835,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const canEdit = !company || company.role === 'owner' || company.role === 'admin';
   const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company));
   const asked = tabProp || ownTab;
-  const tab = asked === 'team' || ((asked === 'plan' || asked === 'brand') && company) ? 'business' : asked;
+  const tab = asked === 'team' || (asked === 'plan' && company) ? 'business' : asked;
   const setTab = onTab || setOwnTab;
   /* The details on show: the person's own business through the desk's
      state, or the company's straight off IV.business, which the backend
@@ -3882,7 +3884,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', background: 'var(--paper-' + sec.tint + ')', color: 'var(--ink-' + sec.tint + ')' }}>
                   <Icon name={sec.icon} size={14} />
                 </span>
-                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: on && !phone ? 'var(--fw-medium)' : 'var(--fw-regular)', color: on || phone ? 'var(--text-title)' : 'var(--text-secondary)' }}>{sec.label}</span>
+                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: on && !phone ? 'var(--fw-medium)' : 'var(--fw-regular)', color: on || phone ? 'var(--text-title)' : 'var(--text-secondary)' }}>{(!company && sec.labelPersonal) || sec.label}</span>
                 {on || phone ? <Icon name="chevron-right" size={13} color="var(--text-faint)" /> : null}
               </button>
             );
@@ -3977,6 +3979,15 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
           window.IVTEAM && window.IVTEAM.CompanyList
             ? <window.IVTEAM.CompanyList onToast={onToast} onPlan={() => setTab('plan')} />
             : null
+        ) : tab === 'brand' && company ? (
+          /* A company's logo, colours and type, on their own tab. Its owner
+             and admins change them; for a member the desk refuses (brandNow). */
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {!canEdit ? (
+              <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{company.name}'s branding is on every invoice it sends. {lockHint}</p>
+            ) : null}
+            <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
+          </div>
         ) : tab === 'business' || tab === 'brand' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div>
@@ -4026,12 +4037,13 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
 
             </div>
 
-            {/* Brand is the same subject seen from the document's side, so it
-                sits under the identity fields rather than in its own section.
-                In a company it is the company's own (the desk hands it in). */}
-            <div style={{ marginTop: 4 }}>
-              <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
-            </div>
+            {/* In the personal space Branding is your letterhead and its look
+                together; in a company the look has a Branding tab of its own. */}
+            {!company ? (
+              <div style={{ marginTop: 4 }}>
+                <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
+              </div>
+            ) : null}
 
             {company && window.IVTEAM && window.IVTEAM.CompanyExtras ? (
               <window.IVTEAM.CompanyExtras onToast={onToast} onPlan={() => setTab('plan')} />
