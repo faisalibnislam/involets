@@ -252,7 +252,8 @@ S.billingState = function (p) {
   var left = S.unbilledValue(p);
   if (billed <= 0) return { status: 'unbilled', label: 'Unbilled' };
   if (left <= 0) return { status: 'billed', label: 'Billed' };
-  return { status: 'unbilled', label: 'Partially billed' };
+  /* its own badge (StatusIndicator's 'partial', drawn in the unbilled colours) */
+  return { status: 'partial', label: 'Partially billed' };
 };
 /* WHAT TO SHOW AS BILLED, when more has been billed than tracked.
  *

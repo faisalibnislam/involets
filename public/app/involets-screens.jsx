@@ -1555,6 +1555,9 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
            minute over what it has tracked read "UNBILLED -$0.42" on the
            folder while the project page behind it said $0.00. */
         billedMinutes={window.IV.billedMinutesShown ? window.IV.billedMinutesShown(p) : p.billedMinutes}
+        /* Unbilled, Partially billed or Billed, worked out here (IV.billingState);
+           the record's own `billing` only knows two of the three */
+        billing={window.IV.billingState ? window.IV.billingState(p).status : p.billing}
         currency={window.IV.business.currency}
         logo={(window.IV.clientById && window.IV.clientById(p.clientId) || {}).logo || undefined}
         recurring={p.model === 'recurring' && window.IV.recurringCard ? window.IV.recurringCard(p) : undefined}
@@ -2334,7 +2337,7 @@ Object.assign(window.IVS, { ProjectDetailScreen, Absent });
 (function(){
 const IVS = window.IVS;
 const C = window.IVC;
-const { ClientCard, Button, IconButton, SearchField, SegmentedControl, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator, Alert } = window.DaylineDesignSystem_8d2489;
+const { ClientCard, Button, IconButton, DropdownMenu, SearchField, SegmentedControl, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator, Alert } = window.DaylineDesignSystem_8d2489;
 
 /* The "No client" folder: not a record, a place. Every project without a
    client is in it, in every space, and it is always the last card. Its
@@ -2497,17 +2500,23 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
         title={c.name}
         actions={
           <React.Fragment>
-            {c.none ? null : c.archived ? (
+            {c.archived ? (
               <Button size="sm" iconLeft="archive-restore" onClick={() => onUnarchiveClient && onUnarchiveClient(c)}>Unarchive</Button>
-            ) : (
-              <React.Fragment>
-                <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => onEditClient && onEditClient(c)}>Edit client</Button>
-                <Button size="sm" variant="secondary" iconLeft="archive" onClick={() => onArchiveClient && onArchiveClient(c)}>Archive</Button>
-                <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onDeleteClient && onDeleteClient(c)}>Delete</Button>
-              </React.Fragment>
-            )}
+            ) : null}
             {c.archived ? null : <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => onNewProject && onNewProject(c)}>New project</Button>}
             {c.archived ? null : <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice && onCreateInvoice(projects[0])}>New invoice</Button>}
+            {/* Edit and Archive in a menu at the far right; Delete is in the
+                Edit client dialog itself */}
+            {c.none || c.archived ? null : (
+              <DropdownMenu
+                align="end"
+                trigger={<IconButton icon="ellipsis" label={c.name + ' options'} variant="secondary" size="sm" />}
+                items={[
+                  { label: 'Edit client', icon: 'pencil', onSelect: () => onEditClient && onEditClient(c) },
+                  { label: 'Archive client', icon: 'archive', onSelect: () => onArchiveClient && onArchiveClient(c) },
+                ]}
+              />
+            )}
           </React.Fragment>
         }
       >
@@ -2580,6 +2589,8 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.7, color: 'var(--text-body)', whiteSpace: 'pre-line' }}>{c.address}</div>
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
               {c.contact}<br /><Link href="#">{c.email}</Link>
+              {c.phone ? <React.Fragment><br />{c.phone}</React.Fragment> : null}
+              {c.website ? <React.Fragment><br /><Link href={/^https?:\/\//.test(c.website) ? c.website : 'https://' + c.website} target="_blank" rel="noopener noreferrer">{c.website}</Link></React.Fragment> : null}
             </div>
           </Card>
           )}
@@ -3354,7 +3365,11 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
               scale={scale}
               style={IV.paperOf && IV.paperOf(br) ? { background: IV.paperOf(br) } : undefined}
               business={docBusiness}
-              client={client}
+              client={Object.assign({}, client, {
+                /* the client's phone and website ride in under its address, the
+                   one block the sheet renders line by line */
+                address: [client.address, [client.phone, client.website].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),
+              })}
               number={inv.id}
               issued={inv.issued || 'Not set'}
               due={inv.due || 'Not set'}

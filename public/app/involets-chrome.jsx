@@ -2197,6 +2197,8 @@ function PickerField({ id, label, hint, error, value, onChange, options, placeho
             transition: 'box-shadow var(--dur-base) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard)',
           }}
         >
+          {/* `lead`: a picture before the label (a member's face), in the field and in the list */}
+          {sel && sel.lead ? <span style={{ display: 'inline-flex', flex: '0 0 auto', marginLeft: -4 }}>{sel.lead}</span> : null}
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sel ? sel.label : (placeholder || 'Choose')}</span>
           {sel && sel.meta ? <span style={{ fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{sel.meta}</span> : null}
           <Icon name="chevron-down" size={16} color="var(--text-muted)" />
@@ -2233,6 +2235,7 @@ function PickerField({ id, label, hint, error, value, onChange, options, placeho
                   }}
                 >
                   <span style={{ display: 'flex', width: 15, flex: '0 0 auto', marginTop: 1, color: 'var(--text-muted)' }}>{o.value === value ? <Icon name="check" size={14} /> : null}</span>
+                  {o.lead ? <span style={{ display: 'inline-flex', flex: '0 0 auto' }}>{o.lead}</span> : null}
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.label}</span>
                     {o.sub ? <span style={{ display: 'block', marginTop: 1, fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.sub}</span> : null}
@@ -2669,7 +2672,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.10.02';
+const APP_VERSION = '1.10.03';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

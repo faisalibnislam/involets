@@ -686,6 +686,8 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       contact: spec.contact || '',
       email: spec.email || '',
       address: spec.address || '',
+      phone: spec.phone || '',
+      website: spec.website || '',
       logo: spec.logo || '',
       currency: spec.currency,
       outstanding: 0,

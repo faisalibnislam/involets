@@ -99,6 +99,17 @@ function Face({ person, size }) {
   );
 }
 
+/* "All members": a group, drawn as a round chip with the users glyph, the
+   same size as a member's face beside it. */
+function AllFace({ size }) {
+  const s = size || 20;
+  return (
+    <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: s, height: s, flex: '0 0 auto', borderRadius: '50%', background: 'var(--surface-sunken)', color: 'var(--text-title)', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .08)' }}>
+      <Icon name="users" size={Math.round(s * 0.6)} />
+    </span>
+  );
+}
+
 function TeamMark({ name, size, src }) {
   const s = size || 18;
   if (src) return <img src={src} alt="" width={s} height={s} style={{ display: 'block', width: s, height: s, flex: '0 0 auto', borderRadius: Math.round(s * 0.3), objectFit: 'cover' }} />;
@@ -797,6 +808,7 @@ function ContactPicker({ id, value, onChange, readOnly, hint }) {
     value: x.id,
     label: x.name + (x.id === me ? ' (you)' : ''),
     meta: x.title || ROLE_LABEL[x.role] || '',
+    lead: <Face person={x} size={20} />,
   }));
   if (current && !person) options.unshift({ value: current.id, label: current.name + ' (no longer here)', meta: current.title || '' });
   return (
@@ -978,7 +990,7 @@ function MemberPicker({ width, id }) {
     const cur = m.member ? m.people.filter((x) => x.id === m.member)[0] : null;
     return (
       <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, flex: '0 0 auto', maxWidth: '100%', height: 36, padding: '0 12px 0 14px', borderRadius: 999, background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-body)' }}>
-        <Icon name="users" size={15} color="var(--text-muted)" />
+        {cur ? <Face person={cur} size={20} /> : <AllFace size={20} />}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur ? label(cur) : 'All members'}</span>
         <Icon name="chevron-down" size={16} color="var(--text-muted)" />
         <select id={id || 'member-pick'} aria-label="Whose work to show" value={m.member || '__all'} onChange={(e) => m.setMember(e.target.value === '__all' ? '' : e.target.value)}
@@ -990,9 +1002,10 @@ function MemberPicker({ width, id }) {
     );
   }
   return (
-    <span style={{ width: width || 200, flex: '0 0 auto' }}>
-      <C.PickerField id={id || 'member-pick'} size="sm" value={m.member || '__all'} onChange={(v) => m.setMember(v === '__all' ? '' : v)}
-        options={[{ value: '__all', label: 'All members', meta: String(m.people.length) }].concat(m.people.map((x) => ({ value: x.id, label: label(x) })))} />
+    /* wider than it was by the face beside each name, and the list wider still */
+    <span style={{ width: (width || 200) + 34, flex: '0 0 auto' }}>
+      <C.PickerField id={id || 'member-pick'} size="sm" panelWidth={260} value={m.member || '__all'} onChange={(v) => m.setMember(v === '__all' ? '' : v)}
+        options={[{ value: '__all', label: 'All members', meta: String(m.people.length), lead: <AllFace size={20} /> }].concat(m.people.map((x) => ({ value: x.id, label: label(x), lead: <Face person={x} size={20} /> })))} />
     </span>
   );
 }

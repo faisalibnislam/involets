@@ -401,9 +401,12 @@ window.IVPDF = window.IVPDF || {};
     values.forEach(function (v, i) { text(v, cols[i], y, sansBold, 10.5); });
 
     /* the client's own address sits under their name */
-    var addr = String(client.address || '').split('\n').filter(Boolean);
+    var addr = String(client.address || '').split('\n').filter(Boolean).slice(0, 3);
+    /* then its phone and website, on one line */
+    var reachClient = [client.phone, client.website].filter(Boolean).join(' \u00b7 ');
+    if (reachClient) addr.push(reachClient);
     var ay = y - 13;
-    addr.slice(0, 3).forEach(function (l) { text(l, M, ay, sans, 9, QUIET); ay -= 11; });
+    addr.forEach(function (l) { text(l, M, ay, sans, 9, QUIET); ay -= 11; });
     y = Math.min(y - 26, ay - 8);
 
     rule(y); y -= 16;

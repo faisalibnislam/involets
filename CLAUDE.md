@@ -314,7 +314,8 @@ puts the personal ones on `IV.business` in a company's space and never sends the
 the desk's `biz` state is the personal space's only.
 
 **A space is personal or a team's.** The desk shows one space at a time (`IVDB.setSpace`, the
-menu-bar switcher in `involets-team.jsx`; remembered in `involet.space.v1`). `desk:load` and
+menu-bar switcher in `involets-team.jsx`; remembered in `involet.space.v1` and on the account,
+`users.lastSpace` via `users:setLastSpace`, which a new sign-in on any device opens in). `desk:load` and
 `desk:save` take an optional `team`: absent, they read and write the caller's own rows exactly as
 before; named, the team's rows, after `requireMember` in `convex/teams.ts`. **Personal rows are the
 owned rows with no `teamId`** — so every query on `clients`, `projects`, `entries`, `invoices`,
@@ -353,6 +354,13 @@ its page is ClientDetailScreen with no edit, archive or delete. **Archiving a cl
 (`IV.invoiceArchived`, derived, nothing stored on the invoice): out of Clients, Invoices, Overview and the overdue
 notices, on the Archived views, and still in Reports. Invoices has a client filter (All clients, each client, No
 client; archived clients on its Archived tab), remembered per space in `involet.invclient.v1`.
+
+**Clients carry a phone, a website and a currency** (`clients.phone`, `.website`, `.currency`; the
+currency was picked in the client dialog and never saved before October 2026). Phone and website print
+under the client's address on the sheet and in the PDF. Delete client is in the Edit client dialog; the
+client's page keeps Edit and Archive in its "⋯" menu. A project's billing badge has three states
+(`IV.billingState`): Unbilled, Partially billed (StatusIndicator's `partial`, drawn in the unbilled colours)
+and Billed.
 
 **Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).
