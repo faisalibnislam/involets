@@ -311,7 +311,7 @@ export const leave = mutation({
   args: { team: v.id("teams") },
   handler: async (ctx, { team: teamId }) => {
     const { member } = await requireMember(ctx, teamId);
-    if (member.role === "owner") throw new ConvexError("The owner cannot leave their own team.");
+    if (member.role === "owner") throw new ConvexError("The owner cannot leave their own company.");
     await ctx.db.delete(member._id);
   },
 });

@@ -361,6 +361,64 @@ function CompanyHead({ onToast }) {
   );
 }
 
+/* LEAVING A COMPANY, one way everywhere: a button that asks first. The
+   member types "leave" and presses Leave company; only then does it go to
+   the server (teams.leave). If the desk is in that company's space it goes
+   back to the personal space. The dialog is put into the window that holds
+   the button, so it sits over that window rather than inside a card. */
+function LeaveCompany({ team, onToast, size, variant }) {
+  const { Modal } = DS;
+  const [open, setOpen] = React.useState(false);
+  const [typed, setTyped] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const here = React.useRef(null);
+  const match = typed.trim().toLowerCase() === 'leave';
+  const close = () => { if (busy) return; setOpen(false); setTyped(''); };
+  const go = () => {
+    if (!match || busy) return;
+    setBusy(true);
+    teamsApi().leave(team.id).then(() => {
+      setBusy(false); setOpen(false); setTyped('');
+      if (db().space && db().space() === team.id && db().setSpace) db().setSpace('');
+      onToast({ tone: 'neutral', message: 'You left ' + team.name });
+    }, (e) => { setBusy(false); onToast({ tone: 'danger', message: e.message }); });
+  };
+  const above = (node) => {
+    const host = here.current && here.current.closest('[data-part="window"]');
+    return host && window.ReactDOM && window.ReactDOM.createPortal ? window.ReactDOM.createPortal(node, host) : node;
+  };
+  return (
+    <span ref={here} style={{ display: 'inline-flex' }}>
+      <Button size={size || 'sm'} variant={variant || 'ghost'} iconLeft="log-out" onClick={() => setOpen(true)}>{variant === 'secondary' ? 'Leave' : 'Leave company'}</Button>
+      {open ? above(
+        <Modal
+          open
+          width={460}
+          title={'Leave ' + team.name + '?'}
+          description={'You will no longer see ' + team.name + "'s clients, projects, time or invoices. The time you tracked there stays with the company. To come back, someone in it has to invite you again."}
+          onClose={close}
+          footer={(
+            <React.Fragment>
+              <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
+              <Button tone="danger" iconLeft="log-out" disabled={!match || busy} onClick={go}>{busy ? 'Leaving…' : 'Leave company'}</Button>
+            </React.Fragment>
+          )}
+        >
+          <Input
+            id={'leave-' + team.id}
+            label="Type leave to confirm"
+            placeholder="leave"
+            autoComplete="off"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') go(); }}
+          />
+        </Modal>
+      ) : null}
+    </span>
+  );
+}
+
 /* The company's people: members, open invitations, inviting, leaving. */
 function CompanyPeople({ onToast }) {
   const team = db().team;
@@ -446,10 +504,7 @@ function CompanyPeople({ onToast }) {
 
       {me !== 'owner' ? (
         <div style={{ marginTop: 16 }}>
-          <Button size="sm" variant="ghost" iconLeft="log-out" onClick={() => teamsApi().leave(teamId).then(() => {
-            if (db().space && db().space() === teamId && db().setSpace) db().setSpace('');
-            onToast({ tone: 'neutral', message: 'You left ' + data.team.name });
-          }, fail)}>Leave company</Button>
+          <LeaveCompany team={{ id: teamId, name: data.team.name }} onToast={onToast} />
         </div>
       ) : null}
     </Card>
@@ -530,30 +585,39 @@ function CompanyList({ onToast, onPlan }) {
   }
   if (!data) return <Card padding="lg"><span style={small}>Loading your companies…</span></Card>;
   const teams = data.teams || [];
+  const owned = teams.filter((t) => t.role === 'owner');
+  const joined = teams.filter((t) => t.role !== 'owner');
   const canCreate = data.canCreate !== undefined ? data.canCreate : (data.plan === 'team' && !data.owns);
   const go = (id) => { if (db().setSpace) db().setSpace(id); };
+  /* The companies you own, then the ones you joined (as an admin or a
+     member), which can also be left from here. */
+  const section = (heading, sub, list, leavable) => (
+    <Card padding="lg">
+      <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', margin: '0 0 4px' }}>{heading}</h2>
+      <span style={small}>{sub}</span>
+      <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column' }}>
+        {list.map((t, i) => (
+          <div key={t.id} style={{ ...row, flexWrap: 'wrap', padding: '12px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+            <TeamMark name={t.name} src={t.mark} size={36} />
+            <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+              <span style={{ ...title, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
+              <span style={small}>
+                {t.members} {t.members === 1 ? 'person' : 'people'} · you are {String(ROLE_LABEL[t.role] || 'member').toLowerCase()}{t.active ? '' : ' · plan ended'}
+              </span>
+            </div>
+            <span style={{ ...row, gap: 8, flex: '0 0 auto' }}>
+              <Button size="sm" variant="secondary" iconLeft="arrow-right-left" onClick={() => go(t.id)}>Switch</Button>
+              {leavable ? <LeaveCompany team={t} onToast={toast} variant="secondary" /> : null}
+            </span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
-      {teams.length ? (
-        <Card padding="lg">
-          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', margin: '0 0 4px' }}>Your companies</h2>
-          <span style={small}>Switch to one to see its details, branding and people.</span>
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column' }}>
-            {teams.map((t, i) => (
-              <div key={t.id} style={{ ...row, padding: '12px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
-                <TeamMark name={t.name} src={t.mark} size={36} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ ...title, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
-                  <span style={small}>
-                    {t.members} {t.members === 1 ? 'person' : 'people'} · you are {String(ROLE_LABEL[t.role] || 'member').toLowerCase()}{t.active ? '' : ' · plan ended'}
-                  </span>
-                </div>
-                <Button size="sm" variant="secondary" iconLeft="arrow-right-left" onClick={() => go(t.id)}>Switch</Button>
-              </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
+      {owned.length ? section('Your companies', 'The companies you own. Switch to one to see and change its details, branding and people.', owned, false) : null}
+      {joined.length ? section('Companies you have joined', 'Companies someone else owns that you are in. Switch to one to work in it, or leave it.', joined, true) : null}
       <Invitations data={data} onToast={toast} />
       {canCreate ? <CreateTeam onToast={toast} another={teams.length > 0} /> : data.plan !== 'team' ? (
         <Card padding="lg">
@@ -819,7 +883,7 @@ function MemberEmpty({ what, icon }) {
 }
 
 Object.assign(window.IVTEAM, {
-  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
   useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,

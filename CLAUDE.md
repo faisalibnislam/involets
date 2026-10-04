@@ -293,7 +293,9 @@ details (name — which renames the space when the field is left — contact per
 website, tax ID, registration number, all printed via `IV.letterExtra` on the sheet, the Brand preview
 and the PDF), its people, and "create another"; its logo, colours and type are on its own **Branding**
 tab. It never lists every company. In the
-personal space the tab is called **Companies** and is a list of every company you are in, each with Switch (`IVTEAM.CompanyList`), the
+personal space the tab is called **Companies** and lists the companies you own and, apart, the ones you have
+joined, each with Switch and the joined ones with Leave (`IVTEAM.CompanyList`; leaving anywhere goes through
+`IVTEAM.LeaveCompany`, which asks for "leave" typed back), the
 invitations and "create a company"; your own letterhead and invoice branding are together on
 **Branding** (tab id `brand`), and **Plan** is its own tab. Plan, Profile and Account are the person's and show only in the personal
 space (a request for one in a company's space opens Company); a company's Export card is at the foot

@@ -572,7 +572,7 @@ export const ARTICLES = [
     keywords: 'leave company team remove member kick out delete member quit exit',
     body: `
 <h2>Leave a company</h2>
-<p>Switch to the company's space, open ${path('Settings', 'Company')} and press ${ui('Leave company')}. The desk goes back to your personal space. The owner cannot leave their own company.</p>
+<p>In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Leave')} beside the company under Companies you have joined. Or switch to the company's space, open ${path('Settings', 'Company')} and press ${ui('Leave company')}. Either way you are asked first: type <code>leave</code> and press ${ui('Leave company')}. The desk goes back to your personal space. The time you tracked there stays with the company. The owner cannot leave their own company.</p>
 <h2>Remove someone</h2>
 <p>In ${path('Settings', 'Company')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
 <h2>What happens to their work</h2>
