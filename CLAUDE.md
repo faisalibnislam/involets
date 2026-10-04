@@ -345,6 +345,15 @@ all members") instead of its first-run empty state. Reports counts a member's fi
 entries; invoices and fixed prices belong to the team and are left out there, and the screen says so.
 Overview, the widgets and the phone's Today and Unbilled stay the whole team's, deliberately.
 
+**Clients: No client, archiving, the invoice filter** (October 2026). Clients always ends with a **No client**
+card (`NO_CLIENT`/`noClientFolder()` in `involets-screens.jsx`): every project without a client, in every space;
+its page is ClientDetailScreen with no edit, archive or delete. **Archiving a client** sets `clients.archived`
+(`IV.setClientArchived`); its projects count as archived while it is (the desk's project-archive effect ORs in
+`IV.clientArchived`, so a project archived on its own stays archived after) and its invoices are archived with it
+(`IV.invoiceArchived`, derived, nothing stored on the invoice): out of Clients, Invoices, Overview and the overdue
+notices, on the Archived views, and still in Reports. Invoices has a client filter (All clients, each client, No
+client; archived clients on its Archived tab), remembered per space in `involet.invclient.v1`.
+
 **Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).
 

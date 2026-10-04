@@ -282,6 +282,24 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   };
   /* What an invoice row says under the client: the project, and for a
      recurring draft the period it bills. */
+  /* ARCHIVED CLIENTS (October 2026). A client's `archived` is the record;
+     its projects count as archived while it is (the desk folds this into
+     each project's flag, involets-desktop.jsx) and its invoices are archived
+     with it. Nothing is removed: Reports still count every invoice. */
+  IV.clientArchived = function (clientId) {
+    if (!clientId) return false;
+    var c = (IV.clients || []).filter(function (x) { return x.id === clientId; })[0];
+    return !!(c && c.archived);
+  };
+  IV.invoiceArchived = function (inv) { return !!inv && IV.clientArchived(inv.clientId); };
+  IV.setClientArchived = function (id, on) {
+    var c = (IV.clients || []).filter(function (x) { return x.id === id; })[0];
+    if (!c) return null;
+    if (on) c.archived = true; else delete c.archived;
+    if (IV.bump) IV.bump();
+    return c;
+  };
+
   /* THE INVOICE'S PAPER: a custom brand's background colour, behind the
      sheet on screen and the whole page of the PDF. Always very light: a
      colour darker than that is mixed toward white until it is, so the words

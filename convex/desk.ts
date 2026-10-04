@@ -38,6 +38,7 @@ const clientRow = v.object({
   email: v.string(),
   address: v.string(),
   logo: v.optional(v.string()),
+  archived: v.optional(v.boolean()),
 });
 
 const projectRow = v.object({

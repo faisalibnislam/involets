@@ -521,11 +521,12 @@ window.IVDB = window.IVDB || {};
   }
 
   function fromClient(c) {
-    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, logo: c.logo || '', outstanding: 0, unbilled: 0, projects: 0, overdue: false };
+    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, logo: c.logo || '', archived: !!c.archived, outstanding: 0, unbilled: 0, projects: 0, overdue: false };
   }
   function toClient(c) {
     var row = { id: String(c.id), name: c.name || '', contact: c.contact || '', email: c.email || '', address: c.address || '' };
     if (c.logo) row.logo = c.logo;
+    if (c.archived) row.archived = true;
     return row;
   }
 

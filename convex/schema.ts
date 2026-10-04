@@ -129,6 +129,9 @@ export default defineSchema({
     address: v.string(),
     /* The client's square logo as a data URL (cut to 128px), or none. */
     logo: v.optional(v.string()),
+    /* Archived (October 2026): out of the lists, with its projects and
+       invoices, and still counted in Reports. */
+    archived: v.optional(v.boolean()),
     createdAt: v.number(),
     /* In a team's space: the team. userId is then who wrote the row. */
     teamId: v.optional(v.id("teams")),

@@ -217,16 +217,20 @@ export const ARTICLES = [
   <li>Open ${ui('Clients')} and press ${ui('New client')}. On a project without a client, ${ui('Add client')} does the same.</li>
   <li>Fill in the ${ui('Client name')}, a ${ui('Contact person')}, their ${ui('Email')} and the ${ui('Billing address')}.</li>
 </ol>
-<p>The client's name and billing address are printed on every invoice you make for their projects, under the client's name.</p>`,
+<p>The client's name and billing address are printed on every invoice you make for their projects, under the client's name.</p>
+<h2>Projects without a client</h2>
+<p>A project you make without a client goes to ${ui('No client')}, the last card in Clients, which is always there in every space. Give the project a client from its page and it moves to that client.</p>`,
   },
   {
     slug: 'archive-delete-and-restore', topic: 'projects',
     title: 'Archive, delete and restore',
     summary: 'Put finished work away, and get back something you deleted by mistake.',
-    keywords: 'archive delete restore undo trash put back recover recently deleted empty',
+    keywords: 'archive delete restore undo trash put back recover recently deleted empty client unarchive',
     body: `
 <h2>Archive a finished project</h2>
 <p>On the project's page, press ${ui('Archive')}. It moves to the ${ui('Archived')} tab in Projects with all its time and invoices, and ${ui('Restore')} brings it back.</p>
+<h2>Archive a client</h2>
+<p>On the client's page, press ${ui('Archive')}. Its projects and invoices are archived with it: out of Clients, Projects and Invoices, with no timer on its projects. Its earnings still count in Reports. Archived clients are under ${ui('Archived')} in Clients and their invoices under ${ui('Archived')} in Invoices; ${ui('Unarchive')} brings the client back with all of it. A project you had archived on its own stays archived.</p>
 <h2>Delete something</h2>
 <p>Deleted projects, clients and invoices go to the ${ui('Trash')} in the dock. Deleting a project takes its time entries and invoices with it, so they stop counting in your totals.</p>
 <h2>Put it back</h2>

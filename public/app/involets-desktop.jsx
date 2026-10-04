@@ -1594,15 +1594,18 @@ function Desk(props) {
      reads the same project list: keep the full set aside once, then publish the
      visible one. Deleted projects leave the app; archived ones stay, flagged,
      so their time and invoices remain readable. */
+  /* a project also counts as archived while its client is (IV.clientArchived) */
+  const archivedClientsKey = (IV.clients || []).filter((c) => c.archived).map((c) => c.id).join(',');
   React.useEffect(() => {
     /* the master is owned by the store; this only derives the view from it */
-    IV.projectsAll.forEach((pr) => { pr.archived = projectState.archived.indexOf(pr.id) !== -1; });
+    IV.projectsAll.forEach((pr) => { pr.archived = projectState.archived.indexOf(pr.id) !== -1 || IV.clientArchived(pr.clientId); });
     /* The deleted list is applied BY THE STORE, on every recount — see
        IV.setDeletedProjects. Filtering IV.projects here held only until the
        next pull or restore rebuilt it from the master list, which is how a
        deleted project came back into every figure after a reload. */
     IV.setDeletedProjects(projectState.deleted);
-  }, [projectState]);
+    if (IV.bump) IV.bump();
+  }, [projectState, archivedClientsKey]);
 
 
   React.useEffect(() => {
@@ -2069,7 +2072,8 @@ function Desk(props) {
     ? 'Nothing tracked today'
     : todayProjectCount + (todayProjectCount === 1 ? ' project' : ' projects')
       + (todayNonBillable ? ' \u00b7 ' + (todayNonBillable >= 60 ? Math.floor(todayNonBillable / 60) + 'h ' : '') + (todayNonBillable % 60) + 'm non-billable' : '');
-  const overdue = IV.invoices.filter((i) => i.status === 'overdue');
+  /* an archived client's invoices raise no notices */
+  const overdue = IV.invoices.filter((i) => i.status === 'overdue' && !(IV.invoiceArchived && IV.invoiceArchived(i)));
   const focused = wins.find((w) => w.key === focus);
   /* z-order as a position in a band: the raise counter can grow forever, and a
      window whose z-index passed 800 used to paint over the context menu. */
@@ -2226,7 +2230,8 @@ function Desk(props) {
   /* Clients can be created and edited from the desktop, including from inside
      the new-project dialog — which steps aside and comes back with the new
      client selected. */
-  const allClients = IV.clients.concat(extraClients);
+  /* archived clients stay out of every picker and search */
+  const allClients = IV.clients.filter((c) => !c.archived).concat(extraClients);
   const openClientModal = (spec) => {
     const c = spec.client;
     setClientDraft({
@@ -2362,6 +2367,30 @@ function Desk(props) {
       setToast({ tone: 'neutral', message: 'Trash emptied' });
     },
   });
+  /* Archiving a client takes its projects and invoices out of the lists with
+     it; unarchiving brings them back. A running timer on one of its projects
+     has to stop first. */
+  const archiveClient = (c) => {
+    const own = (IV.projectsAll || IV.projects).filter((p) => p.clientId === c.id && projectState.deleted.indexOf(p.id) === -1);
+    if (own.some((p) => running && timerProject === p.id)) { setToast({ tone: 'warning', message: 'Stop the timer on ' + c.name + "'s project first" }); return; }
+    const bills = IV.invoices.filter((i) => i.clientId === c.id).length;
+    const parts = [own.length ? own.length + (own.length === 1 ? ' project' : ' projects') : '', bills ? bills + (bills === 1 ? ' invoice' : ' invoices') : ''].filter(Boolean);
+    setConfirm({
+      title: 'Archive ' + c.name + '?',
+      description: (parts.length ? 'Its ' + parts.join(' and ') + ' are archived with it. ' : '') + 'Its earnings still count in Reports, and you can unarchive it any time from Clients → Archived.',
+      confirmLabel: 'Archive client',
+      cancelLabel: 'Keep it',
+      tone: 'neutral',
+      onConfirm: () => {
+        IV.setClientArchived(c.id, true);
+        setToast({ tone: 'neutral', message: c.name + ' archived', actionLabel: 'Undo', onAction: () => IV.setClientArchived(c.id, false) });
+      },
+    });
+  };
+  const unarchiveClient = (c) => {
+    IV.setClientArchived(c.id, false);
+    setToast({ tone: 'success', message: c.name + ' is back, with its projects and invoices' });
+  };
   const deleteClient = (c) => {
     const own = (IV.projectsAll || IV.projects).filter((p) => p.clientId === c.id && projectState.deleted.indexOf(p.id) === -1);
     setConfirm({
@@ -2967,7 +2996,7 @@ function Desk(props) {
     if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
       ...projectMenuItems(pr, w),
     ] })} />;
-    if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} />;
+    if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onUnarchiveClient={unarchiveClient} />;
     if (w.app === 'brand') return <BrandScreen brand={brandNow} onChange={setBrandNow} onToast={setToast} />;
     if (w.app === 'appstore') return (
       <S.AppStoreScreen
@@ -3040,7 +3069,7 @@ function Desk(props) {
       />
     );
     if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onMove={(pr, t) => setMoveAsk({ project: pr, to: t })} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
-    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
+    if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onArchiveClient={archiveClient} onUnarchiveClient={unarchiveClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id || '' })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
     if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payNow} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
     if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brandNow} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} pageSize={docPageSize} onPageSize={setDocPageSize} />;
     return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
