@@ -22,7 +22,7 @@
  * desk or the other way round.
  */
 import { v } from "convex/values";
-import { query, mutation } from "./_generated/server";
+import { query, mutation, internalMutation } from "./_generated/server";
 import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -239,9 +239,69 @@ async function upsert<T extends Owned>(
   }
 }
 
-async function remove(ctx: MutationCtx, table: Owned, scope: Scope, id: string) {
+/* Removed, but kept: the whole row goes to the graveyard first, so nothing
+   a save deletes is beyond reach for 30 days. */
+async function remove(ctx: MutationCtx, table: Owned, scope: Scope, id: string, by: Id<"users">) {
   const found = await find(ctx, table, scope, id);
-  if (found) await ctx.db.delete(found._id);
+  if (!found) return;
+  const { _id, _creationTime, ...row } = found as Record<string, unknown> & { _id: Id<any>; _creationTime: number };
+  await ctx.db.insert("graveyard", {
+    userId: (found as { userId: Id<"users"> }).userId,
+    ...(scope.teamId ? { teamId: scope.teamId } : {}),
+    table, rowId: id, row, removedAt: Date.now(), by,
+  });
+  await ctx.db.delete(found._id);
+}
+
+/* THE SAVE GUARD.
+ *
+ * A save is the difference between the desk's store and what the server
+ * last sent it, so a desk whose store went empty for any reason (a bug, a
+ * reset, a half-loaded page) would send a removal for everything it had,
+ * and the server used to carry it out. That is how a space can lose every
+ * project and invoice at once.
+ *
+ * Deliberate deletions have a shape: a project or a client goes to the
+ * trash first, and leaves the server only when the trash is emptied, with
+ * its trash item; an entry or an invoice is removed a few at a time. So a
+ * removal is COVERED when a trash item (already stored, or arriving in this
+ * save) holds that row, and anything else counts against a limit no single
+ * act on the desk comes near. Over it, or taking a table's last rows with
+ * nothing in the trash to show for it, the save is refused whole, and the
+ * desk puts back what the server holds (involets-backend.js, mirror). */
+const LIMIT: Record<string, number> = { projects: 2, clients: 2, invoices: 10, entries: 60 };
+
+function idsIn(value: unknown, out: Set<string>, depth = 0) {
+  if (!value || typeof value !== "object" || depth > 4) return;
+  if (Array.isArray(value)) { for (const v of value) idsIn(v, out, depth + 1); return; }
+  const o = value as Record<string, unknown>;
+  if (typeof o.id === "string") out.add(o.id);
+  for (const k of Object.keys(o)) if (o[k] && typeof o[k] === "object") idsIn(o[k], out, depth + 1);
+}
+
+async function guard(ctx: MutationCtx, scope: Scope, up: Record<string, unknown[] | undefined>, rm: Record<string, string[] | undefined>) {
+  const covered = new Set<string>();
+  for (const t of (up.trash ?? []) as { payload?: unknown }[]) idsIn(t.payload, covered);
+  const stored = scope.teamId
+    ? await ctx.db.query("trash").withIndex("by_team", (q) => q.eq("teamId", scope.teamId)).collect()
+    : (await ctx.db.query("trash").withIndex("by_user", (q) => q.eq("userId", scope.userId)).collect()).filter((t) => !t.teamId);
+  for (const t of stored) idsIn(t.payload, covered);
+  for (const table of ["projects", "clients", "invoices", "entries"] as const) {
+    const ids = rm[table] ?? [];
+    if (!ids.length) continue;
+    const loose = ids.filter((id) => !covered.has(id));
+    const rows = scope.teamId
+      ? await ctx.db.query(table).withIndex("by_team", (q) => q.eq("teamId", scope.teamId)).collect()
+      : (await ctx.db.query(table).withIndex("by_user", (q) => q.eq("userId", scope.userId)).collect()).filter((r) => !r.teamId);
+    const emptying = rows.length >= 3 && ids.length >= rows.length && loose.length > 0;
+    if (loose.length > LIMIT[table] || emptying) {
+      console.warn(`desk:save refused: ${loose.length} uncovered ${table} of ${rows.length} (${scope.teamId ? "team " + scope.teamId : "personal"})`);
+      throw new ConvexError({
+        code: "mass-delete",
+        message: "That change would have removed " + ids.length + " " + table + " at once, so it was not saved. Your work is as it was.",
+      });
+    }
+  }
 }
 
 /* What changed on the desk since it last saved. Deletes run children first
@@ -282,11 +342,14 @@ export const save = mutation({
       scope = { userId };
     }
 
+    /* refused whole, before anything is written, when the removals look
+       like a store that emptied rather than a person deleting */
+    await guard(ctx, scope, up as never, rm as never);
     for (const table of ["clients", "projects", "entries", "invoices", "trash"] as const) {
       for (const row of up[table] ?? []) await upsert(ctx, table, scope, row as never);
     }
     for (const table of ["trash", "entries", "invoices", "projects", "clients"] as const) {
-      for (const id of rm[table] ?? []) await remove(ctx, table, scope, id);
+      for (const id of rm[table] ?? []) await remove(ctx, table, scope, id, scope.userId);
     }
     if (business) {
       const found = scope.teamId
@@ -336,5 +399,16 @@ export const saveState = mutation({
       else await ctx.db.insert("storeMeta", { userId, meta, updatedAt: now });
     }
     return { at: now };
+  },
+});
+
+/* Rows removed more than 30 days ago leave the graveyard, a batch at a time. */
+export const clearGraveyard = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const before = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const old = await ctx.db.query("graveyard").withIndex("by_removed", (q) => q.lt("removedAt", before)).take(500);
+    for (const r of old) await ctx.db.delete(r._id);
+    return { cleared: old.length };
   },
 });
