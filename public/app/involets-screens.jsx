@@ -1859,7 +1859,29 @@ Object.assign(window.IVS, { ProjectsScreen, TrashScreen, PinnableCard });
 const IVS = window.IVS;
 const { Icon, Breadcrumbs, Tabs, Button, Card, BillingProgress, ProjectStatus, TimeEntryRow, InvoiceRow, Money, Duration, Avatar, KpiCard, Input, MoneyInput, Radio, Toggle, EmptyState, DropdownMenu, IconButton, Link, Alert } = window.DaylineDesignSystem_8d2489;
 
-function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAssignClient, running, timerMinutes, onBack, onCreateInvoice, onOpenInvoice, archived, onArchive, onRestore, onDelete, onOpenInNewWindow, onOpenSheet, onResumeEntry, onToggleRunning, onRowMenu, onToast, onConfirm }) {
+/* A window can be reopened onto a project this space does not hold: the
+   desk restores its windows before the space's rows arrive, a project was
+   moved to another space, or the space has no projects at all. The page
+   read p.model off nothing and took the whole desk down with it ("undefined
+   is not an object"), so it now says what is true and offers the way back. */
+function Absent({ what, onBack }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+      <window.DaylineDesignSystem_8d2489.EmptyState icon="folder" tint="sky" title={'This ' + what + ' is not here'}
+        description={'It may be in another space, or it has been deleted.'}
+        action={onBack ? <window.DaylineDesignSystem_8d2489.Button variant="secondary" iconLeft="chevron-left" onClick={onBack}>Back</window.DaylineDesignSystem_8d2489.Button> : null} />
+    </div>
+  );
+}
+
+function ProjectDetailScreen(props) {
+  const IV = window.IV;
+  const p = (props.project && ((IV.projectById && IV.projectById(props.project.id)) || props.project)) || (IV.projects || [])[0];
+  if (!p || !p.id) return <Absent what="project" onBack={props.onBack} />;
+  return <ProjectDetailBody {...props} project={p} />;
+}
+
+function ProjectDetailBody({ project, onEditProject, onDuplicate, onMove, onAssignClient, running, timerMinutes, onBack, onCreateInvoice, onOpenInvoice, archived, onArchive, onRestore, onDelete, onOpenInNewWindow, onOpenSheet, onResumeEntry, onToggleRunning, onRowMenu, onToast, onConfirm }) {
 
   const IV = window.IV;
   const [gridRef, , gridW] = window.useFold();
@@ -2182,7 +2204,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
 Object.assign(window, { ProjectDetailScreen });
 /* And into IVS directly: the design system publishes template screens
    under these same global names, so nothing may snapshot window.* later. */
-Object.assign(window.IVS, { ProjectDetailScreen });
+Object.assign(window.IVS, { ProjectDetailScreen, Absent });
 
 })();
 
@@ -2967,7 +2989,14 @@ function invSymbol(inv) {
   return (IV && IV.business && IV.business.currency) || '$';
 }
 
-function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete, pageSize, onPageSize }) {
+function InvoicePreviewScreen(props) {
+  const IV = window.IV;
+  const inv = props.invoice || (IV.invoices || [])[0];
+  if (!inv || !inv.id) return window.IVS.Absent ? <window.IVS.Absent what="invoice" onBack={props.onBack} /> : null;
+  return <InvoicePreviewBody {...props} invoice={inv} />;
+}
+
+function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete, pageSize, onPageSize }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
   /* No client, or none that matches, is a blank — it used to fall through to
