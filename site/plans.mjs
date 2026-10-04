@@ -62,6 +62,7 @@ const ROWS = [
   ['Time and money', [
     ['Timer, timesheet and manual entries', true, true],
     ['Hourly and fixed-price projects', true, true],
+    ['Recurring invoices, drafted for you', true, true],
     ['Unlimited clients, projects and invoices', true, true],
     ['Invoices from tracked time, as branded PDFs', true, true],
     ['Reports: billed, unbilled, tracked, effective rate', true, true],

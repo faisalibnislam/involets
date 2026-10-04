@@ -201,7 +201,11 @@ function AppShell({ view, onView, timer, toast, onToastClose, children }) {
   );
 }
 
-function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows, style, keepBack }) {
+/* `titleAside` sits on the title's own line, beside it: what the whole screen
+   is filtered by (the member picker in a team), as opposed to the actions,
+   which act on it. On a phone, where the title is in the phone's header, it
+   leads the actions row instead. */
+function ScreenHeader({ eyebrow, title, titleAside, actions, primary, children, tight, above, onBack, backLabel, flows, style, keepBack }) {
   const phone = usePhone();
   if (phone) {
     /* The phone's header already names the screen and has Back: what is
@@ -218,9 +222,9 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
         {keepBack && title ? <h1 style={{ margin: '0 0 8px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1> : null}
         {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
         {eyebrow ? <div style={{ marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{eyebrow}</div> : null}
-        {primary || actions ? (
+        {primary || actions || titleAside ? (
           <div data-phone-actions="" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {primary}{actions}
+            {titleAside}{primary}{actions}
           </div>
         ) : null}
         {children}
@@ -256,7 +260,14 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
         <div style={{ flex: primary ? '1 1 100%' : '1 1 260px', minWidth: 0, display: 'flex', alignItems: 'flex-end', gap: 16 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             {eyebrow ? <div style={{ marginBottom: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{eyebrow}</div> : null}
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1>
+            {titleAside ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', rowGap: 8 }}>
+                <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1>
+                {titleAside}
+              </div>
+            ) : (
+              <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1>
+            )}
           </div>
           {primary ? <span style={{ flex: '0 0 auto', marginBottom: 2 }}>{primary}</span> : null}
         </div>
@@ -647,6 +658,22 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
             {overdue.map((i) => i.id).join(' and ')} passed the due date.
           </Alert>
         ) : null}
+        {/* Drafts a recurring project made, waiting to be read and sent. */}
+        {(() => {
+          const drafts = IV.invoices.filter((i) => i.schedule && i.status === 'draft');
+          if (!drafts.length) return null;
+          return (
+            <Alert
+              tone="info"
+              title={drafts.length === 1 ? 'A recurring invoice is ready to review' : drafts.length + ' recurring invoices are ready to review'}
+              actionLabel="Review"
+              onAction={() => (drafts.length === 1 && onOpenInvoice ? onOpenInvoice(drafts[0]) : onView('invoices'))}
+              style={{ marginBottom: 20 }}
+            >
+              {drafts.slice(0, 3).map((i) => i.id + ' (' + (IV.invoicePeriod ? IV.invoicePeriod(i) : i.project) + ')').join(', ')}{drafts.length > 3 ? ' and ' + (drafts.length - 3) + ' more' : ''}. They are drafts: nothing has gone to your clients.
+            </Alert>
+          );
+        })()}
 
         {next ? <SetupStrip steps={steps} next={next} done={done} /> : null}
 
@@ -667,7 +694,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
                 <SectionHead title="Needs attention" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('invoices')}>All invoices</Link>} />
                 <Card padding="none" style={{ overflow: 'hidden', marginBottom: 26 }}>
                   {needsAttention.map((i) => (
-                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={i.project} status={i.status}
+                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status}
                       daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total}
                       onOpen={() => onOpenInvoice(i)} />
                   ))}
@@ -939,11 +966,11 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="ts-member" width={190} /> : null}
         flows
         title="Timesheet"
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="ts-member" width={190} /> : null}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: 2, borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--btn-depth-paper-sm)' }}>
               <IconButton icon="chevron-left" label={isMonth ? 'Previous month' : 'Previous week'} variant="ghost" size="sm" onClick={() => (isMonth ? setMonthOff(monthOff - 1) : setWeekOff(weekOff - 1))} />
               <span style={{ minWidth: 128, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
@@ -1500,7 +1527,7 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
       data-project-card=""
       /* How it bills, for the one thing the design system's card cannot be
          told: a fixed-price project has no tracked time to show. */
-      data-project-model={p.model === 'fixed' ? 'fixed' : 'hourly'}
+      data-project-model={p.model === 'fixed' || p.model === 'recurring' ? p.model : 'hourly'}
       title="Middle-click opens a new window"
       style={{ position: 'relative' }}
     >
@@ -1527,6 +1554,8 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
            folder while the project page behind it said $0.00. */
         billedMinutes={window.IV.billedMinutesShown ? window.IV.billedMinutesShown(p) : p.billedMinutes}
         currency={window.IV.business.currency}
+        logo={(window.IV.clientById && window.IV.clientById(p.clientId) || {}).logo || undefined}
+        recurring={p.model === 'recurring' && window.IV.recurringCard ? window.IV.recurringCard(p) : undefined}
         running={!!running && p.id === timerProject}
         onOpen={() => { if (lp.fired()) return; onOpenProject(p); }}
         onEdit={() => {}}
@@ -1669,6 +1698,7 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
     .filter((p) => {
       if (model === 'Fixed price') return p.model === 'fixed';
       if (model === 'Hourly') return p.model === 'hourly';
+      if (model === 'Recurring') return p.model === 'recurring';
       return true;
     })
     .filter((p) => {
@@ -1712,16 +1742,16 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="pj-member" width={190} /> : null}
         flows
         eyebrow={all.length + ' projects · ' + IV.clients.length + (IV.clients.length === 1 ? ' client' : ' clients')}
         title="Projects"
         primary={<Button size="sm" iconLeft="plus" onClick={onNewProject}>New project</Button>}
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="pj-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a project" style={{ width: 210 }} />
             {status === 'active' ? <span style={{ width: 158 }}><C.PickerField id="pj-billing" size="sm" value={billing} onChange={setBilling} options={['Any billing', 'Fully billed', 'Partly billed', 'Unbilled']} /></span> : null}
-            {status === 'active' ? <span style={{ width: 148 }}><C.PickerField id="pj-model" size="sm" value={model} onChange={setModel} options={['All projects', 'Fixed price', 'Hourly']} /></span> : null}
+            {status === 'active' ? <span style={{ width: 148 }}><C.PickerField id="pj-model" size="sm" value={model} onChange={setModel} options={['All projects', 'Fixed price', 'Hourly', 'Recurring']} /></span> : null}
             {status === 'active' ? <SegmentedControl size="sm" value={layout} onChange={setLayout} options={['Grid', 'Table']} /> : null}
           </React.Fragment>
         }
@@ -1847,7 +1877,114 @@ Object.assign(window.IVS, { ProjectsScreen, TrashScreen, PinnableCard });
 const IVS = window.IVS;
 const { Icon, Breadcrumbs, Tabs, Button, Card, BillingProgress, ProjectStatus, TimeEntryRow, InvoiceRow, Money, Duration, Avatar, KpiCard, Input, MoneyInput, Radio, Toggle, EmptyState, DropdownMenu, IconButton, Link, Alert } = window.DaylineDesignSystem_8d2489;
 
-function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAssignClient, running, timerMinutes, onBack, onCreateInvoice, onOpenInvoice, archived, onArchive, onRestore, onDelete, onOpenInNewWindow, onOpenSheet, onResumeEntry, onToggleRunning, onRowMenu, onToast, onConfirm }) {
+/* A window can be reopened onto a project this space does not hold: the
+   desk restores its windows before the space's rows arrive, a project was
+   moved to another space, or the space has no projects at all. The page
+   read p.model off nothing and took the whole desk down with it ("undefined
+   is not an object"), so it now says what is true and offers the way back. */
+function Absent({ what, onBack }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+      <window.DaylineDesignSystem_8d2489.EmptyState icon="folder" tint="sky" title={'This ' + what + ' is not here'}
+        description={'It may be in another space, or it has been deleted.'}
+        action={onBack ? <window.DaylineDesignSystem_8d2489.Button variant="secondary" iconLeft="chevron-left" onClick={onBack}>Back</window.DaylineDesignSystem_8d2489.Button> : null} />
+    </div>
+  );
+}
+
+function ProjectDetailScreen(props) {
+  const IV = window.IV;
+  const p = (props.project && ((IV.projectById && IV.projectById(props.project.id)) || props.project)) || (IV.projects || [])[0];
+  if (!p || !p.id) return <Absent what="project" onBack={props.onBack} />;
+  return <ProjectDetailBody {...props} project={p} />;
+}
+
+/* A recurring project's schedule, on its page: what it bills and when, what
+   it has made, and the acts on it. Every act goes to the server
+   (IVDB.recurring) and the page redraws when the desk's rows come back. */
+function RecurringPanel({ p, onEdit, onToast }) {
+  const IV = window.IV;
+  const s = IV.scheduleOf ? IV.scheduleOf(p.id) : null;
+  const R = window.IVDB && window.IVDB.recurring;
+  const [busy, setBusy] = React.useState(null);
+  const cur = IV.business.currency || '$';
+  const fig = (n) => cur + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const day = (iso) => (iso && IV.shortDate ? IV.shortDate(iso) : iso || '');
+  const act = (name, say) => {
+    if (!R || busy) return;
+    setBusy(name);
+    R[name](p.id).then((r) => { setBusy(null); if (onToast) onToast({ tone: 'success', message: say(r || {}) }); },
+      (e) => { setBusy(null); if (onToast) onToast({ tone: 'danger', message: (e && e.message) || 'That did not work. Try again.' }); });
+  };
+  const h2 = { fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' };
+  if (!s) {
+    return (
+      <Card padding="lg" style={{ marginBottom: 22 }}>
+        <h2 style={h2}>Schedule</h2>
+        <p style={{ margin: '8px 0 14px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>This project is recurring but has no schedule yet, so it drafts nothing.</p>
+        <Button size="sm" iconLeft="repeat" onClick={() => onEdit && onEdit(p)}>Set up the schedule</Button>
+      </Card>
+    );
+  }
+  const state = s.done ? 'Finished' : (s.paused ? 'Paused' : 'Active');
+  const ends = s.endAfter ? 'After ' + s.endAfter + (s.endAfter === 1 ? ' invoice' : ' invoices') + ' (' + Math.max(0, s.endAfter - s.made) + ' to go)' : (s.endOn ? 'By ' + day(s.endOn) : 'Never');
+  const terms = s.terms == null ? (IV.business.paymentTerms || '14 days') + ' (your default)' : (s.terms === 0 ? 'On receipt' : s.terms + ' days');
+  const facts = [
+    ['Amount per invoice', fig(s.amount) + ' before tax'],
+    ['Repeats', IV.everyLabel(s) + ', from ' + day(s.start)],
+    ['Next invoice', s.done ? 'None: the schedule has finished' : (s.paused ? 'Paused' : day(s.next))],
+    ['Drafted so far', String(s.made)],
+    ['Ends', ends],
+    ['Payment terms', terms],
+  ];
+  const missed = s.missed || [];
+  return (
+    <Card padding="lg" style={{ marginBottom: 22 }} data-schedule="">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+        <h2 style={h2}>Schedule</h2>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 22, padding: '0 9px', borderRadius: 999, background: s.done || s.paused ? 'var(--surface-sunken)' : 'var(--accent-surface)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-title)' }}>{state}</span>
+        <span style={{ flex: 1 }} />
+        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Each invoice is a draft for you to review and send</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px 20px' }}>
+        {facts.map(([k, v]) => (
+          <div key={k}>
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 3 }}>{k}</div>
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-title)' }}>{v}</div>
+          </div>
+        ))}
+      </div>
+      {missed.length ? (
+        <div data-missed="" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 18, padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--paper-butter)' }}>
+          <Icon name="calendar-x" size={16} />
+          <span style={{ flex: '1 1 220px', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)' }}>
+            {missed.length === 1 ? 'The period from ' + day(missed[0]) + ' has no invoice.' : missed.length + ' periods have no invoice, from ' + day(missed[0]) + ' to ' + day(missed[missed.length - 1]) + '.'}
+          </span>
+          <Button size="sm" variant="secondary" iconLeft="file-plus" disabled={!!busy} onClick={() => act('createMissed', (r) => ((r.drafted || []).length ? (r.drafted.length === 1 ? r.drafted[0] + ' is drafted.' : r.drafted.length + ' invoices drafted: ' + r.drafted.join(', ')) : 'Nothing was missing.'))}>
+            {busy === 'createMissed' ? 'Drafting…' : (missed.length === 1 ? 'Create the one I missed' : 'Create the ones I missed')}
+          </Button>
+        </div>
+      ) : null}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border-hairline)' }}>
+        {s.done ? null : s.paused ? (
+          <Button size="sm" iconLeft="play" disabled={!!busy} onClick={() => act('resume', (r) => (r.drafted ? 'Resumed. ' + r.drafted + ' is drafted for this period.' : 'Resumed. The next invoice is drafted on its date.'))}>{busy === 'resume' ? 'Resuming…' : 'Resume'}</Button>
+        ) : (
+          <Button size="sm" variant="secondary" iconLeft="pause" disabled={!!busy} onClick={() => act('pause', () => 'Paused. Nothing is drafted until you resume it.')}>{busy === 'pause' ? 'Pausing…' : 'Pause'}</Button>
+        )}
+        {s.done || s.paused ? null : (
+          <Button size="sm" variant="secondary" iconLeft="skip-forward" disabled={!!busy} onClick={() => act('skip', () => 'The period from ' + day(s.next) + ' will not be invoiced.')}>Skip next</Button>
+        )}
+        {s.done ? null : (
+          <Button size="sm" variant="secondary" iconLeft="file-plus" disabled={!!busy} onClick={() => act('createNow', (r) => (r.drafted ? r.drafted + ' is drafted, dated ' + day(s.next) + '.' : 'That period already has its invoice.'))}>{busy === 'createNow' ? 'Drafting…' : 'Create the next one now'}</Button>
+        )}
+        <span style={{ flex: 1 }} />
+        <Button size="sm" variant="ghost" iconLeft="pencil" onClick={() => onEdit && onEdit(p)}>Edit schedule</Button>
+      </div>
+    </Card>
+  );
+}
+
+function ProjectDetailBody({ project, onEditProject, onDuplicate, onMove, onAssignClient, running, timerMinutes, onBack, onCreateInvoice, onOpenInvoice, archived, onArchive, onRestore, onDelete, onOpenInNewWindow, onOpenSheet, onResumeEntry, onToggleRunning, onRowMenu, onToast, onConfirm }) {
 
   const IV = window.IV;
   const [gridRef, , gridW] = window.useFold();
@@ -1950,7 +2087,13 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <Avatar name={p.client} src={(window.IV.clientById && window.IV.clientById(p.clientId) || {}).logo || undefined} size="xs" />
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{p.client}</span>
-          <ProjectStatus model={p.model} rate={p.rate} price={p.price} billing={(IV.billingState ? IV.billingState(p).status : p.billing)} size="sm" />
+          {p.model === 'recurring' ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 24, padding: '0 10px', borderRadius: 999, border: '1px solid var(--border-subtle)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-title)' }}>
+              <Icon name="repeat" size={12} />{IV.recurringCard ? IV.recurringCard(p).chip : 'Recurring'}
+            </span>
+          ) : (
+            <ProjectStatus model={p.model} rate={p.rate} price={p.price} billing={(IV.billingState ? IV.billingState(p).status : p.billing)} size="sm" />
+          )}
           {/* in a team's space, the member it belongs to */}
           {window.IVTEAM && window.IVTEAM.OwnerBadge ? <window.IVTEAM.OwnerBadge owner={p.owner} size={20} /> : null}
         </div>
@@ -1962,6 +2105,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
       <IVS.Scroll width={1000} header={head}>
         <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: railed ? 'minmax(0,1fr)' : 'minmax(0,1fr) 300px', gap: 24, alignItems: 'start' }}>
           <div>
+            {p.model === 'recurring' ? <RecurringPanel p={p} onEdit={onEditProject} onToast={onToast} /> : (
             <Card padding="lg" style={{ marginBottom: 22 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
                 <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>Billing</h2>
@@ -1978,6 +2122,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
               <BillingProgress model={p.model} price={p.price} billed={p.billed} rate={p.rate} trackedMinutes={p.trackedMinutes} billedMinutes={p.billedMinutes} height={10} />
             </div>
             </Card>
+            )}
 
             <Tabs
               activeId={tab}
@@ -2097,7 +2242,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
                   ))}
                 </Card>
               ) : (
-                <EmptyState icon="file-text" tint="sky" title="Nothing invoiced yet" description={p.model === 'hourly' ? 'Pick unbilled time and turn it into an invoice.' : 'Bill part or all of the project value.'} />
+                <EmptyState icon="file-text" tint="sky" title="Nothing invoiced yet" description={p.model === 'hourly' ? 'Pick unbilled time and turn it into an invoice.' : p.model === 'recurring' ? 'Each draft the schedule makes appears here.' : 'Bill part or all of the project value.'} />
               )
             ) : (
               <Card padding="lg" style={{ maxWidth: 460 }}>
@@ -2105,8 +2250,10 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
                 {[
                   ['Project', p.name],
                   ['Client', p.client || 'No client yet'],
-                  [p.model === 'hourly' ? 'Hourly rate' : 'Project value',
-                    IV.business.currency + Number(p.model === 'hourly' ? p.rate : p.price).toLocaleString('en-US', { minimumFractionDigits: 2 }) + (p.model === 'hourly' ? ' /hour' : '')],
+                  p.model === 'recurring'
+                    ? ['Bills', IV.recurringCard ? IV.recurringCard(p).chip : 'Recurring']
+                    : [p.model === 'hourly' ? 'Hourly rate' : 'Project value',
+                      IV.business.currency + Number(p.model === 'hourly' ? p.rate : p.price).toLocaleString('en-US', { minimumFractionDigits: 2 }) + (p.model === 'hourly' ? ' /hour' : '')],
                 ].concat(tracksTime
                   ? [['Tracked', Math.floor((p.trackedMinutes || 0) / 60) + 'h ' + String((p.trackedMinutes || 0) % 60).padStart(2, '0') + 'm']]
                   : []).map(([k, v], i) => (
@@ -2117,7 +2264,9 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
                 ))}
                 <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                    {p.model === 'fixed'
+                    {p.model === 'recurring'
+                      ? 'Drafts an invoice for a set amount each period, for you to review and send. It does not track time.'
+                      : p.model === 'fixed'
                       ? 'Tracked hours are for your own profitability here. The invoice follows the project value.'
                       : 'Tracked time becomes billable value at this rate.'}
                   </span>
@@ -2128,6 +2277,10 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {p.model === 'recurring' ? (
+              <KpiCard label="Billed" tint="butter" value={<Money amount={IV.recurringBilled ? IV.recurringBilled(p) : 0} size="lg" />}
+                caption={invoices.length + (invoices.length === 1 ? ' invoice' : ' invoices') + ' from this schedule'} />
+            ) : (
             <KpiCard
               label={p.model === 'hourly' ? 'Unbilled' : 'Remaining'}
               tint="butter"
@@ -2135,6 +2288,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
               caption={unbilledCaption}
               footer={<Button size="sm" fullWidth iconLeft="file-text" onClick={() => onCreateInvoice(p)} disabled={!unbilled}>Create invoice</Button>}
             />
+            )}
             {tracksTime ? <KpiCard label="Tracked" icon="clock" value={<Duration minutes={p.trackedMinutes} size="lg" />} caption={entries.length + ' entries'} /> : null}
             <Card padding="md">
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Client</div>
@@ -2170,7 +2324,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
 Object.assign(window, { ProjectDetailScreen });
 /* And into IVS directly: the design system publishes template screens
    under these same global names, so nothing may snapshot window.* later. */
-Object.assign(window.IVS, { ProjectDetailScreen });
+Object.assign(window.IVS, { ProjectDetailScreen, Absent });
 
 })();
 
@@ -2202,12 +2356,12 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   const shown = cls.filter((c) => !q || (c.name + ' ' + c.contact).toLowerCase().indexOf(q.toLowerCase()) !== -1);
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="cl-member" width={190} /> : null}
         flows
         eyebrow={cls.length ? cls.length + (cls.length === 1 ? ' client' : ' clients') : undefined}
         title="Clients"
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="cl-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a client" style={{ width: 210 }} />
             <Button size="sm" iconLeft="plus" onClick={onNewClient}>New client</Button>
           </React.Fragment>
@@ -2341,7 +2495,7 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             ) : tab === 'invoices' ? (
               invoices.length ? (
                 <Card padding="none" style={{ overflow: 'hidden' }}>
-                  {invoices.map((i) => <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={i.project} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />)}
+                  {invoices.map((i) => <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />)}
                 </Card>
               ) : <EmptyState icon="file-text" tint="sky" title="No invoices yet" />
             ) : (
@@ -2418,11 +2572,11 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="iv-member" width={190} /> : null}
         flows
         title="Invoices"
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="iv-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find an invoice" style={{ width: 210 }} />
             <Button size="sm" iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>
           </React.Fragment>
@@ -2497,7 +2651,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
                 onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
                 style={{ position: 'relative', display: 'block' }}
               >
-                      <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={i.project} status={i.status}
+                      <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status}
                 daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} issued={i.issued} due={i.due} amount={i.total}
                 onOpen={() => onOpenInvoice(i)} onMarkPaid={() => onMarkPaid && onMarkPaid(i)}
                 onDelete={() => onDelete && onDelete(i)} />
@@ -2955,7 +3109,14 @@ function invSymbol(inv) {
   return (IV && IV.business && IV.business.currency) || '$';
 }
 
-function InvoicePreviewScreen({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete, pageSize, onPageSize }) {
+function InvoicePreviewScreen(props) {
+  const IV = window.IV;
+  const inv = props.invoice || (IV.invoices || [])[0];
+  if (!inv || !inv.id) return window.IVS.Absent ? <window.IVS.Absent what="invoice" onBack={props.onBack} /> : null;
+  return <InvoicePreviewBody {...props} invoice={inv} />;
+}
+
+function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete, pageSize, onPageSize }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
   /* No client, or none that matches, is a blank — it used to fall through to
@@ -3382,6 +3543,7 @@ function ReportsScreen({ recentCur }) {
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="rp-member" width={200} /> : null}
         flows
         eyebrow={rangeLabel + (mixed ? ' · stated in ' + reportCur : '')}
         title="Reports"
@@ -3392,7 +3554,6 @@ function ReportsScreen({ recentCur }) {
               <window.IVCUR.CurrencyPicker id="rp-cur" value={reportCur} recent={recentCur} onChange={setReportCur} />
             </span>
             <Button size="sm" variant="secondary" iconLeft="download" onClick={exportReport}>Export CSV</Button>
-            {T && T.MemberPicker ? <T.MemberPicker id="rp-member" width={200} /> : null}
           </React.Fragment>
         }
       >
@@ -3578,6 +3739,18 @@ const NOW_IN = (tz) => {
    defaultValue and no handler: it could be typed in and it saved nothing.
    These write to IV.business and bump, which is what the store turns into a
    persist — the same path every other edit on the desk takes. */
+/* The one email preference the server reads, so it is saved to the account
+   (IVDB.recurring.setMail) rather than with the desk's other switches. */
+function MailRecurringToggle() {
+  const DS = window.DaylineDesignSystem_8d2489;
+  const [on, setOn] = React.useState(() => !(window.IVDB && window.IVDB.prefs && window.IVDB.prefs.mailRecurring === false));
+  return (
+    <DS.Toggle id="nf-mail-recurring" checked={on} label="A recurring invoice is drafted"
+      description="When a recurring project drafts its invoice, with a link to review it."
+      onChange={(v) => { setOn(v); window.IVDB.recurring.setMail(v).catch(() => setOn(!v)); }} />
+  );
+}
+
 function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetMac, tab: tabProp, onTab, brand, onBrand, wallpaper , track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
   const photoInput = React.useRef(null);
   const IV = window.IV;
@@ -3724,6 +3897,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 {[
                   ['overdue', 'An invoice goes overdue', 'The one notice worth interrupting for.'],
                   ['unbilled', 'Unbilled work builds up', 'When tracked time is worth invoicing.'],
+                  ['recurring', 'A recurring invoice is drafted', 'When a recurring project drafts its invoice for the period.'],
                   ['timer', 'The timer is still running', 'A nudge if it has run past the end of the day.'],
                   ['apps', 'Apps and updates', 'Installs, and a newer version of something you have.'],
                   ['fromApps', 'Notices from installed apps', 'Reminders, spend summaries, a quote: whatever each app offers.'],
@@ -3745,6 +3919,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 <Toggle id="nf-mail-week" checked={notif.mailWeekly !== false} onChange={(v) => onNotif({ mailWeekly: v })} label="Weekly summary" description="Every Monday morning: hours tracked, what is unbilled." />
                 <Toggle id="nf-mail-overdue" checked={notif.mailOverdue !== false} onChange={(v) => onNotif({ mailOverdue: v })} label="An invoice goes overdue" description="The one worth an email." />
                 <Toggle id="nf-mail-paid" checked={notif.mailPaid !== false} onChange={(v) => onNotif({ mailPaid: v })} label="An invoice is paid" />
+                {/* Kept on the account, not the desk: the server sends it, when
+                    the desk may well be closed (convex/recurring.ts). */}
+                {window.IVDB && window.IVDB.recurring ? (
+                  <MailRecurringToggle />
+                ) : null}
                 <Toggle id="nf-mail-news" checked={!!notif.mailNews} onChange={(v) => onNotif({ mailNews: v })} label="Product news" description="A few times a year, nothing more. Off by default." />
               </div>
             </Card>

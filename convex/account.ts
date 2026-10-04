@@ -227,7 +227,7 @@ export const purge = internalMutation({
        plan; with nobody else in it, it goes, with everything in its space.
        In other people's teams the account's memberships go and its work
        stays: it is the team's record. */
-    for (const t of await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", userId)).take(5)) {
+    for (const t of await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", userId)).take(50)) {
       const ms = (await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", t._id)).collect())
         .filter((m) => m.userId !== userId)
         .sort((a, b) => (a.role === "admin" ? 0 : 1) - (b.role === "admin" ? 0 : 1) || a.joinedAt - b.joinedAt);
@@ -236,7 +236,7 @@ export const purge = internalMutation({
         await ctx.db.patch(ms[0]._id, { role: "owner" });
         continue;
       }
-      for (const table of ["entries", "invoices", "projects", "clients", "trash", "businessSettings"] as const) {
+      for (const table of ["entries", "invoices", "projects", "clients", "trash", "businessSettings", "schedules"] as const) {
         if (left <= 0) break;
         await drop(await (ctx.db.query(table) as any).withIndex("by_team", (q: any) => q.eq("teamId", t._id)).take(left));
       }
@@ -262,6 +262,8 @@ export const purge = internalMutation({
       if (teamed.has(table)) q = q.filter((f: any) => f.eq(f.field("teamId"), undefined));
       await drop(await q.take(left));
     }
+    /* recurring schedules, which are keyed by person and project */
+    if (left > 0) await drop((await ctx.db.query("schedules").withIndex("by_user_project", (q) => q.eq("userId", userId)).take(left)).filter((s) => !s.teamId));
     if (left > 0) await drop(await ctx.db.query("countrySeen").withIndex("by_user_country", (q) => q.eq("userId", userId)).take(left));
     if (left > 0) await drop(await ctx.db.query("deviceTrust").withIndex("by_user_device", (q) => q.eq("userId", userId)).take(left));
     if (left > 0) await drop(await ctx.db.query("deviceCodes").filter((q) => q.eq(q.field("userId"), userId)).take(left));

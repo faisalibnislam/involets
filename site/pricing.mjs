@@ -9,6 +9,7 @@ const T = PLANS.team;
 
 export const PRICING_FAQ = [
   { q: 'Is Personal really free?', a: '<p>Yes. Personal has every feature Involets has for one person, with no limit on projects, clients or invoices, and you never enter a card.</p>' },
+  { q: 'Can I run more than one team?', a: `<p>Yes. One Team plan covers every team you create, each with its own space, people and invoice numbering, and each for up to ${T.max} people.</p>` },
   { q: 'Is Team priced per person?', a: `<p>No. $${T.month} a month, or $${T.year} a year, covers the whole team, from two people to ${T.max}. The people you invite join free.</p>` },
   { q: 'Who pays for a team?', a: '<p>The person who starts it. They are the team&rsquo;s owner, and the plan is on their account. Everybody they invite joins without paying anything.</p>' },
   { q: 'What happens to my personal work when I join a team?', a: '<p>Nothing. Your personal space stays exactly as it is and stays yours alone. A team has its own space, and you switch between the two from the top of your desk.</p>' },

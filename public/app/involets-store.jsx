@@ -219,7 +219,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
         return IV.projects.map(function (p) {
           return {
             value: p.id, label: p.name, sub: p.client, tint: p.tint,
-            meta: p.model === 'hourly' ? ((IV.business && IV.business.currency) || '$') + p.rate + '/h' : 'Fixed',
+            meta: p.model === 'hourly' ? ((IV.business && IV.business.currency) || '$') + p.rate + '/h' : (p.model === 'recurring' ? 'Recurring' : 'Fixed'),
           };
         });
       },
@@ -249,6 +249,56 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       },
     });
   } catch (e) { /* older engines: the unfiltered list is the fallback */ }
+
+  /* ---------- recurring projects ----------
+     A recurring project bills a set amount on a schedule (convex/recurring.ts)
+     and tracks no time. Its schedule arrives with the desk's rows as
+     IV.schedules and is changed only through IVDB.recurring; what it has
+     billed is the sum of its invoices, never a running figure on the project. */
+  IV.schedules = IV.schedules || [];
+  IV.scheduleOf = function (projectId) {
+    return (IV.schedules || []).filter(function (s) { return s.project === projectId; })[0] || null;
+  };
+  IV.recurringBilled = function (p) {
+    if (!p) return 0;
+    return (IV.invoices || []).filter(function (i) { return i.projectId === p.id && i.status !== 'void'; })
+      .reduce(function (s, i) { return s + (Number(i.subtotal) || 0); }, 0);
+  };
+  IV.everyLabel = function (s) {
+    if (!s) return '';
+    if (s.every === 'week') return 'Weekly';
+    if (s.every === 'month') return 'Monthly';
+    return 'Every ' + (s.days || 30) + ' days';
+  };
+  /* The period a recurring draft bills, as words: the month for a monthly
+     one, the dates otherwise. */
+  IV.invoicePeriod = function (inv) {
+    var sc = inv && inv.schedule;
+    if (!sc || !sc.period) return '';
+    var M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var days = (Date.parse(sc.until + 'T00:00:00Z') - Date.parse(sc.period + 'T00:00:00Z')) / 864e5;
+    if (days >= 27 && days <= 31) return M[Number(sc.period.slice(5, 7)) - 1] + ' ' + sc.period.slice(0, 4);
+    return IV.shortDate ? IV.shortDate(sc.period) + ' \u2013 ' + IV.shortDate(sc.until) : sc.period + ' \u2013 ' + sc.until;
+  };
+  /* What an invoice row says under the client: the project, and for a
+     recurring draft the period it bills. */
+  IV.invoiceProjectLine = function (inv) {
+    var when = IV.invoicePeriod(inv);
+    return when ? (inv.project || '') + ' \u00b7 ' + when : (inv.project || '');
+  };
+
+  /* What a project card says about one. */
+  IV.recurringCard = function (p) {
+    var s = IV.scheduleOf(p.id);
+    var cur = (IV.business && IV.business.currency) || '$';
+    if (!s) return { chip: 'Recurring', next: 'Not set up', billed: IV.recurringBilled(p), state: null };
+    return {
+      chip: IV.everyLabel(s) + ' \u00b7 ' + cur + Number(s.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      next: s.done ? 'Finished' : (s.paused ? 'Paused' : (s.next && IV.shortDate ? IV.shortDate(s.next) : s.next)),
+      billed: IV.recurringBilled(p),
+      state: s.done ? 'Finished' : (s.paused ? 'Paused' : null),
+    };
+  };
 
   /* ---------- deleted projects ----------
 
@@ -546,7 +596,7 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
       client: client ? client.name : '',
       clientId: client ? client.id : '',
       tint: spec.tint || 'sky',
-      model: spec.model === 'fixed' ? 'fixed' : 'hourly',
+      model: spec.model === 'fixed' || spec.model === 'recurring' ? spec.model : 'hourly',
       rate: Number(spec.rate) || 0,
       price: Number(spec.price) || 0,
       trackedMinutes: 0,
@@ -1126,6 +1176,10 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   if (!IV.projectsAll) IV.projectsAll = IV.projects.slice();
 
   IV.purgeProject = function (id) {
+    /* gone for good: a recurring project's schedule goes with it */
+    if (IV.scheduleOf && IV.scheduleOf(id) && window.IVDB && window.IVDB.recurring) {
+      window.IVDB.recurring.remove(id).catch(function () {});
+    }
     var at = -1;
     IV.projectsAll.forEach(function (p, n) { if (p.id === id) at = n; });
     if (at !== -1) IV.projectsAll.splice(at, 1);

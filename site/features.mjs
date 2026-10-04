@@ -43,6 +43,7 @@ const FEATURES = {
     blocks: [
       ['list-checks', 'Lines from tracked time', 'Each billable entry you tick becomes one line: what you did, the date, the hours and the amount at the project\'s rate.'],
       ['circle-dollar-sign', 'Fixed prices, in parts', 'On a fixed-price project, type an amount or press Bill the rest or Half. Involets will not let you bill more than is left.'],
+      ['repeat', 'Recurring invoices', 'A retainer or a maintenance plan bills itself: set the amount and how often, weekly, monthly or every few days, and each invoice is drafted for you to review and send.'],
       ['percent', 'Your tax', 'Name it VAT, GST or sales tax, set the rate once in Settings, and add it to an invoice with one switch.'],
       ['hash', 'Numbers that never repeat', 'Your own prefix and a running number. A number is never used twice, even after an invoice is deleted.'],
       ['calendar-clock', 'Due dates and overdue', 'Payment terms of on receipt, 14 days or 30 days set the due date. Once a sent invoice passes it, it shows as overdue with the days late.'],
@@ -55,9 +56,10 @@ const FEATURES = {
       ['You send it, in your own words', 'Involets does not email invoices and never handles money. Download the PDF and send it the way you already write to that client, then mark it sent. The money goes straight from your client to you.'],
       ['Roll back or delete', 'Rolling back undoes the billing: the hours go back to unbilled and a fixed-price project gets its value back, ready to invoice again. Deleting removes only the document. Both go to the Trash, and both can be put back.'],
     ],
-    help: ['create-an-invoice', 'invoice-numbers-and-due-dates', 'send-an-invoice-and-get-paid', 'roll-back-an-invoice', 'payment-details', 'brand-your-invoices'],
+    help: ['create-an-invoice', 'recurring-invoices', 'invoice-numbers-and-due-dates', 'send-an-invoice-and-get-paid', 'roll-back-an-invoice', 'payment-details', 'brand-your-invoices'],
     faq: [
       { q: 'Does Involets send the invoice to my client?', a: '<p>No. You download the PDF and send it yourself, then mark the invoice as sent. That way it comes from your address, in your words.</p>' },
+      { q: 'Can Involets make recurring invoices?', a: '<p>Yes. Make a recurring project with an amount and a schedule, weekly, monthly or every few days, and Involets drafts each invoice on the first day of its period. It stays a draft until you review it and send it yourself, and you are told by email and on the desk when one is ready.</p>' },
       { q: 'Can one invoice cover several projects?', a: '<p>No. An invoice bills one project, so your client can see exactly what it is for. Make one invoice per project.</p>' },
       { q: 'Can I put my logo on invoices?', a: '<p>Yes. The Brand app takes a PNG, JPEG, SVG or WebP logo up to 1 MB, an ink colour and a heading and body typeface, and shows a live preview of the invoice as you change them.</p>' },
     ],
@@ -199,7 +201,7 @@ const FEATURES = {
     faq: [
       { q: 'Is it priced per person?', a: '<p>No. $6 a month or $60 a year covers the whole team, up to 30 people. The people you invite join free.</p>' },
       { q: 'Can my team see my personal projects?', a: '<p>No. Your personal space is yours alone. A team only sees what is in the team\'s space.</p>' },
-      { q: 'Can I be in more than one team?', a: '<p>Yes. You can be a member of as many teams as invite you. Each Team plan pays for one team of its own.</p>' },
+      { q: 'Can I be in more than one team?', a: '<p>Yes. You can be a member of as many teams as invite you, and with the Team plan you can run more than one team of your own. One plan covers every team you run.</p>' },
       { q: 'Does the Chrome extension track team time?', a: '<p>Yes. The extension and the Mac app have the same switcher as the desk: choose a team and the timer tracks against the team\'s projects, or Personal for your own.</p>' },
       { q: 'What happens to my work if I leave a team?', a: '<p>What you tracked and wrote in the team\'s space stays with the team. Your personal space is not affected.</p>' },
     ],

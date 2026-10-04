@@ -348,8 +348,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 <!-- ?v= because /_ds/ is served immutable for a year (vercel.json): a
      browser that has the bundle never asks again, so an edit to it reaches
      nobody until the URL changes. Bump it with every edit to the bundle, here,
-     in admin.html and in review.html. (v2: InvoiceRow takes the client logo.) -->
-<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js?v=2"></script>
+     in admin.html and in review.html. (v4: InvoiceRow and ProjectCard take the client logo; ProjectCard draws a recurring project.) -->
+<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js?v=4"></script>
 <!-- The authenticator QR: a small generator, so the otpauth URI can be
      scanned rather than typed. The setup key below it is the fallback. -->
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -1521,6 +1521,12 @@ section > div > header { position: relative; z-index: 20; }
   html:has([data-phone-app-view]) .iv-edge-foot { background: var(--bg-page); }
   html:has([data-phone-app-view]) { background-color: var(--bg-page); }
 }
+
+/* Recent activity: the kit sets each row to align its top edge, so a line of
+   14px text sat high beside the 28px icon tile. Centred, a one-line row lines
+   up with its icon and a two-line one sits evenly beside it. */
+[data-activity] li > button { align-items: center !important; }
+[data-activity] li > button > span:first-child { margin-top: 0 !important; }
 
 /* A switch knob is a physical object: it slides, it does not change colour. */
 

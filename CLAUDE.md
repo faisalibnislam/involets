@@ -300,7 +300,9 @@ Overview, the widgets and the phone's Today and Unbilled stay the whole team's, 
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).
 
 **Who pays.** The plan is on the person (`users.plan`, `planSource` "stripe" or "gift"); holding it
-lets them own one team. Members join free. A team whose owner no longer holds the plan is read-only
+lets them own several teams, all covered by the one plan. The ceiling is 30 (`OWN_MAX` in
+`convex/teams.ts`) and is never shown: the desk simply stops offering another team. A given plan shows
+no badge on the plan card. Members join free. A team whose owner no longer holds the plan is read-only
 (`desk:save` refuses with `team-inactive`), never deleted. Deleting an owner's account hands the team
 to its longest-standing admin or member; a team with nobody else in it goes with the account.
 
@@ -321,6 +323,38 @@ membership (`spaceOf`, `requireMember`), writes refused into an inactive team. I
 projects and the caller's OWN entries there. Stop and trim are not scoped: one timer per person across spaces,
 and a snapshot names a timer running in another space (`elsewhere`). `scripts/dev-server.mjs` now sets
 `req.query` as Vercel does; before it, `?team=` and `?week=` were silently dropped locally.
+
+## Recurring projects
+
+A third billing model beside hourly and fixed: **recurring** (`convex/recurring.ts`). A set amount, invoiced
+weekly, monthly (on the start's day of the month, clamped to the month's last day) or every N days. The rules,
+as agreed with the owner:
+
+- Each invoice is a **draft**, dated the **first day of its period**, numbered from the space's own numbering
+  (reserved in the same transaction), with the business's tax and terms. Nothing is ever sent to a client.
+- **Only the current period is drafted.** After a pause, or a project restored from the trash, the schedule
+  jumps to the period today is in; the periods it passed over are offered on the project page ("Create the
+  ones I missed"). Skipped periods (`skipped`) are never offered as missed.
+- **A period is invoiced at most once**: `schedules.periods` records every period drafted, so the hourly job,
+  a retry or a double press cannot bill it twice, and deleting a draft does not make it missed.
+- **The person is told twice, both on by default**: an email (`users.mailRecurring`, Settings → Notifications
+  → By email, saved to the account by `IVDB.recurring.setMail`) and a notice on the desk (`notif.recurring`),
+  plus an alert on Overview while drafts wait.
+- **Recurring projects do not track time**: they are left out of `IV.timeProjectOptions` and the extension's
+  `trackable`, like fixed-price ones.
+
+The schedule is its **own table** (`schedules`), changed only by `recurring:*` functions, never by `desk:save`,
+because the desk saves whole project rows and a stale copy would rewind the next date. `desk:load` returns
+`schedules` (with `next`, `made`, `missed`) and `prefs`; the desk reads them as `IV.schedules` /
+`IV.scheduleOf`. An invoice a schedule drafted carries `schedule: { project, period, until }`, which
+`toInvoice`/`fromInvoice` round-trip so an edit cannot strip it. `convex/crons.ts` runs `recurring:run` hourly
+and checks each due schedule against its own time zone (`zone`, sent by the desk). A recurring project's
+"billed" is the sum of its invoices (`IV.recurringBilled`), never a running figure. Moving a project between
+spaces takes its schedule; purging it removes the schedule; deleting an account removes its schedules.
+
+The design system's `ProjectCard` takes `recurring` ({ chip, next, billed, state }) and `logo`; `InvoiceRow`
+takes `logo`. Any edit to `_ds_bundle.js` must bump the `?v=` on its script tags (app.html, admin.html,
+review.html): `/_ds/` is cached immutable for a year.
 
 ## Accounts, support and two-factor
 

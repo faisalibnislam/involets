@@ -6587,6 +6587,11 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
 function ProjectCard({
   name,
   client,
+  /* the client's logo (Involets: clients.logo), drawn in place of the initials */
+  logo,
+  /* a recurring project (Involets): { chip, next, billed, state } draws the
+     schedule in place of the hours and the value left */
+  recurring,
   tint = 'sky',
   model = 'hourly',
   rate,
@@ -6722,6 +6727,7 @@ function ProjectCard({
     }
   }, client ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(__ds_scope.Avatar, {
     name: client,
+    src: logo,
     size: "xs"
   }), /*#__PURE__*/React.createElement("span", {
     style: {
@@ -6767,7 +6773,29 @@ function ProjectCard({
       icon: 'archive',
       onSelect: onArchive
     }]
-  }))), /*#__PURE__*/React.createElement(__ds_scope.ProjectStatus, {
+  }))), recurring ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: { display: 'inline-flex', alignItems: 'center', gap: 6, height: 24, padding: '0 10px', borderRadius: 999, background: 'var(--surface-paper)', border: '1px solid rgb(var(--shadow-ink) / .10)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-title)', whiteSpace: 'nowrap' }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, { name: 'repeat', size: 12 }), recurring.chip), recurring.state ? /*#__PURE__*/React.createElement("span", {
+    style: { display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 9px', borderRadius: 999, background: 'var(--surface-paper)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-secondary)' }
+  }, recurring.state) : null), /*#__PURE__*/React.createElement("div", {
+    style: { display: 'flex', alignItems: 'flex-end', gap: 12, paddingTop: 2 }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: { flex: 1, minWidth: 0 }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: label
+  }, "Next invoice"), /*#__PURE__*/React.createElement("div", {
+    style: { fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', lineHeight: 1.2, color: 'var(--text-title)' }
+  }, recurring.next || '\u2014')), /*#__PURE__*/React.createElement("div", {
+    style: { textAlign: 'right' }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: label
+  }, "Billed"), /*#__PURE__*/React.createElement(__ds_scope.Money, {
+    amount: recurring.billed || 0,
+    currency: currency,
+    size: "md"
+  })))) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(__ds_scope.ProjectStatus, {
     model: model,
     rate: rate,
     price: price,
@@ -6817,7 +6845,7 @@ function ProjectCard({
     size: "sm",
     onClick: onStart,
     label: running ? 'Stop timer' : 'Start timer on ' + name
-  })) : null)));
+  })) : null))));
 }
 Object.assign(__ds_scope, { ProjectCard });
 })(); } catch (e) { __ds_ns.__errors.push({ path: "components/projects/ProjectCard.jsx", error: String((e && e.message) || e) }); }

@@ -28,6 +28,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
 import { requireMember, teamActive } from "./teams";
+import { schedulesFor } from "./recurring";
 
 const clientRow = v.object({
   id: v.string(),
@@ -43,7 +44,7 @@ const projectRow = v.object({
   name: v.string(),
   clientId: v.optional(v.string()),
   tint: v.string(),
-  model: v.union(v.literal("hourly"), v.literal("fixed")),
+  model: v.union(v.literal("hourly"), v.literal("fixed"), v.literal("recurring")),
   rate: v.number(),
   price: v.number(),
   billed: v.number(),
@@ -93,6 +94,8 @@ const invoiceRow = v.object({
   posted: v.optional(v.any()),
   /* What the client should read with it: printed above the payment block. */
   notes: v.optional(v.string()),
+  /* drafted by a recurring project's schedule (convex/recurring.ts) */
+  schedule: v.optional(v.object({ project: v.string(), period: v.string(), until: v.string() })),
 });
 
 const trashRow = v.object({
@@ -141,8 +144,11 @@ export const load = query({
     let people: { id: string; name: string; avatar: string | null; avatarPhoto: string | null; role: string }[] = [];
     let rowsOf: <T extends Owned>(table: T) => Promise<any[]>;
     let business;
+    let me: Id<"users">;
+    let mailRecurring = true;
     if (teamId) {
-      const { team, member } = await requireMember(ctx, teamId);
+      const { team, member, userId: uid, user } = await requireMember(ctx, teamId);
+      me = uid; mailRecurring = user.mailRecurring !== false;
       space = { id: team._id, name: team.name, mark: team.mark ?? null, role: member.role, active: await teamActive(ctx, team) };
       const ms = await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
       for (const m of ms) {
@@ -152,7 +158,8 @@ export const load = query({
       rowsOf = (table) => ctx.db.query(table).withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
       business = await ctx.db.query("businessSettings").withIndex("by_team", (q) => q.eq("teamId", teamId)).first();
     } else {
-      const { userId } = await requireTrusted(ctx);
+      const { userId, user } = await requireTrusted(ctx);
+      me = userId; mailRecurring = user.mailRecurring !== false;
       /* the caller's own rows: those they wrote outside any team */
       rowsOf = async (table) =>
         (await ctx.db.query(table).withIndex("by_user", (q) => q.eq("userId", userId)).collect()).filter((r) => !r.teamId);
@@ -191,6 +198,9 @@ export const load = query({
       business: business ? strip(business) : null,
       team: space,
       people,
+      /* recurring projects' schedules in this space (convex/recurring.ts) */
+      schedules: await schedulesFor(ctx, teamId ? { userId: me, teamId } : { userId: me }),
+      prefs: { mailRecurring },
     };
   },
 });

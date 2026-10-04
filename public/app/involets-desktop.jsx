@@ -535,6 +535,77 @@ function Waiting() {
   );
 }
 
+/* ---------- a recurring project's schedule, in the project sheet ----------
+   How much, how often, from when, until when, the terms, and the words on
+   the line. Every invoice is a DRAFT dated the first day of its period, and
+   the sheet says so, because nothing here ever reaches a client by itself. */
+const recAmount = (d) => Number(String(d.amount || '').replace(/[^0-9.]/g, '')) || 0;
+function recurringReady(d) {
+  if (!(recAmount(d) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(d.start || '')) return false;
+  if (d.every === 'days' && !(parseInt(d.days, 10) >= 1)) return false;
+  if (d.ends === 'after' && !(parseInt(d.endAfter, 10) >= 1)) return false;
+  if (d.ends === 'on' && !(/^\d{4}-\d{2}-\d{2}$/.test(d.endOn || '') && d.endOn >= d.start)) return false;
+  return true;
+}
+const REC_TERMS = [['', null], ['On receipt', 0], ['7 days', 7], ['14 days', 14], ['30 days', 30], ['60 days', 60]];
+function RecurringFields({ draft, setDraft }) {
+  const DS = window.DaylineDesignSystem_8d2489;
+  const C = window.IVC;
+  const IV = window.IV;
+  const set = (o) => setDraft(Object.assign({}, draft, o));
+  const fallback = (IV.business && IV.business.paymentTerms) || '14 days';
+  const termsLabel = (t) => (t === '' ? 'Your default (' + fallback.toLowerCase() + ')' : (REC_TERMS.filter((x) => String(x[1]) === String(t))[0] || ['14 days'])[0]);
+  const termsOptions = REC_TERMS.map((x) => (x[0] === '' ? termsLabel('') : x[0]));
+  const EVERY = { week: 'Weekly', month: 'Monthly', days: 'Every few days' };
+  const ENDS = { never: 'Never', after: 'After a number', on: 'On a date' };
+  const lab = { display: 'block', marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' };
+  const ready = recurringReady(draft);
+  const when = draft.start && IV.shortDate ? IV.shortDate(draft.start) : draft.start;
+  return (
+    <div data-recurring-fields="" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <DS.MoneyInput id="np-amount" label="Amount per invoice" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} placeholder="500.00" hint="Before tax. Your tax rate from Settings is added on each invoice." />
+      <div>
+        <span style={lab}>Repeats</span>
+        <DS.SegmentedControl size="sm" value={EVERY[draft.every]} options={[EVERY.week, EVERY.month, EVERY.days]}
+          onChange={(v) => set({ every: v === EVERY.week ? 'week' : v === EVERY.days ? 'days' : 'month' })} />
+        {draft.every === 'days' ? (
+          <div style={{ marginTop: 12, maxWidth: 200 }}>
+            <DS.Input id="np-days" label="Every how many days" value={draft.days} onChange={(e) => set({ days: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+          </div>
+        ) : null}
+      </div>
+      <C.DateField id="np-start" label="First invoice" value={draft.start} onChange={(v) => set({ start: v })}
+        hint={draft.every === 'month' ? 'Then the same day each month, or the last day of a shorter month.' : 'Each invoice is dated the first day of its period.'} />
+      <div>
+        <span style={lab}>Ends</span>
+        <DS.SegmentedControl size="sm" value={ENDS[draft.ends]} options={[ENDS.never, ENDS.after, ENDS.on]}
+          onChange={(v) => set({ ends: v === ENDS.after ? 'after' : v === ENDS.on ? 'on' : 'never' })} />
+        {draft.ends === 'after' ? (
+          <div style={{ marginTop: 12, maxWidth: 200 }}>
+            <DS.Input id="np-count" label="Number of invoices" value={draft.endAfter} onChange={(e) => set({ endAfter: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+          </div>
+        ) : null}
+        {draft.ends === 'on' ? (
+          <div style={{ marginTop: 12 }}>
+            <C.DateField id="np-end" label="Last invoice on or before" value={draft.endOn} onChange={(v) => set({ endOn: v })} />
+          </div>
+        ) : null}
+      </div>
+      <C.StatePicker id="np-terms" label="Payment terms" options={termsOptions} value={termsLabel(draft.terms)}
+        onChange={(v) => { const x = typeof v === 'string' ? v : (v && v.target ? v.target.value : v); const hit = REC_TERMS.filter((t) => t[0] === x)[0]; set({ terms: hit && hit[1] !== null ? String(hit[1]) : '' }); }} />
+      <DS.Input id="np-line" label="Invoice line" value={draft.line} onChange={(e) => set({ line: e.target.value })}
+        hint="{month} becomes October 2026, {period} becomes 1 Oct – 31 Oct 2026, and {project} is the project's name." />
+      <p style={{ margin: 0, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--accent-surface)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)', textWrap: 'pretty' }}>
+        {ready
+          ? ((draft.start < (IV.isoForDay ? IV.isoForDay('today') : draft.start)
+              ? 'The draft for the period you are in now is made when you save; the periods before it are offered on the project page. After that, '
+              : 'The first draft is dated ' + when + ', then ') + (draft.every === 'week' ? 'every week' : draft.every === 'days' ? 'every ' + (parseInt(draft.days, 10) || 30) + ' days' : 'every month') + '. Each one waits in Invoices as a draft for you to review and send. Recurring projects do not track time.')
+          : 'Give it an amount and a first date, and every invoice it makes will wait in Invoices as a draft for you to review and send.'}
+      </p>
+    </div>
+  );
+}
+
 function Desktop(props) {
   /* Seventeen files load in parallel, so the desk may render before the ones
      it calls into during its own first render have finished evaluating. It
@@ -717,15 +788,56 @@ function Desk(props) {
       ? { tone: 'success', message: 'Payment received. Your Team plan switches on in a moment.' }
       : { tone: 'neutral', message: 'Checkout cancelled. Nothing was charged.' });
   }, []);
-  const [draft, setDraft] = React.useState({ name: '', client: noSample ? '' : 'northgate', model: 'hourly', rate: '75.00', price: '', tint: randomFolder() });
+  /* A recurring project's schedule lives in the draft beside the project's
+     own facts: how much, how often, from when, until when, the terms and the
+     words on the invoice line. */
+  const REC_BLANK = () => ({ every: 'month', days: '30', amount: '', start: IV.isoForDay ? IV.isoForDay('today') : new Date().toISOString().slice(0, 10), ends: 'never', endAfter: '12', endOn: '', terms: '', line: '{project}, {month}' });
+  const [draft, setDraft] = React.useState(Object.assign({ name: '', client: noSample ? '' : 'northgate', model: 'hourly', rate: '75.00', price: '', tint: randomFolder() }, REC_BLANK()));
   /* Editing is the same sheet as creating, prefilled — a project has the same
      four facts whether it is new or twenty invoices old. */
   const [editing, setEditing] = React.useState(null);
   const editProject = (pr) => {
     setEditing(pr.id);
-    setDraft({ name: pr.name, client: pr.clientId, model: pr.model, rate: String(pr.rate || '75.00'), price: String(pr.price || ''), tint: pr.tint || randomFolder(), owner: pr.owner || '' });
+    const sch = IV.scheduleOf ? IV.scheduleOf(pr.id) : null;
+    setDraft(Object.assign({ name: pr.name, client: pr.clientId, model: pr.model, rate: String(pr.rate || '75.00'), price: String(pr.price || ''), tint: pr.tint || randomFolder(), owner: pr.owner || '' },
+      REC_BLANK(),
+      sch ? {
+        every: sch.every, days: String(sch.days || 30), amount: String(sch.amount), start: sch.start,
+        ends: sch.endAfter ? 'after' : (sch.endOn ? 'on' : 'never'), endAfter: String(sch.endAfter || 12), endOn: sch.endOn || '',
+        terms: sch.terms == null ? '' : String(sch.terms), line: sch.line || '{project}, {month}',
+      } : null));
     setNewProject(true);
   };
+  /* Save a recurring project's schedule, then say what happened: this
+     period's draft made, or when the first one will be. The draft itself
+     arrives with the next update of the desk's rows. */
+  const saveSchedule = (pr, d, existed) => {
+    const R = window.IVDB && window.IVDB.recurring;
+    if (!R) return;
+    const z = (IV.business && IV.business.timeZone) || '';
+    const zone = /\//.test(z) || z === 'UTC' ? z : ((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || 'UTC');
+    const spec = { every: d.every, amount: recAmount(d), start: d.start, line: d.line || '{project}, {month}', zone: zone };
+    if (d.every === 'days') spec.days = Math.max(1, parseInt(d.days, 10) || 30);
+    if (d.ends === 'after') spec.endAfter = Math.max(1, parseInt(d.endAfter, 10) || 1);
+    if (d.ends === 'on' && d.endOn) spec.endOn = d.endOn;
+    if (d.terms !== '' && d.terms != null) spec.terms = parseInt(d.terms, 10) || 0;
+    setToast({ tone: 'neutral', message: existed ? 'Saving the schedule…' : 'Setting up ' + (pr.name || 'the project') + '…' });
+    R.save(pr.id, spec).then((r) => {
+      if (r && r.drafted) {
+        setToast({ tone: 'success', message: r.drafted + ' is drafted for this period. Review it, then send it.', actionLabel: 'Open', onAction: () => openInvoiceSoon(r.drafted) });
+      } else {
+        setToast({ tone: 'success', message: existed ? 'Schedule saved' : (pr.name || 'Project') + ' created. Its first invoice is drafted on ' + (IV.shortDate ? IV.shortDate(d.start) : d.start) + '.' });
+      }
+    }, (e) => setToast({ tone: 'danger', message: (e && e.message) || 'The schedule could not be saved.' }));
+  };
+  /* A draft the server just made reaches this desk a moment later. */
+  const openInvoiceSoon = (id, tries) => {
+    const inv = (IV.invoices || []).filter((i) => i.id === id)[0];
+    if (inv) { open('invoicePreview', inv); return; }
+    if ((tries || 0) > 12) { open('invoices'); return; }
+    setTimeout(() => openInvoiceSoon(id, (tries || 0) + 1), 250);
+  };
+
   /* A copy carries the billing and the client, never the tracked time — the
      point of duplicating is the setup, not the history. */
   const duplicateProject = (pr, winKey) => {
@@ -2009,6 +2121,20 @@ function Desk(props) {
     topUnbilled ? { id: 'n-unbilled-' + topUnbilled.p.id, kind: 'unbilled', icon: 'circle-dashed', tint: 'butter', title: topUnbilled.p.name + ' has ' + Math.floor(topUnbilled.mins / 60) + 'h ' + String(topUnbilled.mins % 60).padStart(2, '0') + 'm unbilled', body: IV.business.currency + topUnbilled.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ready to invoice', when: 'today', action: () => open('createInvoice', topUnbilled.p) } : null,
     running ? { id: 'n-timer', kind: 'timer', icon: 'timer', tint: 'lavender', title: 'The timer has been running ' + Math.floor(minutes / 60) + 'h ' + String(minutes % 60).padStart(2, '0') + 'm', body: p.name, when: 'now', action: () => open('time') } : null,
   ].filter(Boolean);
+  /* A recurring project drafted an invoice: one notice per draft still
+     waiting to be reviewed, newest first, for the last six weeks of them.
+     The server also emails it, unless that is switched off. */
+  const recurringNotes = (IV.invoices || [])
+    .filter((i) => i.schedule && i.status === 'draft' && i.issued && i.issued >= (IV.isoForDay ? (() => { const d = new Date(IV.isoForDay('today') + 'T00:00:00'); d.setDate(d.getDate() - 42); return d.toISOString().slice(0, 10); })() : '0000'))
+    .sort((a, b) => String(b.issued).localeCompare(String(a.issued)))
+    .slice(0, 6)
+    .map((i) => ({
+      id: 'r-' + i.id, kind: 'recurring', icon: 'repeat', tint: 'sky',
+      title: i.id + ' is ready to review',
+      body: (IV.invoiceProjectLine ? IV.invoiceProjectLine(i) : i.project) + ' \u00b7 drafted by its schedule',
+      when: IV.shortDate ? IV.shortDate(i.issued) : i.issued,
+      action: () => open('invoicePreview', i),
+    }));
   /* A support reply belongs in the centre like anything else waiting on you,
      and opens the thread it is about. */
   const supportNotes = (window.IVSUP ? window.IVSUP.mine(session.email) : [])
@@ -2052,6 +2178,7 @@ function Desk(props) {
     .concat(newsNotes)
     .concat(notif.apps === false ? [] : eventNotes)
     .concat(supportNotes)
+    .concat(notif.recurring === false ? [] : recurringNotes)
     .concat(coreNotes.filter((n) => {
       if (n.kind === 'overdue') return notif.overdue !== false;
       if (n.kind === 'unbilled') return notif.unbilled !== false;
@@ -3764,22 +3891,29 @@ function Desk(props) {
           footer={
             <React.Fragment>
               <Button variant="secondary" onClick={() => { setNewProject(false); setEditing(null); }}>Cancel</Button>
-              <Button onClick={() => {
+              <Button disabled={draft.model === 'recurring' && !recurringReady(draft)} onClick={() => {
+                const was = editing ? IV.projectById(editing) : null;
                 const patch = {
                   name: draft.name, tint: draft.tint, model: draft.model,
                   clientId: draft.client,
                   rate: draft.model === 'hourly' ? draft.rate : undefined,
-                  price: draft.model === 'fixed' ? draft.price : undefined,
+                  price: draft.model === 'fixed' ? draft.price : (draft.model === 'recurring' ? 0 : undefined),
                   /* in a team's space, the member it belongs to; a new
                      project is the person's who made it until they pick */
                   owner: inTeam ? (draft.owner || myMemberId()) : undefined,
                 };
-                if (editing) IV.updateProject(editing, patch);
-                else IV.addProject(patch);
+                const saved = editing ? IV.updateProject(editing, patch) : IV.addProject(patch);
                 setNewProject(false);
-                setToast({ tone: 'success', message: editing ? 'Project saved' : (draft.name || 'Project') + ' created' });
                 setEditing(null);
-                setDraft({ name: '', client: draft.client, model: 'hourly', rate: '75.00', price: '', tint: randomFolder() });
+                const name = draft.name || 'Project';
+                if (saved && draft.model === 'recurring') {
+                  saveSchedule(saved, draft, !!was);
+                } else {
+                  /* no longer recurring: the schedule goes, its drafts stay */
+                  if (was && was.model === 'recurring' && window.IVDB && window.IVDB.recurring) window.IVDB.recurring.remove(was.id).catch(() => {});
+                  setToast({ tone: 'success', message: was ? 'Project saved' : name + ' created' });
+                }
+                setDraft(Object.assign({ name: '', client: draft.client, model: 'hourly', rate: '75.00', price: '', tint: randomFolder() }, REC_BLANK()));
               }}>{editing ? 'Save changes' : 'Create project'}</Button>
             </React.Fragment>
           }
@@ -3826,10 +3960,14 @@ function Desk(props) {
             <Radio value={draft.model} onChange={(v) => setDraft(Object.assign({}, draft, { model: v }))} options={[
               { value: 'hourly', label: 'Hourly', description: 'Bill tracked time at a rate' },
               { value: 'fixed', label: 'Fixed price', description: 'Bill against a total project value' },
-            ]} />
+            ].concat(window.IVDB && window.IVDB.online ? [
+              { value: 'recurring', label: 'Recurring', description: 'Draft an invoice for a set amount every week, month or few days' },
+            ] : [])} />
             {draft.model === 'hourly'
               ? <MoneyInput id="np-rate" label="Hourly rate" value={draft.rate} onChange={(e) => setDraft(Object.assign({}, draft, { rate: e.target.value }))} suffix="/hour" />
-              : <MoneyInput id="np-price" label="Project value" value={draft.price} onChange={(e) => setDraft(Object.assign({}, draft, { price: e.target.value }))} placeholder="3,000.00" />}
+              : draft.model === 'recurring'
+                ? <RecurringFields draft={draft} setDraft={setDraft} />
+                : <MoneyInput id="np-price" label="Project value" value={draft.price} onChange={(e) => setDraft(Object.assign({}, draft, { price: e.target.value }))} placeholder="3,000.00" />}
           </div>
         </Modal>
         </div>

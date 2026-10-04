@@ -23,6 +23,9 @@ import { requireTrusted, requireUser } from "./lib/access";
 import { queueMail } from "./mail";
 
 export const TEAM_MAX = 30;
+/* How many teams one person may own (October 2026: several, under one Team
+   plan). Never shown to anybody: the desk just stops offering another. */
+const OWN_MAX = 30;
 
 type Ctx = QueryCtx | MutationCtx;
 
@@ -113,8 +116,11 @@ export const mine = query({
       const by = await ctx.db.get(i.invitedBy);
       invites.push({ id: i._id, team: t.name, by: personOf(by).name, at: i.createdAt });
     }
-    const owns = await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", who.userId)).first();
-    return { ...planOf(who.user), max: TEAM_MAX, owns: owns ? owns._id : null, teams, invites };
+    const owned = await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", who.userId)).take(OWN_MAX);
+    return {
+      ...planOf(who.user), max: TEAM_MAX, owns: owned.length ? owned[0]._id : null,
+      owned: owned.length, canCreate: who.user.plan === "team" && owned.length < OWN_MAX, teams, invites,
+    };
   },
 });
 
@@ -156,8 +162,10 @@ export const create = mutation({
     if (user.plan !== "team") {
       throw new ConvexError({ code: "needs-team-plan", message: "Creating a team needs the Team plan." });
     }
-    const owns = await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", userId)).first();
-    if (owns) throw new ConvexError({ code: "one-team", message: "Your plan already has a team." });
+    /* One plan covers every team its holder runs. There is a ceiling, and it
+       is not advertised: the desk simply stops offering another team. */
+    const owned = await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", userId)).take(OWN_MAX);
+    if (owned.length >= OWN_MAX) throw new ConvexError({ code: "team-limit", message: "This account cannot create another team." });
     const title = name.trim().slice(0, 60);
     if (!title) throw new ConvexError("Give the team a name.");
     const now = Date.now();
@@ -416,6 +424,12 @@ export const moveProject = mutation({
         entryIds: (i.entryIds || []).map((x) => renamed[x] || x),
       });
     }
+    /* A recurring project's schedule goes with it, under its new id. */
+    const schedule = from
+      ? await ctx.db.query("schedules").withIndex("by_team_project", (q) => q.eq("teamId", from).eq("projectId", project)).first()
+      : await ctx.db.query("schedules").withIndex("by_user_project", (q) => q.eq("userId", who.userId).eq("projectId", project))
+        .filter((q) => q.eq(q.field("teamId"), undefined)).first();
+    if (schedule) await ctx.db.patch(schedule._id, { projectId, teamId: to ?? undefined, userId: who.userId, updatedAt: Date.now() });
     return { project: projectId, name: proj.name, to: destName, entries: entries.length, invoices: invoices.length, client };
   },
 });
