@@ -345,7 +345,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 <!-- The product's colour, after the kit's tokens so it wins. Inside the
      desk a wallpaper still overrides it on the desk's own root. -->
 <link rel="stylesheet" href="app/theme.css">
-<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js"></script>
+<!-- ?v= because /_ds/ is served immutable for a year (vercel.json): a
+     browser that has the bundle never asks again, so an edit to it reaches
+     nobody until the URL changes. Bump it with every edit to the bundle, here,
+     in admin.html and in review.html. (v2: InvoiceRow takes the client logo.) -->
+<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js?v=2"></script>
 <!-- The authenticator QR: a small generator, so the otpauth URI can be
      scanned rather than typed. The setup key below it is the fallback. -->
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>

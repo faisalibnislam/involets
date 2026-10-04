@@ -667,7 +667,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
                 <SectionHead title="Needs attention" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('invoices')}>All invoices</Link>} />
                 <Card padding="none" style={{ overflow: 'hidden', marginBottom: 26 }}>
                   {needsAttention.map((i) => (
-                    <InvoiceRow key={i.id} number={i.id} client={i.client} project={i.project} status={i.status}
+                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={i.project} status={i.status}
                       daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total}
                       onOpen={() => onOpenInvoice(i)} />
                   ))}
@@ -2093,7 +2093,7 @@ function ProjectDetailScreen({ project, onEditProject, onDuplicate, onMove, onAs
               invoices.length ? (
                 <Card padding="none" style={{ overflow: 'hidden' }}>
                   {invoices.map((i) => (
-                    <InvoiceRow key={i.id} number={i.id} client={i.client} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />
+                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />
                   ))}
                 </Card>
               ) : (
@@ -2258,7 +2258,7 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
                  header keeps clear of it (data-edit-host, app/skin.css) and a
                  long name ends in an ellipsis instead of running underneath. */
               <div key={c.id} data-edit-host="" style={{ position: 'relative' }}>
-                <ClientCard name={c.name} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => onOpenClient(c)} />
+                <ClientCard name={c.name} logo={c.logo || undefined} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => onOpenClient(c)} />
                 <span style={{ position: 'absolute', top: 14, right: 14 }}>
                   <IconButton icon="pencil" label={'Edit ' + c.name} variant="ghost" size="sm" onClick={() => onEditClient && onEditClient(c)} />
                 </span>
@@ -2341,7 +2341,7 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             ) : tab === 'invoices' ? (
               invoices.length ? (
                 <Card padding="none" style={{ overflow: 'hidden' }}>
-                  {invoices.map((i) => <InvoiceRow key={i.id} number={i.id} client={i.client} project={i.project} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />)}
+                  {invoices.map((i) => <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={i.project} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />)}
                 </Card>
               ) : <EmptyState icon="file-text" tint="sky" title="No invoices yet" />
             ) : (
@@ -2497,7 +2497,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
                 onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
                 style={{ position: 'relative', display: 'block' }}
               >
-                      <InvoiceRow key={i.id} number={i.id} client={i.client} project={i.project} status={i.status}
+                      <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={i.project} status={i.status}
                 daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} issued={i.issued} due={i.due} amount={i.total}
                 onOpen={() => onOpenInvoice(i)} onMarkPaid={() => onMarkPaid && onMarkPaid(i)}
                 onDelete={() => onDelete && onDelete(i)} />

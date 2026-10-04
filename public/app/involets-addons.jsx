@@ -248,7 +248,7 @@ function RevenueRanking({ ctx }) {
             <Card key={r.c.id} padding="md" interactive onClick={() => ctx.openClient(r.c)}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, flex: '0 0 auto', borderRadius: '50%', background: i === 0 ? 'var(--paper-butter)' : 'var(--surface-sunken)', color: i === 0 ? 'var(--ink-butter)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 'var(--fw-semibold)' }}>{i + 1}</span>
-                <Avatar name={r.c.name} size="sm" />
+                <Avatar name={r.c.name} src={r.c.logo || undefined} size="sm" />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{r.c.name}</span>
                   <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{r.count} {r.count === 1 ? 'invoice' : 'invoices'}{r.open ? ' · ' + ctx.currency + Math.round(r.open).toLocaleString('en-US') + ' outstanding' : ''}</span>

@@ -3860,7 +3860,7 @@ function Desk(props) {
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface-sunken)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                 >
-                  <Avatar name={c.name} size="sm" />
+                  <Avatar name={c.name} src={c.logo || undefined} size="sm" />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)', textWrap: 'pretty' }}>{c.name}</span>
                     <span style={{ display: 'block', marginTop: 1, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
