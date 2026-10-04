@@ -49,7 +49,7 @@ cp "$ROOT/public/app/fonts/Inter-OFL.txt" "$ROOT/public/app/fonts/Inter-Tight-OF
 # currentColor made black so NSImage can draw them (it has no CSS to resolve
 # currentColor against); the panel draws them as templates in its own ink.
 mkdir -p "$APP/Contents/Resources/Resources/icons"
-for i in chevron-left chevron-right chevron-down play square ellipsis plus clock timer calendar \
+for i in chevron-left chevron-right chevron-down play square ellipsis plus clock timer calendar download refresh-cw users check \
          folder-plus pin pin-off settings cloud-off lock triangle-alert user link; do
   sed 's/currentColor/#000000/g' "$ROOT/node_modules/lucide-static/icons/$i.svg" > "$APP/Contents/Resources/Resources/icons/$i.svg"
 done
@@ -144,6 +144,8 @@ if [ "$WANTED" = "--dmg" ]; then
   rm -f "$ROOT/public/downloads/Involets.dmg"
   .build/dmgenv/bin/dmgbuild -s dmg/settings.py -D app="$APP" -D art=.build/dmg "Involets" "$ROOT/public/downloads/Involets.dmg" >/dev/null
   echo "→ public/downloads/Involets.dmg"
+  # and the file the app checks for updates (Updater.swift)
+  node release.mjs | sed 's/^/→ /'
   du -sh "$ROOT/public/downloads/Involets.dmg" | sed 's/^/  /'
 fi
 

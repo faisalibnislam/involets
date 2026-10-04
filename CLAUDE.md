@@ -116,6 +116,13 @@ changes, after bumping `extension/manifest.json`. `/mac` (site/legal.mjs,
 desk's user and desktop menus (Download for Mac) and Settings → Time tracking all
 point at it. The pages say nothing about signing or notarization.
 
+**The Mac app updates itself from the site** (`Updater.swift`): it reads
+`public/downloads/mac.json`, written by `macos/release.mjs` (run by `build.sh --dmg`)
+from the image and `macos/release.json`. Raise `minimum` there whenever a change to the
+desk or the API would break older Mac apps; apps below it show a red strip that cannot
+be put off, an alert, and "Update" in the menu bar. The macos README has the details and
+how to test an update locally.
+
 ## Conventions that matter
 
 - **Inline styles only.** No stylesheets or CSS classes in DC templates. The only CSS lives in

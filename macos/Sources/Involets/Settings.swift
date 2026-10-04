@@ -214,6 +214,22 @@ struct SettingsView: View {
         )
       }
 
+      SettingsGroup(title: "Updates") {
+        UpdatesRow(updater: Updater.shared)
+        RowDivider()
+        SwitchRow(
+          title: "Check for updates automatically",
+          detail: "Involets looks for a new version on the website when it starts and every few hours.",
+          isOn: Binding(get: { Updater.shared.autoCheck }, set: { Updater.shared.autoCheck = $0; model.objectWillChange.send() })
+        )
+        RowDivider()
+        SwitchRow(
+          title: "Install updates automatically",
+          detail: "Updates download, install and reopen Involets on their own. Off, Involets asks you first.",
+          isOn: Binding(get: { Updater.shared.autoInstall }, set: { Updater.shared.autoInstall = $0; model.objectWillChange.send() })
+        )
+      }
+
       SettingsGroup(title: "Account") {
         AccountRow(model: model)
       }
@@ -286,6 +302,41 @@ private struct SwitchRow: View {
     .padding(.horizontal, 14)
     .padding(.vertical, 11)
     .contentShape(Rectangle())
+  }
+}
+
+/* Which version this is, what the website has, and the button that goes
+   between them: Check for updates, or Update to the newer one. */
+private struct UpdatesRow: View {
+  @ObservedObject var updater: Updater
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 12) {
+      Glyph(name: updater.required ? "triangle-alert" : (updater.hasUpdate ? "download" : "refresh-cw"), size: 16,
+            color: updater.required ? Paper.coral : Paper.title)
+        .frame(width: 34, height: 34)
+        .background(Circle().fill(updater.hasUpdate ? (updater.required ? Color(hex: 0xFCE9E7) : Paper.accent) : Paper.sunken))
+      VStack(alignment: .leading, spacing: 3) {
+        Text("Version " + Updater.current)
+          .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
+        Text(updater.statusLine)
+          .font(Face.sans(13))
+          .foregroundStyle(updater.required ? Paper.coral : Paper.muted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: 8)
+      if updater.hasUpdate {
+        PillButton(title: updater.busy ? "Updating…" : "Update", style: .primary, enabled: !updater.busy) {
+          updater.confirmAndInstall()
+        }
+      } else {
+        PillButton(title: updater.busy ? "Checking…" : "Check now", style: .secondary, enabled: !updater.busy) {
+          updater.check(manual: true)
+        }
+      }
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 12)
   }
 }
 

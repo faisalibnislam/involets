@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import WebKit
 
@@ -99,6 +100,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     Hotkey.shared.onPress = { [weak self] in self?.worker.toggleTimer() }
     Hotkey.shared.enable()
 
+    /* Updates from the website (Updater.swift). Not in a diagnostic run,
+       which must not stop to ask anything. A version the website has moved
+       past says so in the menu bar too. */
+    Updater.shared.onRequiredChanged = { [weak self] _ in self?.applyBadge() }
+    if !Self.isDiagnostic { Updater.shared.start() } else { MainActor.assumeIsolated { Updater.shared.quiet = true } }
+    /* --shot --with-update: look at the feed first, so the picture shows the
+       panel's update strip as the feed would have it. */
+    if CommandLine.arguments.contains("--with-update") { MainActor.assumeIsolated { Updater.shared.check(manual: true) } }
+
     /* --self-test opens and closes the panel on its own a moment after
        launch, says what happened, and quits. It exists because the first
        build of this crashed on the first click and the person who wrote it
@@ -110,6 +120,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
        fine for something reading the file afterwards and useless to a person
        who just ran a command and got a blinking cursor. */
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
+
+    /* --install-update: check the feed and install whatever is newer without
+       asking, printing each step. How the updater is tried end to end from a
+       terminal, against a feed named with `defaults write … update.feed`. */
+    if CommandLine.arguments.contains("--install-update") {
+      MainActor.assumeIsolated {
+        let updater = Updater.shared
+        var watch: AnyCancellable?
+        watch = updater.$phase.sink { phase in
+          print("update: \(phase)  \(updater.statusLine)"); fflush(stdout)
+          switch phase {
+          case .available: DispatchQueue.main.async { updater.install() }
+          case .upToDate, .failed: watch?.cancel(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exit(0) }
+          default: break
+          }
+        }
+        updater.check(manual: true)
+      }
+    }
 
     /* --hold-settings [--dark]: the settings window, opened and held for ten
        seconds with its window number printed, so `screencapture -l` can take
@@ -220,7 +249,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
   }
 
   private static var isDiagnostic: Bool {
-    let flags: Set<String> = ["--self-test", "--shot", "--shot-settings", "--hold-settings"]
+    let flags: Set<String> = ["--self-test", "--shot", "--shot-settings", "--hold-settings", "--install-update"]
     return CommandLine.arguments.contains { flags.contains($0) }
   }
 
@@ -567,6 +596,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
      macOS insists on, and Edit so that ⌘A, ⌘C, ⌘V and ⌘Z reach the fields
      inside the panel -- those are menu commands on a Mac, and a text field in
      an app with no Edit menu simply does not answer them. */
+  /* Asked for: look now, and if there is something, offer it. */
+  @MainActor @objc private func checkForUpdates() {
+    let updater = Updater.shared
+    var watch: AnyCancellable?
+    watch = updater.$phase.dropFirst().sink { [weak self] phase in
+      switch phase {
+      case .available:
+        watch?.cancel()
+        DispatchQueue.main.async { updater.confirmAndInstall() }
+      case .upToDate, .failed:
+        watch?.cancel()
+        DispatchQueue.main.async { self?.showSettings() }
+      default: break
+      }
+    }
+    updater.check(manual: true)
+  }
+
   private func buildMainMenu() {
     let main = NSMenu()
 
@@ -574,6 +621,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     let appMenu = NSMenu()
     appMenu.addItem(withTitle: "About Involets", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
     appMenu.addItem(.separator())
+    let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+    updates.target = self
+    appMenu.addItem(updates)
     let prefs = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
     prefs.target = self
     appMenu.addItem(prefs)
@@ -704,13 +754,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
        paints from the cached week during launch. The text is kept in
        badgeText and drawn once the item is made. */
     guard let item = statusItem, let button = item.button else { return }
-    let text = MenuBarTime.isOn ? badgeText : ""
+    var text = MenuBarTime.isOn ? badgeText : ""
+    /* An app the website no longer works with says so where it is always
+       seen, until it is updated. */
+    /* applyBadge is only ever called on the main thread (AppKit, timers). */
+    let stale = MainActor.assumeIsolated { Updater.shared.required }
+    button.toolTip = stale ? "Involets needs an update to keep working" : "Involets"
+    if stale { text = text.isEmpty ? "Update" : text + " \u{00B7} Update" }
     if text.isEmpty {
       button.image = mark
       button.title = ""
       return
     }
-    button.image = playing
+    button.image = badgeText.isEmpty || !MenuBarTime.isOn ? mark : playing
     button.attributedTitle = NSAttributedString(
       string: " " + text,
       attributes: [
@@ -781,6 +837,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
   private func open(from anchor: NSStatusBarButton) {
     panel.willOpen()
+    MainActor.assumeIsolated { Updater.shared.checkIfStale() }
     /* Activated FIRST, then shown. A transient popover closes on the next
        event outside it, and the activation is such an event: opening and then
        activating is a race that this app won in a build folder and lost from

@@ -90,6 +90,32 @@ Finder). Vercel cannot build a Mac app, so the image is committed; rebuild it
 whenever the app changes. The site links to it from `/mac` and the desk's user
 menu (Download for Mac).
 
+## Updates
+
+`Updater.swift` reads `/downloads/mac.json`, which `release.mjs` writes beside
+the image (version, size and SHA-256 from the image; `minimum` and `notes`
+from `release.json`, the part a person edits). It checks shortly after launch
+and every six hours (Settings → Updates can turn that off), and offers a newer
+version in the panel (Update / Later), in Settings and from Check for
+Updates… in the app menu. Installing asks first, unless Install updates
+automatically is on: the image is downloaded, its checksum compared with the
+published one, mounted, the app in it checked to be this app at a newer
+version, copied beside this one and swapped in, and Involets reopens. Where it
+cannot replace itself (run from the image, translocated, or in a folder it
+cannot write), it opens the image for a drag by hand.
+
+**`minimum` is how the website retires an old app.** When a change to the desk
+or its API would break older Mac apps, raise it in `release.json` and run
+`node macos/release.mjs` (no rebuild needed if the image has not changed):
+every app below it says it must update, in a red strip in the panel that
+cannot be put off, in an alert once a launch, and as "Update" in the menu bar.
+
+Testing an update: build two versions, serve a `mac.json` and the newer image
+locally, `defaults write com.involets.menubar update.feed <url>`, and run the
+older app with `--install-update`, which checks and installs without asking
+and prints each step. `--shot … --with-update` pictures the strip. Delete the
+`update.feed` default afterwards.
+
 The background is 520 points tall for a window whose content needs 420:
 recent Finders show their toolbar and status bar whatever the image asks, and
 everything that matters sits above where they would cut it.

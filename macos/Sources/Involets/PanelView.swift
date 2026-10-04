@@ -57,6 +57,7 @@ struct PanelView: View {
   private var working: some View {
     VStack(spacing: 0) {
       Head(model: model, pinned: pinned, onPin: onPin, onOpen: onOpen, onSettings: onSettings)
+      UpdateStrip(updater: Updater.shared)
 
       if model.snapshot.offline {
         Strip(icon: "cloud-off", text: model.isRunning
@@ -295,6 +296,52 @@ private struct Away: View {
     .padding(.horizontal, 14).padding(.vertical, 12)
     .background(Paper.butter)
     .overlay(alignment: .bottom) { Paper.butterEdge.frame(height: 1) }
+  }
+}
+
+/* A newer Involets on the website (Updater.swift). Offered, with Later; or,
+   when the website no longer works with this version, said as that, on the
+   coral that means something will go wrong, with no way to put it off. */
+private struct UpdateStrip: View {
+  @ObservedObject var updater: Updater
+
+  var body: some View {
+    if updater.showsStrip, let v = updater.latest?.version {
+      let required = updater.required
+      VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .top, spacing: 9) {
+          Glyph(name: required ? "triangle-alert" : "download", size: 14, color: required ? Paper.coral : Paper.title)
+            .padding(.top, 1)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(required ? "Update Involets to keep tracking" : "Involets \(v) is available")
+              .font(Face.sans(13, .medium)).foregroundStyle(Paper.title)
+            Text(required
+                 ? "This version no longer works with Involets on the web, so the timer may stop starting, stopping or showing your week."
+                 : (updater.busy ? updater.statusLine : "It installs in a few seconds and opens again. A running timer keeps running."))
+              .font(Face.sans(12)).foregroundStyle(Paper.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+        HStack(spacing: 8) {
+          PillButton(title: updater.busy ? "Updating…" : (required ? "Update now" : "Update"), style: .primary, enabled: !updater.busy) {
+            updater.confirmAndInstall()
+          }
+          if !required && !updater.busy {
+            PillButton(title: "Later", style: .secondary) { updater.snooze() }
+          }
+        }
+        .padding(.leading, 23)
+        if case .failed(let why) = updater.phase {
+          Text(why).font(Face.sans(12)).foregroundStyle(Paper.coral)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 23)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, 14).padding(.vertical, 12)
+      .background(required ? Color(hex: 0xFCE9E7) : Paper.accentSurface)
+      .overlay(alignment: .bottom) { (required ? Color(hex: 0xF5C9C4) : Paper.accent).frame(height: 1) }
+    }
   }
 }
 
