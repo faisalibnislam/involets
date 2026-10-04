@@ -11,4 +11,7 @@ const crons = cronJobs();
 
 crons.hourly("recurring invoices", { minuteUTC: 7 }, internal.recurring.run);
 
+/* The graveyard keeps removed rows for 30 days (convex/desk.ts, remove). */
+crons.daily("clear the graveyard", { hourUTC: 3, minuteUTC: 17 }, internal.desk.clearGraveyard);
+
 export default crons;

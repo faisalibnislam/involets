@@ -760,6 +760,22 @@ window.IVDB = window.IVDB || {};
           if (!here[id]) { (rm[t.key] = rm[t.key] || []).push(id); any = true; }
         });
       });
+      /* NEVER SEND AN EMPTIED STORE. A save is the store minus what the
+         server sent; a store that went empty by mistake would remove every
+         row the server has. Removing all of a table's rows (three or more)
+         in one save is not something anybody does on purpose, so it is not
+         sent, and the server's copy is put back. convex/desk.ts refuses it
+         too (the save guard), and keeps every removed row for 30 days. */
+      var emptied = ['projects', 'invoices', 'entries', 'clients'].filter(function (k) {
+        var known = Object.keys(shadow[k] || {}).length;
+        return known >= 3 && (rm[k] || []).length >= known;
+      });
+      if (emptied.length) {
+        if (window.console) console.warn('Involets: a save would have removed every ' + emptied.join(', ') + ', so it was not sent. Putting back what the server holds.');
+        dirty = false;
+        if (latest) setTimeout(function () { apply(latest); }, 0);
+        return;
+      }
       var biz = IV.business ? toBusiness(IV.business) : null;
       var bizJson = biz ? JSON.stringify(biz) : null;
       var bizChanged = !!biz && bizJson !== shadowBusiness;
@@ -780,6 +796,12 @@ window.IVDB = window.IVDB || {};
          put back what the server holds, and say so. */
       if (codeOf(e) === 'team-inactive') {
         window.IVDB.teamInactive = true;
+        dirty = false;
+        if (latest) setTimeout(function () { apply(latest); }, 0);
+      }
+      /* The server's save guard refused a removal that looked like an
+         emptied store: what it holds is the truth, so it comes back. */
+      if (codeOf(e) === 'mass-delete') {
         dirty = false;
         if (latest) setTimeout(function () { apply(latest); }, 0);
       }

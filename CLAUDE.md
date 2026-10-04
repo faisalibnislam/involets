@@ -77,6 +77,22 @@ behind it:
 | `convex/migrate.ts`, `scripts/move-from-supabase.mjs` | The one-off move, idempotent on Supabase's ids. |
 | `api/_lib/convex.js` | The endpoints under `/api` call Convex with the CALLER's token; only recording a sign-in's country and filing an emailed reply use the deployment key. |
 
+**The save guard (October 2026).** `desk:save` is the desk's store minus what the server last sent it, so a
+store that empties by mistake would remove everything. On 4 October 2026 a production account lost every
+project, invoice and entry this way or similar, with nothing in the trash. Three defences now:
+
+- `mirror()` in `involets-backend.js` never sends a save that removes every row of a table (3 or more); it puts
+  back the server's copy instead.
+- `guard()` in `convex/desk.ts` refuses a save (code `mass-delete`) whose removals are not COVERED by a trash
+  item (stored, or arriving in the same save) beyond what one act makes: 2 projects, 2 clients, 10 invoices,
+  60 entries; or that would take a table's last rows with nothing in the trash for them. The desk answers by
+  re-applying the server's copy.
+- Every row `desk:save` removes is copied whole to `graveyard` first (who, which table, when) and kept 30 days
+  (`desk:clearGraveyard`, daily). To restore: `npx convex data graveyard --prod --format jsonl`, take the `row`
+  of each wanted document, and `npx convex import --table <table> --append` them back.
+
+Never test by emptying the live store in a signed-in tab: the desk autosaves it.
+
 **Every public function starts with `requireTrusted`, `requireUser` or `requireStaff`** — that is
 what the row policies were. Only the rows a function returns leave the server.
 

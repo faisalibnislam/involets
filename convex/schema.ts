@@ -264,6 +264,25 @@ export default defineSchema({
     .index("by_team", ["teamId"])
     .index("by_due", ["due"]),
 
+  /* THE SERVER'S OWN RECYCLE BIN (October 2026). Every row desk:save
+     removes is copied here first, whole, and kept for 30 days (a daily job
+     clears older ones). It exists because the desk mirrors its store to the
+     server, so a desk whose store went empty by mistake could send a removal
+     for every row it had: this is how such rows come back. Nothing reads it
+     in the app; it is restored from by hand (CLAUDE.md, "The save guard"). */
+  graveyard: defineTable({
+    userId: v.id("users"),
+    teamId: v.optional(v.id("teams")),
+    table: v.string(),
+    rowId: v.string(),
+    row: v.any(),
+    removedAt: v.number(),
+    by: v.id("users"),
+  })
+    .index("by_removed", ["removedAt"])
+    .index("by_user", ["userId"])
+    .index("by_team", ["teamId"]),
+
   /* The trash, with what each item holds — a project's entries and
      invoices travel inside its payload (see IV.deleteProjects). */
   trash: defineTable({
