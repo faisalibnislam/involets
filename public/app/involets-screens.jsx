@@ -201,7 +201,11 @@ function AppShell({ view, onView, timer, toast, onToastClose, children }) {
   );
 }
 
-function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above, onBack, backLabel, flows, style, keepBack }) {
+/* `titleAside` sits on the title's own line, beside it: what the whole screen
+   is filtered by (the member picker in a team), as opposed to the actions,
+   which act on it. On a phone, where the title is in the phone's header, it
+   leads the actions row instead. */
+function ScreenHeader({ eyebrow, title, titleAside, actions, primary, children, tight, above, onBack, backLabel, flows, style, keepBack }) {
   const phone = usePhone();
   if (phone) {
     /* The phone's header already names the screen and has Back: what is
@@ -218,9 +222,9 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
         {keepBack && title ? <h1 style={{ margin: '0 0 8px', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1> : null}
         {above ? <div style={{ marginBottom: 10 }}>{above}</div> : null}
         {eyebrow ? <div style={{ marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{eyebrow}</div> : null}
-        {primary || actions ? (
+        {primary || actions || titleAside ? (
           <div data-phone-actions="" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {primary}{actions}
+            {titleAside}{primary}{actions}
           </div>
         ) : null}
         {children}
@@ -256,7 +260,14 @@ function ScreenHeader({ eyebrow, title, actions, primary, children, tight, above
         <div style={{ flex: primary ? '1 1 100%' : '1 1 260px', minWidth: 0, display: 'flex', alignItems: 'flex-end', gap: 16 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             {eyebrow ? <div style={{ marginBottom: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)' }}>{eyebrow}</div> : null}
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1>
+            {titleAside ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', rowGap: 8 }}>
+                <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1>
+                {titleAside}
+              </div>
+            ) : (
+              <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', lineHeight: 'var(--lh-title-lg)', letterSpacing: 'var(--ls-title-lg)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' }}>{title}</h1>
+            )}
           </div>
           {primary ? <span style={{ flex: '0 0 auto', marginBottom: 2 }}>{primary}</span> : null}
         </div>
@@ -939,11 +950,11 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="ts-member" width={190} /> : null}
         flows
         title="Timesheet"
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="ts-member" width={190} /> : null}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: 2, borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--btn-depth-paper-sm)' }}>
               <IconButton icon="chevron-left" label={isMonth ? 'Previous month' : 'Previous week'} variant="ghost" size="sm" onClick={() => (isMonth ? setMonthOff(monthOff - 1) : setWeekOff(weekOff - 1))} />
               <span style={{ minWidth: 128, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
@@ -1713,13 +1724,13 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="pj-member" width={190} /> : null}
         flows
         eyebrow={all.length + ' projects · ' + IV.clients.length + (IV.clients.length === 1 ? ' client' : ' clients')}
         title="Projects"
         primary={<Button size="sm" iconLeft="plus" onClick={onNewProject}>New project</Button>}
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="pj-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a project" style={{ width: 210 }} />
             {status === 'active' ? <span style={{ width: 158 }}><C.PickerField id="pj-billing" size="sm" value={billing} onChange={setBilling} options={['Any billing', 'Fully billed', 'Partly billed', 'Unbilled']} /></span> : null}
             {status === 'active' ? <span style={{ width: 148 }}><C.PickerField id="pj-model" size="sm" value={model} onChange={setModel} options={['All projects', 'Fixed price', 'Hourly']} /></span> : null}
@@ -2203,12 +2214,12 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   const shown = cls.filter((c) => !q || (c.name + ' ' + c.contact).toLowerCase().indexOf(q.toLowerCase()) !== -1);
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="cl-member" width={190} /> : null}
         flows
         eyebrow={cls.length ? cls.length + (cls.length === 1 ? ' client' : ' clients') : undefined}
         title="Clients"
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="cl-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a client" style={{ width: 210 }} />
             <Button size="sm" iconLeft="plus" onClick={onNewClient}>New client</Button>
           </React.Fragment>
@@ -2419,11 +2430,11 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="iv-member" width={190} /> : null}
         flows
         title="Invoices"
         actions={
           <React.Fragment>
-            {T && T.MemberPicker ? <T.MemberPicker id="iv-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find an invoice" style={{ width: 210 }} />
             <Button size="sm" iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>
           </React.Fragment>
@@ -3383,6 +3394,7 @@ function ReportsScreen({ recentCur }) {
 
   const head = (
       <IVS.ScreenHeader
+        titleAside={T && T.MemberPicker ? <T.MemberPicker id="rp-member" width={200} /> : null}
         flows
         eyebrow={rangeLabel + (mixed ? ' · stated in ' + reportCur : '')}
         title="Reports"
@@ -3393,7 +3405,6 @@ function ReportsScreen({ recentCur }) {
               <window.IVCUR.CurrencyPicker id="rp-cur" value={reportCur} recent={recentCur} onChange={setReportCur} />
             </span>
             <Button size="sm" variant="secondary" iconLeft="download" onClick={exportReport}>Export CSV</Button>
-            {T && T.MemberPicker ? <T.MemberPicker id="rp-member" width={200} /> : null}
           </React.Fragment>
         }
       >
