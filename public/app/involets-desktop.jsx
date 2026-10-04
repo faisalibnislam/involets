@@ -513,7 +513,7 @@ const isBundled = (id) => {
 const NEEDS = [
   ['IVC', 'WindowFrame2'], ['IVS', 'DashboardScreen'], ['IVICONS', 'AppIcon'],
   ['IVAV', 'pick'], ['IVBOOT', 'useBootStage'],
-  ['IVDELIGHT', 'Printer'], ['IVWIDGETS', 'WidgetManager'], ['IVPAY', 'titleOf'],
+  ['IVDELIGHT', 'PlayfulEmpty'], ['IVWIDGETS', 'WidgetManager'], ['IVPAY', 'titleOf'],
   ['IVADD', 'byId'], ['IVSTORE', 'AppStoreScreen'], ['IVGAMES', 'CATALOG'],
   /* The store: the first render hands it the deleted-project list. */
   ['IV', 'setDeletedProjects'],
@@ -1138,9 +1138,6 @@ function Desk(props) {
   /* A4 unless the preview's Page size says otherwise, and remembered with the
      desk, so the phone and the next session export at the same size. */
   const [docPageSize, setDocPageSize] = React.useState((saved && saved.docPageSize === 'Letter') ? 'Letter' : 'A4');
-  const [chaching, setChaching] = React.useState(null);
-  const [shredding, setShredding] = React.useState(null);
-  const [celebration, setCelebration] = React.useState(null);
   /* Each sitting has its own description, so two rows on one project can be
      told apart. Keyed by entry id, over the sample entries' own text. */
   const [whatFor, setWhatFor] = React.useState((saved && saved.whatFor) || {});
@@ -2628,8 +2625,6 @@ function Desk(props) {
     });
   };
   const markPaid = (inv) => {
-    const wasOutstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue');
-    const firstEver = !milestones.firstPayment;
     /* Through the store, not by hand. This used to set status on whatever
        object it was handed and stamp a fixed '9 Sep 2026' — and once the desk
        syncs, IV.invoices holds fresh objects, so the one the window is
@@ -2637,57 +2632,27 @@ function Desk(props) {
        screen, the array never did, and the next write put the old value back.
        markInvoicePaid finds it by id and dates it today. */
     IV.markInvoicePaid(inv.id);
+    /* Just the note: no coins, no celebration (October 2026). */
     setToast({ tone: 'success', message: inv.id + ' marked paid' });
-    setChaching({ amount: inv.total, at: Date.now() });
-
-    /* the ledger clearing is its own quiet note, in handwriting */
-    if (wasOutstanding.length <= 1) setSettled(true);
-
-    if (firstEver) {
-      setMilestones((m) => Object.assign({}, m, { firstPayment: true }));
-      setTimeout(() => setCelebration({
-        icon: 'hand-coins', tint: 'sage',
-        title: 'Money received',
-        body: 'Someone actually paid you. Amazing how that works.',
-      }), 900);
-      return;
-    }
-
-    /* A personal record is a comparison, not a target — and it fires once per
-       month, on the payment that crosses it, never on a dashboard load. */
-    const month = IV.invoices.filter((i) => i.status === 'paid').reduce((s2, i) => s2 + i.total, 0);
-    const best = milestones.bestMonth || 0;
-    const key = 'record-2026-09';
-    if (month > best && milestones.lastRecord !== key && best > 0) {
-      setMilestones((m) => Object.assign({}, m, { bestMonth: month, lastRecord: key }));
-      setTimeout(() => setCelebration({
-        icon: 'trending-up', tint: 'butter',
-        title: 'A new record',
-        body: 'You have earned more this month than in any month before it.',
-      }), 900);
-    } else if (month > best) {
-      setMilestones((m) => Object.assign({}, m, { bestMonth: month }));
-    }
   };
 
-  /* Exporting runs the printer first and the export after, so the document
-     genuinely leaves at the end of the animation rather than behind it. */
-  /* The animation is the same; what changed is that a file now comes out of
-     it. This used to raise "INV-0142.pdf saved to your downloads" having
-     produced nothing at all. */
+  /* Exporting builds the PDF straight away. It used to wait for a printer
+     animation to finish first, and that animation restarted its timers on
+     every redraw of the desk (the menu-bar clock redraws it each second), so
+     it never finished and the export hung on "Preparing document…". */
   const exportInvoice = (inv, onDone) => {
     if (printing) return;
     const live = IV.invoices.filter((i) => i.id === inv.id)[0] || inv;
-    setPrinting({ id: live.id, done: onDone, record: live });
-  };
-  const finishPrinting = () => {
-    setPrinting((p) => {
-      if (!p) return null;
-      const inv = p.record || IV.invoices.filter((i) => i.id === p.id)[0];
-      if (!inv || !window.IVPDF) {
+    const p = { id: live.id, done: onDone, record: live };
+    setPrinting(p);
+    setToast({ tone: 'neutral', message: 'Exporting ' + live.id + '.pdf…' });
+    (() => {
+      const inv = p.record;
+      if (!window.IVPDF) {
         setToast({ tone: 'danger', message: 'The PDF could not be built' });
+        setPrinting(null);
         if (p.done) p.done();
-        return null;
+        return;
       }
       window.IVPDF.download(inv, {
         business: IV.business,
@@ -2704,36 +2669,30 @@ function Desk(props) {
         /* Named, because "something went wrong" on an invoice a client is
            waiting for is not an answer. */
         setToast({ tone: 'danger', message: 'The PDF could not be built: ' + (e && e.message ? e.message : 'unknown error') });
-      }).then(() => { if (p.done) p.done(); });
-      return null;
-    });
+      }).then(() => { setPrinting(null); if (p.done) p.done(); });
+    })();
   };
 
-  /* Deleting an invoice keeps its question — it is irreversible — but asks it
-     with the object in view. */
-  const deleteInvoice = (inv) => setShredding(inv);
-  const confirmShred = () => {
-    setShredding((inv) => {
-      if (inv) {
-        IV.trashAdd('invoice', inv);
-        IV.invoices = IV.invoices.filter((i) => i.id !== inv.id);
-        if (IV.bump) IV.bump();
-        wins.filter((w) => w.record && w.record.id === inv.id).forEach((w) => close(w.key));
-      }
-      return null;
-    });
-    setDeletedTick((n) => n + 1);
-  };
+  /* Deleting an invoice asks first, plainly (the shredder went in October
+     2026). It goes to the trash, where it can be restored. */
+  const deleteInvoice = (inv) => setConfirm({
+    title: 'Delete ' + inv.id + '?',
+    description: 'It moves to the trash, where you can restore it.',
+    confirmLabel: 'Delete',
+    cancelLabel: 'Keep it',
+    onConfirm: () => {
+      IV.trashAdd('invoice', inv);
+      IV.invoices = IV.invoices.filter((i) => i.id !== inv.id);
+      if (IV.bump) IV.bump();
+      wins.filter((w) => w.record && w.record.id === inv.id).forEach((w) => close(w.key));
+      setDeletedTick((n) => n + 1);
+    },
+  });
 
   /* Creating an invoice: the first one is a moment worth marking. */
   const noteInvoiceCreated = () => {
     if (milestones.firstInvoice) return;
     setMilestones((m) => Object.assign({}, m, { firstInvoice: true }));
-    setCelebration({
-      icon: 'file-text', tint: 'sky',
-      title: 'Your first invoice',
-      body: 'The beginning of something beautiful.',
-    });
   };
 
 
@@ -3729,13 +3688,6 @@ function Desk(props) {
 
         {spotlight ? <C.Spotlight items={spotlightItems} onClose={() => setSpotlight(false)} /> : null}
 
-        {/* the delight layer: each piece clears itself */}
-        {printing ? <D.Printer invoiceId={printing.id} onDone={finishPrinting} /> : null}
-        {chaching ? <D.ChaChing key={chaching.at} amount={chaching.amount} currency={IV.business.currency} onDone={() => setChaching(null)} /> : null}
-        {shredding ? <D.Shredder invoice={shredding} onCancel={() => setShredding(null)} onShred={confirmShred} /> : null}
-
-
-        {celebration ? <D.Celebration icon={celebration.icon} tint={celebration.tint} title={celebration.title} body={celebration.body} onDone={() => setCelebration(null)} /> : null}
 
         {shortcuts ? <C.Shortcuts onClose={() => setShortcuts(false)} /> : null}
         {aboutApp && C.About ? <C.About onClose={() => setAboutApp(false)} /> : null}

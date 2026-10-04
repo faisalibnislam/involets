@@ -3232,14 +3232,6 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
       <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
         <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 32, background: 'var(--bg-page-deep)' }}>
           <div data-part="doc" style={Object.assign({ position: 'relative', width: 794 * scale, height: 1123 * scale, margin: '0 auto' }, docFontVars)}>
-            {/* A stamp is a decoration on the preview: the exported document
-                never carries one, which is why it lives outside InvoicePreview
-                rather than inside the sheet's own markup. */}
-            <window.IVDELIGHT.StatusStamp
-              status={paid ? 'paid' : inv.status === 'overdue' ? 'overdue' : inv.status === 'draft' ? 'draft' : null}
-              note={paid ? (inv.paidOn || '2 Sep 2026') : inv.status === 'overdue' ? inv.daysOverdue + ' days late' : null}
-              fresh={stamped}
-            />
             <InvoicePreview
               scale={scale}
               business={docBusiness}

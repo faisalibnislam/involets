@@ -542,8 +542,11 @@ nav[aria-label="Admin sections"] {
    screens draw themselves (a set height under 40px), icon buttons included,
    which come out round. What is a button only in markup keeps its shape:
    tabs, menu and list rows, anything full-width, and the desk's furniture
-   (dock tiles and the like carry a data-part). */
+   (dock tiles and the like carry a data-part). A design-system button
+   whose background is overridden (the red Delete in ConfirmDialog sets
+   `background`, which drops the sheen) is still found by its depth shadow. */
 #dc-root button[style*="background-image: var(--btn-sheen"],
+#dc-root button[style*="box-shadow: var(--btn-depth"],
 #dc-root button[style*="background-image: none"][style*="min-height:"],
 #dc-root button:is([style*="height: 1"], [style*="height: 2"], [style*="height: 3"]):not([role="tab"]):not([role="menuitem"]):not([role="option"]):not([style*="width: 100%"]):not([style*="height: 100%"]):not([data-part]) {
   border-radius: 999px !important;
