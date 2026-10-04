@@ -1527,6 +1527,7 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
            folder while the project page behind it said $0.00. */
         billedMinutes={window.IV.billedMinutesShown ? window.IV.billedMinutesShown(p) : p.billedMinutes}
         currency={window.IV.business.currency}
+        logo={(window.IV.clientById && window.IV.clientById(p.clientId) || {}).logo || undefined}
         running={!!running && p.id === timerProject}
         onOpen={() => { if (lp.fired()) return; onOpenProject(p); }}
         onEdit={() => {}}

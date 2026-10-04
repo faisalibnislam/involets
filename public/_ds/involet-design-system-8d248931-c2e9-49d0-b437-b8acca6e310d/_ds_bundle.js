@@ -6587,6 +6587,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
 function ProjectCard({
   name,
   client,
+  /* the client's logo (Involets: clients.logo), drawn in place of the initials */
+  logo,
   tint = 'sky',
   model = 'hourly',
   rate,
@@ -6722,6 +6724,7 @@ function ProjectCard({
     }
   }, client ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(__ds_scope.Avatar, {
     name: client,
+    src: logo,
     size: "xs"
   }), /*#__PURE__*/React.createElement("span", {
     style: {
