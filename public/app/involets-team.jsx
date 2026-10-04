@@ -163,8 +163,10 @@ function spaceItems(data, { onManage, onToast }) {
   }
   items.push({ divider: true });
   const plan = data && data.plan;
-  if (plan === 'team' && !(data && data.owns)) items.push({ id: 'sp:new', label: 'Create your team…', icon: 'plus', onSelect: onManage });
-  else if (plan === 'team' || ((data && data.teams) || []).length) items.push({ id: 'sp:manage', label: 'Manage team…', icon: 'settings', onSelect: onManage });
+  const can = !!data && (data.canCreate !== undefined ? data.canCreate : (plan === 'team' && !data.owns));
+  const inAny = ((data && data.teams) || []).length > 0;
+  if (can) items.push({ id: 'sp:new', label: data.owns ? 'New team…' : 'Create your team…', icon: 'plus', onSelect: onManage });
+  if (plan === 'team' || inAny) items.push({ id: 'sp:manage', label: 'Manage teams…', icon: 'settings', onSelect: onManage });
   else items.push({ id: 'sp:up', label: 'Start a team…', icon: 'users', hint: '$6/mo', onSelect: onManage });
   return items;
 }
@@ -224,11 +226,11 @@ function PlanCard({ data, onToast }) {
           <span style={{ ...small, display: 'block', marginBottom: 6 }}>Your plan</span>
           <div style={{ ...row, gap: 10 }}>
             <h2 style={h2}>{team ? 'Team' : 'Personal'}</h2>
-            <Badge tone={team ? 'success' : 'neutral'}>{team ? (data.source === 'gift' ? 'Given by Involets' : (data.interval ? PRICE[data.interval] : 'Active')) : 'Free'}</Badge>
+            {team ? (data.source === 'stripe' && data.interval ? <Badge tone="success">{PRICE[data.interval]}</Badge> : null) : <Badge tone="neutral">Free</Badge>}
           </div>
           <p style={{ margin: '8px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', maxWidth: 520 }}>
             {team
-              ? 'A shared team space for up to ' + MAX + ' people, on top of everything in Personal. One price for the whole team.'
+              ? 'Shared team spaces, each for up to ' + MAX + ' people, on top of everything in Personal. One price, however many teams you run.'
               : 'Everything Involets does, for you on your own, free. Team adds a shared space where up to ' + MAX + ' people track time, run projects and invoice together.'}
           </p>
           {team && data.status && data.status !== 'active' && data.source === 'stripe' ? (
@@ -260,20 +262,37 @@ function PlanCard({ data, onToast }) {
   );
 }
 
-function CreateTeam({ onToast }) {
+/* `another`: a person who already runs a team starts with a button, and the
+   name field opens from it, so the page leads with the teams they have. */
+function CreateTeam({ onToast, another }) {
   const [name, setName] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  const [open, setOpen] = React.useState(!another);
   const make = () => {
     if (!name.trim()) return;
     setBusy(true);
     teamsApi().create(name.trim()).then((id) => {
       onToast({ tone: 'success', message: name.trim() + ' is ready. Invite your people below.' });
+      setBusy(false); setName(''); if (another) setOpen(false);
       if (db().setSpace) db().setSpace(id);
     }, (e) => { setBusy(false); onToast({ tone: 'danger', message: e.message }); });
   };
+  if (!open) {
+    return (
+      <Card padding="lg">
+        <div style={{ ...row, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+            <h2 style={h2}>Another team</h2>
+            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>Each team has its own space, people and invoice numbering, on the same plan.</p>
+          </div>
+          <Button variant="secondary" iconLeft="plus" onClick={() => setOpen(true)}>Create another team</Button>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card padding="lg">
-      <h2 style={h2}>Create your team</h2>
+      <h2 style={h2}>{another ? 'Create another team' : 'Create your team'}</h2>
       <p style={{ margin: '6px 0 16px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
         A team gets its own space: its own clients, projects, time and invoices, and its own invoice numbering. Your personal space stays as it is.
       </p>
@@ -451,8 +470,9 @@ function TeamSettings({ onToast }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
       <PlanCard data={data} onToast={toast} />
       <Invitations data={data} onToast={toast} />
-      {data.plan === 'team' && !data.owns ? <CreateTeam onToast={toast} /> : null}
+      {(data.canCreate !== undefined ? data.canCreate : (data.plan === 'team' && !data.owns)) && !data.owns ? <CreateTeam onToast={toast} /> : null}
       {data.teams.map((t) => <TeamCard key={t.id} teamId={t.id} onToast={toast} />)}
+      {data.canCreate && data.owns ? <CreateTeam onToast={toast} another /> : null}
     </div>
   );
 }

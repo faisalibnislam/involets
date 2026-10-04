@@ -439,7 +439,7 @@ window.IVDB = window.IVDB || {};
   function toProject(p) {
     return clean({
       id: String(p.id), name: p.name || '', clientId: p.clientId || null,
-      tint: p.tint || 'sky', model: p.model === 'fixed' ? 'fixed' : 'hourly',
+      tint: p.tint || 'sky', model: p.model === 'fixed' || p.model === 'recurring' ? p.model : 'hourly',
       rate: num(p.rate), price: num(p.price), billed: num(p.billed),
       billedMinutes: int(p.billedMinutes), historyMinutes: int(p.historyMinutes),
       archived: !!p.archived,
@@ -490,6 +490,8 @@ window.IVDB = window.IVDB || {};
       entryIds: Array.isArray(i.entryIds) ? i.entryIds : [],
       posted: i.posted || undefined,
       notes: i.notes || undefined,
+      /* drafted by a recurring project's schedule: { project, period, until } */
+      schedule: i.schedule || undefined,
       sentAt: isoAt(i.sentAt), sentOn: i.sentAt ? stamp(i.sentAt) : undefined,
       paidAt: isoAt(i.paidAt), paidOn: i.paidAt ? stamp(i.paidAt) : undefined,
       client: clientName(i.clientId),
@@ -509,6 +511,9 @@ window.IVDB = window.IVDB || {};
       posted: i.posted ? plainCopy(i.posted) : null,
       /* Written whole each time, so clearing the notes clears them. */
       notes: i.notes ? String(i.notes).slice(0, 4000) : null,
+      /* carried back as it came: the row is replaced on every save, and an
+         invoice that lost this would no longer say which period it bills */
+      schedule: i.schedule && i.schedule.project ? { project: String(i.schedule.project), period: String(i.schedule.period), until: String(i.schedule.until) } : null,
     });
   }
 
@@ -662,6 +667,10 @@ window.IVDB = window.IVDB || {};
     });
     IV.invoices = (data.invoices || []).map(fromInvoice);
     IV.trash = (data.trash || []).map(fromTrash);
+    /* Recurring projects' schedules, read-only here: they change through
+       IVDB.recurring, never through the desk's own save. */
+    IV.schedules = data.schedules || [];
+    window.IVDB.prefs = data.prefs || { mailRecurring: true };
 
     if (data.business) {
       IV.business = fromBusiness(data.business);
@@ -1750,6 +1759,34 @@ window.IVDB = window.IVDB || {};
       throw err;
     });
   }
+  /* ------------------------------------------------------- recurring ---
+     A recurring project's schedule (convex/recurring.ts), in the space on
+     screen. Each answers once the server has done it; the live query brings
+     the schedule, and any draft it made, a moment later. A project that is
+     not yet saved is waited for, so a schedule set up as the project is
+     created finds it on the server. */
+  function inSpace(args) { return space ? Object.assign({ team: space }, args) : args; }
+  async function settled() {
+    if (writing) { clearTimeout(writing); writing = null; await mirror(); }
+    for (var i = 0; i < 80 && busy(); i++) await new Promise(function (ok) { setTimeout(ok, 100); });
+  }
+  window.IVDB.recurring = {
+    save: async function (project, spec) {
+      await settled();
+      return call('mutation', 'recurring:save', inSpace(Object.assign({ project: String(project) }, spec)), 'The schedule could not be saved.');
+    },
+    pause: function (project) { return call('mutation', 'recurring:pause', inSpace({ project: String(project) })); },
+    resume: function (project) { return call('mutation', 'recurring:resume', inSpace({ project: String(project) })); },
+    skip: function (project) { return call('mutation', 'recurring:skip', inSpace({ project: String(project) })); },
+    createNow: function (project) { return call('mutation', 'recurring:createNow', inSpace({ project: String(project) }), 'The invoice could not be drafted.'); },
+    createMissed: function (project) { return call('mutation', 'recurring:createMissed', inSpace({ project: String(project) }), 'The invoices could not be drafted.'); },
+    remove: function (project) { return call('mutation', 'recurring:remove', inSpace({ project: String(project) })); },
+    setMail: function (on) {
+      window.IVDB.prefs = Object.assign({}, window.IVDB.prefs, { mailRecurring: !!on });
+      return call('mutation', 'recurring:setMail', { on: !!on });
+    },
+  };
+
   window.IVDB.teams = {
     mine: function () { return call('query', 'teams:mine'); },
     watch: function (fn) {

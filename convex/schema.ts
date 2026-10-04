@@ -64,6 +64,9 @@ export default defineSchema({
        it entitles its holder to own one team (convex/teams.ts). */
     plan: v.optional(v.union(v.literal("personal"), v.literal("team"))),
     planSource: v.optional(v.union(v.literal("stripe"), v.literal("gift"))),
+    /* An email when a recurring project drafts an invoice (Settings ->
+       Notifications). Absent means on. */
+    mailRecurring: v.optional(v.boolean()),
     planInterval: v.optional(v.union(v.literal("month"), v.literal("year"))),
     planStatus: v.optional(v.string()),
     planRenewsAt: v.optional(v.number()),
@@ -132,7 +135,9 @@ export default defineSchema({
     name: v.string(),
     clientId: v.optional(v.string()),
     tint: v.string(),
-    model: v.union(v.literal("hourly"), v.literal("fixed")),
+    /* recurring: billed a set amount on a schedule (the schedules table), and
+       never tracked against */
+    model: v.union(v.literal("hourly"), v.literal("fixed"), v.literal("recurring")),
     rate: v.number(),
     price: v.number(),
     billed: v.number(),
@@ -209,6 +214,9 @@ export default defineSchema({
     /* The Notes block on the document. It was kept in the browser that
        wrote it and nowhere else, so it was gone on the next reload. */
     notes: v.optional(v.string()),
+    /* Drafted by a recurring project's schedule: which project, and the
+       period it bills (its first and last day). */
+    schedule: v.optional(v.object({ project: v.string(), period: v.string(), until: v.string() })),
     createdAt: v.number(),
     /* In a team's space: the team. userId is then who wrote the row. */
     teamId: v.optional(v.id("teams")),
@@ -217,6 +225,44 @@ export default defineSchema({
     .index("by_user_id", ["userId", "id"])
     .index("by_team", ["teamId"])
     .index("by_team_id", ["teamId", "id"]),
+
+  /* A recurring project's schedule (convex/recurring.ts). Its own table,
+     changed only by its own functions: the desk saves whole project rows,
+     and a schedule on the row would have its next date written back by a
+     desk holding an older copy, which is how a period gets billed twice.
+
+     Period k starts at period(start, k): weekly every 7 days, every N days,
+     or monthly on start's day of the month (the last day of a shorter
+     month). `next` is the period the schedule makes next; `periods` is every
+     period it has already invoiced, the record that stops one being billed
+     twice. `due` is `next` while the schedule is live and absent otherwise,
+     so the hourly job reads only what could be due. */
+  schedules: defineTable({
+    userId: v.id("users"),
+    teamId: v.optional(v.id("teams")),
+    projectId: v.string(),
+    every: v.union(v.literal("week"), v.literal("month"), v.literal("days")),
+    days: v.optional(v.number()),
+    amount: v.number(),
+    start: v.string(),
+    next: v.number(),
+    periods: v.array(v.string()),
+    /* periods passed over on purpose (Skip next): never offered as missed */
+    skipped: v.optional(v.array(v.string())),
+    endAfter: v.optional(v.number()),
+    endOn: v.optional(v.string()),
+    terms: v.optional(v.number()),
+    line: v.string(),
+    zone: v.string(),
+    paused: v.boolean(),
+    done: v.boolean(),
+    due: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_team_project", ["teamId", "projectId"])
+    .index("by_team", ["teamId"])
+    .index("by_due", ["due"]),
 
   /* The trash, with what each item holds — a project's entries and
      invoices travel inside its payload (see IV.deleteProjects). */

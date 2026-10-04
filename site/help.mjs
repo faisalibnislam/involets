@@ -237,6 +237,36 @@ export const ARTICLES = [
 
   /* ---------------- invoices ---------------- */
   {
+    slug: 'recurring-invoices', topic: 'invoices',
+    title: 'Set up recurring invoices',
+    summary: 'Bill a retainer or a maintenance plan on a schedule, with each invoice drafted for you to review.',
+    keywords: 'recurring invoice retainer subscription monthly weekly maintenance automatic draft schedule repeat',
+    meta: 'Make a recurring project in Involets: a set amount every week, month or few days, with each invoice drafted on the first day of its period for you to review and send.',
+    body: `
+<p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. Involets drafts each invoice for you. It never sends one: every invoice waits as a draft until you review it and send it yourself.</p>
+<h2>Set one up</h2>
+<ol>
+  <li>Press ${ui('New project')} in Projects, name it and choose the client.</li>
+  <li>Choose ${ui('Recurring')}, then the ${ui('Amount per invoice')} (before tax) and how often it repeats: weekly, monthly or every few days.</li>
+  <li>Pick the date of the ${ui('First invoice')}. A monthly schedule keeps that day of the month, or uses the last day of a shorter month.</li>
+  <li>Choose when it ends (never, after a number of invoices, or on a date), the payment terms, and the words on the invoice line. <code>{month}</code> becomes the month, for example October 2026, and <code>{period}</code> the dates it covers.</li>
+  <li>Press ${ui('Create project')}.</li>
+</ol>
+<p>Each invoice is dated the first day of its period and numbered like any other. Your tax rate from Settings is added. If the first date is already past, the invoice for the period you are in now is drafted straight away.</p>
+<h2>When a draft is ready</h2>
+<p>You get an email and a notice on the desk, and Overview shows the drafts waiting. Open the draft from Invoices, check it, download the PDF and send it, then mark it sent. Both notices can be switched off in ${path('Settings', 'Notifications')}.</p>
+<h2>Manage the schedule</h2>
+<p>The project's page shows the schedule: the amount, the next invoice, how many have been drafted and when it ends.</p>
+<ul>
+  <li>${ui('Pause')} stops new drafts until you press ${ui('Resume')}.</li>
+  <li>${ui('Skip next')} leaves the next period without an invoice.</li>
+  <li>${ui('Create the next one now')} drafts the next period's invoice early, dated its own first day.</li>
+  <li>${ui('Edit schedule')} changes the amount, the dates or the words. Drafts already made stay as they are.</li>
+</ul>
+<p>After a pause, only the period you are in is drafted. Periods with no invoice are listed on the project's page with ${ui('Create the ones I missed')}. A period is never invoiced twice.</p>
+<p>Recurring projects do not track time, so they are not offered to the timer.</p>`,
+  },
+  {
     slug: 'create-an-invoice', topic: 'invoices',
     title: 'Create an invoice',
     summary: 'Bill tracked hours or part of a fixed price, add tax, and review.',

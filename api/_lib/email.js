@@ -132,6 +132,7 @@ function actionUrl(action, appUrl) {
   if (action.kind === 'ticket') return `${base}/#support/${encodeURIComponent(action.ref || '')}`;
   if (action.kind === 'verify') return `${base}/#verify`;
   if (action.kind === 'team') return `${base}/app`;
+  if (action.kind === 'invoices') return `${base}/app?app=invoices`;
   return base || '#';
 }
 

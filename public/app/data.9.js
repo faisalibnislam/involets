@@ -244,6 +244,8 @@ S.unbilledMinutes = function (p) {
  * keeps the unbilled colour and says so in words. */
 S.billingState = function (p) {
   if (!p) return { status: 'unbilled', label: 'Unbilled' };
+  /* billed on a schedule: there is no "left to bill" to speak of */
+  if (p.model === 'recurring') return { status: 'billed', label: 'Recurring' };
   var billed = p.model === 'hourly'
     ? ((Number(p.billedMinutes) || 0) / 60) * (Number(p.rate) || 0)
     : (Number(p.billed) || 0);
