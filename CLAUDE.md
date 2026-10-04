@@ -227,8 +227,10 @@ in a four-column grid, Today and Unbilled), and each app full screen under a bar
 history) and Home. Both bars are one floating white pill, `phoneBar`, 56px tall and 12px from the sides,
 and the menus that open from it hang below it (`[data-phone-bar]` in `app.html`). **A phone has no dock
 and no widgets**: the dock sat under Safari's floating toolbar, and an app's widget floated over every
-screen; the App Store does not mention widgets there either. The page is `viewport-fit=cover` and, on a
-phone, the wallpaper is also the `html` background, so Safari's status bar and toolbar show the picture. Because the screens are the desk's own, the phone has
+screen; the App Store does not mention widgets there either. Safari 26 fills its status bar and toolbar with
+one solid colour sampled from a fixed element at that edge, so `app.html` keeps two invisible strips there
+(`.iv-edge`) in the wallpaper's own edge colours, sky `#50BCF6` and grass `#73A539`, paper when an app is
+open. Re-measure both if the wallpaper changes. Because the screens are the desk's own, the phone has
 every feature the desk has. Screens adapt with `window.usePhone()` (`involets-screens.jsx`): `ScreenHeader`
 drops the title and back button the phone header already shows (`keepBack` keeps a back that header does
 not know, as in the App Store), Settings becomes a list that opens one section at a time, the App Store's
@@ -265,10 +267,16 @@ save in flight cannot resurrect them.
 **A team's picture** is `teams.mark`: a data URL the client cuts to 128px (`IVTEAM.squareImage`), set by
 an owner or admin (`teams.setMark`), drawn by `IVTEAM.TeamMark` wherever the team's letter was.
 
-**Reports by member.** In a team's space Reports has a member picker. With a member chosen, every figure
-is counted from that member's own entries (`e.by`): tracked time, the value of their billed and unbilled
-hourly time (billed by the date it was tracked). Invoices and fixed prices belong to the team and are left
-out, and the screen says so.
+**Whose work, by member.** In a team's space Timesheet, Projects, Clients, Invoices and Reports carry one
+member picker (`IVTEAM.MemberPicker`), and it is ONE choice for all five (`IVTEAM.useMember`), kept per team
+on this device in `involet.member.v1` (`'*'` is All members, so that is remembered too); until somebody picks,
+it is you. `IVTEAM.memberScope(member)` says what a member's is: entries they tracked (`e.by`; a row not yet
+back from the server has none and is yours); projects they own or have tracked time on (an unowned project
+with no time yet shows for everyone); the clients of those projects; invoices billing any of their entries
+or on a project they own. A screen with nothing for that member says so (`IVTEAM.MemberEmpty`, with "Show
+all members") instead of its first-run empty state. Reports counts a member's figures from their own
+entries; invoices and fixed prices belong to the team and are left out there, and the screen says so.
+Overview, the widgets and the phone's Today and Unbilled stay the whole team's, deliberately.
 
 **Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).
