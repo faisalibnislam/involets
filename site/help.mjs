@@ -470,13 +470,13 @@ export const ARTICLES = [
     body: `
 <p>The company's owner and its admins can invite people.</p>
 <ol>
-  <li>Switch to the company's space and open ${path('Settings', 'Company')}.</li>
+  <li>Switch to the company's space and open ${path('Settings', 'People')}.</li>
   <li>Under ${ui('People')}, type an email address under ${ui('Invite by email')}.</li>
   <li>Press ${ui('Send invite')}.</li>
 </ol>
 <p>Involets emails the invitation, and it waits on their desk under the space menu. If they do not have an account yet, they make a free one with that address and the invitation is there when they sign in.</p>
 <h2>How many people</h2>
-<p>A company can have up to 30 people, including you and any invitation still open. ${path('Settings', 'Company')} shows how many places are left.</p>
+<p>A company can have up to 30 people, including you and any invitation still open. ${path('Settings', 'People')} shows how many places are left.</p>
 <h2>Cancel an invitation</h2>
 <p>Invitations still waiting are listed under the company's people with ${ui('Invited')} beside them. Press ${ui('Cancel invite')} to withdraw one.</p>`,
   },
@@ -529,7 +529,7 @@ export const ARTICLES = [
   <li><strong>Member.</strong> Works in the company's space, sees its details read-only, and can leave it.</li>
 </ul>
 <h2>Change someone's role</h2>
-<p>The owner opens ${path('Settings', 'Company')} in the company's space and picks ${ui('Admin')} or ${ui('Member')} from the menu beside the person.</p>`,
+<p>The owner opens ${path('Settings', 'People')} in the company's space and picks ${ui('Admin')} or ${ui('Member')} from the menu beside the person.</p>`,
   },
   {
     slug: 'give-a-project-an-owner', topic: 'companies',
@@ -572,9 +572,9 @@ export const ARTICLES = [
     keywords: 'leave company team remove member kick out delete member quit exit',
     body: `
 <h2>Leave a company</h2>
-<p>In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Leave')} beside the company under Companies you have joined. Or switch to the company's space, open ${path('Settings', 'Company')} and press ${ui('Leave company')}. Either way you are asked first: type <code>leave</code> and press ${ui('Leave company')}. The desk goes back to your personal space. The time you tracked there stays with the company. The owner cannot leave their own company.</p>
+<p>In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Leave')} beside the company under Companies you have joined. Or switch to the company's space, open ${path('Settings', 'People')} and press ${ui('Leave company')}. Either way you are asked first: type <code>leave</code> and press ${ui('Leave company')}. The desk goes back to your personal space. The time you tracked there stays with the company. The owner cannot leave their own company.</p>
 <h2>Remove someone</h2>
-<p>In ${path('Settings', 'Company')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
+<p>In ${path('Settings', 'People')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
 <h2>What happens to their work</h2>
 <p>Everything they tracked and wrote in the company's space stays with the company, so nothing it relies on disappears with them. Their personal space is not touched.</p>`,
   },

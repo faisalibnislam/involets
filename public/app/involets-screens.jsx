@@ -3703,6 +3703,8 @@ const SETTINGS_SECTIONS = [
   /* In the personal space Company lists your companies, and your own
      letterhead and invoice branding are here; in a company's space its
      details are on Company and its logo, colours and type here. */
+  /* a company's members, roles and invitations; only in a company's space */
+  { id: 'people', label: 'People', icon: 'users', tint: 'sky', company: true },
   { id: 'brand', label: 'Branding', icon: 'palette', tint: 'lavender' },
   { id: 'invoicing', label: 'Invoicing', icon: 'file-text', tint: 'sage' },
   { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
@@ -3826,9 +3828,9 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
      folded into Company.) */
   const company = (window.IVDB && window.IVDB.team) || null;
   const canEdit = !company || company.role === 'owner' || company.role === 'admin';
-  const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company));
+  const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company) && !(sec.company && !company));
   const asked = tabProp || ownTab;
-  const tab = asked === 'team' || ((asked === 'plan' || asked === 'account' || asked === 'profile') && company) ? 'business' : asked;
+  const tab = asked === 'team' || ((asked === 'plan' || asked === 'account' || asked === 'profile') && company) || (asked === 'people' && !company) ? 'business' : asked;
   const setTab = onTab || setOwnTab;
   /* The details on show: the person's own business through the desk's
      state, or the company's straight off IV.business, which the backend
@@ -3910,7 +3912,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
         wallpaper
       ) : (
       <IVS.Scroll width={780}>
-        {tab === 'plan' ? (
+        {tab === 'people' && company ? (
+          window.IVTEAM && window.IVTEAM.CompanyPeople
+            ? <div style={{ maxWidth: 720 }}><window.IVTEAM.CompanyPeople onToast={onToast} /></div>
+            : null
+        ) : tab === 'plan' ? (
           window.IVTEAM && window.IVTEAM.PlanSettings ? <window.IVTEAM.PlanSettings onToast={onToast} /> : null
         ) : tab === 'payments' ? (
           <window.IVPAY.PaymentMethodsScreen

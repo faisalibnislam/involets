@@ -291,8 +291,9 @@ members (`canEdit` in `SettingsScreen`; `desk:save` keeps only `invoiceNext` fro
 write). Settings → Company there is the company alone: `CompanyHead` (picture, name, people count), its
 details (name — which renames the space when the field is left — contact person, address, email, phone,
 website, tax ID, registration number, all printed via `IV.letterExtra` on the sheet, the Brand preview
-and the PDF), its people, and "create another"; its logo, colours and type are on its own **Branding**
-tab. It never lists every company. In the
+and the PDF) and "create another"; its people (members, roles, invitations, leaving) are on its own
+**People** tab (company spaces only, `IVTEAM.CompanyPeople`), and its logo, colours and type on its own
+**Branding** tab. It never lists every company. In the
 personal space the tab is called **Companies** and lists the companies you own and, apart, the ones you have
 joined, each with Switch and the joined ones with Leave (`IVTEAM.CompanyList`; leaving anywhere goes through
 `IVTEAM.LeaveCompany`, which asks for "leave" typed back), the

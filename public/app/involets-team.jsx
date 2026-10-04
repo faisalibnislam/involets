@@ -11,7 +11,8 @@
  *                  any invitation waiting, and the way to start one
  *   PlanSettings   Settings → Plan (personal space only): the plan, billing
  *   CompanyHead    Settings → Company, in a company: its picture and name
- *   CompanyExtras  under a company's details: its people, "create another"
+ *   CompanyPeople  Settings → People, in a company: members, roles, invites
+ *   CompanyExtras  under a company's details: "create another"
  *   CompanyList    Settings → Company in the personal space: every company
  *                  you are in, a switch away, invitations, "create a company"
  *   OwnerSelect    a project's owner, picked from the team's members
@@ -551,19 +552,14 @@ function PlanSettings({ onToast }) {
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}><PlanCard data={data} onToast={toast} /></div>;
 }
 
-/* What Settings → Company adds under a company's details: its people, and
-   a way to create another. */
+/* What Settings → Company adds under a company's details: a way to create
+   another. Its people have their own tab, Settings → People. */
 function CompanyExtras({ onToast }) {
   const data = useTeams();
   const toast = onToast || (() => {});
   if (!db().online || !data || !db().team) return null;
   const canCreate = data.canCreate !== undefined ? data.canCreate : (data.plan === 'team' && !data.owns);
-  return (
-    <React.Fragment>
-      <CompanyPeople onToast={toast} />
-      {canCreate ? <CreateTeam onToast={toast} another /> : null}
-    </React.Fragment>
-  );
+  return canCreate ? <CreateTeam onToast={toast} another /> : null;
 }
 
 /* Settings → Company in the personal space: every company you are in, each
