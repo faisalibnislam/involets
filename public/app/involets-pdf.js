@@ -307,6 +307,9 @@ window.IVPDF = window.IVPDF || {};
     var page = doc.addPage(size);
     var W = size[0], H = size[1];
     var y = H - M;
+    /* the brand's background, under everything (IV.paperOf keeps it light) */
+    var paperHex = IV && IV.paperOf ? IV.paperOf(brand) : null;
+    if (paperHex && hexRgb(paperHex)) page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: PDFLib.rgb.apply(null, hexRgb(paperHex)) });
 
     function text(str, x, yy, font, sz, colour) {
       page.drawText(safe(font, str), {
@@ -351,8 +354,12 @@ window.IVPDF = window.IVPDF || {};
     /* Who signs for the business, under its name — the PDF has room for its
        own line, so it gets one rather than riding in on the address the way
        the on-screen sheet has to. */
-    var who = [biz.contactName, biz.contactTitle].filter(Boolean).join(' \u00b7 ');
+    /* a company invoice names its own contact: who, then how to reach them */
+    var ct = inv.contact && inv.contact.id ? inv.contact : null;
+    var who = ct ? [ct.name, ct.title].filter(Boolean).join(' \u00b7 ') : [biz.contactName, biz.contactTitle].filter(Boolean).join(' \u00b7 ');
     if (who) { text(who, M, y - 11, sans, 9.5); y -= 13; }
+    var reach = ct ? [ct.email, ct.phone].filter(Boolean).join(' \u00b7 ') : '';
+    if (reach) { text(reach, M, y - 11, sans, 9, QUIET); y -= 12; }
 
     [biz.email, biz.phone].filter(Boolean).forEach(function (l) {
       text(l, M, y - 11, sans, 9, QUIET); y -= 12;

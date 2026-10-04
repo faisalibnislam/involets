@@ -217,16 +217,20 @@ export const ARTICLES = [
   <li>Open ${ui('Clients')} and press ${ui('New client')}. On a project without a client, ${ui('Add client')} does the same.</li>
   <li>Fill in the ${ui('Client name')}, a ${ui('Contact person')}, their ${ui('Email')} and the ${ui('Billing address')}.</li>
 </ol>
-<p>The client's name and billing address are printed on every invoice you make for their projects, under the client's name.</p>`,
+<p>The client's name and billing address are printed on every invoice you make for their projects, under the client's name.</p>
+<h2>Projects without a client</h2>
+<p>A project you make without a client goes to ${ui('No client')}, the last card in Clients, which is always there in every space. Give the project a client from its page and it moves to that client.</p>`,
   },
   {
     slug: 'archive-delete-and-restore', topic: 'projects',
     title: 'Archive, delete and restore',
     summary: 'Put finished work away, and get back something you deleted by mistake.',
-    keywords: 'archive delete restore undo trash put back recover recently deleted empty',
+    keywords: 'archive delete restore undo trash put back recover recently deleted empty client unarchive',
     body: `
 <h2>Archive a finished project</h2>
 <p>On the project's page, press ${ui('Archive')}. It moves to the ${ui('Archived')} tab in Projects with all its time and invoices, and ${ui('Restore')} brings it back.</p>
+<h2>Archive a client</h2>
+<p>On the client's page, press ${ui('Archive')}. Its projects and invoices are archived with it: out of Clients, Projects and Invoices, with no timer on its projects. Its earnings still count in Reports. Archived clients are under ${ui('Archived')} in Clients and their invoices under ${ui('Archived')} in Invoices; ${ui('Unarchive')} brings the client back with all of it. A project you had archived on its own stays archived.</p>
 <h2>Delete something</h2>
 <p>Deleted projects, clients and invoices go to the ${ui('Trash')} in the dock. Deleting a project takes its time entries and invoices with it, so they stop counting in your totals.</p>
 <h2>Put it back</h2>
@@ -445,7 +449,7 @@ export const ARTICLES = [
     seoTitle: 'Your company’s details, branding and payment methods', meta: 'Each Involets company has its own name, picture, address, contact, tax ID and registration number, printed on its invoices, plus its own branding, payment methods and numbering.', slug: 'company-details', topic: 'companies',
     title: 'Your company’s details',
     summary: 'The name, address and numbers printed on its invoices, its branding, how clients pay it, and its numbering.',
-    keywords: 'company details business name picture logo address contact person designation email phone website tax id vat registration number letterhead branding colours payment methods numbering defaults',
+    keywords: 'company details business name picture logo address contact person designation email phone website tax id vat registration number letterhead branding colours payment methods numbering defaults delete remove company',
     body: `
 <p>Every company has its own details, kept apart from your personal ones and from any other company's. The owner and admins edit them; members see them read-only.</p>
 <ol>
@@ -454,13 +458,17 @@ export const ARTICLES = [
 </ol>
 <p>A company's details are seen from its own space. To change another company's, switch to it first.</p>
 <h2>What is printed on its invoices</h2>
-<p>The company's name and picture, its address, a contact person and their designation, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
+<p>The company's name and picture, its address, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
+<h2>The contact person on each invoice</h2>
+<p>A company has no single contact person. Each invoice names one of its people, an owner, admin or member, in the ${ui('Contact person')} card while you make it. It starts as the project's owner, or you if the project has none. Their name, designation, email and phone print under the company's name, read from their own personal space: the name and designation from Settings, Branding there (or what they do, under Profile), and the email they sign in with. The invoice keeps a copy, so changing your details later never changes an invoice already sent. While an invoice is a draft you can change its contact from its page; once it is sent, it is fixed.</p>
 <h2>Branding</h2>
 <p>The logo, colours and type on the company's invoices, under ${path('Settings', 'Branding')} in its space, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
 <h2>Payment methods</h2>
 <p>How the company's clients pay it, printed at the foot of its invoices. See <a href="/help/payment-details">payment details</a> for the kinds you can add.</p>
 <h2>Numbering and defaults</h2>
-<p>The company's own invoice number prefix, tax, terms and due dates. Its numbering never mixes with yours or another company's. See <a href="/help/invoice-numbers-and-due-dates">invoice numbers and due dates</a>.</p>`,
+<p>The company's own invoice number prefix, tax, terms and due dates. Its numbering never mixes with yours or another company's. See <a href="/help/invoice-numbers-and-due-dates">invoice numbers and due dates</a>.</p>
+<h2>Deleting the company</h2>
+<p>Only its owner can delete a company; an admin cannot. In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Delete')} beside it under Your companies. Type <code>delete</code> and press ${ui('Delete company')}. The company and everything in its space go: its clients, projects, time, invoices, details and branding. Everyone else in it loses access at once and is told by email. Your personal space and your other companies are not affected.</p>`,
   },
   {
     slug: 'invite-people-to-your-company', topic: 'companies',
@@ -470,13 +478,13 @@ export const ARTICLES = [
     body: `
 <p>The company's owner and its admins can invite people.</p>
 <ol>
-  <li>Switch to the company's space and open ${path('Settings', 'Company')}.</li>
+  <li>Switch to the company's space and open ${path('Settings', 'People')}.</li>
   <li>Under ${ui('People')}, type an email address under ${ui('Invite by email')}.</li>
   <li>Press ${ui('Send invite')}.</li>
 </ol>
 <p>Involets emails the invitation, and it waits on their desk under the space menu. If they do not have an account yet, they make a free one with that address and the invitation is there when they sign in.</p>
 <h2>How many people</h2>
-<p>A company can have up to 30 people, including you and any invitation still open. ${path('Settings', 'Company')} shows how many places are left.</p>
+<p>A company can have up to 30 people, including you and any invitation still open. ${path('Settings', 'People')} shows how many places are left.</p>
 <h2>Cancel an invitation</h2>
 <p>Invitations still waiting are listed under the company's people with ${ui('Invited')} beside them. Press ${ui('Cancel invite')} to withdraw one.</p>`,
   },
@@ -529,7 +537,7 @@ export const ARTICLES = [
   <li><strong>Member.</strong> Works in the company's space, sees its details read-only, and can leave it.</li>
 </ul>
 <h2>Change someone's role</h2>
-<p>The owner opens ${path('Settings', 'Company')} in the company's space and picks ${ui('Admin')} or ${ui('Member')} from the menu beside the person.</p>`,
+<p>The owner opens ${path('Settings', 'People')} in the company's space and picks ${ui('Admin')} or ${ui('Member')} from the menu beside the person.</p>`,
   },
   {
     slug: 'give-a-project-an-owner', topic: 'companies',
@@ -572,9 +580,9 @@ export const ARTICLES = [
     keywords: 'leave company team remove member kick out delete member quit exit',
     body: `
 <h2>Leave a company</h2>
-<p>In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Leave')} beside the company under Companies you have joined. Or switch to the company's space, open ${path('Settings', 'Company')} and press ${ui('Leave company')}. Either way you are asked first: type <code>leave</code> and press ${ui('Leave company')}. The desk goes back to your personal space. The time you tracked there stays with the company. The owner cannot leave their own company.</p>
+<p>In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Leave')} beside the company under Companies you have joined. Or switch to the company's space, open ${path('Settings', 'People')} and press ${ui('Leave company')}. Either way you are asked first: type <code>leave</code> and press ${ui('Leave company')}. The desk goes back to your personal space. The time you tracked there stays with the company. The owner cannot leave their own company.</p>
 <h2>Remove someone</h2>
-<p>In ${path('Settings', 'Company')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
+<p>In ${path('Settings', 'People')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
 <h2>What happens to their work</h2>
 <p>Everything they tracked and wrote in the company's space stays with the company, so nothing it relies on disappears with them. Their personal space is not touched.</p>`,
   },

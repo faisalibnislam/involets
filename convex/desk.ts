@@ -29,6 +29,7 @@ import type { Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
 import { requireMember, teamActive } from "./teams";
 import { schedulesFor } from "./recurring";
+import { contactOf } from "./lib/contact";
 
 const clientRow = v.object({
   id: v.string(),
@@ -37,6 +38,7 @@ const clientRow = v.object({
   email: v.string(),
   address: v.string(),
   logo: v.optional(v.string()),
+  archived: v.optional(v.boolean()),
 });
 
 const projectRow = v.object({
@@ -96,6 +98,7 @@ const invoiceRow = v.object({
   notes: v.optional(v.string()),
   /* drafted by a recurring project's schedule (convex/recurring.ts) */
   schedule: v.optional(v.object({ project: v.string(), period: v.string(), until: v.string() })),
+  contact: v.optional(v.object({ id: v.string(), name: v.string(), title: v.string(), email: v.string(), phone: v.string() })),
 });
 
 const trashRow = v.object({
@@ -146,7 +149,7 @@ export const load = query({
   args: { team: v.optional(v.id("teams")) },
   handler: async (ctx, { team: teamId }) => {
     let space: { id: Id<"teams">; name: string; mark: string | null; role: string; active: boolean } | null = null;
-    let people: { id: string; name: string; avatar: string | null; avatarPhoto: string | null; role: string }[] = [];
+    let people: { id: string; name: string; avatar: string | null; avatarPhoto: string | null; role: string; title: string; email: string; phone: string }[] = [];
     let rowsOf: <T extends Owned>(table: T) => Promise<any[]>;
     let business;
     let me: Id<"users">;
@@ -158,7 +161,12 @@ export const load = query({
       const ms = await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
       for (const m of ms) {
         const u = await ctx.db.get(m.userId);
-        people.push({ id: m.userId, name: u?.name || u?.email?.split("@")[0] || "Member", avatar: u?.avatar ?? null, avatarPhoto: u?.avatarPhoto ?? null, role: m.role });
+        /* with what an invoice prints when it names them (lib/contact.ts) */
+        const c = await contactOf(ctx, m.userId);
+        people.push({
+          id: m.userId, name: c.name, avatar: u?.avatar ?? null, avatarPhoto: u?.avatarPhoto ?? null, role: m.role,
+          title: c.title, email: c.email, phone: c.phone,
+        });
       }
       rowsOf = (table) => ctx.db.query(table).withIndex("by_team", (q) => q.eq("teamId", teamId)).collect();
       business = await ctx.db.query("businessSettings").withIndex("by_team", (q) => q.eq("teamId", teamId)).first();

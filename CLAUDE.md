@@ -291,17 +291,25 @@ members (`canEdit` in `SettingsScreen`; `desk:save` keeps only `invoiceNext` fro
 write). Settings → Company there is the company alone: `CompanyHead` (picture, name, people count), its
 details (name — which renames the space when the field is left — contact person, address, email, phone,
 website, tax ID, registration number, all printed via `IV.letterExtra` on the sheet, the Brand preview
-and the PDF), its people, and "create another"; its logo, colours and type are on its own **Branding**
-tab. It never lists every company. In the
+and the PDF) and "create another"; its people (members, roles, invitations, leaving) are on its own
+**People** tab (company spaces only, `IVTEAM.CompanyPeople`), and its logo, colours and type on its own
+**Branding** tab. It never lists every company. In the
 personal space the tab is called **Companies** and lists the companies you own and, apart, the ones you have
 joined, each with Switch and the joined ones with Leave (`IVTEAM.CompanyList`; leaving anywhere goes through
-`IVTEAM.LeaveCompany`, which asks for "leave" typed back), the
+`IVTEAM.LeaveCompany`, which asks for "leave" typed back; the owned ones with Delete, `IVTEAM.DeleteCompany`, which
+asks for "delete" — `teams.destroy` is owner-only on the server, removes memberships, invitations and the company at
+once and then its space in batches (`teams.purgeCompany`), copying every row, the company too, to the graveyard), the
 invitations and "create a company"; your own letterhead and invoice branding are together on
 **Branding** (tab id `brand`), and **Plan** is its own tab. Plan, Profile and Account are the person's and show only in the personal
 space (a request for one in a company's space opens Company); a company's Export card is at the foot
 of its Company tab instead (`exportCard`). A company's branding and payment methods are on its business row
 (`brand`, `payMethods`; `brandNow`/`payNow` in `involets-desktop.jsx`); the personal space keeps its own
-in the desk state as before. The person's own name and occupation are never a company's: the backend
+in the desk state as before. **A company invoice names its own contact person** (October 2026): any member, admin or owner, picked in the Contact
+person card on New invoice (`IVTEAM.ContactPicker`, default `IVTEAM.contactFor` = the project's owner, else you) and
+changeable from the invoice's page while it is a draft (`IV.setInvoiceContact`). The invoice keeps a copy (`invoices.contact`:
+id, name, title, email, phone), from that person's personal space (`convex/lib/contact.ts`, also used by recurring drafts
+and by `desk.load`'s people). A company's Company tab has no Contact person or Designation fields; the personal space keeps
+its own. The person's own name and occupation are never a company's: the backend
 puts the personal ones on `IV.business` in a company's space and never sends them as the company's, and
 the desk's `biz` state is the personal space's only.
 
@@ -336,6 +344,15 @@ or on a project they own. A screen with nothing for that member says so (`IVTEAM
 all members") instead of its first-run empty state. Reports counts a member's figures from their own
 entries; invoices and fixed prices belong to the team and are left out there, and the screen says so.
 Overview, the widgets and the phone's Today and Unbilled stay the whole team's, deliberately.
+
+**Clients: No client, archiving, the invoice filter** (October 2026). Clients always ends with a **No client**
+card (`NO_CLIENT`/`noClientFolder()` in `involets-screens.jsx`): every project without a client, in every space;
+its page is ClientDetailScreen with no edit, archive or delete. **Archiving a client** sets `clients.archived`
+(`IV.setClientArchived`); its projects count as archived while it is (the desk's project-archive effect ORs in
+`IV.clientArchived`, so a project archived on its own stays archived after) and its invoices are archived with it
+(`IV.invoiceArchived`, derived, nothing stored on the invoice): out of Clients, Invoices, Overview and the overdue
+notices, on the Archived views, and still in Reports. Invoices has a client filter (All clients, each client, No
+client; archived clients on its Archived tab), remembered per space in `involet.invclient.v1`.
 
 **Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).

@@ -453,9 +453,11 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
     return { direction: diff > 0 ? 'up' : 'down', label: (diff > 0 ? '+' : '−') + said };
   })();
   const unbilled = IV.projects.reduce((s, p) => s + IV.unbilledValue(p), 0);
-  const outstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0);
-  const overdue = IV.invoices.filter((i) => i.status === 'overdue');
-  const needsAttention = IV.invoices.filter((i) => i.status === 'overdue' || i.status === 'sent');
+  /* Overview leaves out an archived client's invoices, as the lists do */
+  const liveInvs = IV.invoices.filter((i) => !(IV.invoiceArchived && IV.invoiceArchived(i)));
+  const outstanding = liveInvs.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0);
+  const overdue = liveInvs.filter((i) => i.status === 'overdue');
+  const needsAttention = liveInvs.filter((i) => i.status === 'overdue' || i.status === 'sent');
   const todayProjects = IV.entries
     .filter(isToday)
     .reduce((keys, e) => (keys.indexOf(e.project) === -1 ? keys.concat([e.project]) : keys), []).length;
@@ -2332,17 +2334,42 @@ Object.assign(window.IVS, { ProjectDetailScreen, Absent });
 (function(){
 const IVS = window.IVS;
 const C = window.IVC;
-const { ClientCard, Button, IconButton, SearchField, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator } = window.DaylineDesignSystem_8d2489;
+const { ClientCard, Button, IconButton, SearchField, SegmentedControl, Breadcrumbs, Card, KpiCard, Money, Avatar, Tabs, InvoiceRow, ProjectCard, Input, Textarea, EmptyState, Link, StatusIndicator, Alert } = window.DaylineDesignSystem_8d2489;
 
-function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
+/* The "No client" folder: not a record, a place. Every project without a
+   client is in it, in every space, and it is always the last card. Its
+   client detail is the same screen with no edit, delete or archive. */
+const NO_CLIENT = { id: '', none: true, name: 'No client', contact: '', email: '', address: '' };
+/* its picture: a folder (Lucide's), black on the sunken grey, so it is never
+   read as a client's initials */
+const NO_CLIENT_MARK = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#EDF1F3"/><g transform="translate(20 20)" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></g></svg>');
+function noClientFolder() {
+  const IV = window.IV;
+  const projects = (IV.projects || []).filter((p) => !p.clientId && !p.archived);
+  const invs = (IV.invoices || []).filter((i) => !i.clientId);
+  return Object.assign({}, NO_CLIENT, {
+    projects: projects.length,
+    outstanding: invs.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0),
+    unbilled: projects.reduce((s, p) => s + (p.unbilledValue || p.unbilled || 0), 0),
+    overdue: invs.some((i) => i.status === 'overdue'),
+  });
+}
+
+function ClientsScreen({ onOpenClient, onNewClient, onEditClient, onUnarchiveClient }) {
   const IV = window.IV;
   /* In a team's space: the clients of one member's projects, or everyone's
      (IVTEAM.useMember); what they were billed counts that member's invoices. */
   const T = window.IVTEAM;
   const who = T && T.useMember ? T.useMember() : { member: '' };
   const scope = T && T.memberScope ? T.memberScope(who.member) : null;
-  const cls = scope ? IV.clients.filter(scope.client) : IV.clients;
-  const invs = scope ? IV.invoices.filter(scope.invoice) : IV.invoices;
+  /* Active or Archived: an archived client, with its invoices, is only on
+     the Archived view (still counted in Reports). */
+  const [view, setView] = React.useState('Active');
+  const scoped = scope ? IV.clients.filter(scope.client) : IV.clients;
+  const archivedCount = scoped.filter((c) => c.archived).length;
+  const archivedView = view === 'Archived' && archivedCount > 0;
+  const cls = scoped.filter((c) => (archivedView ? !!c.archived : !c.archived));
+  const invs = (scope ? IV.invoices.filter(scope.invoice) : IV.invoices).filter((i) => (archivedView ? IV.invoiceArchived(i) : !IV.invoiceArchived(i)));
   const [q, setQ] = React.useState('');
   /* who pays, and who owes — the first question a freelancer asks this screen */
   const ranked = cls
@@ -2366,13 +2393,24 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
             <Button size="sm" iconLeft="plus" onClick={onNewClient}>New client</Button>
           </React.Fragment>
         }
-      />
+      >
+        {archivedCount ? (
+          <div style={{ marginTop: 14 }}>
+            <SegmentedControl size="sm" value={archivedView ? 'Archived' : 'Active'} onChange={setView} options={['Active', 'Archived']} />
+          </div>
+        ) : null}
+      </IVS.ScreenHeader>
   );
 
   return (
     <React.Fragment>
       <IVS.Scroll header={head}>
-        {cls.length ? (
+        {archivedView ? (
+          <Alert tone="info" title="Archived clients" style={{ marginBottom: 20 }}>
+            Their projects and invoices are archived with them and still count in Reports. Unarchive one to bring all of it back.
+          </Alert>
+        ) : null}
+        {cls.length && !archivedView ? (
         <React.Fragment>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(186px,1fr))', gap: 14, marginBottom: 18 }}>
           <KpiCard label="Top client" tint="sage" caption={IV.business.currency + Math.round(top.billed).toLocaleString('en-US') + ' billed all time'}
@@ -2399,11 +2437,12 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
         </React.Fragment>
         ) : null}
 
-        {shown.length === 0 ? (
-          cls.length === 0 && IV.clients.length && who.member && T.MemberEmpty ? (
+        {cls.length === 0 && !archivedView && !q && !who.member ? (
+          <div style={{ marginBottom: 18 }}><window.IVDELIGHT.PlayfulEmpty kind="clients" onAction={onNewClient} /></div>
+        ) : null}
+        {shown.length === 0 && (archivedView || q || (cls.length === 0 && IV.clients.length && who.member)) ? (
+          cls.length === 0 && IV.clients.length && who.member && T.MemberEmpty && !archivedView ? (
             <T.MemberEmpty what="clients" icon="building-2" />
-          ) : cls.length === 0 ? (
-            <window.IVDELIGHT.PlayfulEmpty kind="clients" onAction={onNewClient} />
           ) : <EmptyState icon="building-2" tint="peach" title="No clients match that" action={<Button variant="secondary" onClick={() => setQ('')}>Clear search</Button>} />
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(288px,1fr))', gap: 18 }}>
@@ -2414,10 +2453,21 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
               <div key={c.id} data-edit-host="" style={{ position: 'relative' }}>
                 <ClientCard name={c.name} logo={c.logo || undefined} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => onOpenClient(c)} />
                 <span style={{ position: 'absolute', top: 14, right: 14 }}>
-                  <IconButton icon="pencil" label={'Edit ' + c.name} variant="ghost" size="sm" onClick={() => onEditClient && onEditClient(c)} />
+                  {c.archived
+                    ? <IconButton icon="archive-restore" label={'Unarchive ' + c.name} variant="ghost" size="sm" onClick={() => onUnarchiveClient && onUnarchiveClient(c)} />
+                    : <IconButton icon="pencil" label={'Edit ' + c.name} variant="ghost" size="sm" onClick={() => onEditClient && onEditClient(c)} />}
                 </span>
               </div>
             ))}
+            {/* always the last card, in every space, even when it is empty */}
+            {!archivedView && !q ? (() => {
+              const nc = noClientFolder();
+              return (
+                <div key="__none" style={{ position: 'relative' }}>
+                  <ClientCard name="No client" logo={NO_CLIENT_MARK} contact="Projects not with a client" email="" projectCount={nc.projects} outstanding={nc.outstanding} unbilled={nc.unbilled} overdue={nc.overdue} onOpen={() => onOpenClient(nc)} />
+                </div>
+              );
+            })() : null}
           </div>
         )}
       </IVS.Scroll>
@@ -2425,17 +2475,19 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   );
 }
 
-function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEditClient, onCreateInvoice, onNewProject, onDeleteClient, running, timerProject, onOpenInNewWindow, onProjectMenu, onArchiveProject, onToast }) {
+function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEditClient, onCreateInvoice, onNewProject, onDeleteClient, onArchiveClient, onUnarchiveClient, running, timerProject, onOpenInNewWindow, onProjectMenu, onArchiveProject, onToast }) {
   const IV = window.IV;
   const [gridRef, , gridW] = window.useFold();
   /* the rail is a fixed 300px, so the main column keeps what is left */
   const railed = gridW !== 0 && gridW - 300 - 24 < 520;
   /* The screen is always opened with a client; the fallback only keeps it
      mountable, and is blank rather than somebody else's record. */
-  const c = client || IV.clients[0] || { id: '', name: '', contact: '', email: '', address: '', projects: 0 };
+  /* the No client folder is opened with a fresh count each time */
+  const c = client && client.none ? noClientFolder() : (client || IV.clients[0] || { id: '', name: '', contact: '', email: '', address: '', projects: 0 });
   const [tab, setTab] = React.useState('projects');
-  const projects = IV.projects.filter((p) => p.clientId === c.id);
-  const invoices = IV.invoices.filter((i) => i.clientId === c.id);
+  /* an archived client's own projects are shown on its page, archived */
+  const projects = (c.archived ? (IV.projectsAll || IV.projects) : IV.projects).filter((p) => (c.none ? !p.clientId && !p.archived : p.clientId === c.id));
+  const invoices = IV.invoices.filter((i) => (c.none ? !i.clientId : i.clientId === c.id));
   const lifetime = invoices.reduce((s, i) => s + i.total, 0);
 
   const head = (
@@ -2445,16 +2497,24 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
         title={c.name}
         actions={
           <React.Fragment>
-            <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => onEditClient && onEditClient(c)}>Edit client</Button>
-            <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => onNewProject && onNewProject(c)}>New project</Button>
-            <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onDeleteClient && onDeleteClient(c)}>Delete</Button>
-            <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice && onCreateInvoice(projects[0])}>New invoice</Button>
+            {c.none ? null : c.archived ? (
+              <Button size="sm" iconLeft="archive-restore" onClick={() => onUnarchiveClient && onUnarchiveClient(c)}>Unarchive</Button>
+            ) : (
+              <React.Fragment>
+                <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => onEditClient && onEditClient(c)}>Edit client</Button>
+                <Button size="sm" variant="secondary" iconLeft="archive" onClick={() => onArchiveClient && onArchiveClient(c)}>Archive</Button>
+                <Button size="sm" variant="ghost" iconLeft="trash-2" onClick={() => onDeleteClient && onDeleteClient(c)}>Delete</Button>
+              </React.Fragment>
+            )}
+            {c.archived ? null : <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => onNewProject && onNewProject(c)}>New project</Button>}
+            {c.archived ? null : <Button size="sm" iconLeft="file-text" onClick={() => onCreateInvoice && onCreateInvoice(projects[0])}>New invoice</Button>}
           </React.Fragment>
         }
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
-          <Avatar name={c.name} src={c.logo || undefined} size="xs" />
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{c.contact} · {c.email}</span>
+          <Avatar name={c.name} src={c.none ? NO_CLIENT_MARK : (c.logo || undefined)} size="xs" />
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{c.none ? 'Every project that is not with a client' : [c.contact, c.email].filter(Boolean).join(' · ')}</span>
+          {c.archived ? <span style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 9px', borderRadius: 999, background: 'var(--surface-sunken)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-secondary)' }}>Archived</span> : null}
           {c.overdue ? <StatusIndicator status="overdue" size="sm" /> : null}
         </div>
       </IVS.ScreenHeader>
@@ -2471,7 +2531,7 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
               <KpiCard label="Billed all time" value={<Money amount={lifetime} size="lg" />} caption={invoices.length + ' invoices'} />
             </div>
 
-            <Tabs activeId={tab} onSelect={setTab} tabs={[{ id: 'projects', label: 'Projects', count: projects.length }, { id: 'invoices', label: 'Invoices', count: invoices.length }, { id: 'details', label: 'Details' }]} style={{ marginBottom: 18 }} />
+            <Tabs activeId={tab} onSelect={setTab} tabs={[{ id: 'projects', label: 'Projects', count: projects.length }, { id: 'invoices', label: 'Invoices', count: invoices.length }].concat(c.none ? [] : [{ id: 'details', label: 'Details' }])} style={{ marginBottom: 18 }} />
 
             {tab === 'projects' ? (
               /* minmax(0,1fr): the same folder cards as Overview, and the same
@@ -2508,6 +2568,13 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             )}
           </div>
 
+          {c.none ? (
+            <Card padding="md">
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                A project lands here when it is not with a client. Give it one from the project's page and it moves to that client.
+              </div>
+            </Card>
+          ) : (
           <Card padding="md">
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>Billing address</div>
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.7, color: 'var(--text-body)', whiteSpace: 'pre-line' }}>{c.address}</div>
@@ -2515,6 +2582,7 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
               {c.contact}<br /><Link href="#">{c.email}</Link>
             </div>
           </Card>
+          )}
         </div>
       </IVS.Scroll>
     </React.Fragment>
@@ -2543,9 +2611,30 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
      they own), or everyone's (IVTEAM.useMember). */
   const T = window.IVTEAM;
   const who = T && T.useMember ? T.useMember() : { member: '' };
-  const invs = T && T.memberScope ? IV.invoices.filter(T.memberScope(who.member).invoice) : IV.invoices;
+  const scoped = T && T.memberScope ? IV.invoices.filter(T.memberScope(who.member).invoice) : IV.invoices;
   const [filter, setFilter] = React.useState('All');
   const [q, setQ] = React.useState('');
+  /* Archived: the invoices of archived clients, which every other tab and
+     figure here leaves out (Reports still count them). */
+  const archivedTab = filter === 'Archived' && (IV.clients || []).some((c) => c.archived);
+  const invsAll = scoped.filter((i) => (archivedTab ? IV.invoiceArchived(i) : !IV.invoiceArchived(i)));
+  /* WHOSE INVOICES: All clients, one client, or No client. Remembered per
+     space on this device. Archived clients are offered on the Archived tab. */
+  const CLIENT_KEY = 'involet.invclient.v1';
+  const spaceKey = (window.IVDB && window.IVDB.space && window.IVDB.space()) || 'me';
+  const [clientPick, setClientPickRaw] = React.useState(() => {
+    try { return (JSON.parse(localStorage.getItem(CLIENT_KEY) || '{}') || {})[spaceKey] || 'all'; } catch (e) { return 'all'; }
+  });
+  const setClientPick = (v) => {
+    setClientPickRaw(v);
+    try { const m = JSON.parse(localStorage.getItem(CLIENT_KEY) || '{}') || {}; m[spaceKey] = v; localStorage.setItem(CLIENT_KEY, JSON.stringify(m)); } catch (e) { /* private mode */ }
+  };
+  const clientChoices = (IV.clients || []).filter((c) => (archivedTab ? c.archived : !c.archived));
+  const pick = clientPick === 'all' || clientPick === 'none' || clientChoices.some((c) => c.id === clientPick) ? clientPick : 'all';
+  const invs = invsAll.filter((i) => (pick === 'all' ? true : pick === 'none' ? !i.clientId : i.clientId === pick));
+  const clientOptions = [{ value: 'all', label: 'All clients' }]
+    .concat(clientChoices.map((c) => ({ value: c.id, label: c.name })))
+    .concat(archivedTab ? [] : [{ value: 'none', label: 'No client' }]);
 
   /* The three states an invoice is put into, in the order it passes through
      them. "Unpaid" used to stand where Sent stands now, which named the one
@@ -2554,7 +2643,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
      invoice whose due date has passed, so it belongs under Sent, where the
      pill says how late it is. */
   const byFilter = (i) => {
-    if (filter === 'All') return true;
+    if (filter === 'All' || filter === 'Archived') return true;
     if (filter === 'Drafts') return i.status === 'draft';
     if (filter === 'Sent') return i.status === 'sent' || i.status === 'overdue';
     return i.status === 'paid';
@@ -2583,7 +2672,14 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
         }
       >
         <div style={{ marginTop: 14 }}>
-          <SegmentedControl size="sm" value={filter} onChange={setFilter} options={['All', 'Drafts', 'Sent', 'Paid']} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <SegmentedControl size="sm" value={filter} onChange={setFilter} options={['All', 'Drafts', 'Sent', 'Paid'].concat((IV.clients || []).some((c) => c.archived) ? ['Archived'] : [])} />
+            {window.IVC && window.IVC.PickerField ? (
+              <span style={{ width: 190 }}>
+                <window.IVC.PickerField id="iv-client" size="sm" value={pick} onChange={setClientPick} options={clientOptions} />
+              </span>
+            ) : null}
+          </div>
         </div>
       </IVS.ScreenHeader>
   );
@@ -2618,7 +2714,11 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
         ) : null}
 
         {shown.length === 0 ? (
-          invs.length === 0 && IV.invoices.length && who.member && T.MemberEmpty ? (
+          invs.length === 0 && (pick !== 'all' || archivedTab) && invsAll.length + (archivedTab ? 1 : 0) > 0 ? (
+            <EmptyState icon="file-text" tint="sky"
+              title={archivedTab && !invsAll.length ? 'No archived invoices' : 'No invoices for ' + (pick === 'none' ? 'projects without a client' : ((clientChoices.filter((c) => c.id === pick)[0] || {}).name || 'this client'))}
+              action={pick !== 'all' ? <Button variant="secondary" onClick={() => setClientPick('all')}>Show all clients</Button> : undefined} />
+          ) : invs.length === 0 && IV.invoices.length && who.member && T.MemberEmpty ? (
             <T.MemberEmpty what="invoices" icon="file-text" />
           ) : invs.length === 0 ? (
             <window.IVDELIGHT.PlayfulEmpty kind="invoices" onAction={onCreateInvoice} />
@@ -2750,6 +2850,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
       entryIds: p.model === 'hourly' ? selected : [],
       pay: savedPay,
       notes: note,
+      contact: inCompany ? contact : null,
     });
     window.IVINV.consume(meta.number);
     if (onCreated) onCreated();
@@ -2780,8 +2881,13 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
   /* What the client should read with it. Kept on the invoice as its notes,
      so the preview's Notes block opens with it and the PDF prints it. */
   const [note, setNote] = React.useState('');
+  /* In a company: who the invoice names as its contact. The project's owner
+     unless somebody picks another (IVTEAM.contactFor). */
+  const inCompany = !!(window.IVDB && window.IVDB.team) && !!window.IVTEAM && !!window.IVTEAM.ContactPicker;
+  const [contact, setContact] = React.useState(() => (inCompany ? window.IVTEAM.contactFor(projectId) : null));
 
   React.useEffect(() => {
+    if (inCompany) setContact(window.IVTEAM.contactFor(projectId));
     const next = IV.entries.filter((e) => e.project === projectId && e.billable && !e.billed);
     setSelected(next.map((e) => e.id));
     const rem = p && p.model === 'fixed' ? Math.max(0, p.price - p.billed) : 0;
@@ -2969,6 +3075,14 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
               <Textarea id="ci-note" label="Note to the client" rows={2} placeholder="Optional. Appears above the payment details" value={note} onChange={(e) => setNote(e.target.value)} />
             </Card>
 
+            {inCompany ? (
+              <Card padding="lg">
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Contact person</h2>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 14 }}>Who the client asks about this invoice. Anyone in {window.IVDB.team.name}; the project's owner unless you pick someone else.</p>
+                <window.IVTEAM.ContactPicker id="ci-contact" value={contact} onChange={setContact} />
+              </Card>
+            ) : null}
+
             <window.IVPAY.PaymentInstructions
               methods={pay}
               onAdd={() => setPicking(true)}
@@ -3150,10 +3264,14 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
      system is bound — so the two lines ride in on the address, which is the
      one field it renders pre-line. Composed here rather than stored that way,
      so Settings keeps three separate fields. */
-  const contact = [biz0.contactName, biz0.contactTitle].filter(Boolean).join(' · ');
+  /* A company invoice names its own contact (two lines: who, and how to
+     reach them); otherwise the letterhead's contact fields, as before. */
+  const contactLines = inv.contact && window.IVTEAM && window.IVTEAM.contactLines
+    ? window.IVTEAM.contactLines(inv.contact)
+    : [[biz0.contactName, biz0.contactTitle].filter(Boolean).join(' · ')];
   const docBusiness = Object.assign({}, IV.business, {
     logo: br.logo === 'uploaded' && br.logoFile ? br.logoFile : undefined,
-    address: [contact, IV.business.address].concat(IV.letterExtra ? IV.letterExtra(IV.business) : []).filter(Boolean).join('\n'),
+    address: contactLines.concat([IV.business.address]).concat(IV.letterExtra ? IV.letterExtra(IV.business) : []).filter(Boolean).join('\n'),
   });
   /* Custom properties, not a fontFamily: the sheet styles every line with
      var(--font-serif) / var(--font-sans) internally, so redefining them on the
@@ -3232,16 +3350,9 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
       <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
         <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 32, background: 'var(--bg-page-deep)' }}>
           <div data-part="doc" style={Object.assign({ position: 'relative', width: 794 * scale, height: 1123 * scale, margin: '0 auto' }, docFontVars)}>
-            {/* A stamp is a decoration on the preview: the exported document
-                never carries one, which is why it lives outside InvoicePreview
-                rather than inside the sheet's own markup. */}
-            <window.IVDELIGHT.StatusStamp
-              status={paid ? 'paid' : inv.status === 'overdue' ? 'overdue' : inv.status === 'draft' ? 'draft' : null}
-              note={paid ? (inv.paidOn || '2 Sep 2026') : inv.status === 'overdue' ? inv.daysOverdue + ' days late' : null}
-              fresh={stamped}
-            />
             <InvoicePreview
               scale={scale}
+              style={IV.paperOf && IV.paperOf(br) ? { background: IV.paperOf(br) } : undefined}
               business={docBusiness}
               client={client}
               number={inv.id}
@@ -3293,6 +3404,17 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
           </Card>
 
 
+
+          {window.IVDB && window.IVDB.team && window.IVTEAM && window.IVTEAM.ContactPicker ? (
+            <Card padding="md">
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Contact person</div>
+              {/* changeable while it is a draft; once sent it says what the client was sent */}
+              <window.IVTEAM.ContactPicker id="pv-contact" value={inv.contact || null}
+                readOnly={inv.status !== 'draft'}
+                onChange={(c) => { if (IV.setInvoiceContact) IV.setInvoiceContact(inv.id, c); }}
+                hint={inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : (!inv.contact ? 'Nobody is named yet. Pick who the client should ask.' : null)} />
+            </Card>
+          ) : null}
 
           <Card padding="md">
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 12 }}>Billed to</div>
@@ -3711,6 +3833,8 @@ const SETTINGS_SECTIONS = [
   /* In the personal space Company lists your companies, and your own
      letterhead and invoice branding are here; in a company's space its
      details are on Company and its logo, colours and type here. */
+  /* a company's members, roles and invitations; only in a company's space */
+  { id: 'people', label: 'People', icon: 'users', tint: 'sky', company: true },
   { id: 'brand', label: 'Branding', icon: 'palette', tint: 'lavender' },
   { id: 'invoicing', label: 'Invoicing', icon: 'file-text', tint: 'sage' },
   { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
@@ -3834,9 +3958,9 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
      folded into Company.) */
   const company = (window.IVDB && window.IVDB.team) || null;
   const canEdit = !company || company.role === 'owner' || company.role === 'admin';
-  const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company));
+  const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company) && !(sec.company && !company));
   const asked = tabProp || ownTab;
-  const tab = asked === 'team' || ((asked === 'plan' || asked === 'account' || asked === 'profile') && company) ? 'business' : asked;
+  const tab = asked === 'team' || ((asked === 'plan' || asked === 'account' || asked === 'profile') && company) || (asked === 'people' && !company) ? 'business' : asked;
   const setTab = onTab || setOwnTab;
   /* The details on show: the person's own business through the desk's
      state, or the company's straight off IV.business, which the backend
@@ -3918,7 +4042,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
         wallpaper
       ) : (
       <IVS.Scroll width={780}>
-        {tab === 'plan' ? (
+        {tab === 'people' && company ? (
+          window.IVTEAM && window.IVTEAM.CompanyPeople
+            ? <div style={{ maxWidth: 720 }}><window.IVTEAM.CompanyPeople onToast={onToast} /></div>
+            : null
+        ) : tab === 'plan' ? (
           window.IVTEAM && window.IVTEAM.PlanSettings ? <window.IVTEAM.PlanSettings onToast={onToast} /> : null
         ) : tab === 'payments' ? (
           <window.IVPAY.PaymentMethodsScreen
@@ -4038,10 +4166,21 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                      already somebody's name, an invoice that names nobody gives
                      a client chasing it nothing to chase. Both are optional and
                      neither prints when empty. */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
-                    <Input id="s-contact-name" label="Contact person" {...locked} value={bizNow.contactName || ''} onChange={(e) => onBizNow({ contactName: e.target.value })} placeholder="Optional" />
-                    <Input id="s-contact-title" label="Designation" {...locked} value={bizNow.contactTitle || ''} onChange={(e) => onBizNow({ contactTitle: e.target.value })} placeholder="Optional" hint="Both print under the name on every invoice" />
-                  </div>
+                  {/* A company has no one contact: each invoice names one of its
+                     people (IVTEAM.ContactPicker), so the fields are personal-only. */}
+                  {company ? (
+                    <div style={{ ...{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)' } }}>
+                      <Icon name="user-round" size={16} color="var(--text-muted)" />
+                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+                        Each invoice names its own contact person from {company.name}'s people, picked when the invoice is made: the project's owner unless someone else is chosen. Their name, designation, email and phone come from their own personal space.
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+                      <Input id="s-contact-name" label="Contact person" {...locked} value={bizNow.contactName || ''} onChange={(e) => onBizNow({ contactName: e.target.value })} placeholder="Optional" />
+                      <Input id="s-contact-title" label="Designation" {...locked} value={bizNow.contactTitle || ''} onChange={(e) => onBizNow({ contactTitle: e.target.value })} placeholder="Optional" hint="Both print under the name on every invoice" />
+                    </div>
+                  )}
                   <Textarea id="s-addr" label="Address" rows={3} {...locked} value={bizNow.address || ''} onChange={(e) => onBizNow({ address: e.target.value })} />
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                     <Input id="s-email" label="Email" type="email" {...locked} value={bizNow.email || ''} onChange={(e) => onBizNow({ email: e.target.value })} />

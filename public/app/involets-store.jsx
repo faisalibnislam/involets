@@ -282,6 +282,44 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   };
   /* What an invoice row says under the client: the project, and for a
      recurring draft the period it bills. */
+  /* ARCHIVED CLIENTS (October 2026). A client's `archived` is the record;
+     its projects count as archived while it is (the desk folds this into
+     each project's flag, involets-desktop.jsx) and its invoices are archived
+     with it. Nothing is removed: Reports still count every invoice. */
+  IV.clientArchived = function (clientId) {
+    if (!clientId) return false;
+    var c = (IV.clients || []).filter(function (x) { return x.id === clientId; })[0];
+    return !!(c && c.archived);
+  };
+  IV.invoiceArchived = function (inv) { return !!inv && IV.clientArchived(inv.clientId); };
+  IV.setClientArchived = function (id, on) {
+    var c = (IV.clients || []).filter(function (x) { return x.id === id; })[0];
+    if (!c) return null;
+    if (on) c.archived = true; else delete c.archived;
+    if (IV.bump) IV.bump();
+    return c;
+  };
+
+  /* THE INVOICE'S PAPER: a custom brand's background colour, behind the
+     sheet on screen and the whole page of the PDF. Always very light: a
+     colour darker than that is mixed toward white until it is, so the words
+     on it stay readable whatever is typed. Null when there is none, and the
+     sheet and the PDF stay as they were. */
+  IV.paperOf = function (brand) {
+    var b = brand || {};
+    if (b.mode !== 'custom' || !b.paper) return null;
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(b.paper).trim());
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    var c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    var lum = function (v) {
+      var l = v.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+      return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+    };
+    for (var i = 0; i < 20 && lum(c) < 0.88; i += 1) c = c.map(function (x) { return Math.round(x + (255 - x) * 0.15); });
+    return '#' + c.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').toUpperCase();
+  };
+
   /* The letterhead's last lines: the website, then the tax ID and the
      registration number on one line. Empty ones print nothing. The sheet,
      the Brand preview and the PDF all read them here. */
@@ -994,6 +1032,8 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     /* The note written on the New invoice screen, the same field the Notes
        block in the preview edits. */
     if (spec.notes && String(spec.notes).trim()) inv.notes = String(spec.notes).trim();
+    /* in a company: the person it names as its contact, a copy */
+    if (spec.contact && spec.contact.id) inv.contact = Object.assign({}, spec.contact);
     IV.invoices.unshift(inv);
     /* the time it bills stops being unbilled */
     (spec.entryIds || []).forEach(function (id) {
@@ -1148,6 +1188,16 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (!inv) return null;
     var next = String(text == null ? '' : text);
     if (next) inv.notes = next; else delete inv.notes;
+    IV.bump();
+    return inv;
+  };
+
+  /* The contact a company's draft names, changed from its page. Only a
+     draft: once it has gone out, it says what the client was sent. */
+  IV.setInvoiceContact = function (id, contact) {
+    var inv = IV.invoices.filter(function (i) { return i.id === id; })[0];
+    if (!inv || inv.status !== 'draft' || !contact || !contact.id) return null;
+    inv.contact = Object.assign({}, contact);
     IV.bump();
     return inv;
   };

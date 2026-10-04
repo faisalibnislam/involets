@@ -64,7 +64,9 @@ const BODY_FONTS = [
 ];
 
 const INKS = ['#4F5CB2', '#3B6E96', '#4C7749', '#A45C37', '#A64D47', '#8E7020', '#35312B'];
-const GROUNDS = ['#FAF7F1', '#FFFDF9', '#F5F2EA', '#F4F2F8', '#F1F5F4', '#FBF3EC', '#FFFFFF'];
+/* The invoice's background: very light, and white first (IV.paperOf keeps
+   anything typed light enough to read on). */
+const GROUNDS = ['#FFFFFF', '#FAF7F1', '#F5F2EA', '#FBF3EC', '#F1F5F4', '#F4F2F8', '#EEF4FA'];
 
 /* Google Fonts are fetched on demand and only once per family. */
 function useGoogleFont(family) {
@@ -92,7 +94,7 @@ function Swatches({ label, hint, value, options, onChange }) {
           <button
             key={c}
             type="button"
-            aria-label={label + ' ' + c}
+            aria-label={(label || 'Colour') + ' ' + c}
             onClick={() => onChange(c)}
             style={{
               width: 34, height: 34, padding: 0, borderRadius: 'var(--radius-sm)', background: c, cursor: 'pointer',
@@ -216,7 +218,8 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>Colours</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-                <Swatches value={eff.primary} options={INKS} onChange={(v) => set('primary', v)} />
+                <Swatches label="Primary" hint="Headings, figures and the band at the top" value={eff.primary} options={INKS} onChange={(v) => set('primary', v)} />
+                <Swatches label="Background" hint="Behind the whole invoice and its PDF, always very light" value={b.paper || '#FFFFFF'} options={GROUNDS} onChange={(v) => set('paper', v)} />
               </div>
             </Card>
 
@@ -264,6 +267,7 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
                 <div style={{ width: Math.round(794 * 0.44), margin: '0 auto' }}>
                 <InvoicePreview
                   scale={0.44}
+                  style={IV.paperOf && IV.paperOf(b) ? { background: IV.paperOf(b) } : undefined}
                   accent={eff.primary}
                   business={business}
                   client={sampleClient}

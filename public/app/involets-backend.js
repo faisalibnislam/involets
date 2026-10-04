@@ -492,6 +492,8 @@ window.IVDB = window.IVDB || {};
       notes: i.notes || undefined,
       /* drafted by a recurring project's schedule: { project, period, until } */
       schedule: i.schedule || undefined,
+      /* in a company: who it names as its contact, as copied on */
+      contact: i.contact || undefined,
       sentAt: isoAt(i.sentAt), sentOn: i.sentAt ? stamp(i.sentAt) : undefined,
       paidAt: isoAt(i.paidAt), paidOn: i.paidAt ? stamp(i.paidAt) : undefined,
       client: clientName(i.clientId),
@@ -514,15 +516,17 @@ window.IVDB = window.IVDB || {};
       /* carried back as it came: the row is replaced on every save, and an
          invoice that lost this would no longer say which period it bills */
       schedule: i.schedule && i.schedule.project ? { project: String(i.schedule.project), period: String(i.schedule.period), until: String(i.schedule.until) } : null,
+      contact: i.contact && i.contact.id ? { id: String(i.contact.id), name: String(i.contact.name || ''), title: String(i.contact.title || ''), email: String(i.contact.email || ''), phone: String(i.contact.phone || '') } : null,
     });
   }
 
   function fromClient(c) {
-    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, logo: c.logo || '', outstanding: 0, unbilled: 0, projects: 0, overdue: false };
+    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, logo: c.logo || '', archived: !!c.archived, outstanding: 0, unbilled: 0, projects: 0, overdue: false };
   }
   function toClient(c) {
     var row = { id: String(c.id), name: c.name || '', contact: c.contact || '', email: c.email || '', address: c.address || '' };
     if (c.logo) row.logo = c.logo;
+    if (c.archived) row.archived = true;
     return row;
   }
 
@@ -1860,6 +1864,8 @@ window.IVDB = window.IVDB || {};
     setRole: function (team, user, role) { return call('mutation', 'teams:setRole', { team: team, user: user, role: role }); },
     remove: function (team, user) { return call('mutation', 'teams:removeMember', { team: team, user: user }); },
     leave: function (team) { return call('mutation', 'teams:leave', { team: team }); },
+    /* the owner only; the company and its space go for everybody */
+    destroy: function (team) { return call('mutation', 'teams:destroy', { team: team }, 'The company could not be deleted.'); },
     /* The team's picture as a data URL, or null for its letter again. */
     setMark: function (team, mark) { return call('mutation', 'teams:setMark', mark ? { team: team, mark: mark } : { team: team }, 'The picture could not be saved.'); },
     /* Move a project, with its time and invoices, from the space on screen
