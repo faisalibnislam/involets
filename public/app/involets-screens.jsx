@@ -3922,6 +3922,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
           window.IVTEAM && window.IVTEAM.PlanSettings ? <window.IVTEAM.PlanSettings onToast={onToast} /> : null
         ) : tab === 'payments' ? (
           <window.IVPAY.PaymentMethodsScreen
+            readOnly={company && !canEdit ? company.name + "'s payment methods, printed on its invoices. " + lockHint : null}
             methods={payMethods || []}
             onAdd={onPayAdd}
             onEdit={onPayEdit}
@@ -4003,7 +4004,9 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
             {!canEdit ? (
               <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{company.name}'s branding is on every invoice it sends. {lockHint}</p>
             ) : null}
-            <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
+            <div style={!canEdit ? { pointerEvents: 'none' } : undefined}>
+              <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
+            </div>
           </div>
         ) : tab === 'business' || tab === 'brand' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -4069,24 +4072,28 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
           </div>
         ) : tab === 'invoicing' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
+            {company && !canEdit ? (
+              <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{company.name}'s invoice defaults. {lockHint}</p>
+            ) : null}
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 20 }}>Defaults</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-                <Input id="s-prefix" label="Number prefix" value={IV.business.invoicePrefix || 'INV-'} onChange={(e) => setInvoiceDefault('invoicePrefix', e.target.value)} />
-                <Input id="s-next" label="Next number" value={String(IV.business.invoiceNext == null ? 1 : IV.business.invoiceNext)} onChange={(e) => setInvoiceDefault('invoiceNext', e.target.value.replace(/\D/g, ''))} hint={'Next invoice: ' + window.IVINV.nextNumber()} />
+              {/* a member reads these: the pickers take no pointer, the fields no typing */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16, pointerEvents: company && !canEdit ? 'none' : undefined }}>
+                <Input id="s-prefix" label="Number prefix" {...locked} value={IV.business.invoicePrefix || 'INV-'} onChange={(e) => setInvoiceDefault('invoicePrefix', e.target.value)} />
+                <Input id="s-next" label="Next number" {...locked} value={String(IV.business.invoiceNext == null ? 1 : IV.business.invoiceNext)} onChange={(e) => setInvoiceDefault('invoiceNext', e.target.value.replace(/\D/g, ''))} hint={'Next invoice: ' + window.IVINV.nextNumber()} />
                 <window.IVCUR.CurrencyPicker
                   id="s-cur"
                   label="Currency"
                   hint="Held as an ISO code, so a shared symbol is never ambiguous"
                   value={(window.IV.business.currencyCode) || 'USD'}
                   recent={recentCur}
-                  onChange={onCurrency}
+                  onChange={(v) => { if (company && !canEdit) return; onCurrency(v); }}
                 />
                 <C.StatePicker id="s-terms" label="Payment terms" options={['14 days', '30 days', 'On receipt']} value={IV.business.paymentTerms || '14 days'} onChange={(v) => setInvoiceDefault('paymentTerms', typeof v === 'string' ? v : (v && v.target ? v.target.value : v))} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                <Input id="s-taxname" label="Tax name" value={IV.business.taxLabel || ''} onChange={(e) => setInvoiceDefault('taxLabel', e.target.value)} />
-                <Input id="s-taxrate" label="Tax rate" value={String(IV.business.taxRate == null ? '' : IV.business.taxRate) + '%'} onChange={(e) => setInvoiceDefault('taxRate', Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)} />
+                <Input id="s-taxname" label="Tax name" {...locked} value={IV.business.taxLabel || ''} onChange={(e) => setInvoiceDefault('taxLabel', e.target.value)} />
+                <Input id="s-taxrate" label="Tax rate" {...locked} value={String(IV.business.taxRate == null ? '' : IV.business.taxRate) + '%'} onChange={(e) => setInvoiceDefault('taxRate', Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)} />
               </div>
             </Card>
             <Card padding="lg">

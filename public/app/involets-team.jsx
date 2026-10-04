@@ -537,7 +537,7 @@ function CompanyList({ onToast, onPlan }) {
       {teams.length ? (
         <Card padding="lg">
           <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', margin: '0 0 4px' }}>Your companies</h2>
-          <span style={small}>Switch to one to see and change its details, branding and people.</span>
+          <span style={small}>Switch to one to see its details, branding and people.</span>
           <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column' }}>
             {teams.map((t, i) => (
               <div key={t.id} style={{ ...row, padding: '12px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
