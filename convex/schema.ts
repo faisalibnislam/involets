@@ -67,6 +67,9 @@ export default defineSchema({
     /* An email when a recurring project drafts an invoice (Settings ->
        Notifications). Absent means on. */
     mailRecurring: v.optional(v.boolean()),
+    /* The space the desk was last in ('' for personal, else a company's id),
+       so a new sign-in on any device opens where the person left off. */
+    lastSpace: v.optional(v.string()),
     planInterval: v.optional(v.union(v.literal("month"), v.literal("year"))),
     planStatus: v.optional(v.string()),
     planRenewsAt: v.optional(v.number()),
@@ -132,6 +135,12 @@ export default defineSchema({
     /* Archived (October 2026): out of the lists, with its projects and
        invoices, and still counted in Reports. */
     archived: v.optional(v.boolean()),
+    /* October 2026: the client's phone and website, and the currency its
+       invoices are issued in (picked in the client dialog, never saved
+       until now). */
+    phone: v.optional(v.string()),
+    website: v.optional(v.string()),
+    currency: v.optional(v.string()),
     createdAt: v.number(),
     /* In a team's space: the team. userId is then who wrote the row. */
     teamId: v.optional(v.id("teams")),

@@ -948,6 +948,10 @@ const STATUS = {
     label: 'Unbilled',
     icon: 'circle-dashed'
   },
+  partial: {
+    label: 'Partially billed',
+    icon: 'circle-dot-dashed'
+  },
   billed: {
     label: 'Billed',
     icon: 'check'
@@ -967,7 +971,8 @@ const STATUS = {
 };
 const TOKEN = {
   billed: 'paid',
-  active: 'running'
+  active: 'running',
+  partial: 'unbilled'
 };
 
 /* Status is never colour alone — it always carries a shape and a word. */

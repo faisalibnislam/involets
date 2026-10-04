@@ -36,7 +36,20 @@ export const me = query({
       trusted: await isTrusted(ctx, who),
       sessionId: who.sessionId,
       plan: planOf(u),
+      lastSpace: u.lastSpace ?? null,
     };
+  },
+});
+
+/* Where the desk is, kept on the account (October 2026): a new sign-in, in
+   any browser or on another machine, opens in the same space. The id is
+   only remembered here; desk:load checks membership when it is opened, and
+   a space the person has left falls back to their own. */
+export const setLastSpace = mutation({
+  args: { space: v.string() },
+  handler: async (ctx, { space }) => {
+    const { userId } = await requireTrusted(ctx);
+    await ctx.db.patch(userId, { lastSpace: space.slice(0, 64) || undefined });
   },
 });
 

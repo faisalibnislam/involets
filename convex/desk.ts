@@ -39,6 +39,9 @@ const clientRow = v.object({
   address: v.string(),
   logo: v.optional(v.string()),
   archived: v.optional(v.boolean()),
+  phone: v.optional(v.string()),
+  website: v.optional(v.string()),
+  currency: v.optional(v.string()),
 });
 
 const projectRow = v.object({

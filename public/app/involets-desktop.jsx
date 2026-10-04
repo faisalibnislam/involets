@@ -2239,6 +2239,8 @@ function Desk(props) {
       contact: c && c.contact ? c.contact : '',
       email: c && c.email ? c.email : '',
       address: c && c.address ? c.address : '',
+      phone: c && c.phone ? c.phone : '',
+      website: c && c.website ? c.website : '',
       currency: (c && c.currency) || 'USD',
       logo: (c && c.logo) || '',
     });
@@ -4056,6 +4058,12 @@ function Desk(props) {
           style={{ zIndex: C.Z.modal }}
           footer={
             <React.Fragment>
+              {/* Delete lives here, at the far left, away from Save */}
+              {clientModal && clientModal.mode === 'edit' && clientModal.client ? (
+                <span style={{ marginRight: 'auto' }}>
+                  <Button variant="ghost" iconLeft="trash-2" onClick={() => { const c = clientModal.client; closeClientModal(); deleteClient(c); }}>Delete client</Button>
+                </span>
+              ) : null}
               <Button variant="secondary" onClick={closeClientModal}>Cancel</Button>
               <Button onClick={saveClient}>{clientModal && clientModal.mode === 'edit' ? 'Save client' : 'Add client'}</Button>
             </React.Fragment>
@@ -4086,7 +4094,11 @@ function Desk(props) {
               <Input id="cl-contact" label="Contact person" placeholder="Ivy Chen" value={clientDraft.contact} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { contact: e.target.value }))} />
               <Input id="cl-email" label="Email" placeholder="ivy@northgate.co" value={clientDraft.email} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { email: e.target.value }))} />
             </div>
-            <Textarea id="cl-addr" label="Billing address" rows={3} value={clientDraft.address} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { address: e.target.value }))} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(196px,1fr))', gap: 16 }}>
+              <Input id="cl-phone" label="Phone" type="tel" placeholder="Optional" value={clientDraft.phone || ''} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { phone: e.target.value }))} />
+              <Input id="cl-web" label="Website" placeholder="Optional" value={clientDraft.website || ''} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { website: e.target.value }))} />
+            </div>
+                        <Textarea id="cl-addr" label="Billing address" rows={3} value={clientDraft.address} onChange={(e) => setClientDraft(Object.assign({}, clientDraft, { address: e.target.value }))} />
             <C.PickerField
               id="cl-currency"
               label="Billing currency"

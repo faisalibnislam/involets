@@ -279,6 +279,7 @@ window.IVDB = window.IVDB || {};
       onboarded_at: u.onboardedAt || null, sections: u.sections || null, root_owner: !!u.rootOwner,
       email_confirmed_at: u.emailConfirmedAt || null,
       plan: u.plan || { plan: 'personal' },
+      last_space: u.lastSpace,
     };
   }
 
@@ -329,6 +330,12 @@ window.IVDB = window.IVDB || {};
       window.IVDB.hydrated = true;
       bump();
       return me;
+    }
+    /* The space the account was last in, from any device, wins over this
+       browser's memory of it (null: the account has never switched). */
+    if (u.lastSpace !== null && u.lastSpace !== undefined && !deskSub) {
+      space = String(u.lastSpace || '');
+      try { if (space) localStorage.setItem(SPACE_KEY, space); else localStorage.removeItem(SPACE_KEY); } catch (e) { /* private mode */ }
     }
     await startSync();
     return me;
@@ -521,12 +528,15 @@ window.IVDB = window.IVDB || {};
   }
 
   function fromClient(c) {
-    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, logo: c.logo || '', archived: !!c.archived, outstanding: 0, unbilled: 0, projects: 0, overdue: false };
+    return { id: c.id, name: c.name, contact: c.contact, email: c.email, address: c.address, logo: c.logo || '', archived: !!c.archived, phone: c.phone || '', website: c.website || '', currency: c.currency || undefined, outstanding: 0, unbilled: 0, projects: 0, overdue: false };
   }
   function toClient(c) {
     var row = { id: String(c.id), name: c.name || '', contact: c.contact || '', email: c.email || '', address: c.address || '' };
     if (c.logo) row.logo = c.logo;
     if (c.archived) row.archived = true;
+    if (c.phone) row.phone = String(c.phone);
+    if (c.website) row.website = String(c.website);
+    if (c.currency) row.currency = String(c.currency);
     return row;
   }
 
@@ -615,6 +625,11 @@ window.IVDB = window.IVDB || {};
   var writing = null;
 
   function busy() { return pushing || dirty || !!writing; }
+  /* the account's memory of the space (users:setLastSpace), best effort */
+  function rememberSpace(id) {
+    if (!client || !session) return;
+    client.mutation('users:setLastSpace', { space: id || '' }).catch(function () { /* this browser still remembers */ });
+  }
 
   function stopSync() {
     if (deskSub) { try { deskSub(); } catch (e) { /* gone */ } }
@@ -646,6 +661,7 @@ window.IVDB = window.IVDB || {};
           if (space && (codeOf(err) === 'forbidden' || codeOf(err) === 'not-found')) {
             space = '';
             try { localStorage.removeItem(SPACE_KEY); } catch (e) { /* private mode */ }
+            rememberSpace('');
             first = false;
             startSync().then(resolve);
             return;
@@ -1801,6 +1817,7 @@ window.IVDB = window.IVDB || {};
     stopSync();
     space = next;
     try { if (space) localStorage.setItem(SPACE_KEY, space); else localStorage.removeItem(SPACE_KEY); } catch (e) { /* private mode */ }
+    rememberSpace(space);
     window.IVDB.team = null;
     window.IVDB.people = [];
     bump();
