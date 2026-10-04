@@ -553,6 +553,9 @@ window.IVDB = window.IVDB || {};
       invoicePrefix: b.invoicePrefix || 'INV-',
       invoiceNext: num(b.invoiceNext) || 1,
       paymentTerms: b.paymentTerms || '14 days',
+      website: b.website || '', taxId: b.taxId || '', regNumber: b.regNumber || '',
+      /* a company's own; the personal space keeps these in the desk state */
+      brand: b.brand || undefined, payMethods: Array.isArray(b.payMethods) ? b.payMethods : undefined,
     };
   }
   function toBusiness(b) {
@@ -566,6 +569,9 @@ window.IVDB = window.IVDB || {};
       invoicePrefix: b.invoicePrefix || 'INV-',
       invoiceNext: Math.max(1, int(b.invoiceNext) || 1),
       paymentTerms: b.paymentTerms || '14 days',
+      website: b.website || null, taxId: b.taxId || null, regNumber: b.regNumber || null,
+      brand: b.brand && Object.keys(b.brand).length ? b.brand : null,
+      payMethods: Array.isArray(b.payMethods) ? b.payMethods : null,
     });
   }
 
@@ -590,6 +596,8 @@ window.IVDB = window.IVDB || {};
   ];
   var shadow = {};
   var shadowBusiness = null;
+  /* the person's name and occupation, as the personal space last held them */
+  var personWho = {};
   /* WHICH SPACE the desk shows: '' for the person's own, or a team's id.
      Remembered per browser; the server checks membership on every read and
      write, so a stale id only ever falls back to the person's own space. */
@@ -674,6 +682,14 @@ window.IVDB = window.IVDB || {};
 
     if (data.business) {
       IV.business = fromBusiness(data.business);
+    } else if (data.team) {
+      /* A company with no details yet starts from its own name and nothing
+         of anybody's: not the person's address, bank or branding. */
+      IV.business = Object.assign({}, IV.business, {
+        name: data.team.name || '', contactName: '', contactTitle: '', address: '', phone: '', email: '',
+        payment: '', footer: '', website: '', taxId: '', regNumber: '', brand: undefined, payMethods: undefined,
+        invoicePrefix: 'INV-', invoiceNext: 1,
+      });
     } else {
       /* An account with no business row yet keeps nothing of the SAMPLE's:
          a stranger's name and bank details on a first invoice is the leak
@@ -682,7 +698,17 @@ window.IVDB = window.IVDB || {};
         name: (me && me.name) || '', ownerName: (me && me.name) || '', occupation: '',
         contactName: '', contactTitle: '', address: '', phone: '',
         email: (me && me.email) || '', payment: '',
+        website: '', taxId: '', regNumber: '', brand: undefined, payMethods: undefined,
       });
+    }
+    /* The person's own name and occupation are never a company's. They are
+       what the menu bar and the greeting say, so in a company's space they
+       stay the ones last read from the personal space (or the account). */
+    if (data.team) {
+      IV.business.ownerName = personWho.ownerName || (me && me.name) || '';
+      IV.business.occupation = personWho.occupation || '';
+    } else {
+      personWho = { ownerName: IV.business.ownerName || '', occupation: IV.business.occupation || '' };
     }
 
     /* What the server now holds, in the shape a save sends. */
@@ -777,6 +803,12 @@ window.IVDB = window.IVDB || {};
         return;
       }
       var biz = IV.business ? toBusiness(IV.business) : null;
+      /* in a company's space the name and occupation on IV.business are the
+         person's (see apply), never sent as the company's */
+      if (biz && space && shadowBusiness) {
+        var was = JSON.parse(shadowBusiness);
+        biz.ownerName = was.ownerName; biz.occupation = was.occupation;
+      }
       var bizJson = biz ? JSON.stringify(biz) : null;
       var bizChanged = !!biz && bizJson !== shadowBusiness;
 

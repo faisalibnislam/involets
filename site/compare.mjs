@@ -1,7 +1,7 @@
 /* /compare/<product>: Involets beside the tools people weigh it against.
  *
  * Harvest first: it is the closest match (time tracking with invoicing, for
- * freelancers and small teams) and the one most often named. Each page is
+ * freelancers and small companies) and the one most often named. Each page is
  * written to be fair, because a comparison that hides the other side's
  * strengths is not believed: it says what the other product does that
  * Involets does not, and when to choose it.
@@ -24,7 +24,7 @@ const cell = (v) => (v === true ? yes() : v === false ? no() : `<span class="cmp
 /* What Involets is, once, for every table. */
 const US = {
   free: 'Every feature, unlimited projects, clients and invoices',
-  team: `$${T.month} a month or $${T.year} a year for up to ${T.max} people`,
+  team: `$${T.month} a month or $${T.year} a year, up to ${T.max} people in each company`,
   apps: 'Web desk, Chrome extension, Mac menu bar app',
 };
 
@@ -32,17 +32,17 @@ const PRODUCTS = {
   harvest: {
     name: 'Harvest',
     site: 'https://www.getharvest.com/pricing',
-    title: 'Harvest alternative: one price for the whole team · Involets',
-    description: `Involets vs Harvest: time tracking and invoicing for freelancers and small teams. Free for one person with no project limit, and $${T.month} a month for up to ${T.max} people.`,
-    h1: 'A Harvest alternative with one price for the whole team',
-    lede: `Harvest charges $9 a person each month and limits its free plan to two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole team of up to ${T.max}. Here is how the two compare, including what Harvest does that Involets does not.`,
+    title: 'Harvest alternative: one price for the whole company · Involets',
+    description: `Involets vs Harvest: time tracking and invoicing for freelancers and small companies. Free for one person with no project limit, and $${T.month} a month for up to ${T.max} people.`,
+    h1: 'A Harvest alternative with one price for the whole company',
+    lede: `Harvest charges $9 a person each month and limits its free plan to two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole company of up to ${T.max}. Here is how the two compare, including what Harvest does that Involets does not.`,
     perSeat: 9,
     perSeatYear: 108,
     seatNote: 'Teams plan. Harvest also bills some invoices, projects, clients and tasks by usage.',
     rows: [
       ['Price', [
         ['Free plan', US.free, '1 person, 2 projects'],
-        ['Team price', US.team, '$9 a person a month ($108 a year)'],
+        ['Price for several people', US.team, '$9 a person a month ($108 a year)'],
         ['Price grows with each person', false, true],
       ]],
       ['Tracking and billing', [
@@ -55,8 +55,8 @@ const PRODUCTS = {
         ['Expense tracking on invoices', false, true],
         ['Profitability in reports', 'Effective hourly rate', 'Enterprise plan'],
       ]],
-      ['Teams', [
-        ['Shared team space', true, true],
+      ['Working together', [
+        ['Shared space for several people', 'Companies', true],
         ['Roles', 'Owner, admin, member', true],
         ['Timesheet approvals', false, 'Enterprise plan'],
       ]],
@@ -76,14 +76,14 @@ const PRODUCTS = {
       ['Integrations and expenses', 'Harvest connects to Asana, Slack, QuickBooks, Xero and others, and puts expenses on invoices. Involets has no integrations and keeps expenses in a separate app that does not bill them.'],
     ],
     different: [
-      ['One price, not one per person', `A team of ten pays Harvest $90 a month. It pays Involets $${T.month}. Adding a freelancer for a busy month costs nothing, and the people you invite join free.`],
+      ['One price, not one per person', `Ten people pay Harvest $90 a month. They pay Involets $${T.month}. Adding a freelancer for a busy month costs nothing, and the people you invite join free.`],
       ['A free plan you can run a business on', 'Harvest’s free plan stops at two projects. Personal in Involets has no limit on projects, clients or invoices, and no feature is held back for the paid plan.'],
       ['Your real hourly rate, on every plan', 'Reports put what you billed beside the hours you worked, so fixed-price work and unbilled time show what they really paid. Harvest keeps profitability reporting for its Enterprise plan.'],
     ],
     choose: `Choose Harvest if you need invoices emailed and paid by card from inside the app, a phone or Windows app, or an integration with your accounting software. Choose Involets if you want the tracking and invoicing without a per-person bill, or a free plan without a project limit.`,
     faq: [
-      { q: 'Is Involets a good alternative to Harvest?', a: `<p>For freelancers and small teams who track time and invoice from it, yes: the timer, timesheet, hourly and fixed-price projects, branded PDF invoices and reports are all there. It costs nothing for one person and $${T.month} a month for up to ${T.max}. If you rely on Harvest emailing invoices, taking card payments or its integrations, Involets does not do those yet.</p>` },
-      { q: 'How much would my team save?', a: `<p>Harvest’s Teams plan is $9 a person a month, so five people pay $45 and twenty pay $180. Involets is $${T.month} a month for the whole team at either size, or $${T.year} a year.</p>` },
+      { q: 'Is Involets a good alternative to Harvest?', a: `<p>For freelancers and small companies who track time and invoice from it, yes: the timer, timesheet, hourly and fixed-price projects, branded PDF invoices and reports are all there. It costs nothing for one person and $${T.month} a month for up to ${T.max}. If you rely on Harvest emailing invoices, taking card payments or its integrations, Involets does not do those yet.</p>` },
+      { q: 'How much would my company save?', a: `<p>Harvest’s Teams plan is $9 a person a month, so five people pay $45 and twenty pay $180. Involets is $${T.month} a month for the whole company at either size, or $${T.year} a year.</p>` },
       { q: 'Can I move my data from Harvest to Involets?', a: '<p>There is no importer for Harvest’s time entries. Most people start Involets with their current clients and projects, and keep Harvest’s CSV export as the record of past work. Your Involets data exports as CSV whenever you want it.</p>' },
       { q: 'Does Involets send invoices and take payments like Harvest?', a: '<p>No. You download the PDF and send it yourself, and your invoice tells the client how to pay you: bank details, PayPal, Wise, or a Stripe or Payoneer link. The money goes straight to you. See <a href="/help/send-an-invoice-and-get-paid">Send an invoice and mark it paid</a>.</p>' },
       { q: 'Does Involets have a free plan like Harvest?', a: '<p>Yes, and with no project limit. Personal includes every feature, unlimited projects, clients and invoices, the Chrome extension and all thirty App Store apps, with no card.</p>' },
@@ -96,13 +96,13 @@ const PRODUCTS = {
     title: 'Toggl Track alternative with invoicing included · Involets',
     description: `Involets vs Toggl Track: a timer that turns into branded PDF invoices, free for one person, and $${T.month} a month for up to ${T.max} people instead of a price per user.`,
     h1: 'A Toggl Track alternative with invoices built in',
-    lede: `Toggl Track has one of the best timers there is, and charges from $9 a user each month for its paid plans. Involets has a timer too, makes invoices from it on the free plan, and costs $${T.month} a month for a whole team of up to ${T.max}.`,
+    lede: `Toggl Track has one of the best timers there is, and charges from $9 a user each month for its paid plans. Involets has a timer too, makes invoices from it on the free plan, and costs $${T.month} a month for a whole company of up to ${T.max}.`,
     perSeat: 9,
     seatNote: 'Starter plan. Premium is $16 a user a month.',
     rows: [
       ['Price', [
         ['Free plan', US.free, 'For a limited number of users'],
-        ['Team price', US.team, 'From $9 a user a month'],
+        ['Price for several people', US.team, 'From $9 a user a month'],
         ['Price grows with each person', false, true],
       ]],
       ['Tracking and billing', [
@@ -123,9 +123,9 @@ const PRODUCTS = {
     ],
     different: [
       ['Invoices without upgrading', 'In Involets the hours you track become invoice lines on the free plan, with your tax, terms and payment details, and a PDF with your logo. Toggl Track’s free plan does not make invoices.'],
-      ['One price for the team', `Toggl’s paid plans are priced per user. Involets’ Team plan is $${T.month} a month for up to ${T.max} people, so ten people pay $${T.month}, not $90 or more.`],
+      ['One price for everyone', `Toggl’s paid plans are priced per user. Involets’ Company plan is $${T.month} a month for up to ${T.max} people, so ten people pay $${T.month}, not $90 or more.`],
     ],
-    choose: 'Choose Toggl Track if the timer has to live inside your other tools, on your phone or on Windows and Linux. Choose Involets if you want the time and the invoice in one place on the free plan, and one price for your team.',
+    choose: 'Choose Toggl Track if the timer has to live inside your other tools, on your phone or on Windows and Linux. Choose Involets if you want the time and the invoice in one place on the free plan, and one price for your company.',
     faq: [
       { q: 'Is Involets a good Toggl Track alternative?', a: '<p>If you track time to bill it, yes. Involets keeps the timer simple and puts invoicing, clients, fixed-price projects and reports beside it, free for one person. If you mainly need a timer inside other tools, Toggl Track does more of that.</p>' },
       { q: 'Does Involets have a free plan with invoicing?', a: '<p>Yes. Personal is free and includes invoicing: branded PDF invoices made from your tracked hours, with your tax and payment details.</p>' },
@@ -139,7 +139,7 @@ const PRODUCTS = {
     title: 'Clockify alternative with free invoicing · Involets',
     description: `Involets vs Clockify: free time tracking with invoicing included, and $${T.month} a month for up to ${T.max} people instead of a price per seat for invoices.`,
     h1: 'A Clockify alternative with invoicing on the free plan',
-    lede: `Clockify is generous with free tracking and puts invoicing on its Standard plan, priced per seat. Involets includes invoicing for free, and the Team plan is $${T.month} a month for up to ${T.max} people.`,
+    lede: `Clockify is generous with free tracking and puts invoicing on its Standard plan, priced per seat. Involets includes invoicing for free, and the Company plan is $${T.month} a month for up to ${T.max} people.`,
     perSeat: 6.99,
     seatNote: 'Standard plan, the first with invoicing. $5.49 a seat billed yearly.',
     rows: [
@@ -151,7 +151,7 @@ const PRODUCTS = {
       ['Tracking and billing', [
         ['Timer and timesheet', true, true],
         ['Invoices from tracked time', true, 'Standard plan'],
-        ['Recurring invoices', false, 'Standard plan'],
+        ['Recurring invoices', true, 'Standard plan'],
         ['Expenses', 'Separate app', 'Pro plan'],
       ]],
       ['Where you use it', [
@@ -161,22 +161,21 @@ const PRODUCTS = {
     ],
     ahead: [
       ['More apps, more features', 'Clockify has desktop and phone apps, an auto tracker, kiosks, GPS and scheduling on its higher plans. Involets is a smaller product: the desk, a Chrome extension and a Mac menu bar app.'],
-      ['Recurring invoices', 'Clockify can repeat an invoice on a schedule. In Involets you make each invoice from the hours or the fixed price you are billing.'],
     ],
     different: [
-      ['Invoicing without a per-seat plan', `Clockify’s invoicing starts on its Standard plan at $6.99 a seat a month. Involets includes invoicing for free, and a team of up to ${T.max} pays $${T.month} a month in all.`],
+      ['Invoicing without a per-seat plan', `Clockify’s invoicing starts on its Standard plan at $6.99 a seat a month. Involets includes invoicing for free, and a company of up to ${T.max} pays $${T.month} a month in all.`],
       ['Made for billing, not monitoring', 'Involets has no activity monitoring, screenshots or GPS. It is a timer, a timesheet and the invoices that come from them, for people who bill their own time.'],
     ],
     choose: 'Choose Clockify if you need kiosks, GPS, scheduling or tracking on a phone. Choose Involets if you want invoicing without paying for it per seat, in a tool built around billing your time.',
     faq: [
-      { q: 'Is Involets a good Clockify alternative?', a: '<p>For freelancers and small teams who track time to invoice it, yes, and invoicing is included free. For workforce features like kiosks, GPS and scheduling, Clockify does more.</p>' },
-      { q: 'How much does invoicing cost in Involets?', a: `<p>Nothing on Personal. On the Team plan it is part of the $${T.month} a month for the whole team.</p>` },
+      { q: 'Is Involets a good Clockify alternative?', a: '<p>For freelancers and small companies who track time to invoice it, yes, and invoicing is included free. For workforce features like kiosks, GPS and scheduling, Clockify does more.</p>' },
+      { q: 'How much does invoicing cost in Involets?', a: `<p>Nothing on Personal. On the Company plan it is part of the $${T.month} a month for the whole company.</p>` },
       { q: 'Can I import from Clockify?', a: '<p>Not yet. Start with your current clients and projects, and keep Clockify’s export for past work.</p>' },
     ],
   },
 };
 
-/* What a team pays each month, at six sizes. One person is the free plan
+/* What a group of people pays each month, at six sizes. One person is the free plan
    in Involets; on the other side it is the paid per-seat price, since a
    free plan with a project or feature limit is not the same thing. */
 function costTable(p) {
@@ -185,7 +184,7 @@ function costTable(p) {
   return `
 <div class="compare-wrap" style="margin-top:var(--space-7)">
   <table class="compare">
-    <caption class="sr-only">What a team pays each month, Involets and ${esc(p.name)}</caption>
+    <caption class="sr-only">What a company pays each month, Involets and ${esc(p.name)}</caption>
     <thead><tr><th scope="col">People</th><th scope="col">Involets<small>a month</small></th><th scope="col">${esc(p.name)}<small>a month</small></th></tr></thead>
     <tbody>${sizes.map((n) => `
       <tr><th scope="row">${n} ${n === 1 ? 'person' : 'people'}</th><td><span class="cmp-text"><b>${n === 1 ? '$0' : '$' + T.month}</b></span></td><td><span class="cmp-text">${fmt(Math.round(p.perSeat * n * 100) / 100)}</span></td></tr>`).join('')}
@@ -238,7 +237,7 @@ function comparePage(slug) {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">What a team pays</span><h2 class="h3">One price, against a price per person</h2></div>
+    <div class="section-head center"><span class="eyebrow">What a company pays</span><h2 class="h3">One price, against a price per person</h2></div>
     ${costTable(p)}
   </div>
 </section>

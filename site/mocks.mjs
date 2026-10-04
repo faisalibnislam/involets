@@ -387,7 +387,7 @@ export function securityMock() {
 </div>`;
 }
 
-/* The Teams band's picture: the members list, with the space switcher from
+/* The Companies band's picture: the members list, with the space switcher from
    the menu bar over it, a project with its owner, and an invitation going
    out. */
 export function teamScene() {
@@ -406,12 +406,12 @@ export function teamScene() {
 </div>`;
 }
 
-/* A team's people, as Settings → Team draws them (involets-team.jsx). */
-/* compact: the home page's Teams scene, one member shorter. */
+/* A company's people, as Settings → Company draws them (involets-team.jsx). */
+/* compact: the home page's Companies scene, one member shorter. */
 export function teamMock({ compact = false } = {}) {
   const row = (who, name, mail, role, wait) => `<div class="tm-row">${face(who)}<div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
   return `<div class="mini team-mini" aria-hidden="true">
-  <div class="tm-head"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><div><b>Airly Studio</b><small>${compact ? 3 : 4} of 30 people · Team, $6 a month</small></div></div>
+  <div class="tm-head"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><div><b>Airly Studio</b><small>Company · ${compact ? 3 : 4} of 30 people</small></div></div>
   ${row('Mira', 'Mira Alvarez', 'mira@airlystudio.com', 'Owner')}
   ${row('Jonah', 'Jonah Reyes', 'jonah@airlystudio.com', 'Admin')}
   ${compact ? '' : row('Sam', 'Sam Okafor', 'sam@airlystudio.com', 'Member')}

@@ -72,7 +72,7 @@ function block(page) {
     `<meta property="og:image" content="${OG_IMAGE}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    '<meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small teams">',
+    '<meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small companies">',
     '<meta property="og:locale" content="en_GB">',
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${esc(page.title)}">`,

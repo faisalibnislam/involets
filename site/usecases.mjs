@@ -27,7 +27,7 @@ const PAGES = {
     sections: [
       ['Built for one person, not a company with parts switched off', 'Most invoicing software is made for an accounts department and sold to freelancers with half of it hidden. Involets starts from one person billing their own time: a timer, a timesheet, clients, projects, invoices and reports, laid out as a desk you arrange yourself. There is nothing to configure before the first hour is tracked.'],
       ['Your client pays you, not us', 'Involets does not take payments or sit between you and your money. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives. Overdue invoices flag themselves.'],
-      ['When you start working with others', `If you take on a collaborator or grow into a small studio, the Team plan adds a shared space for up to ${T.max} people for $${T.month} a month, for the whole team. Your personal space stays exactly as it is.`],
+      ['When you start working with others', `If you take on a collaborator or grow into a small studio, the Company plan adds a shared company space for up to ${T.max} people for $${T.month} a month, not per person. Your personal space stays exactly as it is.`],
     ],
     links: [['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/reports', 'Reports'], ['/help/getting-started', 'Getting started']],
     faq: [
@@ -39,27 +39,27 @@ const PAGES = {
 
   agencies: {
     title: 'Time tracking and invoicing for small agencies · Involets',
-    description: `A shared team space for small agencies: track time together, give every project an owner and invoice from the whole team’s hours. $${T.month} a month for up to ${T.max}.`,
+    description: `A shared company space for small agencies: track time together, give every project an owner and invoice from everyone’s hours on the studio’s own letterhead. $${T.month} a month for up to ${T.max}.`,
     eyebrow: 'For small agencies and studios',
     h1: 'One desk for a small studio',
     lede: `Put the studio’s clients, projects, time and invoices in one shared space. Everyone tracks against the same projects, every project has an owner, and $${T.month} a month covers up to ${T.max} people.`,
     plan: 'team',
     points: [
-      ['users', 'A shared team space', 'The studio’s work lives in one space everybody sees. No more collecting timesheets at the end of the month.'],
+      ['users', 'A shared company space', 'The studio’s work lives in one space everybody sees. No more collecting timesheets at the end of the month.'],
       ['crown', 'An owner on every project', 'Pick the person a project belongs to. Everyone can still track time on it, and the owner’s name is on the project page.'],
-      ['clock', 'See who tracked what', 'Each entry in the team’s timesheet carries the face of the person who tracked it, so the week reads at a glance.'],
-      ['file-text', 'Invoice the whole team’s hours', 'Make an invoice from everybody’s tracked time on the studio’s own letterhead and invoice numbering.'],
+      ['clock', 'See who tracked what', 'Each entry in the studio’s timesheet carries the face of the person who tracked it, so the week reads at a glance.'],
+      ['file-text', 'Invoice everyone’s hours', 'Make an invoice from everybody’s tracked time with the studio’s own details, branding, payment methods and numbering.'],
     ],
     sections: [
-      ['Priced for a studio, not per seat', `The Team plan is $${T.month} a month, or $${T.year} a year, for the whole team. Two people or ${T.max} pay the same, so adding a freelancer for a busy month costs nothing. The people you invite join free with their own accounts.`],
-      ['Simple roles', 'The owner holds the plan and decides who are admins. Admins invite and remove people. Members do the work. There are no approval chains to set up and no permissions matrix to maintain.'],
+      ['Priced for a studio, not per seat', `The Company plan is $${T.month} a month, or $${T.year} a year, for the whole studio. Two people or ${T.max} pay the same, so adding a freelancer for a busy month costs nothing. The people you invite join free with their own accounts.`],
+      ['Simple roles', 'The owner starts the studio’s company and decides who are admins. The owner and admins invite and remove people and keep the studio’s details up to date. Members do the work. There are no approval chains to set up and no permissions matrix to maintain.'],
       ['Everyone keeps their own space', 'Each person keeps a personal space beside the studio’s, for their own side work. Nobody in the studio can see it, and nothing moves between the two unless they put it there.'],
     ],
-    links: [['/features/teams', 'Teams'], ['/pricing', 'Pricing'], ['/help/start-a-team', 'Start a team'], ['/help/invite-people-to-your-team', 'Invite people']],
+    links: [['/features/companies', 'Companies'], ['/pricing', 'Pricing'], ['/help/start-a-company', 'Start a company'], ['/help/invite-people-to-your-company', 'Invite people']],
     faq: [
-      { q: 'How much does it cost for a team of ten?', a: `<p>$${T.month} a month, or $${T.year} a year. The price is for the whole team up to ${T.max} people, not per person.</p>` },
-      { q: 'Can a team member see everything?', a: '<p>Everyone in the team sees and can change the team’s clients, projects, time and invoices. The owner and admins manage who is in the team.</p>' },
-      { q: 'What happens if someone leaves?', a: '<p>What they tracked and wrote stays with the team. See <a href="/help/leave-or-remove-team-members">Leave a team, or remove someone</a>.</p>' },
+      { q: 'How much does it cost for a studio of ten?', a: `<p>$${T.month} a month, or $${T.year} a year. The price covers up to ${T.max} people in the company, not per person.</p>` },
+      { q: 'Can everyone in the company see everything?', a: '<p>Everyone in the company sees and can change its clients, projects, time and invoices. The owner and admins manage who is in it and edit the company’s details; members see those read-only.</p>' },
+      { q: 'What happens if someone leaves?', a: '<p>What they tracked and wrote stays with the company. See <a href="/help/leave-or-remove-company-members">Leave a company, or remove someone</a>.</p>' },
     ],
   },
 
@@ -68,7 +68,7 @@ const PAGES = {
     description: 'Track billable hours across clients, bill hourly or fixed fees, and send branded PDF invoices with your tax and terms. Free for independent consultants.',
     eyebrow: 'For consultants',
     h1: 'Bill every hour you consult',
-    lede: 'Track billable and non-billable time across clients, bill by the hour or a fixed fee, and send invoices with your tax, terms and payment details. Free for independents; $6 a month when you work as a team.',
+    lede: 'Track billable and non-billable time across clients, bill by the hour or a fixed fee, and send invoices with your tax, terms and payment details. Free for independents; $6 a month when you work as a company.',
     plan: 'personal',
     points: [
       ['circle-dollar-sign', 'Billable and non-billable', 'Mark each entry billable or not. Only billable hours reach an invoice, and the day shows both.'],
@@ -79,7 +79,7 @@ const PAGES = {
     sections: [
       ['Time on the right day, always', 'Every entry has a date. Hours added on Thursday for Tuesday stay on Tuesday, in the timesheet, the weekly totals and on the invoice line, which matters when a client checks the dates.'],
       ['Roll back a mistake', 'An invoice issued too early can be rolled back: its hours return to unbilled and you make a corrected one from them, without editing a sent document.'],
-      ['When you work with associates', `Consulting with associates? The Team plan gives you a shared space for up to ${T.max} people, owners on every engagement and invoices from the whole team’s hours, for $${T.month} a month in all.`],
+      ['When you work with associates', `Consulting with associates? The Company plan gives you a shared space for up to ${T.max} people, owners on every engagement and invoices from everyone’s hours, for $${T.month} a month in all.`],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/features/clients-and-projects', 'Clients and projects'], ['/help/billable-time-and-rounding', 'Billable time'], ['/help/invoice-numbers-and-due-dates', 'Numbers and due dates']],
     faq: [
@@ -111,7 +111,7 @@ const PAGES = {
     faq: [
       { q: 'Can I use my own fonts on invoices?', a: '<p>You choose from a set of heading and body typefaces, add your logo and pick an ink colour, and every PDF follows. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
       { q: 'How do I bill a deposit?', a: '<p>Make the project fixed price, then invoice the deposit as the first part. Later invoices bill the rest, and the project keeps track of what is left.</p>' },
-      { q: 'Is it free for freelance designers?', a: '<p>Yes. Personal is free with every feature and no card. The Team plan is for studios, at $6 a month for up to 30 people.</p>' },
+      { q: 'Is it free for freelance designers?', a: '<p>Yes. Personal is free with every feature and no card. The Company plan is for studios, at $6 a month for up to 30 people.</p>' },
     ],
   },
 
@@ -120,7 +120,7 @@ const PAGES = {
     description: 'A keyboard-friendly timer in your Chrome toolbar and Mac menu bar, invoices from tracked hours, and the real rate behind fixed bids. Free for developers.',
     eyebrow: 'For developers',
     h1: 'Time tracking and invoicing for developers',
-    lede: 'Start the timer with a keyboard shortcut, track hours per task, and turn them into an invoice when the sprint ends. Free for one person; $6 a month when you work as a team.',
+    lede: 'Start the timer with a keyboard shortcut, track hours per task, and turn them into an invoice when the sprint ends. Free for one person; $6 a month when you work as a company.',
     plan: 'personal',
     points: [
       ['keyboard', 'A shortcut, not a hunt', 'Alt+Shift+T opens the Chrome extension with the field focused, and the same keys stop a running timer.'],
@@ -206,12 +206,12 @@ function forPage(slug) {
   <div class="wrap">
     ${crumbs(trail)}
     <div style="max-width:52rem">
-      <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon(team ? 'users' : 'user', 'style="width:14px;height:14px"')} ${esc(p.eyebrow)}</span>
+      <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon(team ? 'building-2' : 'user', 'style="width:14px;height:14px"')} ${esc(p.eyebrow)}</span>
       <h1 class="display">${esc(p.h1)}</h1>
       <p class="lede">${esc(p.lede)}</p>
       <div class="btn-row">
-        <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">${team ? 'Start, then add your team' : 'Start free'} ${arrow()}</a>
-        <a class="btn btn-paper btn-lg" href="${team ? '/features/teams' : '/#demo'}">${team ? 'How teams work' : 'Try the live desk'}</a>
+        <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">${team ? 'Start, then add your company' : 'Start free'} ${arrow()}</a>
+        <a class="btn btn-paper btn-lg" href="${team ? '/features/companies' : '/#demo'}">${team ? 'How companies work' : 'Try the live desk'}</a>
       </div>
     </div>
   </div>
@@ -230,10 +230,10 @@ function forPage(slug) {
         ${p.sections.map(([h, t]) => `<h2>${esc(h)}</h2>\n        <p>${esc(t)}</p>`).join('\n        ')}
       </div>
       <div class="card" style="padding:var(--space-7)">
-        <span class="eyebrow">${team ? 'The Team plan' : 'The Personal plan'}</span>
-        <div class="plan-price" style="margin-top:var(--space-4)"><sup>$</sup><b>${team ? T.month : 0}</b><span>${team ? `a month for the whole team, or $${T.year} a year` : 'free, with every feature'}</span></div>
+        <span class="eyebrow">${team ? 'The Company plan' : 'The Personal plan'}</span>
+        <div class="plan-price" style="margin-top:var(--space-4)"><sup>$</sup><b>${team ? T.month : 0}</b><span>${team ? `a month, not per person, or $${T.year} a year` : 'free, with every feature'}</span></div>
         <ul class="ticks" style="margin-top:var(--space-5)">${(team
-          ? [`Up to ${T.max} people, one price`, 'Invite by email; joining is free', 'Owners on projects', 'Your own personal space too']
+          ? [`Up to ${T.max} people, one price`, 'Invite by email; joining is free', 'The company’s own details and branding', 'Owners on projects', 'Your own personal space too']
           : ['Unlimited projects and invoices', 'Branded PDF invoices', 'Chrome extension and Mac app', 'All thirty App Store apps']).map((t) => `<li>${tick()}<span>${esc(t)}</span></li>`).join('')}</ul>
         <a class="btn btn-paper btn-sm" style="margin-top:var(--space-5)" href="/pricing">Compare plans ${arrow()}</a>
       </div>

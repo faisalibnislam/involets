@@ -6,9 +6,9 @@ import { teamScene, securityMock, anywhereScene, deskMock, timesheetMock, invoic
 
 export const HOME_FAQ = [
   { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
-  { q: 'What does the Team plan add?', a: '<p>A shared space where up to 30 people track time, run projects and invoice together, with an owner on every project and roles for who can invite. It is $6 a month or $60 a year. <a href="/features/teams">See how teams work</a>.</p>' },
-  { q: 'Is Team priced per person?', a: '<p>No. $6 a month covers the whole team, whether that is two people or thirty. The people you invite join free.</p>' },
-  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole team of up to 30 instead of $9 a person. Harvest emails invoices, takes card payments and has phone apps, which Involets does not yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
+  { q: 'What does the Company plan add?', a: '<p>Companies: shared spaces where up to 30 people track time, run projects and invoice together, each with its own details, invoice branding and payment methods, an owner on every project and roles for who can invite. One plan covers every company you run, for $6 a month or $60 a year. <a href="/features/companies">See how companies work</a>.</p>' },
+  { q: 'Is the Company plan priced per person?', a: '<p>No. $6 a month covers everyone, whether a company is two people or thirty. The people you invite join free.</p>' },
+  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole company of up to 30 instead of $9 a person. Harvest emails invoices, takes card payments and has phone apps, which Involets does not yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
   { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
   { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
   { q: 'Can I use it on my phone?', a: '<p>Yes. You can add time, create invoices and mark them paid from your phone.</p>' },
@@ -49,7 +49,7 @@ export function home() {
     </div>
 
     <div class="hero-after">
-      <p class="lede">Involets is free time tracking and invoicing for freelancers and small teams. Start a timer on the desk, in Chrome or from the Mac menu bar, and turn the hours into PDF invoices in any currency.</p>
+      <p class="lede">Involets is free time tracking and invoicing for freelancers and small companies. Start a timer on the desk, in Chrome or from the Mac menu bar, and turn the hours into PDF invoices in any currency.</p>
       <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a><a class="btn btn-paper btn-lg" href="#how">See how it works</a></div>
     </div>
 
@@ -171,18 +171,18 @@ export function home() {
   </div>
 </section>
 
-<section class="section-tight" id="teams">
+<section class="section-tight" id="companies">
   <div class="wrap">
     <div class="team-band">
       <div class="team-copy">
-        <span class="eyebrow">${icon('users', 'style="width:14px;height:14px"')} Teams</span>
-        <h2 class="h2">Bring your team into the same desk</h2>
-        <p class="lede">A team space holds the team&rsquo;s clients, projects, time and invoices. Every project has an owner, everybody sees who tracked what, and your personal space stays your own.</p>
+        <span class="eyebrow">${icon('building-2', 'style="width:14px;height:14px"')} Companies</span>
+        <h2 class="h2">Bring your company into the same desk</h2>
+        <p class="lede">A company space holds the company&rsquo;s clients, projects, time and invoices, with its own details and branding on every invoice. Every project has an owner, everybody sees who tracked what, and your personal space stays your own.</p>
         <div class="team-price">
           <b><sup>$</sup>6</b>
-          <span><strong>a month for the whole team</strong>Up to 30 people. Inviting is by email, and joining is free.</span>
+          <span><strong>a month, not per person</strong>Up to 30 people in each company. Inviting is by email, and joining is free.</span>
         </div>
-        <div class="btn-row"><a class="btn btn-primary" href="/features/teams">How teams work ${arrow()}</a><a class="btn btn-paper" href="/pricing">Compare plans</a></div>
+        <div class="btn-row"><a class="btn btn-primary" href="/features/companies">How companies work ${arrow()}</a><a class="btn btn-paper" href="/pricing">Compare plans</a></div>
       </div>
       <div class="team-art">
         ${teamScene()}
@@ -195,14 +195,14 @@ export function home() {
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:var(--space-8)">
       <span class="eyebrow">Pricing</span>
-      <h2 class="h2">Free for you. $6 for your team.</h2>
-      <p class="lede">Personal is everything Involets does, free. Team adds a shared space for up to 30 people, for one price.</p>
+      <h2 class="h2">Free for you. $6 for your company.</h2>
+      <p class="lede">Personal is everything Involets does, free. Company adds shared spaces for up to 30 people each, for one price.</p>
     </div>
     ${planCards({ compact: true })}
     <ul class="plan-promises">
       <li><i class="butter">${icon('credit-card')}</i><span><b>No card for Personal</b><small>Just an email address.</small></span></li>
       <li><i class="sage">${icon('users')}</i><span><b>Members join free</b><small>Only the owner pays.</small></span></li>
-      <li><i class="sky">${icon('rotate-ccw')}</i><span><b>Cancel Team any time</b><small>Its work stays, read-only.</small></span></li>
+      <li><i class="sky">${icon('rotate-ccw')}</i><span><b>Cancel any time</b><small>Company work stays, read-only.</small></span></li>
       <li><i class="grey">${icon('download')}</i><span><b>Your data out as CSV</b><small>From Settings, any time.</small></span></li>
     </ul>
     <div class="btn-row" style="justify-content:center;margin-top:var(--space-7)"><a class="btn btn-paper" href="/pricing">Compare the plans feature by feature ${arrow()}</a></div>
@@ -233,14 +233,14 @@ ${closing({ secondary: false })}
   return { route: '/', file: 'index.html', html: page({
     route: '/',
     title: 'Free time tracking and invoicing for freelancers · Involets',
-    description: 'Free time tracking and invoicing for freelancers, and a $6 a month team plan for up to 30 people. Track hours, make PDF invoices, see what you earned.',
+    description: 'Free time tracking and invoicing for freelancers, and a $6 a month Company plan for up to 30 people. Track hours, make PDF invoices, see what you earned.',
     ld: [
       {
         ...APP_LD,
-        description: 'Time tracking and invoicing for freelancers and small teams, drawn as a desktop: a timer, a timesheet, projects, clients, PDF invoices, reports and shared team spaces.',
+        description: 'Time tracking and invoicing for freelancers and small companies, drawn as a desktop: a timer, a timesheet, projects, clients, PDF invoices, reports and shared company spaces.',
         image: OG_IMAGE,
         publisher: { '@id': SITE + '/#org' },
-        featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Shared team spaces for up to 30 people', 'Project owners and team roles', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
+        featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Shared company spaces for up to 30 people', 'Each company\'s own details and invoice branding', 'Project owners and company roles', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
       },
       faqLd(HOME_FAQ),
     ],

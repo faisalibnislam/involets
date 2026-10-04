@@ -137,7 +137,7 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
   const who = [live.contactName, live.contactTitle].filter(Boolean).join(' · ');
   const business = Object.assign({}, live, {
     logo: b.logo === 'uploaded' && b.logoFile ? b.logoFile : undefined,
-    address: [who, live.address].filter(Boolean).join('\n'),
+    address: [who, live.address].concat(IV.letterExtra ? IV.letterExtra(live) : []).filter(Boolean).join('\n'),
   });
   /* A brand-new desk has no invoices and no clients yet, and the preview is
      the whole point of this screen — so it falls back to a plainly made-up

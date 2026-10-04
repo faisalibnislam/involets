@@ -143,8 +143,8 @@ const FEATURES = {
   'app-store': {
     title: 'Free add-on apps for freelancers · Involets App Store',
     description: 'Thirty apps for the Involets desk, all included: expenses, rate calculator, mileage log, payment reminders, tax set-aside, focus timer and more.',
-    h1: 'Thirty small apps for freelancers and small teams',
-    lede: 'The core of Involets stays small. The App Store holds the rest: install what you would use and leave the others on the shelf. Every app is included, in Personal and in Team.',
+    h1: 'Thirty small apps for freelancers and small companies',
+    lede: 'The core of Involets stays small. The App Store holds the rest: install what you would use and leave the others on the shelf. Every app is included, in Personal and in Company.',
     shot: ['appstore', 'The App Store window with featured apps'],
     catalog: [
       ['Finance', [
@@ -173,37 +173,41 @@ const FEATURES = {
     ],
     help: ['install-apps'],
     faq: [
-      { q: 'Do the apps cost anything?', a: '<p>No. Every app in the store is included in Personal and in Team.</p>' },
+      { q: 'Do the apps cost anything?', a: '<p>No. Every app in the store is included in Personal and in Company.</p>' },
       { q: 'Can I install apps on my phone?', a: '<p>Not yet. Apps are installed from the App Store on the desk.</p>' },
     ],
   },
 
-  teams: {
-    title: 'Team time tracking and invoicing for small teams · Involets',
-    description: 'A shared space for up to 30 people to track time, run projects and invoice together. Owners on projects, simple roles, $6 a month for the whole team.',
-    h1: 'Team time tracking: one desk for the whole team',
-    lede: 'A team space holds the team\'s clients, projects, time and invoices. Everyone in it works from the same record, every project has an owner, and $6 a month covers up to 30 people.',
+  companies: {
+    title: 'Company time tracking and invoicing for small businesses · Involets',
+    description: 'A shared space for up to 30 people to track time, run projects and invoice together, with the company\'s own details, branding and payment methods on every invoice. $6 a month, not per person.',
+    h1: 'Companies: one desk for everyone you work with',
+    lede: 'A company is a shared space for its clients, projects, time and invoices, with its own details on every invoice. Everyone in it works from the same record, every project has an owner, and $6 a month covers up to 30 people.',
     art: 'team',
     blocks: [
-      ['users', 'A shared space', 'The team\'s clients, projects, time entries and invoices live in their own space. Everyone in the team sees the same work, live.'],
-      ['user-plus', 'Invite by email', 'Type an address and Involets sends the invitation. People join free with their own account, and the team shows up at the top of their desk.'],
+      ['users', 'A shared space', 'The company\'s clients, projects, time entries and invoices live in their own space. Everyone in the company sees the same work, live.'],
+      ['building-2', 'Its own details', 'Name, picture, address, contact person, email, phone, website, tax ID and registration number, printed on the company\'s invoices. The owner and admins edit them in Settings, Company.'],
+      ['palette', 'Its own invoices', 'Each company has its own invoice branding, payment methods, numbering and defaults, kept apart from your personal ones.'],
+      ['user-plus', 'Invite by email', 'Type an address and Involets sends the invitation. People join free with their own account, and the company shows up at the top of their desk.'],
       ['crown', 'An owner on every project', 'Pick the member a project belongs to when you make it, and change it later. Everyone can still track time on it.'],
-      ['clock', 'Who tracked what', 'Every entry in the team\'s timesheet carries the face of the person who tracked it, so a week\'s hours read at a glance.'],
-      ['file-text', 'Invoices from everyone\'s time', 'Make an invoice from the team\'s tracked hours, on the team\'s own letterhead and numbering, and download the PDF.'],
-      ['shield-check', 'Owner, admin and member', 'The owner holds the plan and decides who are admins. Admins invite and remove members. Members do the work.'],
+      ['clock', 'Who tracked what', 'Every entry in the company\'s timesheet carries the face of the person who tracked it, so a week\'s hours read at a glance.'],
+      ['file-text', 'Invoices from everyone\'s time', 'Make an invoice from the company\'s tracked hours, on its own letterhead and numbering, and download the PDF.'],
+      ['shield-check', 'Owner, admin and member', 'The owner starts the company and decides who are admins. The owner and admins edit its details and invite and remove people. Members do the work and see the details read-only.'],
     ],
     detail: [
-      ['Your own space stays yours', 'Joining a team does not touch your personal space. The two sit side by side and you switch between them from the top of the desk. Nobody in the team sees your personal work, and nothing moves between them unless you put it there.'],
-      ['One price for up to 30 people', 'The Team plan is $6 a month, or $60 a year, for the whole team. Not per seat: two people or thirty pay the same, and the people you invite join free.'],
-      ['If the plan ends, nothing is lost', 'Cancel and the team stays open until the end of the period paid for. Then its space becomes read-only: everything in it can still be read and exported, and it opens again when the plan is renewed.'],
+      ['Your own space stays yours', 'Joining a company does not touch your personal space. They sit side by side and you switch between them from the top of the desk. Nobody in a company sees your personal work, and nothing moves between them unless you put it there.'],
+      ['Run more than one company', 'One Company plan covers every company you start, each with its own people, details and invoices. Switch between them, and your personal space, from the menu bar.'],
+      ['One price, not per seat', 'The Company plan is $6 a month, or $60 a year. A company of two or of thirty pays the same, and the people you invite join free.'],
+      ['If the plan ends, nothing is lost', 'Cancel and your companies stay open until the end of the period paid for. Then their spaces become read-only: everything in them can still be read and exported, and they open again when the plan is renewed.'],
     ],
-    help: ['plans-and-pricing', 'start-a-team', 'invite-people-to-your-team', 'team-roles', 'give-a-project-an-owner', 'switch-between-spaces'],
+    help: ['plans-and-pricing', 'start-a-company', 'company-details', 'invite-people-to-your-company', 'company-roles', 'switch-between-spaces'],
     faq: [
-      { q: 'Is it priced per person?', a: '<p>No. $6 a month or $60 a year covers the whole team, up to 30 people. The people you invite join free.</p>' },
-      { q: 'Can my team see my personal projects?', a: '<p>No. Your personal space is yours alone. A team only sees what is in the team\'s space.</p>' },
-      { q: 'Can I be in more than one team?', a: '<p>Yes. You can be a member of as many teams as invite you, and with the Team plan you can run more than one team of your own. One plan covers every team you run.</p>' },
-      { q: 'Does the Chrome extension track team time?', a: '<p>Yes. The extension and the Mac app have the same switcher as the desk: choose a team and the timer tracks against the team\'s projects, or Personal for your own.</p>' },
-      { q: 'What happens to my work if I leave a team?', a: '<p>What you tracked and wrote in the team\'s space stays with the team. Your personal space is not affected.</p>' },
+      { q: 'Is it priced per person?', a: '<p>No. $6 a month or $60 a year covers everyone, up to 30 people in each company. The people you invite join free.</p>' },
+      { q: 'Can people in my company see my personal projects?', a: '<p>No. Your personal space is yours alone. A company only sees what is in the company\'s space.</p>' },
+      { q: 'Can I be in more than one company?', a: '<p>Yes. You can be a member of every company that invites you, and with the Company plan you can run more than one of your own. One plan covers every company you run.</p>' },
+      { q: 'Where do I change the plan?', a: '<p>In your personal space, under Settings, Plan. A company\'s own settings are about the company: its details, branding, people and invitations.</p>' },
+      { q: 'Does the Chrome extension track a company\'s time?', a: '<p>Yes. The extension and the Mac app have the same switcher as the desk: choose a company and the timer tracks against its projects, or Personal for your own.</p>' },
+      { q: 'What happens to my work if I leave a company?', a: '<p>What you tracked and wrote in the company\'s space stays with the company. Your personal space is not affected.</p>' },
     ],
   },
 
@@ -362,7 +366,7 @@ const EVERYTHING = [
   ['invoicing', ['Invoices from tracked entries, one line each', 'Fixed-price invoices in parts', 'Your tax name and rate', 'Your own number prefix, never reused', 'Payment terms and due dates', 'Overdue invoices flagged by themselves', 'Draft, sent and paid, each undoable', 'Roll back an invoice to unbill its hours', 'Vector PDF with your logo and typefaces', 'Six kinds of payment instructions']],
   ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colours', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
   ['reports', ['Billed, unbilled, tracked and effective rate', '30 days, 6 months, a year or custom dates', 'Billing by month', 'A table of every project', 'Overview of today, this week and what is outstanding']],
-  ['teams', ['A shared space for up to 30 people', 'Invite by email; joining is free', 'Owner, admin and member roles', 'An owner on every project', 'Who tracked which time', 'The team\'s own letterhead and numbering', 'Your personal space kept separate', 'One price: $6 a month or $60 a year']],
+  ['companies', ['A shared space for up to 30 people', 'More than one company on one plan', 'Invite by email; joining is free', 'Owner, admin and member roles', 'An owner on every project', 'Who tracked which time', 'The company\'s own details on its invoices', 'Its own branding, payment methods and numbering', 'Your personal space kept separate', 'One price: $6 a month or $60 a year']],
   ['desktop', ['Draggable, resizable windows', 'A dock you can reorder', 'Widgets', '⌘K search', 'A photo wallpaper', 'Sixteen avatars, or your photo', 'Keyboard shortcuts', 'A phone layout of tiles']],
   ['security', ['Two-factor sign-in with recovery codes', 'A code for unusual sign-ins', 'Signed-in devices, with sign out', 'Email changes confirmed by code', 'CSV export of your data', 'Delete your account from Settings', 'No advertising']],
 ];
@@ -376,8 +380,8 @@ function overview() {
     ${crumbs(trail)}
     <div style="max-width:52rem">
       <span class="eyebrow" style="margin-top:var(--space-6)">Features</span>
-      <h1 class="display">Everything a freelancer or a small team bills with</h1>
-      <p class="lede">Track the time, keep the clients and projects straight, invoice them and see how it adds up. All of it is free for personal use, and Team adds a shared space for up to 30 people.</p>
+      <h1 class="display">Everything a freelancer or a small company bills with</h1>
+      <p class="lede">Track the time, keep the clients and projects straight, invoice them and see how it adds up. All of it is free for personal use, and the Company plan adds shared spaces for up to 30 people each.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
         <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>
@@ -391,7 +395,7 @@ function overview() {
       ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3 class="serif-title">${esc(o.name)}</h3><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
       <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h3 class="serif-title">Chrome extension</h3><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
       <a class="card" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
-      <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Pricing</h3><p>Free for personal use. $6 a month for a whole team.</p><span class="go">See pricing ${arrow()}</span></a>
+      <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Pricing</h3><p>Free for personal use. $6 a month for your company.</p><span class="go">See pricing ${arrow()}</span></a>
     </div>
   </div>
 </section>
@@ -410,7 +414,7 @@ ${closing()}`;
     html: page({
       route,
       title: 'Features: time tracking, invoicing and reports · Involets',
-      description: 'Everything in Involets: a timer and timesheet, invoices from tracked hours, projects, reports, shared team spaces and two-factor sign-in.',
+      description: 'Everything in Involets: a timer and timesheet, invoices from tracked hours, projects, reports, shared company spaces and two-factor sign-in.',
       ld: [crumbsLd(trail)],
       body,
     }),

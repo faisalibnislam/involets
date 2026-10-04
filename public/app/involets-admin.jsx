@@ -531,7 +531,7 @@ function Users({ role, onAudit, overrides, onOverride, onOpen }) {
     columns.push({
       key: 'plan', header: 'Plan', width: 116, sortable: true,
       render: (u) => (u.plan === 'team'
-        ? <Badge tone="success">{u.planSource === 'gift' ? 'Team · free' : 'Team'}</Badge>
+        ? <Badge tone="success">{u.planSource === 'gift' ? 'Company · free' : 'Company'}</Badge>
         : <span style={{ color: 'var(--text-muted)' }}>Personal</span>),
     });
   }
@@ -636,7 +636,7 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
     });
   };
   const planWord = plan.plan === 'team'
-    ? 'Team · ' + (plan.source === 'stripe' ? 'paid' + (plan.interval ? ', ' + (plan.interval === 'year' ? '$60 a year' : '$6 a month') : '') : 'given by Involets')
+    ? 'Company · ' + (plan.source === 'stripe' ? 'paid' + (plan.interval ? ', ' + (plan.interval === 'year' ? '$60 a year' : '$6 a month') : '') : 'given by Involets')
     : 'Personal (free)';
   const changePlan = (next) => {
     const db = window.IVDB && window.IVDB.auth;
@@ -646,7 +646,7 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
       setPlanBusy(false);
       setPlanAsk(null);
       setPlan(next === 'team' ? { plan: 'team', source: plan.plan === 'team' && plan.source === 'stripe' ? 'stripe' : 'gift', interval: plan.interval } : { plan: 'personal', source: null, interval: null });
-      if (onToast) onToast({ tone: 'success', message: next === 'team' ? u.name + ' now has the Team plan, free' : 'The free Team plan for ' + u.name + ' has ended' });
+      if (onToast) onToast({ tone: 'success', message: next === 'team' ? u.name + ' now has the Company plan, free' : 'The free Company plan for ' + u.name + ' has ended' });
       if (onReload) onReload();
     }, (e) => {
       setPlanBusy(false);
@@ -739,20 +739,20 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
             <span style={{ flex: '1 1 240px', minWidth: 0 }}>
               <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
-                {plan.plan === 'team' && plan.source === 'gift' ? 'End the free Team plan' : plan.plan === 'team' ? 'Team plan, paid' : 'Give the Team plan free'}
+                {plan.plan === 'team' && plan.source === 'gift' ? 'End the free Company plan' : plan.plan === 'team' ? 'Company plan, paid' : 'Give the Company plan free'}
               </span>
               <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
                 {plan.plan === 'team' && plan.source === 'gift'
-                  ? 'Their team goes read-only until they pay for it. Nothing in it is deleted.'
+                  ? 'Their companies go read-only until they pay for the plan. Nothing in them is deleted.'
                   : plan.plan === 'team'
-                    ? 'They pay through Stripe and cancel from Settings → Team. A free plan given on top keeps their team open if they stop paying.'
-                    : 'They can create a team of up to 30 people without paying. The change is written to the audit log.'}
+                    ? 'They pay through Stripe and cancel from Settings → Plan. A free plan given on top keeps their companies open if they stop paying.'
+                    : 'They can create companies of up to 30 people each without paying. The change is written to the audit log.'}
               </span>
             </span>
             {!can(role, 'plans') ? <OnlyAdmin what="Changing a plan" /> : (
               plan.plan === 'team' && plan.source === 'gift'
                 ? <Button size="sm" variant="secondary" iconLeft="undo-2" onClick={() => setPlanAsk('personal')}>End free plan</Button>
-                : <Button size="sm" variant="secondary" iconLeft="gift" onClick={() => setPlanAsk('team')}>{plan.plan === 'team' ? 'Also give it free' : 'Give Team free'}</Button>
+                : <Button size="sm" variant="secondary" iconLeft="gift" onClick={() => setPlanAsk('team')}>{plan.plan === 'team' ? 'Also give it free' : 'Give Company free'}</Button>
             )}
           </div>
 
@@ -805,7 +805,7 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
           open
           width={470}
           title={'Delete ' + u.name + '\u2019s account?'}
-          description={'Every sign-in ends now, and their projects, time, invoices and settings are removed for good. A team they own passes to its longest-standing member. Type ' + (u.email || 'their email address') + ' to confirm.'}
+          description={'Every sign-in ends now, and their projects, time, invoices and settings are removed for good. A company they own passes to its longest-standing member. Type ' + (u.email || 'their email address') + ' to confirm.'}
           onClose={() => (delBusy ? null : setDelAsk(false))}
           footer={(
             <React.Fragment>
@@ -824,16 +824,16 @@ function UserDetail({ u, role, onBack, onAudit, overrides, onOverride, consent, 
         <Modal
           open
           width={470}
-          title={planAsk === 'team' ? 'Give ' + u.name + ' the Team plan free?' : 'End the free Team plan for ' + u.name + '?'}
+          title={planAsk === 'team' ? 'Give ' + u.name + ' the Company plan free?' : 'End the free Company plan for ' + u.name + '?'}
           description={planAsk === 'team'
-            ? 'They will be able to create a team space of up to 30 people without paying. You can end it from here at any time.'
-            : 'Their team keeps everything in it but stops taking changes until they pay for the plan.'}
+            ? 'They will be able to create company spaces of up to 30 people each without paying. You can end it from here at any time.'
+            : 'Their companies keep everything in them but stop taking changes until they pay for the plan.'}
           onClose={() => (planBusy ? null : setPlanAsk(null))}
           footer={(
             <React.Fragment>
               <Button variant="ghost" disabled={planBusy} onClick={() => setPlanAsk(null)}>Cancel</Button>
               <Button iconLeft={planAsk === 'team' ? 'gift' : 'undo-2'} disabled={planBusy} onClick={() => changePlan(planAsk)}>
-                {planBusy ? 'Saving…' : planAsk === 'team' ? 'Give Team free' : 'End free plan'}
+                {planBusy ? 'Saving…' : planAsk === 'team' ? 'Give Company free' : 'End free plan'}
               </Button>
             </React.Fragment>
           )}

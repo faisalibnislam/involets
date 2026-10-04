@@ -41,10 +41,11 @@ export function icon(name, extra = '') {
 
 /* The two plans (October 2026). Every price on the site is read from here,
    and so is the structured data, so the page and the rich result cannot
-   disagree. Team is priced per team, not per person. */
+   disagree. Company is one price for every company a person runs, not per
+   person. The key stays `team`, which the code reads. */
 export const PLANS = {
   personal: { name: 'Personal', price: 0, blurb: 'Everything Involets does, for you on your own.' },
-  team: { name: 'Team', month: 6, year: 60, max: 30, blurb: 'A shared space for up to 30 people.' },
+  team: { name: 'Company', month: 6, year: 60, max: 30, blurb: 'Shared company spaces, each for up to 30 people.' },
 };
 
 /* The product, as structured data, on every page: help articles and feature
@@ -59,14 +60,14 @@ export const APP_LD = {
   offers: [
     { '@type': 'Offer', name: 'Personal', price: '0', priceCurrency: 'USD', description: 'Free for personal use, with every feature.' },
     {
-      '@type': 'Offer', name: 'Team, monthly', price: '6', priceCurrency: 'USD',
-      description: 'A shared team space for up to 30 people. One price for the whole team.',
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: '6', priceCurrency: 'USD', billingDuration: 'P1M', unitText: 'team' },
+      '@type': 'Offer', name: 'Company, monthly', price: '6', priceCurrency: 'USD',
+      description: 'Shared company spaces, each for up to 30 people. One price, not per person.',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: '6', priceCurrency: 'USD', billingDuration: 'P1M', unitText: 'account' },
     },
     {
-      '@type': 'Offer', name: 'Team, yearly', price: '60', priceCurrency: 'USD',
-      description: 'A shared team space for up to 30 people, billed yearly.',
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: '60', priceCurrency: 'USD', billingDuration: 'P1Y', unitText: 'team' },
+      '@type': 'Offer', name: 'Company, yearly', price: '60', priceCurrency: 'USD',
+      description: 'Shared company spaces, each for up to 30 people, billed yearly.',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: '60', priceCurrency: 'USD', billingDuration: 'P1Y', unitText: 'account' },
     },
   ],
 };
@@ -98,7 +99,7 @@ export const FEATURE_NAV = [
   { slug: 'invoicing', name: 'Invoicing', blurb: 'Tracked hours into a PDF your client can pay', icon: 'file-text', tint: 'peach' },
   { slug: 'clients-and-projects', name: 'Clients and projects', blurb: 'Rates, fixed prices and who owes what', icon: 'folder-open', tint: 'sky' },
   { slug: 'reports', name: 'Reports', blurb: 'Billed, unbilled and your real hourly rate', icon: 'chart-column', tint: 'coral' },
-  { slug: 'teams', name: 'Teams', blurb: 'One shared space for up to 30 people', icon: 'users', tint: 'sky' },
+  { slug: 'companies', name: 'Companies', blurb: 'A shared space for up to 30 people', icon: 'building-2', tint: 'sky' },
   { slug: 'desktop', name: 'The desk', blurb: 'Windows, a dock and widgets you arrange', icon: 'app-window', tint: 'lavender' },
   { slug: 'app-store', name: 'App Store', blurb: 'Small add-on apps, installed in a click', icon: 'store', tint: 'butter' },
   { slug: 'security', name: 'Security and privacy', blurb: 'Two-factor, devices, export and delete', icon: 'shield-check', tint: 'cream' },
@@ -125,7 +126,7 @@ function nav(route) {
             </div>
           </details>
         </li>
-        <li><a href="/features/teams"${here('/features/teams')}>Teams</a></li>
+        <li><a href="/features/companies"${here('/features/companies')}>Companies</a></li>
         <li><a href="/pricing"${here('/pricing')}>Pricing</a></li>
         <li>
           <details data-menu>
@@ -153,7 +154,7 @@ function nav(route) {
             <div class="eyebrow label">Features</div>
             ${FEATURE_NAV.map((f) => `<a href="/features/${f.slug}">${esc(f.name)}</a>`).join('\n            ')}
             <div class="eyebrow label">Involets</div>
-            <a href="/features/teams">Teams</a>
+            <a href="/features/companies">Companies</a>
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
             <a href="/mac">Mac app</a>
@@ -180,7 +181,7 @@ function footer() {
     <div class="footer-grid">
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
-        <p class="footer-blurb">Time tracking and invoicing for freelancers and small teams. Free for personal use; Team is $6 a month for the whole team.</p>
+        <p class="footer-blurb">Time tracking and invoicing for freelancers and small companies. Free for personal use; the Company plan is $6 a month, not per person.</p>
       </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
@@ -222,7 +223,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:image" content="${OG_IMAGE}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small teams">
+<meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small companies">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
@@ -272,7 +273,7 @@ export const tick = () => icon('circle-check');
 export const arrow = () => icon('arrow-right');
 
 /* The closing band most pages end on. */
-export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. Free for personal use; bring your team in when you are ready.', secondary = true } = {}) {
+export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. Free for personal use; bring your company in when you are ready.', secondary = true } = {}) {
   return `
 <section class="section closing">
   <div class="wrap">
@@ -284,7 +285,7 @@ export function closing({ title = 'Start with the timer. The invoice follows.', 
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
         ${secondary ? '<a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>' : ''}
       </div>
-      <div class="fineprint"><span>${icon('check')} Free for personal use</span><span>${icon('check')} Team: $6 a month for up to 30 people</span><span>${icon('check')} Export your data any time</span></div>
+      <div class="fineprint"><span>${icon('check')} Free for personal use</span><span>${icon('check')} Company: $6 a month, up to 30 people each</span><span>${icon('check')} Export your data any time</span></div>
     </div>
   </div>
 </section>`;

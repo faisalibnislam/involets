@@ -34,10 +34,10 @@ async function spaceOf(ctx: QueryCtx | MutationCtx, team: string | undefined, wr
     return { userId, user };
   }
   const teamId = ctx.db.normalizeId("teams", team);
-  if (!teamId) throw new ConvexError({ code: "not-found", message: "That team no longer exists." });
+  if (!teamId) throw new ConvexError({ code: "not-found", message: "That company no longer exists." });
   const m = await requireMember(ctx, teamId);
   if (write && !(await teamActive(ctx, m.team))) {
-    throw new ConvexError({ code: "team-inactive", message: "This team's plan has ended, so its space is read-only." });
+    throw new ConvexError({ code: "team-inactive", message: "This company's plan has ended, so its space is read-only." });
   }
   return { userId: m.userId, user: m.user, teamId };
 }

@@ -16,7 +16,7 @@ export const TOPICS = [
   { id: 'data', name: 'Reports and your data', icon: 'chart-column', tint: 'coral', blurb: 'Reading reports and exporting everything' },
   { id: 'apps', name: 'Apps and the extension', icon: 'store', tint: 'butter', blurb: 'The App Store and the Chrome extension' },
   { id: 'account', name: 'Account and security', icon: 'shield-check', tint: 'cream', blurb: 'Two-factor, devices, email and password' },
-  { id: 'teams', name: 'Teams and billing', icon: 'users', tint: 'sky', blurb: 'The Team plan, inviting people and billing' },
+  { id: 'companies', name: 'Companies and billing', icon: 'building-2', tint: 'sky', blurb: 'The Company plan, company details, inviting people and billing' },
 ];
 
 const ui = (s) => `<span class="ui">${s}</span>`;
@@ -403,118 +403,141 @@ export const ARTICLES = [
 <p>The files are UTF-8 CSV and open in Excel, Numbers and Google Sheets with names and accents intact.</p>`,
   },
 
-  /* ---------------- teams and billing ---------------- */
+  /* ---------------- companies and billing ---------------- */
   {
-    meta: 'Personal is free with every feature. The Team plan is $6 a month or $60 a year for up to 30 people, not per person. What each plan includes and how billing works.', slug: 'plans-and-pricing', topic: 'teams',
-    title: 'Personal and Team plans',
-    summary: 'What is free, what the Team plan adds, and what it costs.',
-    keywords: 'price pricing plan plans free paid team cost how much subscription billing seats per seat personal upgrade',
+    meta: 'Personal is free with every feature. The Company plan is $6 a month or $60 a year for every company you run, up to 30 people in each, not per person. What each plan includes and how billing works.', slug: 'plans-and-pricing', topic: 'companies',
+    title: 'Personal and Company plans',
+    summary: 'What is free, what the Company plan adds, and what it costs.',
+    keywords: 'price pricing plan plans free paid company companies team cost how much subscription billing seats per seat personal upgrade',
     body: `
-<p>Involets has two plans. Your plan is shown in ${path('Settings', 'Team')}.</p>
+<p>Involets has two plans. Your plan is shown in ${path('Settings', 'Plan')}, in your personal space.</p>
 <h2>Personal: free</h2>
 <p>Personal is everything Involets does, for you on your own: the timer and timesheet, unlimited projects, clients and invoices, branded PDF invoices, reports, the Chrome extension and the Mac app, and all thirty App Store apps. It costs nothing and never asks for a card.</p>
-<h2>Team: $6 a month, or $60 a year</h2>
-<p>Team adds a shared team space for up to 30 people. The team's clients, projects, time and invoices live there, every project can have an owner from the team, and you can see who tracked which time.</p>
+<h2>Company: $6 a month, or $60 a year</h2>
+<p>Company adds companies: shared spaces for up to 30 people each. A company's clients, projects, time and invoices live in its space, every project can have an owner from the company, and you can see who tracked which time. Each company has its own details, invoice branding, payment methods and numbering.</p>
 <ul>
-  <li><strong>One price for the whole team.</strong> It is not per seat: two people or thirty pay the same.</li>
-  <li><strong>The owner pays.</strong> The person who starts the team holds the plan. Everybody they invite joins free.</li>
+  <li><strong>One price, not per seat.</strong> A company of two or of thirty pays the same.</li>
+  <li><strong>One plan, every company you run.</strong> Start more than one company and the same plan covers them all.</li>
+  <li><strong>The owner pays.</strong> The person who starts a company holds the plan. Everybody they invite joins free.</li>
   <li><strong>Yearly saves two months.</strong> $60 a year instead of $72.</li>
-  <li><strong>Your personal space stays.</strong> The team's space sits beside it; nothing is merged.</li>
+  <li><strong>Your personal space stays.</strong> Each company's space sits beside it; nothing is merged.</li>
 </ul>
-<p>Payment is by card through Stripe, on Stripe's own page. See <a href="/help/start-a-team">Start a team</a> to begin, or the <a href="/pricing">pricing page</a> for the two plans side by side.</p>`,
+<p>Payment is by card through Stripe, on Stripe's own page. See <a href="/help/start-a-company">Start a company</a> to begin, or the <a href="/pricing">pricing page</a> for the two plans side by side.</p>`,
   },
   {
-    slug: 'start-a-team', topic: 'teams',
-    title: 'Start a team',
-    summary: 'Take the Team plan, name your team, and the desk opens on its new space.',
-    keywords: 'start create make new team upgrade subscribe buy team plan checkout stripe workspace',
+    seoTitle: 'Start a company in Involets', meta: 'Take the Company plan from Settings, Plan, in your personal space, then create a company: a shared space with its own details, branding and invoice numbering.', slug: 'start-a-company', topic: 'companies',
+    title: 'Start a company',
+    summary: 'Take the Company plan, name your company, and the desk opens on its new space.',
+    keywords: 'start create make new company team business upgrade subscribe buy company plan checkout stripe workspace',
     body: `
 <ol>
-  <li>Open ${path('Settings', 'Team')}. You can also choose ${ui('Start a team…')} from the space menu at the top left of the desk.</li>
-  <li>Press ${ui('Upgrade: $6 a month')}, or ${ui('$60 a year (2 months free)')} to pay yearly.</li>
+  <li>In your personal space, open ${path('Settings', 'Plan')}.</li>
+  <li>Press ${ui('Upgrade: $6 a month')}, or choose the yearly price to pay $60 a year.</li>
   <li>Stripe's checkout page opens. Enter your card there and confirm.</li>
-  <li>You come back to the desk, on ${path('Settings', 'Team')}. The plan switches on a moment later, when Stripe confirms it.</li>
-  <li>Under ${ui('Create your team')}, type the team's name and press ${ui('Create team')}.</li>
+  <li>You come back to the desk, on ${path('Settings', 'Plan')}. The plan switches on a moment later, when Stripe confirms it.</li>
+  <li>Choose ${ui('Start a company…')} from the space menu at the top left of the desk, type the company's name and press ${ui('Create company')}.</li>
 </ol>
-<p>The desk switches to the new team's space straight away. It starts empty, with its own company details and invoice numbering, copied from your own to begin with. Change them in ${path('Settings', 'Company')} while you are in the team's space.</p>
-<div class="note tint-sky"><b>One team per plan</b>A Team plan pays for one team of your own. You can still be a member of other people's teams; that costs you nothing.</div>
-<p>Next: <a href="/help/invite-people-to-your-team">invite your people</a>.</p>`,
+<p>The desk switches to the new company's space straight away. It starts empty, with its own details, invoice branding, payment methods and numbering. Fill them in under ${path('Settings', 'Company')} while you are in its space: see <a href="/help/company-details">Your company's details</a>.</p>
+<div class="note tint-sky"><b>More than one company</b>One Company plan covers every company you start. To add another, choose ${ui('New company…')} from the space menu, or create another from ${path('Settings', 'Company')}. Being a member of someone else's company costs you nothing.</div>
+<p>Next: <a href="/help/invite-people-to-your-company">invite your people</a>.</p>`,
   },
   {
-    slug: 'invite-people-to-your-team', topic: 'teams',
-    title: 'Invite people to your team',
-    summary: 'Send an invitation by email, see who has not answered yet, and cancel one.',
-    keywords: 'invite add member people colleague email invitation team join seats limit 30 cancel invite',
+    seoTitle: 'Your company’s details, branding and payment methods', meta: 'Each Involets company has its own name, picture, address, contact, tax ID and registration number, printed on its invoices, plus its own branding, payment methods and numbering.', slug: 'company-details', topic: 'companies',
+    title: 'Your company’s details',
+    summary: 'The name, address and numbers printed on its invoices, its branding, how clients pay it, and its numbering.',
+    keywords: 'company details business name picture logo address contact person designation email phone website tax id vat registration number letterhead branding colours payment methods numbering defaults',
     body: `
-<p>The team's owner and its admins can invite people.</p>
+<p>Every company has its own details, kept apart from your personal ones and from any other company's. The owner and admins edit them; members see them read-only.</p>
 <ol>
-  <li>Open ${path('Settings', 'Team')}.</li>
-  <li>In your team's card, type an email address under ${ui('Invite by email')}.</li>
+  <li>Switch to the company's space from the space menu at the top left of the desk.</li>
+  <li>Open ${path('Settings', 'Company')}.</li>
+</ol>
+<p>A company's details are seen from its own space. To change another company's, switch to it first.</p>
+<h2>What is printed on its invoices</h2>
+<p>The company's name and picture, its address, a contact person and their designation, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
+<h2>Branding</h2>
+<p>The logo, colours and type on the company's invoices, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
+<h2>Payment methods</h2>
+<p>How the company's clients pay it, printed at the foot of its invoices. See <a href="/help/payment-details">payment details</a> for the kinds you can add.</p>
+<h2>Numbering and defaults</h2>
+<p>The company's own invoice number prefix, tax, terms and due dates. Its numbering never mixes with yours or another company's. See <a href="/help/invoice-numbers-and-due-dates">invoice numbers and due dates</a>.</p>`,
+  },
+  {
+    slug: 'invite-people-to-your-company', topic: 'companies',
+    title: 'Invite people to your company',
+    summary: 'Send an invitation by email, see who has not answered yet, and cancel one.',
+    keywords: 'invite add member people colleague email invitation company team join seats limit 30 cancel invite',
+    body: `
+<p>The company's owner and its admins can invite people.</p>
+<ol>
+  <li>Switch to the company's space and open ${path('Settings', 'Company')}.</li>
+  <li>Under ${ui('People')}, type an email address under ${ui('Invite by email')}.</li>
   <li>Press ${ui('Send invite')}.</li>
 </ol>
 <p>Involets emails the invitation, and it waits on their desk under the space menu. If they do not have an account yet, they make a free one with that address and the invitation is there when they sign in.</p>
 <h2>How many people</h2>
-<p>A team can have up to 30 people, including you and any invitation still open. The card shows how many places are left.</p>
+<p>A company can have up to 30 people, including you and any invitation still open. ${path('Settings', 'Company')} shows how many places are left.</p>
 <h2>Cancel an invitation</h2>
-<p>Invitations still waiting are listed under the team's members with ${ui('Invited')} beside them. Press ${ui('Cancel invite')} to withdraw one.</p>`,
+<p>Invitations still waiting are listed under the company's people with ${ui('Invited')} beside them. Press ${ui('Cancel invite')} to withdraw one.</p>`,
   },
   {
-    slug: 'join-a-team', topic: 'teams',
-    title: 'Join a team you were invited to',
-    summary: 'Accept an invitation from the space menu or from Settings, free.',
-    keywords: 'join accept invitation invite team member decline space red dot',
+    slug: 'join-a-company', topic: 'companies',
+    title: 'Join a company you were invited to',
+    summary: 'Accept an invitation from the space menu, free.',
+    keywords: 'join accept invitation invite company team member decline space red dot',
     body: `
-<p>Joining a team is free. When an invitation is waiting for you, a red dot appears on the space name at the top left of the desk.</p>
+<p>Joining a company is free. When an invitation is waiting for you, a red dot appears on the space name at the top left of the desk.</p>
 <ol>
-  <li>Click the space name (it says ${ui('Personal')} until you are in a team).</li>
-  <li>Under ${ui('Invitations')}, point at ${ui('Join')} and the team's name.</li>
-  <li>Choose ${ui('Accept and open')}. The desk opens on the team's space.</li>
+  <li>Click the space name (it says ${ui('Personal')} until you are in a company).</li>
+  <li>Under ${ui('Invitations')}, point at ${ui('Join')} and the company's name.</li>
+  <li>Choose ${ui('Accept and open')}. The desk opens on the company's space.</li>
 </ol>
-<p>You can also answer in ${path('Settings', 'Team')}, under ${ui('Invitations')}. ${ui('Decline')} turns an invitation down; the team can send another later.</p>
+<p>${ui('Decline')}, in the same place, turns an invitation down; the company can send another later.</p>
 <p>The invitation is for the address it was sent to. If you have an account with another address, sign in with the invited one, or ask for an invitation to the address you use.</p>`,
   },
   {
-    seoTitle: 'Switch between personal and team spaces', meta: 'Move between your personal space and a team’s from the menu bar, and see what changes: which clients, projects, time and invoices you are looking at.', slug: 'switch-between-spaces', topic: 'teams',
-    title: 'Switch between your personal space and a team',
+    seoTitle: 'Switch between personal and company spaces', meta: 'Move between your personal space and a company’s from the menu bar, and see what changes: which clients, projects, time, invoices and settings you are looking at.', slug: 'switch-between-spaces', topic: 'companies',
+    title: 'Switch between your personal space and a company',
     summary: 'The space menu, and what changes when you switch.',
-    keywords: 'switch space personal team change workspace menu top left separate',
+    keywords: 'switch space personal company team change workspace menu top left separate',
     body: `
-<p>The space menu is the name at the top left of the desk, beside the Involets logo. Click it and choose ${ui('Personal')} or a team.</p>
+<p>The space menu is the name at the top left of the desk, beside the Involets logo. Click it and choose ${ui('Personal')} or a company.</p>
 <h2>What changes with the space</h2>
 <ul>
   <li>Clients, projects, time entries and invoices.</li>
-  <li>The company details and invoice numbering in ${path('Settings', 'Company')} and ${path('Settings', 'Invoicing')}.</li>
+  <li>The details, branding, payment methods and numbering printed on invoices. In a company's space, ${path('Settings', 'Company')} shows that company.</li>
   <li>Reports, which add up the space you are in.</li>
+  <li>${path('Settings', 'Plan')}, which is only in your personal space.</li>
 </ul>
 <h2>What stays the same</h2>
 <ul>
   <li>Your desk: windows, dock, widgets, wallpaper and installed apps.</li>
   <li>Your profile, your sign-in and your security settings.</li>
 </ul>
-<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app have their own switcher, under their head: choose a team there to track time against its projects.</p>`,
+<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app have their own switcher, under their head: choose a company there to track time against its projects.</p>`,
   },
   {
-    meta: 'Owner, admin and member: who can invite people, remove them, change roles and manage billing in an Involets team, and what every member can do.', slug: 'team-roles', topic: 'teams',
-    title: 'Team roles: owner, admin and member',
-    summary: 'Who can invite, remove and change what in a team.',
-    keywords: 'roles role owner admin member permissions who can invite remove promote change',
+    meta: 'Owner, admin and member: who can invite people, remove them, change roles and edit the details of an Involets company, and what every member can do.', slug: 'company-roles', topic: 'companies',
+    title: 'Company roles: owner, admin and member',
+    summary: 'Who can invite, remove and change what in a company.',
+    keywords: 'roles role owner admin member permissions who can invite remove promote change company team',
     body: `
-<p>Everyone in a team can see and change the team's clients, projects, time and invoices. The roles decide who manages the team itself.</p>
+<p>Everyone in a company can see and change its clients, projects, time and invoices. The roles decide who manages the company itself.</p>
 <ul>
-  <li><strong>Owner.</strong> The person who started the team and holds its plan. Invites and removes anyone, renames the team, decides who is an admin, and manages billing.</li>
-  <li><strong>Admin.</strong> Invites people, removes members, renames the team.</li>
-  <li><strong>Member.</strong> Works in the team's space, and can leave it.</li>
+  <li><strong>Owner.</strong> The person who started the company; the plan that covers it is theirs. Invites and removes anyone, edits the company's details, branding and payment methods, and decides who is an admin.</li>
+  <li><strong>Admin.</strong> Invites people, removes members, and edits the company's details, branding and payment methods.</li>
+  <li><strong>Member.</strong> Works in the company's space, sees its details read-only, and can leave it.</li>
 </ul>
 <h2>Change someone's role</h2>
-<p>The owner opens ${path('Settings', 'Team')} and picks ${ui('Admin')} or ${ui('Member')} from the menu beside the person.</p>`,
+<p>The owner opens ${path('Settings', 'Company')} in the company's space and picks ${ui('Admin')} or ${ui('Member')} from the menu beside the person.</p>`,
   },
   {
-    slug: 'give-a-project-an-owner', topic: 'teams',
+    slug: 'give-a-project-an-owner', topic: 'companies',
     title: 'Give a project an owner',
-    summary: 'Choose the team member a project belongs to, and see who tracked the time.',
-    keywords: 'project owner assign assignee responsible member team who tracked author',
+    summary: 'Choose the company member a project belongs to, and see who tracked the time.',
+    keywords: 'project owner assign assignee responsible member company team who tracked author',
     body: `
-<p>In a team's space, every project can have an owner: the member it belongs to. It does not limit who can work on it; everyone in the team can still track time against it.</p>
+<p>In a company's space, every project can have an owner: the member it belongs to. It does not limit who can work on it; everyone in the company can still track time against it.</p>
 <ol>
   <li>Press ${ui('New project')}, or choose ${ui('Edit project')} from a project's menu.</li>
   <li>Pick the member under ${ui('Owner')}. A new project starts as yours.</li>
@@ -522,15 +545,15 @@ export const ARTICLES = [
 </ol>
 <p>The owner's face and name show on the project's own page, beside its client.</p>
 <h2>Who tracked the time</h2>
-<p>In a team's timesheet, each entry carries the face of the person who tracked it. Point at it to see their name.</p>`,
+<p>In a company's timesheet, each entry carries the face of the person who tracked it. Point at it to see their name.</p>`,
   },
   {
-    slug: 'manage-or-cancel-your-team-plan', topic: 'teams',
-    title: 'Change or cancel the Team plan',
+    slug: 'manage-or-cancel-your-company-plan', topic: 'companies',
+    title: 'Change or cancel the Company plan',
     summary: 'Switch between monthly and yearly, update your card, see receipts, or cancel.',
-    keywords: 'cancel billing manage subscription card update yearly monthly switch receipt invoice refund stop downgrade read-only',
+    keywords: 'cancel billing manage subscription card update yearly monthly switch receipt invoice refund stop downgrade read-only plan',
     body: `
-<p>The team's owner manages the plan from ${path('Settings', 'Team', 'Manage billing')}, which opens Stripe's billing page.</p>
+<p>The plan is on the account of the person who holds it, not on a company. In your personal space, open ${path('Settings', 'Plan', 'Manage billing')}, which opens Stripe's billing page.</p>
 <ul>
   <li>Switch between monthly and yearly.</li>
   <li>Update your card.</li>
@@ -538,22 +561,22 @@ export const ARTICLES = [
   <li>Cancel the plan.</li>
 </ul>
 <h2>If you cancel</h2>
-<p>The team stays open until the end of the period you have paid for. After that its space becomes read-only: everybody can still open it, read everything in it and export it, but nothing can be added or changed. Nothing is deleted, and the team opens again as soon as the plan is renewed.</p>
+<p>Your companies stay open until the end of the period you have paid for. After that their spaces become read-only: everybody can still open them, read everything in them and export it, but nothing can be added or changed. Nothing is deleted, and they open again as soon as the plan is renewed.</p>
 <h2>If a payment fails</h2>
-<p>${path('Settings', 'Team')} says so, and Stripe tries again. Update your card in ${ui('Manage billing')} to keep the team open.</p>`,
+<p>${path('Settings', 'Plan')} says so, and Stripe tries again. Update your card in ${ui('Manage billing')} to keep your companies open.</p>`,
   },
   {
-    meta: 'Leave a team yourself, or remove someone from yours: what happens to the time, projects and invoices they wrote, and who is allowed to remove whom.', slug: 'leave-or-remove-team-members', topic: 'teams',
-    title: 'Leave a team, or remove someone from it',
+    meta: 'Leave a company yourself, or remove someone from yours: what happens to the time, projects and invoices they wrote, and who is allowed to remove whom.', slug: 'leave-or-remove-company-members', topic: 'companies',
+    title: 'Leave a company, or remove someone from it',
     summary: 'What happens to their work, and who can remove whom.',
-    keywords: 'leave team remove member kick out delete member quit exit',
+    keywords: 'leave company team remove member kick out delete member quit exit',
     body: `
-<h2>Leave a team</h2>
-<p>Open ${path('Settings', 'Team')} and press ${ui('Leave team')} in the team's card. The desk goes back to your personal space. The owner cannot leave their own team.</p>
+<h2>Leave a company</h2>
+<p>Switch to the company's space, open ${path('Settings', 'Company')} and press ${ui('Leave company')}. The desk goes back to your personal space. The owner cannot leave their own company.</p>
 <h2>Remove someone</h2>
-<p>In ${path('Settings', 'Team')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
+<p>In ${path('Settings', 'Company')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
 <h2>What happens to their work</h2>
-<p>Everything they tracked and wrote in the team's space stays with the team, so nothing the team relies on disappears with them. Their personal space is not touched.</p>`,
+<p>Everything they tracked and wrote in the company's space stays with the company, so nothing it relies on disappears with them. Their personal space is not touched.</p>`,
   },
 
   /* ---------------- apps ---------------- */
@@ -570,7 +593,7 @@ export const ARTICLES = [
   <li>If it has a widget, the widget is ready for the desk too.</li>
 </ol>
 <p>To remove an app, press the bin beside it in the App Store. Currency Converter comes with every desk and stays.</p>
-<p>Every app is included, in Personal and in Team. Apps are installed from the desk; the phone layout does not install them.</p>`,
+<p>Every app is included, in Personal and in Company. Apps are installed from the desk; the phone layout does not install them.</p>`,
   },
   {
     slug: 'use-the-chrome-extension', topic: 'apps',
@@ -595,7 +618,7 @@ export const ARTICLES = [
   <li>The toolbar icon shows the running time.</li>
   <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
-  <li>In a team, the switcher under the head moves between Personal and the team's space, the way the desk's does.</li>
+  <li>In a company, the switcher under the head moves between Personal and the company's space, the way the desk's does.</li>
 </ul>
 <p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p>`,
   },
@@ -625,8 +648,8 @@ export const ARTICLES = [
 </ul>
 <h2>Settings</h2>
 <p>Choose ${ui('Settings')} from your name in the panel. You can open Involets at login, hide it from the Dock, start and stop the timer with <kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> from any app, and choose whether the running time shows in the menu bar. ${ui('Disconnect')} signs this Mac out.</p>
-<h2>Personal or a team</h2>
-<p>If you are in a team, a switcher sits under the head: choose Personal or a team, and the panel shows that space's projects and your time in it. A timer still running in another space says so there, and Stop still reaches it.</p>`,
+<h2>Personal or a company</h2>
+<p>If you are in a company, a switcher sits under the head: choose Personal or a company, and the panel shows that space's projects and your time in it. A timer still running in another space says so there, and Stop still reaches it.</p>`,
   },
 
   /* ---------------- account ---------------- */
@@ -737,7 +760,7 @@ ${searchIndex()}`;
 function index() {
   const route = '/help';
   const trail = [['/', 'Home'], [route, 'Help centre']];
-  const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'plans-and-pricing', 'start-a-team', 'use-the-mac-app'].map(articleBySlug);
+  const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'plans-and-pricing', 'start-a-company', 'use-the-mac-app'].map(articleBySlug);
   const body = `
 <header class="page-head center">
   <div class="wrap">
@@ -771,8 +794,8 @@ function index() {
     file: 'help.html',
     html: page({
       route,
-      title: 'Help centre: time tracking, invoicing and teams · Involets',
-      description: 'Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, teams and billing, the Chrome extension and two-factor.',
+      title: 'Help centre: time tracking, invoicing and companies · Involets',
+      description: 'Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the Chrome extension and two-factor.',
       ld: [crumbsLd(trail)],
       body,
     }),

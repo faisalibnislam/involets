@@ -48,7 +48,7 @@ async function checkout(req, res, raw) {
   if (!me) return send(res, 401, { error: 'Sign in first.' });
   let who;
   try { who = await me.query('billing:identity', {}); } catch (e) { return fail(res, e); }
-  if (who.plan === 'team') return send(res, 409, { error: 'You already have the Team plan.', code: 'has-plan' });
+  if (who.plan === 'team') return send(res, 409, { error: 'You already have the Company plan.', code: 'has-plan' });
 
   const interval = json(raw).interval === 'year' ? 'year' : 'month';
   const price = PRICES[interval];
@@ -65,8 +65,8 @@ async function checkout(req, res, raw) {
             unit_amount: price.amount,
             recurring: { interval },
             product_data: {
-              name: 'Involets Team',
-              description: 'A shared team space for up to 30 people. One price for the whole team.',
+              name: 'Involets Company',
+              description: 'Shared company spaces, each for up to 30 people. One price for every company you run.',
             },
           },
         },

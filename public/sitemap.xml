@@ -37,7 +37,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.involets.com/features/teams</loc>
+    <loc>https://www.involets.com/features/companies</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -241,19 +241,25 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.involets.com/help/start-a-team</loc>
+    <loc>https://www.involets.com/help/start-a-company</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.involets.com/help/invite-people-to-your-team</loc>
+    <loc>https://www.involets.com/help/company-details</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.involets.com/help/join-a-team</loc>
+    <loc>https://www.involets.com/help/invite-people-to-your-company</loc>
+    <lastmod>2026-10-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.involets.com/help/join-a-company</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -265,7 +271,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.involets.com/help/team-roles</loc>
+    <loc>https://www.involets.com/help/company-roles</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -277,13 +283,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.involets.com/help/manage-or-cancel-your-team-plan</loc>
+    <loc>https://www.involets.com/help/manage-or-cancel-your-company-plan</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.involets.com/help/leave-or-remove-team-members</loc>
+    <loc>https://www.involets.com/help/leave-or-remove-company-members</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

@@ -14,6 +14,41 @@
       "source": "/console",
       "destination": "/admin",
       "permanent": false
+    },
+    {
+      "source": "/features/teams",
+      "destination": "/features/companies",
+      "permanent": true
+    },
+    {
+      "source": "/help/start-a-team",
+      "destination": "/help/start-a-company",
+      "permanent": true
+    },
+    {
+      "source": "/help/invite-people-to-your-team",
+      "destination": "/help/invite-people-to-your-company",
+      "permanent": true
+    },
+    {
+      "source": "/help/join-a-team",
+      "destination": "/help/join-a-company",
+      "permanent": true
+    },
+    {
+      "source": "/help/team-roles",
+      "destination": "/help/company-roles",
+      "permanent": true
+    },
+    {
+      "source": "/help/manage-or-cancel-your-team-plan",
+      "destination": "/help/manage-or-cancel-your-company-plan",
+      "permanent": true
+    },
+    {
+      "source": "/help/leave-or-remove-team-members",
+      "destination": "/help/leave-or-remove-company-members",
+      "permanent": true
     }
   ],
   "headers": [
