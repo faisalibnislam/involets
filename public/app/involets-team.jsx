@@ -138,10 +138,18 @@ function spaceItems(data, { onManage, onToast }) {
   const here = D.space ? D.space() : '';
   const go = (id) => { if (D.setSpace) D.setSpace(id); };
   const items = [{ heading: 'Spaces' }];
-  items.push({ id: 'sp:me', label: 'Personal', icon: 'user', checked: !here, onSelect: () => go('') });
+  /* Each space by its picture: your own avatar for Personal, each company's
+     mark (its picture, or its letter) for the companies. */
+  const who = window.IV_SESSION || {};
+  const AV = window.IVAV && window.IVAV.UserAvatar;
+  items.push({
+    id: 'sp:me', label: 'Personal', icon: 'user', checked: !here, onSelect: () => go(''),
+    lead: AV && (who.avatar || who.avatarPhoto) ? <AV id={who.avatar} photo={who.avatarPhoto} size={18} round /> : <Face person={{ name: who.name, email: who.email }} size={18} />,
+  });
   ((data && data.teams) || []).forEach((t) => {
     items.push({
       id: 'sp:' + t.id, label: t.name, icon: 'building-2', checked: here === t.id,
+      lead: <TeamMark name={t.name} src={t.mark} size={18} />,
       hint: t.active ? t.members + (t.members === 1 ? ' person' : ' people') : 'plan ended',
       onSelect: () => go(t.id),
     });
@@ -151,7 +159,7 @@ function spaceItems(data, { onManage, onToast }) {
     items.push({ divider: true }, { heading: 'Invitations' });
     invites.forEach((i) => {
       items.push({
-        id: 'inv:' + i.id, label: 'Join ' + i.team, icon: 'mail',
+        id: 'inv:' + i.id, label: 'Join ' + i.team, icon: 'mail', lead: <TeamMark name={i.team} size={18} />,
         items: [
           { heading: 'From ' + i.by },
           { id: 'acc', label: 'Accept and open', icon: 'check', onSelect: () => {

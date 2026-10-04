@@ -177,11 +177,14 @@ function MenuItems({ items, onClose, depth, panelWidth }) {
                 cursor: it.disabled ? 'default' : 'pointer',
               }}
             >
-              <span style={{ display: 'flex', width: 16, flex: '0 0 auto', color: it.danger ? 'var(--ink-coral)' : 'var(--text-muted)' }}>
-                {it.checked ? <Icon name="check" size={15} /> : it.icon ? <Icon name={it.icon} size={15} /> : null}
+              {/* `lead` is a picture in place of the icon (a company's mark in the
+                  space menu); a row with one shows its check at the end instead. */}
+              <span style={{ display: 'flex', width: it.lead ? 18 : 16, flex: '0 0 auto', color: it.danger ? 'var(--ink-coral)' : 'var(--text-muted)' }}>
+                {it.lead ? it.lead : it.checked ? <Icon name="check" size={15} /> : it.icon ? <Icon name={it.icon} size={15} /> : null}
               </span>
-              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap' }}>{it.label}</span>
+              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.label}</span>
               {it.hint ? <span style={{ color: 'var(--text-faint)', fontSize: 'var(--fs-body-sm)' }}>{it.hint}</span> : null}
+              {it.lead && it.checked ? <Icon name="check" size={15} color="var(--text-title)" /> : null}
               {sub ? <Icon name="chevron-right" size={14} color="var(--text-faint)" /> : null}
             </button>
             {sub && on ? (
