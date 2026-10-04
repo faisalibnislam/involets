@@ -252,7 +252,9 @@ function MethodForm({ open, draft, onChange, onClose, onSave, offerSave }) {
 }
 
 /* -------------------------------------------------- settings: the shelf --- */
-function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault }) {
+/* `readOnly`: a sentence saying why (a company's member reads its methods);
+   with it there is nothing to add, edit or delete. */
+function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault, readOnly }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
       <Card padding="lg">
@@ -260,10 +262,10 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault }) {
           <span style={{ flex: '1 1 260px', minWidth: 0 }}>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Payment methods</h2>
             <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-              The payment details you commonly put on your invoices. Saved here so you don't type them twice.
+              {readOnly || "The payment details you commonly put on your invoices. Saved here so you don't type them twice."}
             </p>
           </span>
-          <Button size="sm" iconLeft="plus" onClick={onAdd}>Add payment method</Button>
+          {readOnly ? null : <Button size="sm" iconLeft="plus" onClick={onAdd}>Add payment method</Button>}
         </div>
 
         {methods.length === 0 ? (
@@ -271,8 +273,8 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault }) {
             icon="landmark"
             tint="sky"
             title="Nothing saved yet"
-            description="Add your bank details or a payment link and it will be one click on every invoice from now on."
-            action={<Button variant="secondary" iconLeft="plus" onClick={onAdd}>Add payment method</Button>}
+            description={readOnly ? 'Its owner or an admin adds them here.' : 'Add your bank details or a payment link and it will be one click on every invoice from now on.'}
+            action={readOnly ? null : <Button variant="secondary" iconLeft="plus" onClick={onAdd}>Add payment method</Button>}
           />
         ) : (
           <Card padding="none" style={{ overflow: 'hidden' }}>
@@ -296,15 +298,15 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault }) {
                     </span>
                     <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summarise(m)}</span>
                   </span>
-                  <Button size="sm" variant="ghost" iconLeft="pencil" onClick={() => onEdit(m)}>Edit</Button>
-                  <DropdownMenu
+                  {readOnly ? null : <Button size="sm" variant="ghost" iconLeft="pencil" onClick={() => onEdit(m)}>Edit</Button>}
+                  {readOnly ? null : <DropdownMenu
                     trigger={<IconButton icon="ellipsis" label={titleOf(m) + ' options'} variant="ghost" size="sm" />}
                     items={[
                       { label: m.default ? 'Remove as default' : 'Make default', icon: 'star', onSelect: () => onDefault(m.default ? null : m.id) },
                       { divider: true },
                       { label: 'Delete', icon: 'trash-2', danger: true, onSelect: () => onDelete(m) },
                     ]}
-                  />
+                  />}
                 </div>
               );
             })}

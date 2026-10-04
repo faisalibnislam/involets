@@ -3705,14 +3705,21 @@ const ACCENTS = ['#4F5CB2', '#3B6E96', '#4C7749', '#A45C37', '#A64D47', '#8E7020
 /* The rail, in the order a freelancer would set a desk up: the business
    first, then how it bills, then the desk itself, then the account. */
 const SETTINGS_SECTIONS = [
-  { id: 'business', label: 'Company', icon: 'building-2', tint: 'peach' },
+  /* Companies in the personal space, where it lists them all; Company in a
+     company's own space, where it is that company. */
+  { id: 'business', label: 'Company', labelPersonal: 'Companies', icon: 'building-2', tint: 'peach' },
+  /* In the personal space Company lists your companies, and your own
+     letterhead and invoice branding are here; in a company's space its
+     details are on Company and its logo, colours and type here. */
+  { id: 'brand', label: 'Branding', icon: 'palette', tint: 'lavender' },
   { id: 'invoicing', label: 'Invoicing', icon: 'file-text', tint: 'sage' },
   { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
   { id: 'wallpaper', label: 'Wallpaper', icon: 'image', tint: 'sky' },
   { id: 'payments', label: 'Payment', icon: 'landmark', tint: 'sage' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', tint: 'butter' },
-  { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender' },
-  { id: 'account', label: 'Account', icon: 'shield', tint: 'cream' },
+  { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender', personal: true },
+  /* sign-in, security, devices and deleting the account are the person's */
+  { id: 'account', label: 'Account', icon: 'shield', tint: 'cream', personal: true },
   /* the plan is the person's, so it is only in the personal space */
   { id: 'plan', label: 'Plan', icon: 'credit-card', tint: 'sage', personal: true },
 ];
@@ -3829,7 +3836,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const canEdit = !company || company.role === 'owner' || company.role === 'admin';
   const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company));
   const asked = tabProp || ownTab;
-  const tab = asked === 'team' || (asked === 'plan' && company) ? 'business' : asked;
+  const tab = asked === 'team' || ((asked === 'plan' || asked === 'account' || asked === 'profile') && company) ? 'business' : asked;
   const setTab = onTab || setOwnTab;
   /* The details on show: the person's own business through the desk's
      state, or the company's straight off IV.business, which the backend
@@ -3847,6 +3854,22 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const phone = window.usePhone ? window.usePhone() : false;
   const [phoneList, setPhoneList] = React.useState(tab === 'business');
   const pick = (id) => { setTab(id); setPhoneList(false); };
+
+  /* Export is the space's: on Account in the personal space, and on a
+     company's Company tab (Account is the person's, so a company has none). */
+  const exportCard = (
+    <Card padding="lg">
+      <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 6 }}>Export</h2>
+      <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>{company ? 'Everything ' + company.name + ' has tracked and invoiced, as CSV.' : 'Everything you have tracked and invoiced, as CSV.'}</p>
+      <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+        <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('entries')}>Time entries</Button>
+        <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('invoices')}>Invoices</Button>
+        {/* Everything is the one export worth a second factor: it is
+           the whole business in one file. */}
+        <Button variant="ghost" size="sm" iconLeft="download" onClick={() => gate.request('Exporting everything', () => runExport('all'))}>Everything</Button>
+      </div>
+    </Card>
+  );
 
   return (
     <React.Fragment>
@@ -3878,7 +3901,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, flex: '0 0 auto', borderRadius: 'var(--radius-sm)', background: 'var(--paper-' + sec.tint + ')', color: 'var(--ink-' + sec.tint + ')' }}>
                   <Icon name={sec.icon} size={14} />
                 </span>
-                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: on && !phone ? 'var(--fw-medium)' : 'var(--fw-regular)', color: on || phone ? 'var(--text-title)' : 'var(--text-secondary)' }}>{sec.label}</span>
+                <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: on && !phone ? 'var(--fw-medium)' : 'var(--fw-regular)', color: on || phone ? 'var(--text-title)' : 'var(--text-secondary)' }}>{(!company && sec.labelPersonal) || sec.label}</span>
                 {on || phone ? <Icon name="chevron-right" size={13} color="var(--text-faint)" /> : null}
               </button>
             );
@@ -3899,6 +3922,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
           window.IVTEAM && window.IVTEAM.PlanSettings ? <window.IVTEAM.PlanSettings onToast={onToast} /> : null
         ) : tab === 'payments' ? (
           <window.IVPAY.PaymentMethodsScreen
+            readOnly={company && !canEdit ? company.name + "'s payment methods, printed on its invoices. " + lockHint : null}
             methods={payMethods || []}
             onAdd={onPayAdd}
             onEdit={onPayEdit}
@@ -3969,7 +3993,22 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
               </div>
             </Card>
           </div>
-        ) : tab === 'business' ? (
+        ) : tab === 'business' && !company ? (
+          window.IVTEAM && window.IVTEAM.CompanyList
+            ? <window.IVTEAM.CompanyList onToast={onToast} onPlan={() => setTab('plan')} />
+            : null
+        ) : tab === 'brand' && company ? (
+          /* A company's logo, colours and type, on their own tab. Its owner
+             and admins change them; for a member the desk refuses (brandNow). */
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {!canEdit ? (
+              <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{company.name}'s branding is on every invoice it sends. {lockHint}</p>
+            ) : null}
+            <div style={!canEdit ? { pointerEvents: 'none' } : undefined}>
+              <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
+            </div>
+          </div>
+        ) : tab === 'business' || tab === 'brand' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div>
               <Card padding="lg">
@@ -4018,37 +4057,43 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
 
             </div>
 
-            {/* Brand is the same subject seen from the document's side, so it
-                sits under the identity fields rather than in its own section.
-                In a company it is the company's own (the desk hands it in). */}
-            <div style={{ marginTop: 4 }}>
-              <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
-            </div>
+            {/* In the personal space Branding is your letterhead and its look
+                together; in a company the look has a Branding tab of its own. */}
+            {!company ? (
+              <div style={{ marginTop: 4 }}>
+                <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
+              </div>
+            ) : null}
 
-            {window.IVTEAM && window.IVTEAM.CompanyExtras ? (
+            {company && window.IVTEAM && window.IVTEAM.CompanyExtras ? (
               <window.IVTEAM.CompanyExtras onToast={onToast} onPlan={() => setTab('plan')} />
             ) : null}
+            {company ? exportCard : null}
           </div>
         ) : tab === 'invoicing' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
+            {company && !canEdit ? (
+              <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{company.name}'s invoice defaults. {lockHint}</p>
+            ) : null}
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 20 }}>Defaults</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-                <Input id="s-prefix" label="Number prefix" value={IV.business.invoicePrefix || 'INV-'} onChange={(e) => setInvoiceDefault('invoicePrefix', e.target.value)} />
-                <Input id="s-next" label="Next number" value={String(IV.business.invoiceNext == null ? 1 : IV.business.invoiceNext)} onChange={(e) => setInvoiceDefault('invoiceNext', e.target.value.replace(/\D/g, ''))} hint={'Next invoice: ' + window.IVINV.nextNumber()} />
+              {/* a member reads these: the pickers take no pointer, the fields no typing */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16, pointerEvents: company && !canEdit ? 'none' : undefined }}>
+                <Input id="s-prefix" label="Number prefix" {...locked} value={IV.business.invoicePrefix || 'INV-'} onChange={(e) => setInvoiceDefault('invoicePrefix', e.target.value)} />
+                <Input id="s-next" label="Next number" {...locked} value={String(IV.business.invoiceNext == null ? 1 : IV.business.invoiceNext)} onChange={(e) => setInvoiceDefault('invoiceNext', e.target.value.replace(/\D/g, ''))} hint={'Next invoice: ' + window.IVINV.nextNumber()} />
                 <window.IVCUR.CurrencyPicker
                   id="s-cur"
                   label="Currency"
                   hint="Held as an ISO code, so a shared symbol is never ambiguous"
                   value={(window.IV.business.currencyCode) || 'USD'}
                   recent={recentCur}
-                  onChange={onCurrency}
+                  onChange={(v) => { if (company && !canEdit) return; onCurrency(v); }}
                 />
                 <C.StatePicker id="s-terms" label="Payment terms" options={['14 days', '30 days', 'On receipt']} value={IV.business.paymentTerms || '14 days'} onChange={(v) => setInvoiceDefault('paymentTerms', typeof v === 'string' ? v : (v && v.target ? v.target.value : v))} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                <Input id="s-taxname" label="Tax name" value={IV.business.taxLabel || ''} onChange={(e) => setInvoiceDefault('taxLabel', e.target.value)} />
-                <Input id="s-taxrate" label="Tax rate" value={String(IV.business.taxRate == null ? '' : IV.business.taxRate) + '%'} onChange={(e) => setInvoiceDefault('taxRate', Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)} />
+                <Input id="s-taxname" label="Tax name" {...locked} value={IV.business.taxLabel || ''} onChange={(e) => setInvoiceDefault('taxLabel', e.target.value)} />
+                <Input id="s-taxrate" label="Tax rate" {...locked} value={String(IV.business.taxRate == null ? '' : IV.business.taxRate) + '%'} onChange={(e) => setInvoiceDefault('taxRate', Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)} />
               </div>
             </Card>
             <Card padding="lg">
@@ -4335,17 +4380,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
               {window.IV2FA && window.IV2FA.Sessions ? <window.IV2FA.Sessions onToast={onToast} /> : null}
             </Card>
 
-            <Card padding="lg">
-              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 6 }}>Export</h2>
-              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>Everything you have tracked and invoiced, as CSV.</p>
-              <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
-                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('entries')}>Time entries</Button>
-                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('invoices')}>Invoices</Button>
-                {/* Everything is the one export worth a second factor: it is
-                   the whole business in one file. */}
-                <Button variant="ghost" size="sm" iconLeft="download" onClick={() => gate.request('Exporting everything', () => runExport('all'))}>Everything</Button>
-              </div>
-            </Card>
+            {exportCard}
 
             {/* The real thing now (involets-2fa.jsx): it asks for the address
                 typed back and, on a 2FA account, a code, then deletes. */}

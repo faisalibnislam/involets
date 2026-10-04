@@ -291,9 +291,15 @@ members (`canEdit` in `SettingsScreen`; `desk:save` keeps only `invoiceNext` fro
 write). Settings → Company there is the company alone: `CompanyHead` (picture, name, people count), its
 details (name — which renames the space when the field is left — contact person, address, email, phone,
 website, tax ID, registration number, all printed via `IV.letterExtra` on the sheet, the Brand preview
-and the PDF), its branding, its people, and "create another". It never lists every company. In the
-personal space it is your own business, invitations and "create a company". **Plan** is its own tab,
-shown only in the personal space. A company's branding and payment methods are on its business row
+and the PDF), its people, and "create another"; its logo, colours and type are on its own **Branding**
+tab. It never lists every company. In the
+personal space the tab is called **Companies** and lists the companies you own and, apart, the ones you have
+joined, each with Switch and the joined ones with Leave (`IVTEAM.CompanyList`; leaving anywhere goes through
+`IVTEAM.LeaveCompany`, which asks for "leave" typed back), the
+invitations and "create a company"; your own letterhead and invoice branding are together on
+**Branding** (tab id `brand`), and **Plan** is its own tab. Plan, Profile and Account are the person's and show only in the personal
+space (a request for one in a company's space opens Company); a company's Export card is at the foot
+of its Company tab instead (`exportCard`). A company's branding and payment methods are on its business row
 (`brand`, `payMethods`; `brandNow`/`payNow` in `involets-desktop.jsx`); the personal space keeps its own
 in the desk state as before. The person's own name and occupation are never a company's: the backend
 puts the personal ones on `IV.business` in a company's space and never sends them as the company's, and

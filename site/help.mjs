@@ -355,10 +355,10 @@ export const ARTICLES = [
   {
     slug: 'brand-your-invoices', topic: 'invoices',
     title: 'Put your brand on your invoices',
-    summary: 'Add your logo, pick an ink colour and choose typefaces in the Brand app.',
+    summary: 'Add your logo, pick an ink colour and choose typefaces in Settings, Branding.',
     keywords: 'brand logo font typeface colour color design invoice look custom',
     body: `
-<p>Open ${ui('Brand')} (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>) and switch from the Involets default to your own. A preview of an invoice changes as you go.</p>
+<p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its logo, colours and type are under ${path('Settings', 'Branding')} and its details under ${path('Settings', 'Company')}.</p>
 <ul>
   <li><strong>Logo</strong>: PNG, JPEG, SVG or WebP, up to 1 MB.</li>
   <li><strong>Ink colour</strong>: one of seven, or any colour by its hex code.</li>
@@ -394,7 +394,7 @@ export const ARTICLES = [
     summary: 'Download your time, invoices, projects and clients as CSV files.',
     keywords: 'export download backup csv spreadsheet excel data leave move',
     body: `
-<p>In ${path('Settings', 'Account')}, the ${ui('Export')} card has three buttons:</p>
+<p>In your personal space the ${ui('Export')} card is in ${path('Settings', 'Account')}; in a company's space it is at the foot of ${path('Settings', 'Company')} and exports that company's work. It has three buttons:</p>
 <ul>
   <li>${ui('Time entries')} downloads <code>involets-time-entries.csv</code>.</li>
   <li>${ui('Invoices')} downloads <code>involets-invoices.csv</code> and <code>involets-invoice-lines.csv</code>.</li>
@@ -435,10 +435,10 @@ export const ARTICLES = [
   <li>Press ${ui('Upgrade: $6 a month')}, or choose the yearly price to pay $60 a year.</li>
   <li>Stripe's checkout page opens. Enter your card there and confirm.</li>
   <li>You come back to the desk, on ${path('Settings', 'Plan')}. The plan switches on a moment later, when Stripe confirms it.</li>
-  <li>Choose ${ui('Start a company…')} from the space menu at the top left of the desk, type the company's name and press ${ui('Create company')}.</li>
+  <li>Choose ${ui('New company…')} from the space menu at the top left of the desk, or open ${path('Settings', 'Companies')}. Type the company's name and press ${ui('Create company')}.</li>
 </ol>
 <p>The desk switches to the new company's space straight away. It starts empty, with its own details, invoice branding, payment methods and numbering. Fill them in under ${path('Settings', 'Company')} while you are in its space: see <a href="/help/company-details">Your company's details</a>.</p>
-<div class="note tint-sky"><b>More than one company</b>One Company plan covers every company you start. To add another, choose ${ui('New company…')} from the space menu, or create another from ${path('Settings', 'Company')}. Being a member of someone else's company costs you nothing.</div>
+<div class="note tint-sky"><b>More than one company</b>One Company plan covers every company you start. To add another, choose ${ui('New company…')} from the space menu, or create another from ${path('Settings', 'Companies')} in your personal space, which lists every company you are in, each with a ${ui('Switch')} button. Being a member of someone else's company costs you nothing.</div>
 <p>Next: <a href="/help/invite-people-to-your-company">invite your people</a>.</p>`,
   },
   {
@@ -456,7 +456,7 @@ export const ARTICLES = [
 <h2>What is printed on its invoices</h2>
 <p>The company's name and picture, its address, a contact person and their designation, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
 <h2>Branding</h2>
-<p>The logo, colours and type on the company's invoices, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
+<p>The logo, colours and type on the company's invoices, under ${path('Settings', 'Branding')} in its space, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
 <h2>Payment methods</h2>
 <p>How the company's clients pay it, printed at the foot of its invoices. See <a href="/help/payment-details">payment details</a> for the kinds you can add.</p>
 <h2>Numbering and defaults</h2>
@@ -572,7 +572,7 @@ export const ARTICLES = [
     keywords: 'leave company team remove member kick out delete member quit exit',
     body: `
 <h2>Leave a company</h2>
-<p>Switch to the company's space, open ${path('Settings', 'Company')} and press ${ui('Leave company')}. The desk goes back to your personal space. The owner cannot leave their own company.</p>
+<p>In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Leave')} beside the company under Companies you have joined. Or switch to the company's space, open ${path('Settings', 'Company')} and press ${ui('Leave company')}. Either way you are asked first: type <code>leave</code> and press ${ui('Leave company')}. The desk goes back to your personal space. The time you tracked there stays with the company. The owner cannot leave their own company.</p>
 <h2>Remove someone</h2>
 <p>In ${path('Settings', 'Company')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
 <h2>What happens to their work</h2>
@@ -662,7 +662,7 @@ export const ARTICLES = [
 <p>Two-factor sign-in asks for a code from an authenticator app, such as 1Password, Google Authenticator or Authy, as well as your password.</p>
 <h2>Set it up</h2>
 <ol>
-  <li>Go to ${path('Settings', 'Account')} and find ${ui('Authenticator app')} under Security. Press ${ui('Set it up')}.</li>
+  <li>In your personal space, go to ${path('Settings', 'Account')} and find ${ui('Authenticator app')} under Security. Press ${ui('Set it up')}.</li>
   <li>Scan the QR code with your authenticator app. If you cannot scan, type the ${ui('Setup key')} into the app instead.</li>
   <li>Enter the six-digit code the app shows.</li>
   <li>Save your ten recovery codes. ${ui('Download')} keeps them as a text file. Then press ${ui('I have kept them')}.</li>
@@ -685,7 +685,7 @@ export const ARTICLES = [
     summary: 'Check where you are signed in and end any of those sign-ins.',
     keywords: 'devices sessions signed in sign out log out everywhere browser lost stolen',
     body: `
-<p>${path('Settings', 'Account')} lists every browser and app signed in to your account under Security, with roughly where each one is. The one you are using is marked ${ui('This device')}.</p>
+<p>${path('Settings', 'Account')}, in your personal space, lists every browser and app signed in to your account under Security, with roughly where each one is. The one you are using is marked ${ui('This device')}.</p>
 <ul>
   <li>Press ${ui('Sign out')} beside a device to end that sign-in.</li>
   <li>Press ${ui('Sign out everywhere else')} to end every sign-in except this one.</li>
@@ -698,7 +698,7 @@ export const ARTICLES = [
     summary: 'Both are in Settings, and a new email address is confirmed with a code.',
     keywords: 'change email address password update new login',
     body: `
-<p>Both are in ${path('Settings', 'Account')}, under Sign-in.</p>
+<p>Both are in ${path('Settings', 'Account')}, under Sign-in, in your personal space.</p>
 <h2>Email address</h2>
 <p>Type the new address and save. Involets sends an eight-digit code to the new address, and nothing changes until you enter it, so a typo cannot lock you out.</p>
 <h2>Password</h2>
@@ -713,7 +713,7 @@ export const ARTICLES = [
     body: `
 <p>Deleting your account removes it and everything in it: projects, clients, time entries, invoices, the trash, your settings and brand, installed apps, and your support tickets. It cannot be undone, so <a href="/help/export-your-data">export your data</a> first if you want a copy.</p>
 <ol>
-  <li>Go to ${path('Settings', 'Account')} and press ${ui('Delete')} under Delete account.</li>
+  <li>In your personal space, go to ${path('Settings', 'Account')} and press ${ui('Delete')} under Delete account.</li>
   <li>Type your email address to confirm.</li>
   <li>If two-factor is on, enter a code from your authenticator app.</li>
   <li>Press ${ui('Delete my account')}.</li>
