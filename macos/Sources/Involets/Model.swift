@@ -78,7 +78,7 @@ struct Snapshot: Decodable {
     init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
       id = ((try? c.decodeIfPresent(String.self, forKey: .id)) ?? nil) ?? ""
-      name = ((try? c.decodeIfPresent(String.self, forKey: .name)) ?? nil) ?? "Team"
+      name = ((try? c.decodeIfPresent(String.self, forKey: .name)) ?? nil) ?? "Company"
       mark = try? c.decodeIfPresent(String.self, forKey: .mark) ?? nil
       active = ((try? c.decodeIfPresent(Bool.self, forKey: .active)) ?? nil) ?? true
     }

@@ -106,8 +106,8 @@ export function render({ subject, name, lines = [], action = null, appUrl, footn
     <tr><td style="padding:24px 32px 28px;">
       <hr style="border:none;border-top:1px solid ${T.rule};margin:0 0 14px;">
       <p style="margin:0;font:400 13px/1.55 ${SANS};color:${T.quiet};">
-        Involets is time tracking and invoicing for freelancers and small teams. It is free
-        for personal use; the Team plan is $6 a month for the whole team.
+        Involets is time tracking and invoicing for freelancers and small companies. It is free
+        for personal use; the Company plan is $6 a month for every company you run.
       </p>
       <p style="margin:10px 0 0;font:400 12px/1.5 ${SANS};color:${T.faint};">
         ${esc(footnote || 'You are getting this because of something that happened on your desk. Manage what Involets sends you in Settings.')}
@@ -145,6 +145,6 @@ export function plain({ subject, name, lines = [], action = null, appUrl, code =
   lines.forEach((l) => out.push(l, ''));
   if (action) out.push(`${action.label}: ${actionUrl(action, appUrl)}`, '');
   if (code) out.push(`Or type this code instead: ${code}`, '');
-  out.push('Involets is time tracking and invoicing for freelancers and small teams. Free for personal use; Team is $6 a month for the whole team.');
+  out.push('Involets is time tracking and invoicing for freelancers and small companies. Free for personal use; the Company plan is $6 a month for every company you run.');
   return out.join('\n');
 }

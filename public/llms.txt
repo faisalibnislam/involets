@@ -1,14 +1,14 @@
 # Involets
 
-> Time tracking and invoicing for freelancers and small teams: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, reports, and shared team spaces. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. Personal use is free with every feature and no card; the Team plan is $6 a month or $60 a year for a whole team of up to 30 people, not per seat.
+> Time tracking and invoicing for freelancers and small companies: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, reports, recurring invoices, and shared company spaces. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. Personal use is free with every feature and no card; the Company plan is $6 a month or $60 a year for every company a person runs, each with up to 30 people, not per seat.
 
-Involets is built for people who bill by the hour or by the project, alone or in a small team. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar, and a Mac app puts it in the menu bar.
+Involets is built for people who bill by the hour or by the project, alone or in a small company. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar, and a Mac app puts it in the menu bar.
 
 ## Plans
 
-- [Pricing](https://www.involets.com/pricing): Personal is free; Team is $6 a month or $60 a year for up to 30 people, with a feature-by-feature comparison
-- [Teams](https://www.involets.com/features/teams): a shared space for a team's clients, projects, time and invoices, project owners, and owner, admin and member roles
-- [Personal and Team plans](https://www.involets.com/help/plans-and-pricing)
+- [Pricing](https://www.involets.com/pricing): Personal is free; the Company plan is $6 a month or $60 a year, up to 30 people in each company, with a feature-by-feature comparison
+- [Companies](https://www.involets.com/features/companies): a shared space for a company's clients, projects, time and invoices, with its own details, branding and payment methods on its invoices, project owners, and owner, admin and member roles
+- [Personal and Company plans](https://www.involets.com/help/plans-and-pricing)
 
 ## Product
 
@@ -36,9 +36,10 @@ Involets is built for people who bill by the hour or by the project, alone or in
 - [Create your account and send your first invoice](https://www.involets.com/help/getting-started)
 - [Start and stop the timer](https://www.involets.com/help/start-and-stop-the-timer)
 - [Create an invoice](https://www.involets.com/help/create-an-invoice)
-- [Start a team](https://www.involets.com/help/start-a-team)
-- [Invite people to your team](https://www.involets.com/help/invite-people-to-your-team)
-- [Change or cancel the Team plan](https://www.involets.com/help/manage-or-cancel-your-team-plan)
+- [Start a company](https://www.involets.com/help/start-a-company)
+- [Your company's details](https://www.involets.com/help/company-details)
+- [Invite people to your company](https://www.involets.com/help/invite-people-to-your-company)
+- [Change or cancel the Company plan](https://www.involets.com/help/manage-or-cancel-your-company-plan)
 - [Export your data](https://www.involets.com/help/export-your-data)
 
 ## Legal

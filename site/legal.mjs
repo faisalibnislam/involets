@@ -251,7 +251,7 @@ const MAC_FAQ = [
   { q: 'Is the Involets Mac app free?', a: '<p>Yes. It is part of Involets on both plans, and works with a free Personal account.</p>' },
   { q: 'Which Macs does it run on?', a: '<p>Any Mac with macOS 13 Ventura or later, Apple silicon or Intel. It is one download for both.</p>' },
   { q: 'Do I need the Chrome extension as well?', a: '<p>No. Either one is enough, and they are the same timer: start it in the menu bar and stop it in Chrome, or the other way round.</p>' },
-  { q: 'Does it track team time?', a: '<p>Yes. If you are in a team, switch to its space under the panel’s head and the timer tracks against the team’s projects.</p>' },
+  { q: 'Does it track a company’s time?', a: '<p>Yes. If you are in a company, switch to its space under the panel’s head and the timer tracks against the company’s projects.</p>' },
   { q: 'How do I remove it?', a: '<p>Quit it from its menu, then drag Involets from your Applications folder to the Bin. Your time is in your account, not on the Mac, so nothing is lost.</p>' },
 ];
 
@@ -348,7 +348,7 @@ function notFound() {
 <section class="section-tight" style="padding-top:0">
   <div class="wrap">
     <div class="cards four">
-      ${[['/features', 'Features', 'Everything Involets does'], ['/pricing', 'Pricing', 'Free, or $6 a month for a team'], ['/help', 'Help centre', 'Step-by-step answers'], ['/support', 'Support', 'Ask a person']].map(([h, t, d]) => `<a class="card" href="${h}"><h2 class="card-h">${t}</h2><p>${d}</p><span class="go">Go ${arrow()}</span></a>`).join('\n      ')}
+      ${[['/features', 'Features', 'Everything Involets does'], ['/pricing', 'Pricing', 'Free, or $6 a month for your company'], ['/help', 'Help centre', 'Step-by-step answers'], ['/support', 'Support', 'Ask a person']].map(([h, t, d]) => `<a class="card" href="${h}"><h2 class="card-h">${t}</h2><p>${d}</p><span class="go">Go ${arrow()}</span></a>`).join('\n      ')}
     </div>
   </div>
 </section>`;
@@ -371,7 +371,7 @@ export function legalPages() {
     docPage({
       route: '/terms', fn: 'Terms',
       title: 'Terms of service · Involets',
-      description: 'The terms you agree to by using Involets: free for personal use, the Team plan at $6 a month for a whole team, and your data is yours.',
+      description: 'The terms you agree to by using Involets: free for personal use, the Company plan at $6 a month, not per person, and your data is yours.',
       other: 'What we hold and what we never look at is in the <a href="/privacy">privacy policy</a>.',
     }),
     support(),

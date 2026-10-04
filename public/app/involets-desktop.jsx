@@ -771,7 +771,7 @@ function Desk(props) {
   const myMemberId = () => (window.IVDB && window.IVDB.auth && window.IVDB.auth.userId ? window.IVDB.auth.userId() : '');
   /* Back from Stripe's checkout (api/billing/checkout.js): ?team=welcome
      after paying, ?team=cancelled after backing out. The plan itself is
-     switched on by Stripe's webhook, a moment later; Settings → Team shows it
+     switched on by Stripe's webhook, a moment later; Settings → Plan shows it
      arrive. */
   React.useEffect(() => {
     let back = '';
@@ -782,10 +782,11 @@ function Desk(props) {
       url.searchParams.delete('team');
       window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     } catch (e) { /* leave the address as it is */ }
-    setSettingsTab('team');
+    if (window.IVDB && window.IVDB.space && window.IVDB.space() && window.IVDB.setSpace) window.IVDB.setSpace('');
+    setSettingsTab('plan');
     open('settings');
     setToast(back === 'welcome'
-      ? { tone: 'success', message: 'Payment received. Your Team plan switches on in a moment.' }
+      ? { tone: 'success', message: 'Payment received. Your Company plan switches on in a moment.' }
       : { tone: 'neutral', message: 'Checkout cancelled. Nothing was charged.' });
   }, []);
   /* A recurring project's schedule lives in the draft beside the project's
@@ -925,7 +926,11 @@ function Desk(props) {
      edit would write the sample into the account before pull() has answered. */
   const bizFirst = React.useRef(true);
   React.useEffect(() => {
-    Object.assign(IV.business, biz);
+    /* In a company's space IV.business is the company's: only the person's
+       own name and occupation (what the menu bar and greeting say) go on
+       it, and the backend never saves those as the company's. */
+    if (window.IVDB && window.IVDB.team) Object.assign(IV.business, { ownerName: biz.ownerName, occupation: biz.occupation });
+    else Object.assign(IV.business, biz);
     if (bizFirst.current) { bizFirst.current = false; return; }
     if (IV.bump) IV.bump();
   }, [biz]);
@@ -938,8 +943,11 @@ function Desk(props) {
   React.useEffect(() => {
     if (!window.IVDB || !window.IVDB.subscribe) return undefined;
     const adopt = () => {
-      if (bizAdopted.current) return;
       if (!window.IVDB.online || !window.IVDB.auth || !window.IVDB.auth.session()) return;
+      /* Once, from the personal space's own record: a company's details are
+         never the desk's personal copy. A desk that opens in a company waits
+         until it is back in the personal space. */
+      if (bizAdopted.current || window.IVDB.team || !window.IVDB.hydrated) return;
       bizAdopted.current = true;
       setBiz({
         name: IV.business.name,
@@ -1068,6 +1076,32 @@ function Desk(props) {
      preference is published rather than threaded through six call sites. */
   React.useEffect(() => { window.IV_TRACK = track; }, [track]);
   const [payMethods, setPayMethods] = React.useState(blank ? [] : ((saved && saved.payMethods) || (noSample ? [] : PAY_SEED)));
+  /* A COMPANY HAS ITS OWN BRANDING AND PAYMENT METHODS. The personal space's
+     live in the desk's own state (brand, payMethods above), as they always
+     have; a company's are on its business record (IV.business.brand and
+     .payMethods), loaded and saved with the space. Everything that draws or
+     changes either goes through these, never the state directly. Only the
+     company's owner and admins change them; the server keeps it so. */
+  const companyNow = (window.IVDB && window.IVDB.team) || null;
+  const companyEdit = !companyNow || companyNow.role === 'owner' || companyNow.role === 'admin';
+  const companyRefuse = () => setToast({ tone: 'warning', message: 'Only ' + companyNow.name + "'s owner and admins can change this." });
+  const brandNow = companyNow ? Object.assign({}, BRAND_DEFAULT, IV.business.brand || {}) : brand;
+  const setBrandNow = (next) => {
+    if (!companyNow) { setBrand(next); return; }
+    if (!companyEdit) { companyRefuse(); return; }
+    const v = typeof next === 'function' ? next(brandNow) : next;
+    /* the record has a 1MB ceiling, and a logo is most of it */
+    if (v && v.logoFile && String(v.logoFile).length > 600000) { setToast({ tone: 'warning', message: 'Keep a company logo under 400KB' }); return; }
+    IV.business.brand = Object.assign({}, v);
+    if (IV.bump) IV.bump();
+  };
+  const payNow = companyNow ? (IV.business.payMethods || []) : payMethods;
+  const setPayNow = (fn) => {
+    if (!companyNow) { setPayMethods(fn); return; }
+    if (!companyEdit) { companyRefuse(); return; }
+    IV.business.payMethods = typeof fn === 'function' ? fn(payNow) : fn;
+    if (IV.bump) IV.bump();
+  };
   const [payDraft, setPayDraft] = React.useState(null);
   const [payPicking, setPayPicking] = React.useState(false);
   /* Shown once per page load, never again from a state change. */
@@ -1581,11 +1615,11 @@ function Desk(props) {
        exported from a phone came out in the product's default face however
        the brand was set. One place to read it from fixes that caller and the
        next one. */
-    IV.brand = brand;
-    if (brand.mode !== 'custom') return;
-    loadFont(brand.heading);
-    loadFont(brand.body);
-  }, [brand, brand.mode, brand.heading, brand.body]);
+    IV.brand = brandNow;
+    if (brandNow.mode !== 'custom') return;
+    loadFont(brandNow.heading);
+    loadFont(brandNow.body);
+  }, [JSON.stringify(brandNow)]);
 
   /* ⌘K / Ctrl-K anywhere on the desktop. */
   React.useEffect(() => {
@@ -2657,9 +2691,9 @@ function Desk(props) {
       }
       window.IVPDF.download(inv, {
         business: IV.business,
-        brand: brand,
+        brand: brandNow,
         client: IV.clients.filter((c) => c.id === inv.clientId)[0] || {},
-        payMethods: payMethods,
+        payMethods: payNow,
         pageSize: docPageSize,
         /* No currencySymbol: the invoice's own currency decides (involets-pdf.js). */
         issued: inv.issued,
@@ -2828,7 +2862,8 @@ function Desk(props) {
   const savePayMethod = (m) => {
     const id = m.id || 'pay-' + Math.random().toString(36).slice(2, 8);
     const row = Object.assign({}, m, { id: id, save: undefined });
-    setPayMethods((prev) => (prev.some((x) => x.id === id) ? prev.map((x) => (x.id === id ? row : x)) : prev.concat([row])));
+    if (companyNow && !companyEdit) { companyRefuse(); return; }
+    setPayNow((prev) => (prev.some((x) => x.id === id) ? prev.map((x) => (x.id === id ? row : x)) : prev.concat([row])));
     setToast({ tone: 'success', message: window.IVPAY.titleOf(row) + ' saved' });
   };
   const deletePayMethod = (m) => setConfirm({
@@ -2837,11 +2872,11 @@ function Desk(props) {
     confirmLabel: 'Delete',
     cancelLabel: 'Keep it',
     onConfirm: () => {
-      setPayMethods((prev) => prev.filter((x) => x.id !== m.id));
+      setPayNow((prev) => prev.filter((x) => x.id !== m.id));
       setToast({ tone: 'neutral', message: window.IVPAY.titleOf(m) + ' deleted' });
     },
   });
-  const setPayDefault = (id) => setPayMethods((prev) => prev.map((x) => Object.assign({}, x, { default: x.id === id })));
+  const setPayDefault = (id) => setPayNow((prev) => prev.map((x) => Object.assign({}, x, { default: x.id === id })));
 
   const getExtension = () => {
     try { window.open('/extension', '_blank', 'noopener,noreferrer'); } catch (e) {}
@@ -2974,7 +3009,7 @@ function Desk(props) {
       ...projectMenuItems(pr, w),
     ] })} />;
     if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} />;
-    if (w.app === 'brand') return <BrandScreen brand={brand} onChange={setBrand} onToast={setToast} />;
+    if (w.app === 'brand') return <BrandScreen brand={brandNow} onChange={setBrandNow} onToast={setToast} />;
     if (w.app === 'appstore') return (
       <S.AppStoreScreen
         view={storeView}
@@ -3023,16 +3058,16 @@ function Desk(props) {
         onTab={setSettingsTab}
         biz={biz}
         onBiz={(patch) => setBiz((cur) => Object.assign({}, cur, patch))}
-        brand={brand}
-        onBrand={setBrand}
+        brand={brandNow}
+        onBrand={setBrandNow}
         track={track}
         onTrack={patchTrack}
         avatar={avatar}
         avatarPhoto={avatarPhoto}
         onAvatar={(id) => { setAvatar(id); setAvatarPhoto(''); setToast({ tone: 'success', message: 'Picture changed' }); }}
         onAvatarPhoto={(url) => { setAvatarPhoto(url); setToast({ tone: url ? 'success' : 'neutral', message: url ? 'Photo set' : 'Photo removed' }); }}
-        payMethods={payMethods}
-        onPayAdd={() => setPayPicking(true)}
+        payMethods={payNow}
+        onPayAdd={() => (companyNow && !companyEdit ? companyRefuse() : setPayPicking(true))}
         onPayEdit={(m) => setPayDraft(Object.assign({}, m))}
         onPayDelete={deletePayMethod}
         onPayDefault={setPayDefault}
@@ -3047,8 +3082,8 @@ function Desk(props) {
     );
     if (w.app === 'projectDetail') return <S.ProjectDetailScreen onEditProject={editProject} onMove={(pr, t) => setMoveAsk({ project: pr, to: t })} onDuplicate={(pr) => duplicateProject(pr, w.key)} onAssignClient={(pr) => setClientPick(pr)} onOpenSheet={openSheet} onResumeEntry={resumeEntry} onToggleRunning={toggleTimer} onRowMenu={openMenu} onToast={setToast} onConfirm={setConfirm} project={w.record} running={running} timerMinutes={minutes} onBack={back} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} archived={!!(w.record && projectState.archived.indexOf(w.record.id) !== -1)} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} />;
     if (w.app === 'clientDetail') return <S.ClientDetailScreen client={w.record} onBack={back} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInvoice={(i) => navigate(w.key, 'invoicePreview', i)} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onDeleteClient={deleteClient} onNewProject={(cl) => { setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} onCreateInvoice={(pr) => navigate(w.key, 'createInvoice', pr)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
-    if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payMethods} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
-    if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brand} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} pageSize={docPageSize} onPageSize={setDocPageSize} />;
+    if (w.app === 'createInvoice') return <S.CreateInvoiceScreen onNewProject={() => setNewProject(true)} recentCur={recentCur} savedPay={payNow} onSavePay={savePayMethod} project={w.record} onBack={back} onToast={setToast} onCreated={noteInvoiceCreated} onPreview={(inv) => navigate(w.key, 'invoicePreview', inv && inv.id ? inv : IV.invoices[0])} />;
+    if (w.app === 'invoicePreview') return <S.InvoicePreviewScreen invoice={w.record} brand={brandNow} onBack={back} onToast={setToast} onMarkPaid={markPaid} onUnmarkPaid={unmarkPaid} onExport={exportInvoice} onDelete={deleteInvoice} pageSize={docPageSize} onPageSize={setDocPageSize} />;
     return <S.DashboardScreen onAddTime={() => openSheet({ mode: 'add' })} onNewProject={() => setNewProject(true)} onStartTimer={(pid) => { setTimerProject(pid); setRunning(true); }} avatar={avatar} avatarPhoto={avatarPhoto} timerMinutes={minutes} running={running} timerProject={timerProject} onView={open} onOpenProject={(pr) => open('projectDetail', pr)} onOpenInvoice={(i) => open('invoicePreview', i)} running={running} timerProject={timerProject} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onProjectMenu={(pr, pt) => openProjectMenu(pr, pt, w)} onArchiveProject={archiveProject} onToast={setToast} />;
   };
 
@@ -3113,7 +3148,7 @@ function Desk(props) {
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}><WallLayers w={wall} /></div>
         <div data-part="menubar" data-phone-bar="" data-phone-top="" style={phoneBar}>
           {window.IVTEAM && window.IVTEAM.SpaceMenu ? (
-            <window.IVTEAM.SpaceMenu onManage={() => { setSettingsTab('team'); phoneGo('settings'); }} onToast={setToast} />
+            <window.IVTEAM.SpaceMenu onManage={(t) => { if (t === 'plan' && window.IVDB.space && window.IVDB.space()) window.IVDB.setSpace(''); setSettingsTab(t || 'business'); phoneGo('settings'); }} onToast={setToast} />
           ) : <span style={{ display: 'inline-flex', paddingLeft: 8 }}><C.Wordmark height={20} /></span>}
           <span style={{ flex: 1 }} />
           {phoneBell(false)}
@@ -3263,7 +3298,7 @@ function Desk(props) {
 
         {/* Which space the desk is in: your own, or a team's (involets-team.jsx). */}
         {window.IVTEAM && window.IVTEAM.SpaceMenu ? (
-          <window.IVTEAM.SpaceMenu onManage={() => { setSettingsTab('team'); open('settings'); }} onToast={setToast} />
+          <window.IVTEAM.SpaceMenu onManage={(t) => { if (t === 'plan' && window.IVDB.space && window.IVDB.space()) window.IVDB.setSpace(''); setSettingsTab(t || 'business'); open('settings'); }} onToast={setToast} />
         ) : null}
 
         {/* the focused window, not a generic File / Edit / View row */}

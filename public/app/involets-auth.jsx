@@ -48,10 +48,10 @@ const ROOMY = 1014;
    Lifted verbatim from involet.app rather than rewritten, so the landing desk
    and the marketing site cannot drift into two voices. */
 const HERO = {
-  eyebrow: 'For freelancers and small teams',
+  eyebrow: 'For freelancers and small companies',
   headline: ['Simple time tracking.', 'Invoicing, alone or together.'],
   sub: 'Track your hours, send professional invoices, and spend more time doing what you love.',
-  marks: [['gift', 'Free for personal use, every feature'], ['users', 'Team: $6 a month for up to 30 people']],
+  marks: [['gift', 'Free for personal use, every feature'], ['building-2', 'Company: $6 a month for every company you run']],
 };
 
 /* icon, title, body, tint — and the app whose real screen sits above the
@@ -502,7 +502,7 @@ function AuthCard({ start, onDone, onHeight }) {
     body = (
       <React.Fragment>
         <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 1 of 4</div>
-        <AuthHead title="Create your desk" sub="Time tracking and invoicing for freelancers and small teams." />
+        <AuthHead title="Create your desk" sub="Time tracking and invoicing for freelancers and small companies." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Input id="auth-name" label="Your name" hint="This is the name your clients see on an invoice" autoComplete="name" placeholder="Mira Alvarez" value={name} error={err.name} onChange={(e) => { setName(e.target.value); if (err.name) setErr({}); }} />
           <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
@@ -932,7 +932,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
         <SectionHead
           eyebrow="What is in it"
           title="Six things, done properly."
-          sub="Everything a freelancer or a small team bills with. Nothing an accounting department would need."
+          sub="Everything a freelancer or a small company bills with. Nothing an accounting department would need."
         />
         {/* Wider than it was: a card carrying a picture of a screen needs the
             width to frame one, so two columns where there were three. */}
@@ -1326,7 +1326,7 @@ function Bar({ onNav, onDemo, onLogin, onSignup }) {
                 onClose={dismiss}
                 items={[
                   { id: 'card', label: 'No card to start', icon: 'gift', disabled: true },
-                  { id: 'team', label: 'Team: $6/mo for up to 30', icon: 'users', disabled: true },
+                  { id: 'team', label: 'Company: $6/mo, up to 30 people each', icon: 'building-2', disabled: true },
                   { divider: true },
                   { id: 'read', label: 'Read the detail', icon: 'arrow-down', onSelect: () => onNav('pricing') },
                   { id: 'start', label: 'Sign up', icon: 'arrow-right', accent: true, onSelect: onSignup },

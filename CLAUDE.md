@@ -6,7 +6,7 @@ rewriting of files you were not asked to touch.
 
 ## What this is
 
-Involets is invoicing and time tracking for freelancers and small teams, drawn as a **desktop environment**:
+Involets is invoicing and time tracking for freelancers and small companies, drawn as a **desktop environment**:
 wallpaper, menu bar, dock, widgets, draggable windows. Every screen opens in a window. There is
 a signed-out landing desk, a live desk, a staff console and an in-app App Store of add-on apps.
 
@@ -50,7 +50,7 @@ restyling raw HTML, and style against its tokens (`var(--*)`), never raw hex.
 | `app/involets-support-store.js` | `window.IVSUP` — support tickets: threads, statuses, notes, per-side unread marks. |
 | `app/involets-support.jsx` | `window.IVSUPUI` — the Support app on the desk, the console's queue and thread, and the console bell. |
 | `app/involets-2fa.jsx` | `window.IV2FA` — real TOTP (base32 + HMAC-SHA1 via Web Crypto), enrolment, recovery codes, and the gate. |
-| `app/involets-team.jsx` | `window.IVTEAM` — teams on the desk: the menu-bar space switcher, Settings → Team (plan, billing, members, invitations), the project owner picker and badges. |
+| `app/involets-team.jsx` | `window.IVTEAM` — companies on the desk: the menu-bar space switcher, Settings → Plan (`PlanSettings`), the company's head, people and "create another" under Settings → Company (`CompanyHead`, `CompanyExtras`), the project owner picker and badges. |
 | `app/involets-workbench.jsx` | `window.IVWB` — the console's app workbench (see below). |
 | `app/involets-appbuild.jsx` | `window.IVBUILD` — the Add-new-app workflow: the prompt, the build plan, the generation progress, the status vocabulary, the publish confirmation and the version history. |
 | `app/involets-auth.jsx` | Landing desk, marketing bands, login/sign-up/reset, landing widgets. |
@@ -73,7 +73,7 @@ behind it:
 | `convex/twofa.ts`, `convex/sessions.ts`, `convex/account.ts` | Two-factor (the secret never leaves the server), the device list and the unusual-sign-in rule, password and email changes. |
 | `convex/timer.ts` | The timer, entries and week snapshot behind `/api/timer*`, `/api/entries`, `/api/extension`. |
 | `convex/support.ts`, `convex/mail.ts`, `convex/admin.ts` | Tickets, the outbox (sent by the server, never a free relay), the staff console. |
-| `convex/teams.ts`, `convex/billing.ts` | Teams: membership, invitations, roles, the 30-person limit; and the Team plan as Stripe reports it (see "Teams and the Team plan"). |
+| `convex/teams.ts`, `convex/billing.ts` | Companies: membership, invitations, roles, the 30-person limit; and the Company plan as Stripe reports it (see "Companies and the Company plan"). |
 | `convex/migrate.ts`, `scripts/move-from-supabase.mjs` | The one-off move, idempotent on Supabase's ids. |
 | `api/_lib/convex.js` | The endpoints under `/api` call Convex with the CALLER's token; only recording a sign-in's country and filing an emailed reply use the deployment key. |
 
@@ -185,9 +185,9 @@ how to test an update locally.
   differ — text, the resize edges, not-allowed on a disabled control — stay. `app.html`
   carries the reasoning; the other documents and `extension/popup.css` repeat the rule
   because none of them see that CSS.
-- **Personal is free; Team is paid.** Personal is everything Involets does for one person, free, with
-  no card, and nothing in it is held back to sell Team. Team is $6 a month or $60 a year for a whole
-  team of up to 30 people, never per seat (prices live once, in `PLANS` in `site/layout.mjs`, and in
+- **Personal is free; the Company plan is paid.** Personal is everything Involets does for one person,
+  free, with no card, and nothing in it is held back to sell the plan. The Company plan is $6 a month or
+  $60 a year for every company a person runs, up to 30 people in each, never per seat (prices live once, in `PLANS` in `site/layout.mjs`, and in
   `api/_lib/stripe.js`). No donation ask — the Coffee app and the console's Donations pane were
   removed deliberately. The legal pages in `app/involets-pages.8.jsx` describe both plans, billing and
   cancellation; keep them true when either changes.
@@ -278,7 +278,26 @@ name dropped under 1100px and larger targets on a coarse pointer (the tablet blo
 **Signed out, the power-on screen** shows only the wallpaper, and after 700ms without the sign-in screen
 the card returns with a moving bar (`is-slow`), so a phone compiling the modules never looks stuck.
 
-## Teams and the Team plan
+## Companies and the Company plan
+
+**Company is the word people see; `team` is the word in the code.** Since October 2026 (1.10.00) what
+was a team is a company everywhere a person reads it (desk, emails, errors, the site, the help), and the
+Team plan is the Company plan. The tables, functions, ids, `plan: 'team'`, `?team=` and `IVTEAM` keep
+their names; do not rename them, and do not let the word "team" back into copy.
+
+**Settings follow the space.** Company, Invoicing and Payment are the space's: in a company's space they
+are the company's (`IV.business` as loaded for it), edited by its owner and admins and read-only for
+members (`canEdit` in `SettingsScreen`; `desk:save` keeps only `invoiceNext` from a member's business
+write). Settings → Company there is the company alone: `CompanyHead` (picture, name, people count), its
+details (name — which renames the space when the field is left — contact person, address, email, phone,
+website, tax ID, registration number, all printed via `IV.letterExtra` on the sheet, the Brand preview
+and the PDF), its branding, its people, and "create another". It never lists every company. In the
+personal space it is your own business, invitations and "create a company". **Plan** is its own tab,
+shown only in the personal space. A company's branding and payment methods are on its business row
+(`brand`, `payMethods`; `brandNow`/`payNow` in `involets-desktop.jsx`); the personal space keeps its own
+in the desk state as before. The person's own name and occupation are never a company's: the backend
+puts the personal ones on `IV.business` in a company's space and never sends them as the company's, and
+the desk's `biz` state is the personal space's only.
 
 **A space is personal or a team's.** The desk shows one space at a time (`IVDB.setSpace`, the
 menu-bar switcher in `involets-team.jsx`; remembered in `involet.space.v1`). `desk:load` and

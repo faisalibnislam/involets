@@ -282,6 +282,14 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   };
   /* What an invoice row says under the client: the project, and for a
      recurring draft the period it bills. */
+  /* The letterhead's last lines: the website, then the tax ID and the
+     registration number on one line. Empty ones print nothing. The sheet,
+     the Brand preview and the PDF all read them here. */
+  IV.letterExtra = function (b) {
+    b = b || {};
+    var ids = [b.taxId ? 'Tax ID ' + String(b.taxId).trim() : '', b.regNumber ? 'Reg. no. ' + String(b.regNumber).trim() : ''].filter(Boolean).join(' \u00b7 ');
+    return [String(b.website || '').trim(), ids].filter(Boolean);
+  };
   IV.invoiceProjectLine = function (inv) {
     var when = IV.invoicePeriod(inv);
     return when ? (inv.project || '') + ' \u00b7 ' + when : (inv.project || '');

@@ -3153,7 +3153,7 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
   const contact = [biz0.contactName, biz0.contactTitle].filter(Boolean).join(' · ');
   const docBusiness = Object.assign({}, IV.business, {
     logo: br.logo === 'uploaded' && br.logoFile ? br.logoFile : undefined,
-    address: [contact, IV.business.address].filter(Boolean).join('\n'),
+    address: [contact, IV.business.address].concat(IV.letterExtra ? IV.letterExtra(IV.business) : []).filter(Boolean).join('\n'),
   });
   /* Custom properties, not a fontFamily: the sheet styles every line with
      var(--font-serif) / var(--font-sans) internally, so redefining them on the
@@ -3712,8 +3712,9 @@ const SETTINGS_SECTIONS = [
   { id: 'payments', label: 'Payment', icon: 'landmark', tint: 'sage' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', tint: 'butter' },
   { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender' },
-  { id: 'team', label: 'Team', icon: 'users', tint: 'sky' },
   { id: 'account', label: 'Account', icon: 'shield', tint: 'cream' },
+  /* the plan is the person's, so it is only in the personal space */
+  { id: 'plan', label: 'Plan', icon: 'credit-card', tint: 'sage', personal: true },
 ];
 
 /* Every zone the browser knows — 400-odd, and current, because it comes from
@@ -3779,6 +3780,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
     return d.getDate() + ' ' + (IV.MONTHS_SHORT || [])[d.getMonth()] + ' ' + d.getFullYear();
   })();
   const setInvoiceDefault = (key, value) => {
+    const co = window.IVDB && window.IVDB.team;
+    if (co && co.role !== 'owner' && co.role !== 'admin') return;
     IV.business[key] = key === 'invoiceNext' ? Math.max(1, parseInt(value, 10) || 1) : value;
     if (IV.bump) IV.bump();
     bumpDefaults();
@@ -3817,12 +3820,30 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const f1Name = (files) => files[0].name.replace(/^involets-|\.csv$/g, '').replace(/-/g, ' ') + ' exported';
   const [ownTab, setOwnTab] = React.useState('business');
   const notif = notifProp || {};
-  const tab = tabProp || ownTab;
+  /* WHICH SPACE these settings are for. Company, Invoicing and Payment are
+     the space's: in a company's space they are the company's, which its
+     owner and admins change and its members read. Plan is the person's and
+     shows only in the personal space. ('team' was the old Team tab, now
+     folded into Company.) */
+  const company = (window.IVDB && window.IVDB.team) || null;
+  const canEdit = !company || company.role === 'owner' || company.role === 'admin';
+  const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company));
+  const asked = tabProp || ownTab;
+  const tab = asked === 'team' || (asked === 'plan' && company) ? 'business' : asked;
   const setTab = onTab || setOwnTab;
+  /* The details on show: the person's own business through the desk's
+     state, or the company's straight off IV.business, which the backend
+     loaded for this space and saves with it. */
+  const bizNow = company ? IV.business : biz;
+  const onBizNow = company
+    ? (patch) => { if (!canEdit) return; Object.assign(IV.business, patch); if (IV.bump) IV.bump(); }
+    : onBiz;
+  const locked = company && !canEdit ? { readOnly: true } : {};
+  const lockHint = 'Only ' + (company ? company.name : 'the company') + "'s owner and admins can change them.";
   const [accent, setAccent] = React.useState(IV.business.accent);
   /* On a phone the sections are a list of their own and each opens full
      screen, with a way back to the list. Arriving at a particular section
-     (Manage team, from the space switcher) opens it directly. */
+     (Company settings, from the space switcher) opens it directly. */
   const phone = window.usePhone ? window.usePhone() : false;
   const [phoneList, setPhoneList] = React.useState(tab === 'business');
   const pick = (id) => { setTab(id); setPhoneList(false); };
@@ -3837,7 +3858,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
             <window.IVICONS.AppIcon app="settings" size={34} />
             <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'var(--text-title)' }}>Settings</span>
           </div>
-          {SETTINGS_SECTIONS.map((sec) => {
+          {sections.map((sec) => {
             const on = tab === sec.id;
             return (
               <button
@@ -3874,8 +3895,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
         wallpaper
       ) : (
       <IVS.Scroll width={780}>
-        {tab === 'team' ? (
-          window.IVTEAM && window.IVTEAM.TeamSettings ? <window.IVTEAM.TeamSettings onToast={onToast} /> : null
+        {tab === 'plan' ? (
+          window.IVTEAM && window.IVTEAM.PlanSettings ? <window.IVTEAM.PlanSettings onToast={onToast} /> : null
         ) : tab === 'payments' ? (
           <window.IVPAY.PaymentMethodsScreen
             methods={payMethods || []}
@@ -3952,22 +3973,45 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div>
               <Card padding="lg">
-                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Who you are</h2>
-                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>This appears at the top of every invoice you send.</p>
+                {company && window.IVTEAM && window.IVTEAM.CompanyHead ? (
+                  <div style={{ marginBottom: 22 }}><window.IVTEAM.CompanyHead onToast={onToast} /></div>
+                ) : null}
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>{company ? 'Company details' : 'Who you are'}</h2>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>
+                  {company
+                    ? (canEdit ? 'These appear at the top of every invoice ' + company.name + ' sends.' : 'These appear at the top of every invoice ' + company.name + ' sends. ' + lockHint)
+                    : 'This appears at the top of every invoice you send.'}
+                </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <Input id="s-name" label="Business name" value={biz.name} onChange={(e) => onBiz({ name: e.target.value })} hint="What invoices are issued by (your own name is under Profile)" />
+                  {/* In a company the name IS the company's: the space's
+                     name follows it, once the field is left. */}
+                  <Input id="s-name" label={company ? 'Company name' : 'Business name'} {...locked} value={bizNow.name || ''}
+                    onChange={(e) => onBizNow({ name: e.target.value })}
+                    onBlur={company && canEdit ? (e) => {
+                      const next = String(e.target.value || '').trim();
+                      const api = window.IVDB && window.IVDB.teams;
+                      if (next && next !== company.name && api && api.rename) {
+                        api.rename(company.id, next).catch((err) => onToast({ tone: 'danger', message: err.message }));
+                      }
+                    } : undefined}
+                    hint={company ? 'The name on its invoices and in the space menu' : 'What invoices are issued by (your own name is under Profile)'} />
                   {/* A company is not a person. When the business name is not
                      already somebody's name, an invoice that names nobody gives
                      a client chasing it nothing to chase. Both are optional and
                      neither prints when empty. */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
-                    <Input id="s-contact-name" label="Contact person" value={biz.contactName || ''} onChange={(e) => onBiz({ contactName: e.target.value })} placeholder="Optional" />
-                    <Input id="s-contact-title" label="Designation" value={biz.contactTitle || ''} onChange={(e) => onBiz({ contactTitle: e.target.value })} placeholder="Optional" hint="Both print under the business name on every invoice" />
+                    <Input id="s-contact-name" label="Contact person" {...locked} value={bizNow.contactName || ''} onChange={(e) => onBizNow({ contactName: e.target.value })} placeholder="Optional" />
+                    <Input id="s-contact-title" label="Designation" {...locked} value={bizNow.contactTitle || ''} onChange={(e) => onBizNow({ contactTitle: e.target.value })} placeholder="Optional" hint="Both print under the name on every invoice" />
                   </div>
-                  <Textarea id="s-addr" label="Address" rows={3} value={biz.address} onChange={(e) => onBiz({ address: e.target.value })} />
+                  <Textarea id="s-addr" label="Address" rows={3} {...locked} value={bizNow.address || ''} onChange={(e) => onBizNow({ address: e.target.value })} />
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                    <Input id="s-email" label="Email" value={biz.email} onChange={(e) => onBiz({ email: e.target.value })} />
-                    <Input id="s-phone" label="Phone" value={biz.phone} onChange={(e) => onBiz({ phone: e.target.value })} />
+                    <Input id="s-email" label="Email" type="email" {...locked} value={bizNow.email || ''} onChange={(e) => onBizNow({ email: e.target.value })} />
+                    <Input id="s-phone" label="Phone" type="tel" {...locked} value={bizNow.phone || ''} onChange={(e) => onBizNow({ phone: e.target.value })} />
+                  </div>
+                  <Input id="s-web" label="Website" {...locked} value={bizNow.website || ''} onChange={(e) => onBizNow({ website: e.target.value })} placeholder="Optional" />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <Input id="s-taxid" label="Tax ID" {...locked} value={bizNow.taxId || ''} onChange={(e) => onBizNow({ taxId: e.target.value })} placeholder="Optional" hint="VAT, GST, EIN or BIN number" />
+                    <Input id="s-reg" label="Registration number" {...locked} value={bizNow.regNumber || ''} onChange={(e) => onBizNow({ regNumber: e.target.value })} placeholder="Optional" hint="Both print on every invoice when set" />
                   </div>
                 </div>
               </Card>
@@ -3975,10 +4019,15 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
             </div>
 
             {/* Brand is the same subject seen from the document's side, so it
-                sits under the identity fields rather than in its own section. */}
+                sits under the identity fields rather than in its own section.
+                In a company it is the company's own (the desk hands it in). */}
             <div style={{ marginTop: 4 }}>
-              <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={biz} embedded />
+              <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
             </div>
+
+            {window.IVTEAM && window.IVTEAM.CompanyExtras ? (
+              <window.IVTEAM.CompanyExtras onToast={onToast} onPlan={() => setTab('plan')} />
+            ) : null}
           </div>
         ) : tab === 'invoicing' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
@@ -4005,8 +4054,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 20 }}>Payment &amp; footer</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <Textarea id="s-pay" label="Payment instructions" rows={4} value={biz.payment || ''} onChange={(e) => onBiz({ payment: e.target.value })} hint="Shown in a tinted block near the bottom of every invoice" />
-                <Textarea id="s-footer" label="Footer message" rows={2} serif value={biz.footer || ''} onChange={(e) => onBiz({ footer: e.target.value })} />
+                <Textarea id="s-pay" label="Payment instructions" rows={4} {...locked} value={bizNow.payment || ''} onChange={(e) => onBizNow({ payment: e.target.value })} hint="Shown in a tinted block near the bottom of every invoice" />
+                <Textarea id="s-footer" label="Footer message" rows={2} serif {...locked} value={bizNow.footer || ''} onChange={(e) => onBizNow({ footer: e.target.value })} />
               </div>
             </Card>
           </div>

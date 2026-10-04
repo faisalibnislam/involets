@@ -125,6 +125,11 @@ const businessRow = v.object({
   invoicePrefix: v.string(),
   invoiceNext: v.number(),
   paymentTerms: v.string(),
+  website: v.optional(v.string()),
+  taxId: v.optional(v.string()),
+  regNumber: v.optional(v.string()),
+  brand: v.optional(v.any()),
+  payMethods: v.optional(v.any()),
 });
 
 type Owned = "clients" | "projects" | "entries" | "invoices" | "trash";
@@ -331,12 +336,14 @@ export const save = mutation({
   },
   handler: async (ctx, { upsert: up, remove: rm, business, team: teamId }) => {
     let scope: Scope;
+    let role = "owner";
     if (teamId) {
-      const { userId, team } = await requireMember(ctx, teamId);
+      const { userId, team, member } = await requireMember(ctx, teamId);
       if (!(await teamActive(ctx, team))) {
-        throw new ConvexError({ code: "team-inactive", message: "This team's plan has ended, so its space is read-only until its owner renews it." });
+        throw new ConvexError({ code: "team-inactive", message: "This company's plan has ended, so its space is read-only until its owner renews it." });
       }
       scope = { userId, teamId };
+      role = member.role;
     } else {
       const { userId } = await requireTrusted(ctx);
       scope = { userId };
@@ -360,7 +367,19 @@ export const save = mutation({
             .filter((q) => q.eq(q.field("teamId"), undefined))
             .first();
       const owner = found ? found.userId : scope.userId;
-      const row = { ...business, userId: owner, ...(scope.teamId ? { teamId: scope.teamId } : {}), updatedAt: Date.now() };
+      let next: typeof business = business;
+      if (scope.teamId && found) {
+        const { _id, _creationTime, userId: _u, teamId: _t, updatedAt: _w, ...was } = found;
+        /* A company's details are its owner's and admins' to change. A
+           member's desk still numbers the invoices it makes, so from a
+           member only the next number moves, and only forward. And the
+           person's own name and occupation are never a company's: each
+           member's desk shows its own there (fromBusiness in the backend). */
+        next = role === "member"
+          ? { ...was, invoiceNext: Math.max(was.invoiceNext, business.invoiceNext) }
+          : { ...business, ownerName: was.ownerName, occupation: was.occupation };
+      }
+      const row = { ...next, userId: owner, ...(scope.teamId ? { teamId: scope.teamId } : {}), updatedAt: Date.now() };
       if (found) await ctx.db.replace(found._id, row);
       else await ctx.db.insert("businessSettings", row);
     }

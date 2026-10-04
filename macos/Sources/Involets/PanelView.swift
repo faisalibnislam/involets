@@ -191,7 +191,7 @@ private struct SpaceRow: View {
           .contentShape(Capsule())
         }
         .onHover { hot = $0 }
-        .help("Switch between your own space and a team's")
+        .help("Switch between your own space and a company's")
         .accessibilityLabel("Space: " + (cur?.name ?? "Personal"))
         Spacer(minLength: 4)
         if let away = model.snapshot.elsewhere {

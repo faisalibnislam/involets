@@ -62,11 +62,11 @@ export async function membership(ctx: Ctx, teamId: Id<"teams">, userId: Id<"user
 export async function requireMember(ctx: Ctx, teamId: Id<"teams">, roles?: readonly string[]) {
   const who = await requireTrusted(ctx);
   const team = await ctx.db.get(teamId);
-  if (!team) throw new ConvexError({ code: "not-found", message: "That team no longer exists." });
+  if (!team) throw new ConvexError({ code: "not-found", message: "That company no longer exists." });
   const member = await membership(ctx, teamId, who.userId);
-  if (!member) throw new ConvexError({ code: "forbidden", message: "You are not in that team." });
+  if (!member) throw new ConvexError({ code: "forbidden", message: "You are not in that company." });
   if (roles && !roles.includes(member.role)) {
-    throw new ConvexError({ code: "forbidden", message: "Only the team's owner or an admin can do that." });
+    throw new ConvexError({ code: "forbidden", message: "Only the company's owner or an admin can do that." });
   }
   return { ...who, team, member };
 }
@@ -160,12 +160,12 @@ export const create = mutation({
   handler: async (ctx, { name }) => {
     const { userId, user } = await requireTrusted(ctx);
     if (user.plan !== "team") {
-      throw new ConvexError({ code: "needs-team-plan", message: "Creating a team needs the Team plan." });
+      throw new ConvexError({ code: "needs-team-plan", message: "Creating a company needs the Company plan." });
     }
     /* One plan covers every team its holder runs. There is a ceiling, and it
        is not advertised: the desk simply stops offering another team. */
     const owned = await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", userId)).take(OWN_MAX);
-    if (owned.length >= OWN_MAX) throw new ConvexError({ code: "team-limit", message: "This account cannot create another team." });
+    if (owned.length >= OWN_MAX) throw new ConvexError({ code: "team-limit", message: "This account cannot create another company." });
     const title = name.trim().slice(0, 60);
     if (!title) throw new ConvexError("Give the team a name.");
     const now = Date.now();
@@ -219,28 +219,28 @@ export const invite = mutation({
   handler: async (ctx, { team: teamId, email }) => {
     const { userId, user, team } = await requireMember(ctx, teamId, ["owner", "admin"]);
     if (!(await teamActive(ctx, team))) {
-      throw new ConvexError({ code: "team-inactive", message: "This team's plan has ended. Its owner can renew it." });
+      throw new ConvexError({ code: "team-inactive", message: "This company's plan has ended. Its owner can renew it." });
     }
     const to = clean(email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || to.length > 200) throw new ConvexError("That does not look like an email address.");
     const { members, pending } = await seats(ctx, teamId);
     if (members.length + pending.length >= TEAM_MAX) {
-      throw new ConvexError({ code: "team-full", message: `A team can have up to ${TEAM_MAX} people.` });
+      throw new ConvexError({ code: "team-full", message: `A company can have up to ${TEAM_MAX} people.` });
     }
     if (pending.some((i) => i.email === to)) throw new ConvexError("That address already has an invitation.");
     const existing = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", to)).first();
-    if (existing && members.some((m) => m.userId === existing._id)) throw new ConvexError("They are already in the team.");
+    if (existing && members.some((m) => m.userId === existing._id)) throw new ConvexError("They are already in the company.");
     const id = await ctx.db.insert("teamInvites", { teamId, email: to, invitedBy: userId, createdAt: Date.now(), status: "pending" });
     const from = user.name || user.email || "Somebody";
     await queueMail(ctx, {
       to, name: existing?.name ?? "", kind: "notice",
       subject: `${from} invited you to ${team.name} on Involets`,
       lines: [
-        `${from} has invited you to join ${team.name}, a team space on Involets for tracking time and invoicing together.`,
+        `${from} has invited you to join ${team.name}, a company space on Involets for tracking time and invoicing together.`,
         existing
           ? "Open Involets and accept the invitation from the space menu at the top of your desk."
           : "Make a free account with this address, and the invitation will be waiting on your desk.",
-        "Joining is free. The team's owner pays for the team.",
+        "Joining is free. The company's owner pays for the plan.",
       ],
       action: { label: "Open Involets", kind: "team" },
     });
@@ -272,7 +272,7 @@ export const respond = mutation({
       return null;
     }
     const team = await ctx.db.get(i.teamId);
-    if (!team) throw new ConvexError({ code: "not-found", message: "That team no longer exists." });
+    if (!team) throw new ConvexError({ code: "not-found", message: "That company no longer exists." });
     if (!(await membership(ctx, i.teamId, userId))) {
       const { members } = await seats(ctx, i.teamId);
       if (members.length >= TEAM_MAX) throw new ConvexError({ code: "team-full", message: `${team.name} is full.` });
@@ -350,12 +350,12 @@ export const moveProject = mutation({
 
     if (from) {
       const src = await requireMember(ctx, from);
-      if (!(await teamActive(ctx, src.team))) throw new ConvexError({ code: "team-inactive", message: "This team's plan has ended, so its space is read-only." });
+      if (!(await teamActive(ctx, src.team))) throw new ConvexError({ code: "team-inactive", message: "This company's plan has ended, so its space is read-only." });
     }
     let destName = "your personal space";
     if (to) {
       const dst = await requireMember(ctx, to);
-      if (!(await teamActive(ctx, dst.team))) throw new ConvexError({ code: "team-inactive", message: "That team's plan has ended, so it cannot take new work." });
+      if (!(await teamActive(ctx, dst.team))) throw new ConvexError({ code: "team-inactive", message: "That company's plan has ended, so it cannot take new work." });
       destName = dst.team.name;
     }
     const src: Space = { team: from ?? null, userId: who.userId };
@@ -367,7 +367,7 @@ export const moveProject = mutation({
     if (from) {
       const m = await membership(ctx, from, who.userId);
       const mayTake = !!m && (m.role === "owner" || m.role === "admin" || proj.owner === String(who.userId));
-      if (!mayTake) throw new ConvexError({ code: "forbidden", message: "Only the project's owner or the team's owner or an admin can move it out of the team." });
+      if (!mayTake) throw new ConvexError({ code: "forbidden", message: "Only the project's owner, or the company's owner or an admin, can move it out of the company." });
     }
 
     const entries = (await rowsIn(ctx, "entries", src)).filter((e) => e.projectId === project);

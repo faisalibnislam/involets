@@ -360,6 +360,9 @@ window.IVPDF = window.IVPDF || {};
     String(biz.address || '').split('\n').filter(Boolean).forEach(function (l) {
       text(l, M, y - 11, sans, 9, QUIET); y -= 12;
     });
+    ((IV && IV.letterExtra) ? IV.letterExtra(biz) : []).forEach(function (l) {
+      text(l, M, y - 11, sans, 9, QUIET); y -= 12;
+    });
     right(String(inv.id || ''), W - M, y + 6, sansBold, 10, QUIET);
 
     y -= 16;

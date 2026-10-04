@@ -105,7 +105,16 @@ export default defineSchema({
     invoiceNext: v.number(),
     paymentTerms: v.string(),
     updatedAt: v.number(),
-    /* A team's own letterhead and invoice numbering; userId is its owner. */
+    /* Printed under the letterhead when set (October 2026). */
+    website: v.optional(v.string()),
+    taxId: v.optional(v.string()),
+    regNumber: v.optional(v.string()),
+    /* A company's own invoice branding and payment methods. The personal
+       space keeps both in the desk's saved state (desk:saveState) as it
+       always has; only a company's row carries them. */
+    brand: v.optional(v.any()),
+    payMethods: v.optional(v.any()),
+    /* A company's own letterhead and invoice numbering; userId is its owner. */
     teamId: v.optional(v.id("teams")),
   })
     .index("by_user", ["userId"])

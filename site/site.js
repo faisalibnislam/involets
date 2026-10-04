@@ -346,7 +346,7 @@
     } else panels.forEach(function (p) { if (p.classList.contains('on')) replay(p); });
   }
 
-  /* ---- Pricing: monthly or yearly on the Team card ---- */
+  /* ---- Pricing: monthly or yearly on the Company card ---- */
   [].slice.call(document.querySelectorAll('[data-bill]')).forEach(function (card) {
     var plans = card.closest('.plans'); if (plans) plans.classList.add('armed');
     var price = card.querySelector('[data-bill-price]');

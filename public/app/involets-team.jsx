@@ -1,13 +1,18 @@
-/* Involets — teams, on the desk (window.IVTEAM).
+/* Involets — companies, on the desk (window.IVTEAM).
  *
- * The Team plan (October 2026): a shared space for up to 30 people, $6 a
- * month or $60 a year for the whole team. The data side is convex/teams.ts
+ * A company (called a team in the code and the database, which is where
+ * the name started) is a shared space for up to 30 people. The Company plan
+ * (October 2026) is $6 a month or $60 a year for every company a person
+ * runs. The data side is convex/teams.ts
  * and convex/desk.ts; the sync side is IVDB.setSpace and IVDB.teams in
  * involets-backend.js. This file draws it:
  *
- *   spaceItems()   the menu-bar switcher: your own space, each team, any
- *                  invitation waiting, and the way to start or manage a team
- *   TeamSettings   Settings → Team: the plan, billing, the team's people
+ *   spaceItems()   the menu-bar switcher: your own space, each company,
+ *                  any invitation waiting, and the way to start one
+ *   PlanSettings   Settings → Plan (personal space only): the plan, billing
+ *   CompanyHead    Settings → Company, in a company: its picture and name
+ *   CompanyExtras  under the details: its people and "create another"; in
+ *                  the personal space, invitations and "create a company"
  *   OwnerSelect    a project's owner, picked from the team's members
  *   OwnerBadge     who owns a project, on its card
  *   InactiveNote   the banner on a team whose plan has ended
@@ -100,7 +105,7 @@ function TeamMark({ name, size, src }) {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: s, height: s, flex: '0 0 auto',
       borderRadius: Math.round(s * 0.3), background: 'var(--p-black)', color: 'var(--p-white)',
       fontFamily: 'var(--font-sans)', fontSize: Math.round(s * 0.56), fontWeight: 'var(--fw-medium)', lineHeight: 1,
-    }}>{String(name || 'T').trim().charAt(0).toUpperCase()}</span>
+    }}>{String(name || 'C').trim().charAt(0).toUpperCase()}</span>
   );
 }
 
@@ -115,7 +120,7 @@ function SpaceLabel({ waiting }) {
       {team ? <TeamMark name={team.name} src={team.mark} size={17} /> : <Icon name="user" size={13} />}
       <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{team ? team.name : 'Personal'}</span>
       {team && db().teamInactive ? (
-        <span title="This team's plan has ended. Its space is read-only until its owner renews it." style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
+        <span title="This company's plan has ended. Its space is read-only until its owner renews it." style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
           <Icon name="lock" size={12} />read-only
         </span>
       ) : null}
@@ -125,7 +130,8 @@ function SpaceLabel({ waiting }) {
 }
 
 /* The switcher's items, in IVC.MenuItems' shape. `onManage` opens
-   Settings → Team; `onToast` reports an answered invitation. */
+   a Settings tab ('business' or 'plan'); `onToast` reports an answered
+   invitation. */
 function spaceItems(data, { onManage, onToast }) {
   const D = db();
   const here = D.space ? D.space() : '';
@@ -134,7 +140,7 @@ function spaceItems(data, { onManage, onToast }) {
   items.push({ id: 'sp:me', label: 'Personal', icon: 'user', checked: !here, onSelect: () => go('') });
   ((data && data.teams) || []).forEach((t) => {
     items.push({
-      id: 'sp:' + t.id, label: t.name, icon: 'users', checked: here === t.id,
+      id: 'sp:' + t.id, label: t.name, icon: 'building-2', checked: here === t.id,
       hint: t.active ? t.members + (t.members === 1 ? ' person' : ' people') : 'plan ended',
       onSelect: () => go(t.id),
     });
@@ -165,9 +171,11 @@ function spaceItems(data, { onManage, onToast }) {
   const plan = data && data.plan;
   const can = !!data && (data.canCreate !== undefined ? data.canCreate : (plan === 'team' && !data.owns));
   const inAny = ((data && data.teams) || []).length > 0;
-  if (can) items.push({ id: 'sp:new', label: data.owns ? 'New team…' : 'Create your team…', icon: 'plus', onSelect: onManage });
-  if (plan === 'team' || inAny) items.push({ id: 'sp:manage', label: 'Manage teams…', icon: 'settings', onSelect: onManage });
-  else items.push({ id: 'sp:up', label: 'Start a team…', icon: 'users', hint: '$6/mo', onSelect: onManage });
+  /* "New company…" opens Settings → Company, which has the form in either
+     space; the plan lives under Settings → Plan, in the personal space. */
+  if (can) items.push({ id: 'sp:new', label: 'New company…', icon: 'plus', onSelect: () => onManage('business') });
+  if (here) items.push({ id: 'sp:manage', label: 'Company settings…', icon: 'settings', onSelect: () => onManage('business') });
+  if (plan !== 'team' && !inAny) items.push({ id: 'sp:up', label: 'Start a company…', icon: 'building-2', hint: '$6/mo', onSelect: () => onManage('plan') });
   return items;
 }
 
@@ -205,13 +213,13 @@ function dateOf(ms) {
 
 function PlanCard({ data, onToast }) {
   const [busy, setBusy] = React.useState(null);
-  const team = data.plan === 'team';
+  const paid = data.plan === 'team';
   const pay = (interval) => {
     setBusy(interval);
     db().billing.checkout(interval).then((url) => { window.location.href = url; }, (e) => {
       setBusy(null);
       onToast({ tone: e.code === 'billing-off' ? 'warning' : 'danger', message: e.code === 'billing-off'
-        ? 'Card payments are not open yet. Write to support and we will set your team up.'
+        ? 'Card payments are not open yet. Write to support and we will set your company up.'
         : e.message });
     });
   };
@@ -225,33 +233,33 @@ function PlanCard({ data, onToast }) {
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <span style={{ ...small, display: 'block', marginBottom: 6 }}>Your plan</span>
           <div style={{ ...row, gap: 10 }}>
-            <h2 style={h2}>{team ? 'Team' : 'Personal'}</h2>
-            {team ? (data.source === 'stripe' && data.interval ? <Badge tone="success">{PRICE[data.interval]}</Badge> : null) : <Badge tone="neutral">Free</Badge>}
+            <h2 style={h2}>{paid ? 'Company' : 'Personal'}</h2>
+            {paid ? (data.source === 'stripe' && data.interval ? <Badge tone="success">{PRICE[data.interval]}</Badge> : null) : <Badge tone="neutral">Free</Badge>}
           </div>
           <p style={{ margin: '8px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', maxWidth: 520 }}>
-            {team
-              ? 'Shared team spaces, each for up to ' + MAX + ' people, on top of everything in Personal. One price, however many teams you run.'
-              : 'Everything Involets does, for you on your own, free. Team adds a shared space where up to ' + MAX + ' people track time, run projects and invoice together.'}
+            {paid
+              ? 'Shared company spaces, each for up to ' + MAX + ' people, on top of everything in Personal. One price, however many companies you run.'
+              : 'Everything Involets does, for you on your own, free. The Company plan adds shared company spaces, each with its own details, branding and people, for up to ' + MAX + ' people each.'}
           </p>
-          {team && data.status && data.status !== 'active' && data.source === 'stripe' ? (
-            <p style={{ ...small, margin: '8px 0 0', color: 'var(--ink-coral)' }}>Stripe reports this subscription as {data.status.replace('_', ' ')}. Update your card in billing to keep the team open.</p>
+          {paid && data.status && data.status !== 'active' && data.source === 'stripe' ? (
+            <p style={{ ...small, margin: '8px 0 0', color: 'var(--ink-coral)' }}>Stripe reports this subscription as {data.status.replace('_', ' ')}. Update your card in billing to keep your companies open.</p>
           ) : null}
-          {team && data.renewsAt && data.source === 'stripe' ? <p style={{ ...small, margin: '8px 0 0' }}>Renews on {dateOf(data.renewsAt)}</p> : null}
+          {paid && data.renewsAt && data.source === 'stripe' ? <p style={{ ...small, margin: '8px 0 0' }}>Renews on {dateOf(data.renewsAt)}</p> : null}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: '0 0 auto' }}>
-          {team ? (
+          {paid ? (
             data.canManageBilling ? <Button variant="secondary" iconLeft="credit-card" disabled={!!busy} onClick={manage}>{busy === 'portal' ? 'Opening…' : 'Manage billing'}</Button> : null
           ) : (
             <React.Fragment>
-              <Button iconLeft="users" disabled={!!busy} onClick={() => pay('month')}>{busy === 'month' ? 'Opening checkout…' : 'Upgrade: $6 a month'}</Button>
+              <Button iconLeft="building-2" disabled={!!busy} onClick={() => pay('month')}>{busy === 'month' ? 'Opening checkout…' : 'Upgrade: $6 a month'}</Button>
               <Button variant="secondary" disabled={!!busy} onClick={() => pay('year')}>{busy === 'year' ? 'Opening checkout…' : '$60 a year (2 months free)'}</Button>
             </React.Fragment>
           )}
         </div>
       </div>
-      {!team ? (
+      {!paid ? (
         <ul style={{ margin: '18px 0 0', padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px 18px' }}>
-          {['A shared team space', 'Up to ' + MAX + ' people, one price', 'Projects with an owner', 'Invoices from the whole team’s time', 'Roles: owner, admin, member', 'Your personal space stays your own'].map((t) => (
+          {['Company spaces with their own letterhead', 'Up to ' + MAX + ' people each, one price', 'Branding and payment details per company', 'Projects with an owner', 'Roles: owner, admin, member', 'Your personal space stays your own'].map((t) => (
             <li key={t} style={{ ...row, gap: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-body)' }}>
               <Icon name="check" size={15} color="var(--status-paid)" />{t}
             </li>
@@ -262,8 +270,8 @@ function PlanCard({ data, onToast }) {
   );
 }
 
-/* `another`: a person who already runs a team starts with a button, and the
-   name field opens from it, so the page leads with the teams they have. */
+/* `another`: from inside a company the card starts as a button, and the
+   name field opens from it, so the page leads with the company on show. */
 function CreateTeam({ onToast, another }) {
   const [name, setName] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -272,7 +280,7 @@ function CreateTeam({ onToast, another }) {
     if (!name.trim()) return;
     setBusy(true);
     teamsApi().create(name.trim()).then((id) => {
-      onToast({ tone: 'success', message: name.trim() + ' is ready. Invite your people below.' });
+      onToast({ tone: 'success', message: name.trim() + ' is ready. Add its details and invite your people.' });
       setBusy(false); setName(''); if (another) setOpen(false);
       if (db().setSpace) db().setSpace(id);
     }, (e) => { setBusy(false); onToast({ tone: 'danger', message: e.message }); });
@@ -282,26 +290,26 @@ function CreateTeam({ onToast, another }) {
       <Card padding="lg">
         <div style={{ ...row, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-            <h2 style={h2}>Another team</h2>
-            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>Each team has its own space, people and invoice numbering, on the same plan.</p>
+            <h2 style={h2}>Another company</h2>
+            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>Each company has its own space, details, branding, people and invoice numbering, on the same plan.</p>
           </div>
-          <Button variant="secondary" iconLeft="plus" onClick={() => setOpen(true)}>Create another team</Button>
+          <Button variant="secondary" iconLeft="plus" onClick={() => setOpen(true)}>Create a company</Button>
         </div>
       </Card>
     );
   }
   return (
     <Card padding="lg">
-      <h2 style={h2}>{another ? 'Create another team' : 'Create your team'}</h2>
+      <h2 style={h2}>{another ? 'Create another company' : 'Create a company'}</h2>
       <p style={{ margin: '6px 0 16px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
-        A team gets its own space: its own clients, projects, time and invoices, and its own invoice numbering. Your personal space stays as it is.
+        A company gets its own space: its own clients, projects, time and invoices, its own details and branding on those invoices, and its own people. Your personal space stays as it is.
       </p>
       <div style={{ ...row, alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 260px' }}>
-          <Input id="tm-name" label="Team name" placeholder="Northgate Studio" value={name} onChange={(e) => setName(e.target.value)}
+          <Input id="tm-name" label="Company name" placeholder="Northgate Studio" value={name} onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') make(); }} />
         </div>
-        <Button iconLeft="plus" disabled={busy || !name.trim()} onClick={make}>{busy ? 'Creating…' : 'Create team'}</Button>
+        <Button iconLeft="plus" disabled={busy || !name.trim()} onClick={make}>{busy ? 'Creating…' : 'Create company'}</Button>
       </div>
     </Card>
   );
@@ -309,12 +317,50 @@ function CreateTeam({ onToast, another }) {
 
 const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', member: 'Member' };
 
-function TeamCard({ teamId, onToast }) {
+/* The company on show, as Settings → Company opens: its picture (owner and
+   admin change it), its name and who you are in it. The name itself is
+   edited with the rest of the details, beneath. */
+function CompanyHead({ onToast }) {
+  const team = db().team;
+  const data = useMembers(team && team.id);
+  if (!team) return null;
+  const manage = team.role === 'owner' || team.role === 'admin';
+  const fail = (e) => onToast({ tone: 'danger', message: e.message });
+  const people = data ? data.members.length : (db().people || []).length;
+  return (
+    <div style={{ ...row, flexWrap: 'wrap' }}>
+      {manage ? (
+        <label title="Change the company's picture" style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto', cursor: 'pointer' }}>
+          <TeamMark name={team.name} src={team.mark} size={52} />
+          <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: '50%', background: 'var(--p-white)', boxShadow: 'var(--shadow-sm)', color: 'var(--text-title)' }}><Icon name="camera" size={12} /></span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a picture for the company" style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.target.files && e.target.files[0];
+              e.target.value = '';
+              if (!file || !/^image\//.test(file.type)) return;
+              squareImage(file, 128).then((url) => teamsApi().setMark(team.id, url))
+                .then(() => onToast({ tone: 'success', message: 'Company picture changed' }), fail);
+            }} />
+        </label>
+      ) : <TeamMark name={team.name} src={team.mark} size={52} />}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h2 style={{ ...h2, fontSize: 'var(--fs-title-md)' }}>{team.name}</h2>
+        <span style={small}>{people} of {MAX} people · you are {String(ROLE_LABEL[team.role] || 'member').toLowerCase()}</span>
+      </div>
+      {manage && team.mark ? <Button size="sm" variant="ghost" onClick={() => teamsApi().setMark(team.id, null).then(() => onToast({ tone: 'neutral', message: 'Company picture removed' }), fail)}>Remove picture</Button> : null}
+    </div>
+  );
+}
+
+/* The company's people: members, open invitations, inviting, leaving. */
+function CompanyPeople({ onToast }) {
+  const team = db().team;
+  const teamId = team && team.id;
   const data = useMembers(teamId);
   const [email, setEmail] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  const [rename, setRename] = React.useState(null);
-  if (!data) return <Card padding="lg"><span style={small}>Loading the team…</span></Card>;
+  if (!teamId) return null;
+  if (!data) return <Card padding="lg"><span style={small}>Loading the people…</span></Card>;
   const me = data.me.role;
   const manage = me === 'owner' || me === 'admin';
   const used = data.members.length + data.invites.length;
@@ -331,46 +377,16 @@ function TeamCard({ teamId, onToast }) {
   const myId = db().auth && db().auth.userId ? db().auth.userId() : '';
   return (
     <Card padding="lg">
-      <div style={{ ...row, flexWrap: 'wrap' }}>
-        {manage ? (
-          <label title="Change the team's picture" style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto', cursor: 'pointer' }}>
-            <TeamMark name={data.team.name} src={data.team.mark} size={44} />
-            <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: 'var(--p-white)', boxShadow: 'var(--shadow-sm)', color: 'var(--text-title)' }}><Icon name="camera" size={11} /></span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a picture for the team" style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.target.files && e.target.files[0];
-                e.target.value = '';
-                if (!file || !/^image\//.test(file.type)) return;
-                squareImage(file, 128).then((url) => teamsApi().setMark(teamId, url))
-                  .then(() => onToast({ tone: 'success', message: 'Team picture changed' }), fail);
-              }} />
-          </label>
-        ) : <TeamMark name={data.team.name} src={data.team.mark} size={44} />}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {rename !== null ? (
-            <div style={{ ...row, gap: 8 }}>
-              <div style={{ flex: 1 }}><Input id="tm-rename" value={rename} onChange={(e) => setRename(e.target.value)} /></div>
-              <Button size="sm" onClick={() => teamsApi().rename(teamId, rename).then(() => setRename(null), fail)}>Save</Button>
-              <Button size="sm" variant="ghost" onClick={() => setRename(null)}>Cancel</Button>
-            </div>
-          ) : (
-            <React.Fragment>
-              <h2 style={h2}>{data.team.name}</h2>
-              <span style={small}>{data.members.length} of {MAX} people{data.invites.length ? ' · ' + data.invites.length + ' invited' : ''} · you are {ROLE_LABEL[me].toLowerCase()}</span>
-            </React.Fragment>
-          )}
-        </div>
-        {manage && rename === null && data.team.mark ? <Button size="sm" variant="ghost" onClick={() => teamsApi().setMark(teamId, null).then(() => onToast({ tone: 'neutral', message: 'Team picture removed' }), fail)}>Remove picture</Button> : null}
-        {manage && rename === null ? <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => setRename(data.team.name)}>Rename</Button> : null}
-      </div>
+      <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', margin: '0 0 4px' }}>People</h2>
+      <span style={small}>{data.members.length} of {MAX}{data.invites.length ? ' · ' + data.invites.length + ' invited' : ''}</span>
 
       {!data.team.active ? (
-        <Alert tone="warning" title="This team's plan has ended" style={{ marginTop: 16 }}>
-          Everything in the team's space is still here to read and export. It takes changes again once its owner renews the Team plan.
+        <Alert tone="warning" title="This company's plan has ended" style={{ marginTop: 16 }}>
+          Everything in the company's space is still here to read and export. It takes changes again once its owner renews the Company plan.
         </Alert>
       ) : null}
 
-      <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column' }}>
         {data.members.map((m, i) => (
           <div key={m.id} style={{ ...row, padding: '10px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
             <Face person={m} size={32} />
@@ -383,7 +399,7 @@ function TeamCard({ teamId, onToast }) {
                 options={[{ value: 'admin', label: 'Admin' }, { value: 'member', label: 'Member' }]} />
             ) : <Badge tone={m.role === 'owner' ? 'success' : 'neutral'}>{ROLE_LABEL[m.role]}</Badge>}
             {manage && m.role !== 'owner' && m.id !== myId && (me === 'owner' || m.role === 'member') ? (
-              <Button size="sm" variant="ghost" iconLeft="user-minus" onClick={() => teamsApi().remove(teamId, m.id).then(() => onToast({ tone: 'neutral', message: m.name + ' removed from the team' }), fail)}>Remove</Button>
+              <Button size="sm" variant="ghost" iconLeft="user-minus" onClick={() => teamsApi().remove(teamId, m.id).then(() => onToast({ tone: 'neutral', message: m.name + ' removed from the company' }), fail)}>Remove</Button>
             ) : null}
           </div>
         ))}
@@ -414,7 +430,7 @@ function TeamCard({ teamId, onToast }) {
             <Button iconLeft="send" disabled={busy || used >= MAX || !email.trim()} onClick={invite}>{busy ? 'Sending…' : 'Send invite'}</Button>
           </div>
           <p style={{ margin: '6px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-            {used >= MAX ? 'The team is full. Remove someone or cancel an invitation to invite another.' : (MAX - used) + ' places left. Joining is free for them.'}
+            {used >= MAX ? 'The company is full. Remove someone or cancel an invitation to invite another.' : (MAX - used) + ' places left. Joining is free for them.'}
           </p>
         </div>
       ) : null}
@@ -424,7 +440,7 @@ function TeamCard({ teamId, onToast }) {
           <Button size="sm" variant="ghost" iconLeft="log-out" onClick={() => teamsApi().leave(teamId).then(() => {
             if (db().space && db().space() === teamId && db().setSpace) db().setSpace('');
             onToast({ tone: 'neutral', message: 'You left ' + data.team.name });
-          }, fail)}>Leave team</Button>
+          }, fail)}>Leave company</Button>
         </div>
       ) : null}
     </Card>
@@ -454,26 +470,64 @@ function Invitations({ data, onToast }) {
   );
 }
 
-function TeamSettings({ onToast }) {
+/* Settings → Plan, in the personal space only: the plan and its billing.
+   Companies have nothing of billing about them. */
+function PlanSettings({ onToast }) {
   const data = useTeams();
   const toast = onToast || (() => {});
   if (!db().online) {
     return (
       <Card padding="lg">
-        <h2 style={h2}>Team</h2>
-        <p style={{ ...small, fontSize: 'var(--fs-body-md)', margin: '8px 0 0' }}>Teams need an account. Sign in to start one or to join one you were invited to.</p>
+        <h2 style={h2}>Plan</h2>
+        <p style={{ ...small, fontSize: 'var(--fs-body-md)', margin: '8px 0 0' }}>Plans need an account. Sign in to see yours.</p>
       </Card>
     );
   }
   if (!data) return <Card padding="lg"><span style={small}>Loading your plan…</span></Card>;
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}><PlanCard data={data} onToast={toast} /></div>;
+}
+
+/* What Settings → Company adds under the details. In the personal space:
+   the invitations waiting and a way to create a company (or, without the
+   plan, a pointer to it). In a company's space: its people, and a way to
+   create another. Never a list of every company: each is seen from its own
+   space. */
+function CompanyExtras({ onToast, onPlan }) {
+  const data = useTeams();
+  const toast = onToast || (() => {});
+  if (!db().online || !data) return null;
+  const canCreate = data.canCreate !== undefined ? data.canCreate : (data.plan === 'team' && !data.owns);
+  if (db().team) {
+    return (
+      <React.Fragment>
+        <CompanyPeople onToast={toast} />
+        {canCreate ? <CreateTeam onToast={toast} another /> : null}
+      </React.Fragment>
+    );
+  }
+  const inAny = (data.teams || []).length;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
-      <PlanCard data={data} onToast={toast} />
+    <React.Fragment>
       <Invitations data={data} onToast={toast} />
-      {(data.canCreate !== undefined ? data.canCreate : (data.plan === 'team' && !data.owns)) && !data.owns ? <CreateTeam onToast={toast} /> : null}
-      {data.teams.map((t) => <TeamCard key={t.id} teamId={t.id} onToast={toast} />)}
-      {data.canCreate && data.owns ? <CreateTeam onToast={toast} another /> : null}
-    </div>
+      {canCreate ? <CreateTeam onToast={toast} another={!!data.owns} /> : data.plan !== 'team' ? (
+        <Card padding="lg">
+          <div style={{ ...row, flexWrap: 'wrap' }}>
+            <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <h2 style={h2}>Run a company on Involets</h2>
+              <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
+                A company has its own space, details, branding and people. It comes with the Company plan, $6 a month for every company you run.
+              </p>
+            </div>
+            {onPlan ? <Button variant="secondary" iconLeft="building-2" onClick={onPlan}>See the plan</Button> : null}
+          </div>
+        </Card>
+      ) : null}
+      {inAny ? (
+        <p style={{ ...small, margin: 0 }}>
+          {inAny === 1 ? 'You are in one company.' : 'You are in ' + inAny + ' companies.'} Switch to one from the space menu in the menu bar to see its details.
+        </p>
+      ) : null}
+    </React.Fragment>
   );
 }
 
@@ -484,7 +538,7 @@ function OwnerSelect({ id, value, onChange, label }) {
   if (!people.length) return null;
   return (
     <Select id={id} label={label || 'Owner'} value={value || ''} onChange={(e) => onChange(e.target.value)}
-      hint="The member this project belongs to. Everyone in the team can still track time on it."
+      hint="The member this project belongs to. Everyone in the company can still track time on it."
       options={people.map((p) => ({ value: p.id, label: p.name }))} />
   );
 }
@@ -516,7 +570,7 @@ function InactiveNote() {
   return (
     <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: 'var(--paper-butter)', borderBottom: '1px solid var(--edge-butter)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-body)' }}>
       <Icon name="lock" size={14} />
-      <span>{db().team.name}'s plan has ended, so its space is read-only. Its owner can renew it in Settings → Team.</span>
+      <span>{db().team.name}'s plan has ended, so its space is read-only. Its owner can renew the Company plan in Settings → Plan.</span>
     </div>
   );
 }
@@ -574,7 +628,7 @@ function MoveProjectDialog({ project, to, onClose, onToast }) {
       title={'Move ' + project.name + ' to ' + (to.id ? to.name : 'Personal') + '?'}
       description={to.id
         ? 'Everyone in ' + to.name + ' will see it and can change it, and it will be yours as its owner.'
-        : 'It will be in your personal space, where only you can see it. Nobody in the team will see it after this.'}
+        : 'It will be in your personal space, where only you can see it. Nobody in the company will see it after this.'}
       onClose={() => (busy ? null : onClose())}
       footer={(
         <React.Fragment>
@@ -718,13 +772,13 @@ function MemberEmpty({ what, icon }) {
   return (
     <ES icon={icon || 'users'} tint="sky"
       title={m.isMe ? 'You have no ' + what + ' here yet' : 'No ' + what + ' for ' + (m.name || 'this member')}
-      description={'Everybody in ' + ((m.team && m.team.name) || 'the team') + ' is under All members.'}
+      description={'Everybody in ' + ((m.team && m.team.name) || 'the company') + ' is under All members.'}
       action={<Button variant="secondary" iconLeft="users" onClick={() => m.setMember('')}>Show all members</Button>} />
   );
 }
 
 Object.assign(window.IVTEAM, {
-  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, TeamSettings, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
   useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,
