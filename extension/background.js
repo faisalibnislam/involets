@@ -290,6 +290,21 @@ async function flush() {
   return true;
 }
 
+/* WHICH SPACE (October 2026).
+ *
+ * The person's own, or one of their teams', as on the desk. Remembered here,
+ * so the popup, the keyboard shortcut and the Mac's panel are all in the same
+ * one. It decides which projects and which of the person's entries the panel
+ * draws, and where a new timer or entry is filed; Stop is not scoped to it,
+ * because a person has one timer across all of their spaces. '' is personal. */
+async function space() {
+  const { space: s } = await chrome.storage.local.get('space');
+  return typeof s === 'string' ? s : '';
+}
+function inSpace(path, team) {
+  return team ? path + (path.indexOf('?') === -1 ? '?' : '&') + 'team=' + encodeURIComponent(team) : path;
+}
+
 /* What the badge and the panel read while the queue waits. The store's own
    cache is the only description of "running" this worker has offline, so a
    queued act updates it as if it had been accepted -- which it will be. */
@@ -305,6 +320,9 @@ async function timer(type, body) {
      offline keeps the date it was made on. /timer/start files the sitting
      under it rather than under the date in UTC. */
   const payload = Object.assign({}, body, { at: at, date: localDate() });
+  /* A start is filed in the space on screen; stop and trim end whichever
+     sitting is running, wherever it is. */
+  if (type === 'start') { const team = await space(); if (team) payload.team = team; }
   try {
     /* Anything already waiting goes FIRST. These acts are a sequence, and a
        start replayed after the stop that followed it leaves a timer running
@@ -625,7 +643,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         /* Today stays today: the endpoint reads named day keys relative to
            it. `week` is only which seven days to answer for. */
         const day = (msg.body && msg.body.day) || localDate();
-        const data = await api('/extension?today=' + localDate() + '&week=' + encodeURIComponent(day));
+        const data = await api(inSpace('/extension?today=' + localDate() + '&week=' + encodeURIComponent(day), await space()));
         if (!data) { reply({ connected: false }); return; }
         reply(Object.assign({ connected: true, email: s.email || null }, data));
       } catch (e) {
@@ -645,7 +663,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         if (gate && gate.needs2fa) { reply({ connected: true, needs2fa: true, reason: gate.reason, place: gate.place, email: s.email || null }); return; }
       }
       try {
-        const data = await api('/extension?today=' + localDate());
+        let team = await space();
+        let data;
+        try {
+          data = await api(inSpace('/extension?today=' + localDate(), team));
+        } catch (e) {
+          /* A team this person has left, or that has gone: back to their own
+             space rather than an error on every open. */
+          if (!team || !e || !e.status || e.status === 401) throw e;
+          await chrome.storage.local.set({ space: '' });
+          team = '';
+          data = await api('/extension?today=' + localDate());
+        }
         if (!data) { reply({ connected: false }); return; }
         const { awaySince, awayKind } = await chrome.storage.local.get(['awaySince', 'awayKind']);
         const payload = { connected: true, email: s.email || null, awaySince: awaySince || null, awayKind: awayKind || null, ...data };
@@ -667,6 +696,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         reply({
           connected: true, email: s.email || null, offline: true,
           who: last.who || (s.email ? { email: s.email } : null),
+          teams: last.teams || [], space: last.space || '',
           today: last.today || null,
           pending: (await queued()).length,
           error: String((e && e.message) || e),
@@ -683,9 +713,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === 'saveEntry' || msg.type === 'deleteEntry') {
       try {
         if (msg.type === 'deleteEntry') {
-          await api('/entries?id=' + encodeURIComponent((msg.body || {}).id || ''), { method: 'DELETE' });
+          await api(inSpace('/entries?id=' + encodeURIComponent((msg.body || {}).id || ''), await space()), { method: 'DELETE' });
         } else {
-          await api('/entries', { method: 'POST', body: JSON.stringify(msg.body || {}) });
+          const team = await space();
+          await api('/entries', { method: 'POST', body: JSON.stringify(Object.assign({}, msg.body || {}, team ? { team } : {})) });
         }
       } catch (e) {
         await chrome.storage.local.remove('snapshotCache');
@@ -717,9 +748,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         try { await convex(s, 'action', 'auth:signOut', {}, s.accessToken); }
         catch (e) { /* offline: forgetting it here is still signing out */ }
       }
-      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache', QUEUE]);
+      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache', 'space', QUEUE]);
       await chrome.action.setBadgeText({ text: '' });
       reply({ ok: true });
+      return;
+    }
+    /* Switch spaces. The cached week belongs to the space it was fetched in,
+       so it goes; the panel asks for a snapshot straight after. */
+    if (msg.type === 'space') {
+      const team = String((msg.body && msg.body.team) || '');
+      await chrome.storage.local.set({ space: /^[a-z0-9]{8,64}$/.test(team) ? team : '' });
+      await chrome.storage.local.remove('snapshotCache');
+      reply({ ok: true, space: await space() });
       return;
     }
     if (msg.type === 'clearAway') {

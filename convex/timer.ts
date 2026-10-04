@@ -8,12 +8,54 @@
  * One rule these share with the desk: the running figure is COMPUTED, never
  * stored as it ticks — minutes banked plus whole minutes since startedAt —
  * so every surface that shows it shows the same number.
+ *
+ * SPACES (October 2026). Each function takes an optional `team`: absent, it
+ * works in the caller's personal space (their rows with no teamId), as it
+ * always did; named, in that team's, after the same membership check the
+ * desk makes (requireMember). In a team the projects and clients are the
+ * team's, and the entries are the caller's own entries in it: a timer is one
+ * person's, in whichever space. One timer runs per person across all of
+ * their spaces, so `running` and Stop are not scoped to a space.
  */
 import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
+import { requireMember, teamActive } from "./teams";
+
+type Space = { userId: Id<"users">; user: Doc<"users">; teamId?: Id<"teams"> };
+
+/* The caller in the space they asked for. A write into a team whose plan has
+   ended is refused, as desk:save refuses it. */
+async function spaceOf(ctx: QueryCtx | MutationCtx, team: string | undefined, write = false): Promise<Space> {
+  if (!team) {
+    const { userId, user } = await requireTrusted(ctx);
+    return { userId, user };
+  }
+  const teamId = ctx.db.normalizeId("teams", team);
+  if (!teamId) throw new ConvexError({ code: "not-found", message: "That team no longer exists." });
+  const m = await requireMember(ctx, teamId);
+  if (write && !(await teamActive(ctx, m.team))) {
+    throw new ConvexError({ code: "team-inactive", message: "This team's plan has ended, so its space is read-only." });
+  }
+  return { userId: m.userId, user: m.user, teamId };
+}
+
+async function projectIn(ctx: QueryCtx | MutationCtx, s: Space, id: string) {
+  return s.teamId
+    ? ctx.db.query("projects").withIndex("by_team_id", (q) => q.eq("teamId", s.teamId).eq("id", id)).first()
+    : ctx.db.query("projects").withIndex("by_user_id", (q) => q.eq("userId", s.userId).eq("id", id))
+      .filter((q) => q.eq(q.field("teamId"), undefined)).first();
+}
+
+/* One of the caller's own entries, in this space. */
+async function entryIn(ctx: QueryCtx | MutationCtx, s: Space, id: string) {
+  return ctx.db.query("entries").withIndex("by_user_id", (q) => q.eq("userId", s.userId).eq("id", id))
+    .filter((q) => q.eq(q.field("teamId"), s.teamId)).first();
+}
+
+const teamArg = { team: v.optional(v.string()) };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -77,20 +119,18 @@ export const start = mutation({
     entry: v.optional(v.string()),
     at: v.optional(v.string()),
     date: v.optional(v.string()),
+    ...teamArg,
   },
   handler: async (ctx, a) => {
-    const { userId } = await requireTrusted(ctx);
+    const s = await spaceOf(ctx, a.team, true);
+    const { userId } = s;
     const clock = Date.now();
     const now = momentOf(a.at, clock);
     const entryDate = dayFor(now, a.date);
     const live = await runningOf(ctx, userId);
 
     if (a.entry) {
-      const found = await ctx.db
-        .query("entries")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.entry!))
-        .filter((q) => q.eq(q.field("teamId"), undefined))
-        .first();
+      const found = await entryIn(ctx, s, a.entry);
       /* Only today's sitting is picked back up. Another day's would file
          today's work under that day — the invoice would count it and every
          day view would miss it — so a new sitting starts instead. */
@@ -104,15 +144,12 @@ export const start = mutation({
     if (live) return { conflict: true, running: shape(live, clock) };
 
     if (a.project) {
-      const p = await ctx.db
-        .query("projects")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.project!))
-        .filter((q) => q.eq(q.field("teamId"), undefined))
-        .first();
+      const p = await projectIn(ctx, s, a.project);
       if (!p) throw new ConvexError({ code: "no-project", message: "No such project" });
     }
     const row = {
       userId,
+      ...(s.teamId ? { teamId: s.teamId } : {}),
       id: "t" + now.toString(36),
       projectId: a.project ?? undefined,
       description: String(a.description ?? "").slice(0, 200),
@@ -176,27 +213,21 @@ export const saveEntry = mutation({
     minutes: v.optional(v.number()),
     billable: v.optional(v.boolean()),
     day: v.optional(v.string()),
+    ...teamArg,
   },
   handler: async (ctx, a) => {
-    const { userId } = await requireTrusted(ctx);
+    const s = await spaceOf(ctx, a.team, true);
+    const { userId } = s;
     const now = Date.now();
     const minutes = Math.max(0, Math.round(Number(a.minutes) || 0));
     const description = String(a.description ?? "").slice(0, 200);
     const billable = a.billable !== false;
     if (a.project) {
-      const p = await ctx.db
-        .query("projects")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.project!))
-        .filter((q) => q.eq(q.field("teamId"), undefined))
-        .first();
+      const p = await projectIn(ctx, s, a.project);
       if (!p) throw new ConvexError({ code: "no-project", message: "No such project" });
     }
     if (a.id) {
-      const e = await ctx.db
-        .query("entries")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", a.id!))
-        .filter((q) => q.eq(q.field("teamId"), undefined))
-        .first();
+      const e = await entryIn(ctx, s, a.id);
       if (!e) throw new ConvexError({ code: "not-found", message: "No such entry" });
       const patch: Partial<Doc<"entries">> = { description, minutes, billable };
       if (a.project) patch.projectId = a.project;
@@ -209,7 +240,7 @@ export const saveEntry = mutation({
     const date = a.day && ISO.test(a.day) ? a.day : new Date(now).toISOString().slice(0, 10);
     const id = "t" + now.toString(36) + Math.floor(Math.random() * 1296).toString(36);
     await ctx.db.insert("entries", {
-      userId, id, projectId: a.project ?? undefined, description, day: date, entryDate: date,
+      userId, ...(s.teamId ? { teamId: s.teamId } : {}), id, projectId: a.project ?? undefined, description, day: date, entryDate: date,
       startTime: "", minutes, billable, billed: false, running: false, share: false, createdAt: now,
     });
     return { entry: { id, project: a.project ?? null, description, minutes, billable, day: date } };
@@ -217,14 +248,10 @@ export const saveEntry = mutation({
 });
 
 export const deleteEntry = mutation({
-  args: { id: v.string() },
-  handler: async (ctx, { id }) => {
-    const { userId } = await requireTrusted(ctx);
-    const e = await ctx.db
-      .query("entries")
-      .withIndex("by_user_id", (q) => q.eq("userId", userId).eq("id", id))
-        .filter((q) => q.eq(q.field("teamId"), undefined))
-      .first();
+  args: { id: v.string(), ...teamArg },
+  handler: async (ctx, { id, team }) => {
+    const s = await spaceOf(ctx, team, true);
+    const e = await entryIn(ctx, s, id);
     if (e) await ctx.db.delete(e._id);
     return { deleted: id };
   },
@@ -241,9 +268,10 @@ function mondayOf(isoDay: string): string {
    their entries, and the projects that can be tracked against. `today` is
    the caller's own date, because only the device knows its time zone. */
 export const snapshot = query({
-  args: { today: v.optional(v.string()), week: v.optional(v.string()) },
+  args: { today: v.optional(v.string()), week: v.optional(v.string()), ...teamArg },
   handler: async (ctx, a) => {
-    const { userId, user } = await requireTrusted(ctx);
+    const s = await spaceOf(ctx, a.team);
+    const { userId, user } = s;
     const now = Date.now();
     const today = dayFor(now, a.today);
     const monday = mondayOf(a.week && ISO.test(a.week) ? a.week : today);
@@ -253,11 +281,33 @@ export const snapshot = query({
       return d.toISOString().slice(0, 10);
     });
 
+    const teamId = s.teamId;
     const [projects, entries, clients] = await Promise.all([
-      ctx.db.query("projects").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
-      ctx.db.query("entries").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
-      ctx.db.query("clients").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
+      teamId
+        ? ctx.db.query("projects").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect()
+        : ctx.db.query("projects").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
+      /* the caller's own entries in this space, in either case */
+      ctx.db.query("entries").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), teamId)).collect(),
+      teamId
+        ? ctx.db.query("clients").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect()
+        : ctx.db.query("clients").withIndex("by_user", (q) => q.eq("userId", userId)).filter((q) => q.eq(q.field("teamId"), undefined)).collect(),
     ]);
+    /* The spaces this person can switch between: their own, and each team
+       they are in, with whether its plan is active (read-only otherwise). */
+    const memberships = await ctx.db.query("teamMembers").withIndex("by_user", (q) => q.eq("userId", userId)).collect();
+    const teams = [];
+    for (const m of memberships) {
+      const t = await ctx.db.get(m.teamId);
+      if (!t) continue;
+      teams.push({ id: t._id, name: t.name, mark: t.mark ?? null, active: await teamActive(ctx, t) });
+    }
+    teams.sort((x, y) => x.name.localeCompare(y.name));
+    /* A timer started in another space is still this person's one timer:
+       said, so the panel can show it is running somewhere else. */
+    const anywhere = await runningOf(ctx, userId);
+    const elsewhere = anywhere && anywhere.teamId !== teamId
+      ? { space: anywhere.teamId ?? "", name: anywhere.teamId ? (teams.find((t) => t.id === anywhere.teamId)?.name ?? "A team") : "Personal" }
+      : null;
     const clientName: Record<string, string> = {};
     for (const c of clients) clientName[c.id] = c.name;
     const dateOf = (e: Doc<"entries">) => e.entryDate ?? (ISO.test(e.day) ? e.day : null);
@@ -269,6 +319,9 @@ export const snapshot = query({
 
     return {
       who: { name: user.name ?? "", email: user.email ?? "", avatar: user.avatar ?? "", photo: user.avatarPhoto ?? "" },
+      space: teamId ?? "",
+      teams,
+      elsewhere: elsewhere && anywhere ? { ...elsewhere, ...shape(anywhere, now) } : null,
       today,
       running: onClock
         ? { ...shape(onClock, now), day: dateOf(onClock) }

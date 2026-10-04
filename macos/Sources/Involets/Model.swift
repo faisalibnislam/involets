@@ -13,6 +13,15 @@ struct Snapshot: Decodable {
   var connected = false
   var offline = false
   var email: String?
+  /* whose account: the popup's head reads the name, the address and the
+     picture from it (api/extension.js; the worker keeps the last one for
+     when it is offline) */
+  var who: Who?
+  /* The spaces there are (the person's own, then each team they are in),
+     which one this answer is about, and a timer running in another one. */
+  var teams: [Team] = []
+  var space: String = ""
+  var elsewhere: Elsewhere?
   var today: String?
   var running: Running?
   var week: [WeekDay] = []
@@ -41,6 +50,10 @@ struct Snapshot: Decodable {
     connected = ((try? c.decodeIfPresent(Bool.self, forKey: .connected)) ?? nil) ?? false
     offline = ((try? c.decodeIfPresent(Bool.self, forKey: .offline)) ?? nil) ?? false
     email = try? c.decodeIfPresent(String.self, forKey: .email) ?? nil
+    who = try? c.decodeIfPresent(Who.self, forKey: .who) ?? nil
+    teams = ((try? c.decodeIfPresent([Team].self, forKey: .teams)) ?? nil) ?? []
+    space = ((try? c.decodeIfPresent(String.self, forKey: .space)) ?? nil) ?? ""
+    elsewhere = try? c.decodeIfPresent(Elsewhere.self, forKey: .elsewhere) ?? nil
     today = try? c.decodeIfPresent(String.self, forKey: .today) ?? nil
     running = try? c.decodeIfPresent(Running.self, forKey: .running) ?? nil
     week = ((try? c.decodeIfPresent([WeekDay].self, forKey: .week)) ?? nil) ?? []
@@ -54,7 +67,49 @@ struct Snapshot: Decodable {
   init() {}
 
   enum CodingKeys: String, CodingKey {
-    case connected, offline, email, today, running, week, projects, entries, awaySince, awayKind, pending
+    case connected, offline, email, who, teams, space, elsewhere, today, running, week, projects, entries, awaySince, awayKind, pending
+  }
+
+  struct Team: Decodable, Identifiable, Hashable {
+    var id = ""
+    var name = ""
+    var mark: String?
+    var active = true
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      id = ((try? c.decodeIfPresent(String.self, forKey: .id)) ?? nil) ?? ""
+      name = ((try? c.decodeIfPresent(String.self, forKey: .name)) ?? nil) ?? "Team"
+      mark = try? c.decodeIfPresent(String.self, forKey: .mark) ?? nil
+      active = ((try? c.decodeIfPresent(Bool.self, forKey: .active)) ?? nil) ?? true
+    }
+    enum CodingKeys: String, CodingKey { case id, name, mark, active }
+  }
+
+  struct Elsewhere: Decodable {
+    var name = ""
+    var minutes = 0
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      name = ((try? c.decodeIfPresent(String.self, forKey: .name)) ?? nil) ?? ""
+      minutes = ((try? c.decodeIfPresent(Int.self, forKey: .minutes)) ?? nil) ?? 0
+    }
+    enum CodingKeys: String, CodingKey { case name, minutes }
+  }
+
+  struct Who: Decodable {
+    var name: String?
+    var email: String?
+    var avatar: String?
+    var photo: String?
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      name = try? c.decodeIfPresent(String.self, forKey: .name) ?? nil
+      email = try? c.decodeIfPresent(String.self, forKey: .email) ?? nil
+      avatar = try? c.decodeIfPresent(String.self, forKey: .avatar) ?? nil
+      photo = try? c.decodeIfPresent(String.self, forKey: .photo) ?? nil
+    }
+    enum CodingKeys: String, CodingKey { case name, email, avatar, photo }
   }
 
   struct Running: Decodable {
@@ -639,6 +694,17 @@ final class PanelModel: ObservableObject {
     if isRunning { stop(); return }
     guard let last = snapshot.latest else { return }
     start(last.project, description: last.description, entry: last.id)
+  }
+
+  /* Another space: the worker remembers it and files new timers and entries
+     there; the panel goes back to today and asks again. */
+  func switchSpace(_ id: String) {
+    guard id != snapshot.space else { return }
+    generation += 1
+    snapshot.space = id
+    snapshot.elsewhere = nil
+    goToday()
+    ask("space", ["team": id]) { [weak self] _ in self?.refresh() }
   }
 
   func keepAway() {

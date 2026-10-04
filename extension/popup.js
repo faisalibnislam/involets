@@ -345,6 +345,17 @@
       });
     };
 
+    /* Another space: the worker remembers it, the weeks from the last one
+       go, and the panel is asked for again in the new one. */
+    var switchSpace = function (team) {
+      generation += 1;
+      return ask('space', { team: team }).then(function () {
+        otherWeeks = {};
+        setSnap(function (prev) { return prev ? Object.assign({}, prev, { space: team, elsewhere: null }) : prev; });
+        return load();
+      });
+    };
+
     if (!EXT || !EXT.Popup) {
       return React.createElement('div', { style: { padding: 16 } }, 'Open Involets and sign in.');
     }
@@ -353,6 +364,8 @@
       state: phase,
       offline: offline,
       who: snap && snap.who,
+      spaces: snap ? { teams: snap.teams || [], space: snap.space || '', elsewhere: snap.elsewhere || null } : null,
+      onSpace: switchSpace,
       today: snap && snap.today,
       host: host,
       onSignIn: signIn,

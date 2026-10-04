@@ -657,12 +657,34 @@ function memberScope(member) {
 function MemberPicker({ width, id }) {
   const m = useMember();
   const C = window.IVC;
+  const phone = window.usePhone ? window.usePhone() : false;
   if (!m.shown || !C || !C.PickerField) return null;
   const me = myId();
+  const label = (x) => (x.id === me ? x.name + ' (you)' : x.name);
+  /* On a phone, the phone's own picker: a native select laid over a pill
+     that looks like the desk's. iOS answers it with its own wheel, which a
+     thumb can always reach, where a drawn list depends on Safari not
+     scrolling or resizing between the tap that opens it and the tap that
+     chooses. */
+  if (phone) {
+    const cur = m.member ? m.people.filter((x) => x.id === m.member)[0] : null;
+    return (
+      <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, flex: '0 0 auto', maxWidth: '100%', height: 36, padding: '0 12px 0 14px', borderRadius: 999, background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-body)' }}>
+        <Icon name="users" size={15} color="var(--text-muted)" />
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur ? label(cur) : 'All members'}</span>
+        <Icon name="chevron-down" size={16} color="var(--text-muted)" />
+        <select id={id || 'member-pick'} aria-label="Whose work to show" value={m.member || '__all'} onChange={(e) => m.setMember(e.target.value === '__all' ? '' : e.target.value)}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, minHeight: 0, border: 'none' }}>
+          <option value="__all">All members ({m.people.length})</option>
+          {m.people.map((x) => <option key={x.id} value={x.id}>{label(x)}</option>)}
+        </select>
+      </span>
+    );
+  }
   return (
     <span style={{ width: width || 200, flex: '0 0 auto' }}>
       <C.PickerField id={id || 'member-pick'} size="sm" value={m.member || '__all'} onChange={(v) => m.setMember(v === '__all' ? '' : v)}
-        options={[{ value: '__all', label: 'All members', meta: String(m.people.length) }].concat(m.people.map((x) => ({ value: x.id, label: x.id === me ? x.name + ' (you)' : x.name })))} />
+        options={[{ value: '__all', label: 'All members', meta: String(m.people.length) }].concat(m.people.map((x) => ({ value: x.id, label: label(x) })))} />
     </span>
   );
 }

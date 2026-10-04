@@ -59,34 +59,66 @@ is still served from a real origin, for the same reason it always needed one.
 | `Theme.swift` | the accent, both appearances of it, and the two faces |
 | `background.js` | unmodified, and the only description of what running means |
 
-### The surface is the system's
+### It looks like the extension (October 2026)
 
-The panel was drawn in the product's paper for exactly one version, and it
-was wrong in a way that is hard to see until you put it beside a Mac app: a
-flat cream rectangle dropping out of the menu bar does not pick up what is
-behind it, does not dim when it loses focus, and at eleven at night is a
-torch. It also had to be nailed to light, because every unstyled control was
-choosing its own colour and drawing dark-mode white on cream.
+The panel is the Chrome extension's popup, line for line, in SwiftUI: the
+head with the wordmark and the account, the day row, the week's letters in
+circles, the day's rows, and the Add time / Open Timesheet footer. White
+paper, black ink, the one blue as a fill, pills for every control, Inter for
+words and Inter Tight for figures, Lucide icons. Light only, like the desk.
 
-So the surface is `.regularMaterial`, the controls are Liquid Glass, and the
-text uses the system's own label styles, which have the vibrancy everything
-else on the screen has. Light and dark come free and correctly.
+It was briefly drawn in the system's own materials, with Liquid Glass
+controls. That made the Mac a different-looking product from the one in the
+browser beside it, and the brief now is one product everywhere.
 
-What stays Involets is the part that should: **the accent that means
-"running"** — `--lav-600` on light, `--lav-200` on dark, because a colour
-chosen to be read on cream cannot be read on coal — **the two faces**, the
-way a duration is written, and the words. That is the whole of `Theme.swift`
-now; the warm ramp went back to being the website's business.
+`Theme.swift` holds the colours (the values `app/skin.css` resolves the
+tokens to), the two faces, `Glyph` (the Lucide SVGs, copied in by build.sh
+with their stroke made black so they draw as templates) and `AvatarView`
+(the account's photo, or one of the sixteen avatars, cut to 128px by
+build.sh). The fonts are the website's own variable woff2 files, asked for
+by their named instances (`Inter-Regular_Medium`); build.sh leaves out the
+latin-ext subset, which carries the same names with only the accented
+letters in it and can shadow the real file.
 
-Liquid Glass is asked for with `if #available(macOS 26, *)` and falls back to
-a bordered fill, which is what earlier systems draw for the same control.
+## The download
 
-Both faces are already here. Public Sans is the same variable `woff2` the
-website serves — CoreText reads `woff2`, so there is no second copy in
-another format to keep in step. The figures are set in Iowan Old Style, which
-is what `--font-serif` falls back to and therefore what every big numeral in
-the popup has in fact been all along, Recoleta never having been carried into
-the extension.
+`./build.sh --dmg` builds the app for Apple silicon and Intel and writes
+`public/downloads/Involets.dmg`: the app beside a link to Applications on a
+drawn background (`dmg/background.swift`, laid out by `dmg/settings.py` for
+dmgbuild, which writes the window's layout itself rather than scripting the
+Finder). Vercel cannot build a Mac app, so the image is committed; rebuild it
+whenever the app changes. The site links to it from `/mac` and the desk's user
+menu (Download for Mac).
+
+## Updates
+
+`Updater.swift` reads `/downloads/mac.json`, which `release.mjs` writes beside
+the image (version, size and SHA-256 from the image; `minimum` and `notes`
+from `release.json`, the part a person edits). It checks shortly after launch
+and every six hours (Settings → Updates can turn that off), and offers a newer
+version in the panel (Update / Later), in Settings and from Check for
+Updates… in the app menu. Installing asks first, unless Install updates
+automatically is on: the image is downloaded, its checksum compared with the
+published one, mounted, the app in it checked to be this app at a newer
+version, copied beside this one and swapped in, and Involets reopens. Where it
+cannot replace itself (run from the image, translocated, or in a folder it
+cannot write), it opens the image for a drag by hand.
+
+**`minimum` is how the website retires an old app.** When a change to the desk
+or its API would break older Mac apps, raise it in `release.json` and run
+`node macos/release.mjs` (no rebuild needed if the image has not changed):
+every app below it says it must update, in a red strip in the panel that
+cannot be put off, in an alert once a launch, and as "Update" in the menu bar.
+
+Testing an update: build two versions, serve a `mac.json` and the newer image
+locally, `defaults write com.involets.menubar update.feed <url>`, and run the
+older app with `--install-update`, which checks and installs without asking
+and prints each step. `--shot … --with-update` pictures the strip. Delete the
+`update.feed` default afterwards.
+
+The background is 520 points tall for a window whose content needs 420:
+recent Finders show their toolbar and status bar whatever the image asks, and
+everything that matters sits above where they would cut it.
 
 ## What the panel is for
 

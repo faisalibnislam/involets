@@ -13,14 +13,16 @@ WANTED="${1:-}"
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
 
-echo "→ compiling"
-swift build -c release --scratch-path .build >/dev/null
+echo "→ compiling (Apple silicon and Intel)"
+# Universal, because the download on the site is one file for every Mac.
+swift build -c release --arch arm64 --arch x86_64 --scratch-path .build >/dev/null
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --scratch-path .build --show-bin-path)/Involets"
 
 APP="build/Involets.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web" "$APP/Contents/Resources/Resources"
 
-cp .build/release/Involets "$APP/Contents/MacOS/Involets"
+cp "$BIN" "$APP/Contents/MacOS/Involets"
 
 # ONE web file, and it is the worker's.
 #
@@ -32,10 +34,34 @@ cp .build/release/Involets "$APP/Contents/MacOS/Involets"
 mkdir -p "$APP/Contents/Resources/web/fonts"
 cp "$ROOT/extension/background.js" "$APP/Contents/Resources/web/background.js"
 
-# Public Sans, the same variable file the website serves. CoreText reads
-# woff2, so there is no second copy in another format to keep in step.
-cp "$ROOT/public/app/fonts/public-sans-latin.woff2" "$APP/Contents/Resources/web/fonts/"
-cp "$ROOT/public/app/fonts/public-sans-latin-italic.woff2" "$APP/Contents/Resources/web/fonts/"
+# Inter and Inter Tight, the same variable files the website serves (with
+# their licence). CoreText reads woff2, so there is no second copy in another
+# format to keep in step.
+# Not the latin-ext subset: it carries the same PostScript names with only the
+# accented letters in it, and registered beside the latin file it can answer
+# for "Inter-Regular" and leave every ordinary letter to the system font.
+for f in inter-latin-wght-normal inter-tight-latin-wght-normal; do
+  cp "$ROOT/public/app/fonts/$f.woff2" "$APP/Contents/Resources/web/fonts/"
+done
+cp "$ROOT/public/app/fonts/Inter-OFL.txt" "$ROOT/public/app/fonts/Inter-Tight-OFL.txt" "$APP/Contents/Resources/web/fonts/"
+
+# The extension's icons are Lucide, so the panel's are: the same SVGs, with
+# currentColor made black so NSImage can draw them (it has no CSS to resolve
+# currentColor against); the panel draws them as templates in its own ink.
+mkdir -p "$APP/Contents/Resources/Resources/icons"
+for i in chevron-left chevron-right chevron-down chevrons-up-down play square ellipsis plus clock timer calendar download refresh-cw users check \
+         folder-plus pin pin-off settings cloud-off lock triangle-alert user link; do
+  sed 's/currentColor/#000000/g' "$ROOT/node_modules/lucide-static/icons/$i.svg" > "$APP/Contents/Resources/Resources/icons/$i.svg"
+done
+
+# The sixteen avatars, so the account in the panel's head wears the picture
+# it wears on the desk.
+mkdir -p "$APP/Contents/Resources/Resources/avatars"
+# Cut to 128px: the head draws them at 26pt, and the desk's originals are
+# five megabytes between them.
+for f in "$ROOT"/public/app/avatars/av-*.png; do
+  sips -Z 128 "$f" --out "$APP/Contents/Resources/Resources/avatars/$(basename "$f")" >/dev/null 2>&1
+done
 
 cp Sources/Involets/Resources/chrome-shim.js "$APP/Contents/Resources/Resources/"
 cp Sources/Involets/Resources/menubar-icon.svg "$APP/Contents/Resources/Resources/"
@@ -102,6 +128,26 @@ codesign --force --deep --sign - "$APP" 2>/dev/null || echo "  (unsigned — fin
 
 echo "→ $APP"
 du -sh "$APP" | sed 's/^/  /'
+
+# ./build.sh --dmg makes the download: Involets.dmg, the app beside a link to
+# Applications on a drawn background (dmg/), written to public/downloads so
+# the site serves it from /downloads/Involets.dmg. Vercel cannot build a Mac
+# app, so this file is committed; rebuild it whenever the app changes.
+if [ "$WANTED" = "--dmg" ]; then
+  echo "→ disk image"
+  swift dmg/background.swift "$ROOT" .build/dmg >/dev/null 2>&1
+  if [ ! -x .build/dmgenv/bin/dmgbuild ]; then
+    python3 -m venv .build/dmgenv
+    .build/dmgenv/bin/pip install -q dmgbuild
+  fi
+  mkdir -p "$ROOT/public/downloads"
+  rm -f "$ROOT/public/downloads/Involets.dmg"
+  .build/dmgenv/bin/dmgbuild -s dmg/settings.py -D app="$APP" -D art=.build/dmg "Involets" "$ROOT/public/downloads/Involets.dmg" >/dev/null
+  echo "→ public/downloads/Involets.dmg"
+  # and the file the app checks for updates (Updater.swift)
+  node release.mjs | sed 's/^/→ /'
+  du -sh "$ROOT/public/downloads/Involets.dmg" | sed 's/^/  /'
+fi
 
 # ./build.sh --install puts it where macOS expects an app to live. That is not
 # tidiness: SMAppService keeps a login item only for an app the system can find

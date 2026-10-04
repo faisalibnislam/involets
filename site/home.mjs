@@ -166,7 +166,7 @@ export function home() {
     ${anywhereScene()}
     <div class="scene-ctas">
       <a class="scene-cta" href="/extension"><span class="icon-tile tint-butter">${icon('chrome')}</span><div><b>Chrome extension</b><small>The timer in your toolbar, on every tab.</small></div><span class="go">Get it ${arrow()}</span></a>
-      <a class="scene-cta" href="/features/time-tracking#mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><div><b>Mac app</b><small>The running time next to your clock.</small></div><span class="go">How it works ${arrow()}</span></a>
+      <a class="scene-cta" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><div><b>Mac app</b><small>The running time next to your clock.</small></div><span class="go">Get it ${arrow()}</span></a>
     </div>
   </div>
 </section>

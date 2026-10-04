@@ -1045,7 +1045,7 @@ const DEMO_LOCKED = [
   'onNewProject', 'onNewClient', 'onEditClient', 'onCreateInvoice', 'onPreview',
   'onCreated', 'onExport', 'onArchive', 'onRestore', 'onDelete', 'onPurge',
   'onNewFirst', 'onToggleRunning', 'onResumeEntry', 'onOpenSheet', 'onStartTimer',
-  'onAddTime', 'onCurrency', 'onGetExtension',
+  'onAddTime', 'onCurrency', 'onGetExtension', 'onGetMac',
 ];
 const demoProps = (onLocked) => {
   const p = Object.assign({}, DEMO_INERT, {

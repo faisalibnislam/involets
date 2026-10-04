@@ -21,6 +21,7 @@ Involets is built for people who bill by the hour or by the project, alone or in
 - [The desk](https://www.involets.com/features/desktop): windows, dock, widgets, wallpapers, search
 - [App Store](https://www.involets.com/features/app-store): thirty add-on apps, included in both plans
 - [Security and privacy](https://www.involets.com/features/security): two-factor sign-in, devices, CSV export
+- [Mac app](https://www.involets.com/mac)
 - [Chrome extension](https://www.involets.com/extension)
 
 ## Who it is for

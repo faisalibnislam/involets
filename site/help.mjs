@@ -98,17 +98,18 @@ export const ARTICLES = [
     summary: 'Where the timer lives, what happens when you start a second one, and how resuming works.',
     keywords: 'timer start stop resume play pause running clock track',
     body: `
-<p>One timer runs at a time across your whole account: on the desk, in the Chrome extension and on any other browser you are signed in on. Starting a new one stops the one that was running and keeps its time.</p>
+<p>One timer runs at a time across your whole account: on the desk, in the Chrome extension, in the Mac app and on any other browser you are signed in on. Starting a new one stops the one that was running and keeps its time.</p>
 <h2>Start it</h2>
 <ul>
   <li>Click the time in the menu bar at the top of the desk. Its panel lists the week's work: press play on a row to pick it up again, or start something new from the same panel.</li>
   <li>In the Timesheet, press ${ui('Add time')}, choose the project, write what you are working on, and leave the duration empty. An empty duration starts the clock.</li>
   <li>Press play on any entry in the Timesheet (see below).</li>
   <li>From any tab in Chrome, use the <a href="/help/use-the-chrome-extension">extension</a>.</li>
+  <li>From your Mac's menu bar, use the <a href="/help/use-the-mac-app">Mac app</a>.</li>
 </ul>
 <p>The timer needs an hourly project to count against. Fixed-price projects are billed by amount, so they do not appear in the timer's list. If you have no projects yet, the desk asks you to make one first.</p>
 <h2>Stop it</h2>
-<p>Press stop on the timer widget, in the menu bar's timer panel or in the extension. The minutes are added to the entry, which stays under its project as unbilled time until you invoice it.</p>
+<p>Press stop on the timer widget, in the menu bar's timer panel, in the extension or in the Mac app. The minutes are added to the entry, which stays under its project as unbilled time until you invoice it.</p>
 <h2>Resume an entry</h2>
 <p>Every entry in the Timesheet has a play button.</p>
 <ul>
@@ -460,7 +461,7 @@ export const ARTICLES = [
   <li>Your desk: windows, dock, widgets, wallpaper and installed apps.</li>
   <li>Your profile, your sign-in and your security settings.</li>
 </ul>
-<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app track time in your personal space.</p>`,
+<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app have their own switcher, under their head: choose a team there to track time against its projects.</p>`,
   },
   {
     meta: 'Owner, admin and member: who can invite people, remove them, change roles and manage billing in an Involets team, and what every member can do.', slug: 'team-roles', topic: 'teams',
@@ -564,8 +565,38 @@ export const ARTICLES = [
   <li>The toolbar icon shows the running time.</li>
   <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
+  <li>In a team, the switcher under the head moves between Personal and the team's space, the way the desk's does.</li>
 </ul>
 <p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p>`,
+  },
+  {
+    slug: 'use-the-mac-app', topic: 'apps',
+    title: 'Install and use the Mac app',
+    summary: 'Put the timer in your Mac menu bar, connect it to your desk, and keep it open while you work.',
+    keywords: 'mac app macos menu bar install dmg applications connect shortcut option shift t pin idle away settings',
+    meta: 'Install the Involets Mac app, connect it to your desk without a password, and use the timer from your menu bar: start, stop, add time and see the week.',
+    body: `
+<p>The Mac app puts the same timer in your menu bar, with the running time beside your clock. It runs on macOS 13 Ventura or later, on Apple silicon and Intel Macs.</p>
+<h2>Install it</h2>
+<ol>
+  <li>Download <strong>Involets.dmg</strong> from the <a href="/mac">Mac app page</a>, or from ${path('your picture', 'Download for Mac')} on the desk.</li>
+  <li>Open it and drag Involets onto the Applications folder beside it.</li>
+  <li>Open Involets from Applications. Its mark appears in the menu bar.</li>
+</ol>
+<h2>Connect it</h2>
+<p>Click the mark and press ${ui('Connect')}. Your browser opens your desk, which hands the Mac the session you already have, so there is no password to type. If you are not signed in to the desk, sign in there first.</p>
+<h2>Use it</h2>
+<ul>
+  <li>Click the mark for the panel: the week, the day's entries, play to pick one up again and stop to end it. It is the same panel as the Chrome extension's.</li>
+  <li>Press ${ui('Add time')} to start a timer or file time you have already worked. Leave the time empty to start the clock.</li>
+  <li>Right-click the mark to see today's projects and switch between them.</li>
+  <li>Choose ${ui('Keep the panel open')} from your name in the panel to keep it in a small window above your work.</li>
+  <li>If your Mac sat idle or locked while the clock ran, the panel asks whether to keep that time or stop the clock when you left.</li>
+</ul>
+<h2>Settings</h2>
+<p>Choose ${ui('Settings')} from your name in the panel. You can open Involets at login, hide it from the Dock, start and stop the timer with <kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> from any app, and choose whether the running time shows in the menu bar. ${ui('Disconnect')} signs this Mac out.</p>
+<h2>Personal or a team</h2>
+<p>If you are in a team, a switcher sits under the head: choose Personal or a team, and the panel shows that space's projects and your time in it. A timer still running in another space says so there, and Stop still reaches it.</p>`,
   },
 
   /* ---------------- account ---------------- */
@@ -676,7 +707,7 @@ ${searchIndex()}`;
 function index() {
   const route = '/help';
   const trail = [['/', 'Home'], [route, 'Help centre']];
-  const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'plans-and-pricing', 'start-a-team', 'use-the-chrome-extension'].map(articleBySlug);
+  const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'plans-and-pricing', 'start-a-team', 'use-the-mac-app'].map(articleBySlug);
   const body = `
 <header class="page-head center">
   <div class="wrap">

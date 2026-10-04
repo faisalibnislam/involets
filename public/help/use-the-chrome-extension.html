@@ -46,7 +46,7 @@
 <meta name="theme-color" content="#EDF1F3">
 <link rel="preload" href="/app/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site/site.css?v=cf8645646e">
+<link rel="stylesheet" href="/site/site.css?v=be8fd9e2b4">
 <script defer src="/site/site.js?v=b9b9fa628c"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
@@ -100,7 +100,21 @@
         </li>
         <li><a href="/features/teams">Teams</a></li>
         <li><a href="/pricing">Pricing</a></li>
-        <li><a href="/extension">Extension</a></li>
+        <li>
+          <details data-menu>
+            <summary>Download <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m6 9 6 6 6-6" /></svg></summary>
+            <div class="menu-panel menu-panel-apps">
+              <a href="/mac">
+                <span class="icon-tile tint-sky" style="width:36px;height:36px;margin:0;border-radius:10px"><svg aria-hidden="true" focusable="false" style="width:18px;height:18px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /><path d="M20.054 15.987H3.946" /></svg></span>
+                <span><b>Involets for Mac</b><small>The timer in your menu bar</small></span>
+              </a>
+              <a href="/extension">
+                <span class="icon-tile tint-sage" style="width:36px;height:36px;margin:0;border-radius:10px"><svg aria-hidden="true" focusable="false" style="width:18px;height:18px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10.88 21.94 15.46 14" /><path d="M21.17 8H12" /><path d="M3.95 6.06 8.54 14" /><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="4" /></svg></span>
+                <span><b>Involets for Chrome</b><small>The timer in your toolbar</small></span>
+              </a>
+            </div>
+          </details>
+        </li>
         <li><a href="/help" aria-current="page">Help</a></li>
       </ul>
       <div class="nav-actions">
@@ -122,7 +136,7 @@
             <a href="/features/teams">Teams</a>
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
-            <a href="/features/time-tracking#mac">Mac app</a>
+            <a href="/mac">Mac app</a>
             <a href="/help">Help centre</a>
             <a href="/app" data-auth="signin">Log in</a>
             <a class="btn btn-primary" href="/app?signup" data-auth="signup">Start free</a>
@@ -148,7 +162,7 @@
   <div class="wrap">
     <div class="article-grid">
       <nav class="toc" aria-label="Help topics">
-        <div class="group"><p class="toc-h">Apps and the extension</p><ul><li><a href="/help/install-apps">Install apps from the App Store</a></li><li><a href="/help/use-the-chrome-extension" aria-current="page">Install and use the Chrome extension</a></li></ul></div>
+        <div class="group"><p class="toc-h">Apps and the extension</p><ul><li><a href="/help/install-apps">Install apps from the App Store</a></li><li><a href="/help/use-the-chrome-extension" aria-current="page">Install and use the Chrome extension</a></li><li><a href="/help/use-the-mac-app">Install and use the Mac app</a></li></ul></div>
         <div class="group others"><p class="toc-h">Other topics</p><ul><li><a href="/help/getting-started">Getting started</a></li><li><a href="/help/start-and-stop-the-timer">Time tracking</a></li><li><a href="/help/create-a-project">Projects and clients</a></li><li><a href="/help/create-an-invoice">Invoices</a></li><li><a href="/help/reports-explained">Reports and your data</a></li><li><a href="/help/turn-on-two-factor">Account and security</a></li><li><a href="/help/plans-and-pricing">Teams and billing</a></li><li><a href="/help">All of the help centre</a></li></ul></div>
       </nav>
       <article>
@@ -170,16 +184,17 @@
   <li>The toolbar icon shows the running time.</li>
   <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
+  <li>In a team, the switcher under the head moves between Personal and the team's space, the way the desk's does.</li>
 </ul>
 <p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p></div>
         <div class="article-foot">
           <span class="eyebrow">More in apps and the extension</span>
-          <div class="cards two"><a class="card" href="/help/install-apps"><h3>Install apps from the App Store</h3><p>Find, install, open and remove the add-on apps and their widgets.</p></a></div>
+          <div class="cards two"><a class="card" href="/help/install-apps"><h3>Install apps from the App Store</h3><p>Find, install, open and remove the add-on apps and their widgets.</p></a><a class="card" href="/help/use-the-mac-app"><h3>Install and use the Mac app</h3><p>Put the timer in your Mac menu bar, connect it to your desk, and keep it open while you work.</p></a></div>
           <div class="note tint-cream" style="margin-top:var(--space-7);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4)">
             <span><b>Did not find your answer?</b>A person answers support tickets, usually within a working day.</span>
             <a class="btn btn-paper btn-sm" href="/help/contact-support">Ask a person <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
           </div>
-          <p class="small muted" style="margin-top:var(--space-6)">Next: <a href="/help/turn-on-two-factor">Turn on two-factor sign-in</a></p>
+          <p class="small muted" style="margin-top:var(--space-6)">Next: <a href="/help/use-the-mac-app">Install and use the Mac app</a></p>
         </div>
       </article>
     </div>
@@ -200,7 +215,7 @@
       </div>
       <div>
         <p class="footer-h">More</p>
-        <ul><li><a href="/features/desktop">The desk</a></li><li><a href="/features/app-store">App Store</a></li><li><a href="/features/security">Security and privacy</a></li><li><a href="/extension">Chrome extension</a></li><li><a href="/features/time-tracking#mac">Mac app</a></li></ul>
+        <ul><li><a href="/features/desktop">The desk</a></li><li><a href="/features/app-store">App Store</a></li><li><a href="/features/security">Security and privacy</a></li><li><a href="/mac">Mac app</a></li><li><a href="/extension">Chrome extension</a></li></ul>
       </div>
       <div>
         <p class="footer-h">Who it is for</p>

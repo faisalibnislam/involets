@@ -4767,6 +4767,8 @@ const FULL_MIN = 836; /* 586 fixed cells + 84 gaps + 24 padding + 142 client cel
 function InvoiceRow({
   number,
   client,
+  /* the client's logo (Involets: clients.logo), drawn in place of the initials */
+  logo,
   project,
   status = 'draft',
   issued,
@@ -4846,6 +4848,7 @@ function InvoiceRow({
     }
   }, /*#__PURE__*/React.createElement(__ds_scope.Avatar, {
     name: client,
+    src: logo,
     size: "xs"
   }), /*#__PURE__*/React.createElement("span", {
     style: {

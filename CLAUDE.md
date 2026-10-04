@@ -19,7 +19,7 @@ features, pricing and a help centre — built from `site/` (see "The marketing s
 | --- | --- |
 | `Involets App.dc.html` | The product. Landing desk (signed out), auth, live desk, mobile. |
 | `Involets Admin.dc.html` | The staff console (dark scope). |
-| `/privacy`, `/terms`, `/support`, `/extension` | Static HTML generated from `site/legal.mjs` since October 2026 (they were DCs, and crawlers saw empty pages). The privacy and terms text, and the support FAQ, are still written once in `app/involets-pages.8.jsx` (the desk shows them too) and read out of it at build time. `app/involets-ext.jsx` still draws the popup inside the real extension. |
+| `/privacy`, `/terms`, `/support`, `/extension`, `/mac` | Static HTML generated from `site/legal.mjs` since October 2026 (they were DCs, and crawlers saw empty pages). The privacy and terms text, and the support FAQ, are still written once in `app/involets-pages.8.jsx` (the desk shows them too) and read out of it at build time. `app/involets-ext.jsx` still draws the popup inside the real extension. |
 
 Each `.dc.html` is a Design Component: a template, a logic class, and a `data-props` JSON block.
 It opens directly in a browser. The design system is bound at
@@ -100,10 +100,28 @@ unmodified and run in a web view nobody sees, with Swift standing where
 "running" means, in the same file the browser uses.
 
 `Model.swift` is the whole of that boundary — it sends the very messages
-`popup.js` sends. `PanelView.swift` draws the panel. `Theme.swift` holds a
-short, deliberate copy of the design system's tokens, and its own comment
-says why that copy exists and what keeps it honest. The app's README covers
-the rest, including why the panel stopped being `popup.html` in a `WKWebView`.
+`popup.js` sends. `PanelView.swift` draws the panel, and since October 2026 it
+draws it exactly as the extension's popup is drawn (head with the wordmark and
+the account, day row, week, rows, footer): white paper, pills, Inter, Lucide
+icons, light only, no materials or Liquid Glass. `Theme.swift` holds a short,
+deliberate copy of the skin's colours, the faces, `Glyph` and `AvatarView`. The
+app's README covers the rest, including why the panel stopped being
+`popup.html` in a `WKWebView`.
+
+**The download** is `public/downloads/Involets.dmg`, made by `macos/build.sh --dmg`
+(universal binary, the drawn drag-to-Applications window in `macos/dmg/`) and
+committed, because Vercel cannot build a Mac app: rebuild it whenever the app
+changes, after bumping `extension/manifest.json`. `/mac` (site/legal.mjs,
+`MAC_DMG`), the site's Download menu, the help article `use-the-mac-app`, the
+desk's user and desktop menus (Download for Mac) and Settings → Time tracking all
+point at it. The pages say nothing about signing or notarization.
+
+**The Mac app updates itself from the site** (`Updater.swift`): it reads
+`public/downloads/mac.json`, written by `macos/release.mjs` (run by `build.sh --dmg`)
+from the image and `macos/release.json`. Raise `minimum` there whenever a change to the
+desk or the API would break older Mac apps; apps below it show a red strip that cannot
+be put off, an alert, and "Update" in the menu bar. The macos README has the details and
+how to test an update locally.
 
 ## Conventions that matter
 
@@ -296,8 +314,13 @@ desk says card payments are not open yet. A given plan (`admin:setPlan`, Users �
 actions, owner and admin only, written to the audit log in the same transaction) outlives a
 cancelled subscription; only staff end it.
 
-**What the extension and the Mac app see** is still the personal space: `timer:snapshot` and the
-timer endpoints filter to rows with no `teamId`. Say so wherever the site describes them.
+**What the extension and the Mac app see** is one space at a time, chosen under their head (October 2026):
+`background.js` keeps it in storage (`space`, '' for personal) and sends it as `team` to `/api/extension`,
+`/api/timer/start` and `/api/entries`; every function in `convex/timer.ts` takes the optional `team` and checks
+membership (`spaceOf`, `requireMember`), writes refused into an inactive team. In a team they show the team's
+projects and the caller's OWN entries there. Stop and trim are not scoped: one timer per person across spaces,
+and a snapshot names a timer running in another space (`elsewhere`). `scripts/dev-server.mjs` now sets
+`req.query` as Vercel does; before it, `?team=` and `?week=` were silently dropped locally.
 
 ## Accounts, support and two-factor
 
@@ -423,7 +446,7 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 | `site/compare.mjs` | `/compare/harvest`, `/compare/toggl`, `/compare/clockify`. Harvest is the main competitor and is listed first everywhere. Every competitor price carries the date it was checked (`CHECKED`); re-check and update both together. Each page says what the other product does that Involets does not. |
 | `site/guides.mjs` | `/guides` and its articles: general advice first, then a short "How Involets does it" section. |
 | `site/tools.mjs` | `/tools/hourly-rate-calculator`: the desk's Rate Calculator sum on a public page (`site.js`, `[data-rate-calc]`). |
-| `site/legal.mjs` | `/privacy`, `/terms`, `/support` (the form posts to `/api/support`, `site.js` `[data-support]`), `/extension` and `404.html`. |
+| `site/legal.mjs` | `/privacy`, `/terms`, `/support` (the form posts to `/api/support`, `site.js` `[data-support]`), `/extension`, `/mac` (the Mac app's download) and `404.html`. |
 | `site/mocks.mjs` | The desk drawn in HTML for every page: windows (`mockShot()` for the feature pages), the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |
 | `site/site.css`, `site/site.js` | The site's styles (on the design system's tokens) and the little that runs in the browser. |
 | `scripts/build-site.mjs` | Writes the pages and `public/site/site.css` (tokens + `app/theme.css` + `site.css`, one file). |

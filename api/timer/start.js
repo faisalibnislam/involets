@@ -1,4 +1,4 @@
-/* POST /api/timer/start { project?, description?, billable?, entry?, at?, date? }
+/* POST /api/timer/start { project?, description?, billable?, entry?, at?, date?, team? }
  *
  * Begin tracking, or pick today's sitting back up (`entry`). `at` is when
  * the person pressed Start, for an act queued offline; `date` is the day
@@ -19,6 +19,8 @@ export default async function handler(req, res) {
   if (b.entry) args.entry = String(b.entry);
   if (b.at) args.at = String(b.at);
   if (b.date) args.date = String(b.date);
+  /* the space the project is in: a team's id, or absent for personal */
+  if (b.team && /^[a-z0-9]{8,64}$/.test(String(b.team))) args.team = String(b.team);
   try {
     const out = await me.mutation('timer:start', args);
     if (out.conflict) return send(res, 409, { error: 'A timer is already running', running: out.running });

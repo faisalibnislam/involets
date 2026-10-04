@@ -1,4 +1,4 @@
-/* /privacy, /terms, /support, /extension and the 404 page, as static HTML.
+/* /privacy, /terms, /support, /extension, /mac and the 404 page, as static HTML.
  *
  * These were Design Components drawn in the browser, which left a crawler
  * an empty page: no heading, no text. They are generated here like the rest
@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { page, icon, arrow, closing, faq, faqLd, crumbs, crumbsLd, esc, SIGNUP } from './layout.mjs';
-import { extensionMock } from './mocks.mjs';
+import { extensionMock, macMock } from './mocks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'public/app/involets-pages.8.jsx'), 'utf8');
@@ -219,7 +219,7 @@ function extension() {
     <div class="cards">
       ${notes.map(([ic, h, t], i) => `<div class="card"><span class="icon-tile tint-${['sky', 'sage', 'butter', 'peach', 'lavender', 'coral'][i]}">${icon(ic)}</span><h3 class="card-h">${esc(h)}</h3><p>${esc(t)}</p></div>`).join('\n      ')}
     </div>
-    <p class="muted" style="margin-top:var(--space-6)">Step-by-step help: <a href="/help/use-the-chrome-extension">Install and use the Chrome extension</a>. The same timer is in your <a href="/features/time-tracking#mac">Mac menu bar</a>.</p>
+    <p class="muted" style="margin-top:var(--space-6)">Step-by-step help: <a href="/help/use-the-chrome-extension">Install and use the Chrome extension</a>. The same timer is in your <a href="/mac">Mac menu bar</a>.</p>
   </div>
 </section>
 <section class="section-tight">
@@ -237,6 +237,93 @@ ${closing()}`;
       title: 'Time tracker Chrome extension, free · Involets',
       description: 'The Involets timer in your Chrome toolbar: start and stop it from any tab with Alt+Shift+T, and see today’s total. Free; works in Chrome, Edge and Brave.',
       ld: [crumbsLd(trail), faqLd(EXT_FAQ)],
+      body,
+    }),
+  };
+}
+
+/* -------------------------------------------------------------------- mac */
+/* The download is public/downloads/Involets.dmg, made by macos/build.sh --dmg
+   and committed, since Vercel cannot build a Mac app. MAC_DMG is its one
+   address; the desk's user menu links to the same file. */
+export const MAC_DMG = '/downloads/Involets.dmg';
+const MAC_FAQ = [
+  { q: 'Is the Involets Mac app free?', a: '<p>Yes. It is part of Involets on both plans, and works with a free Personal account.</p>' },
+  { q: 'Which Macs does it run on?', a: '<p>Any Mac with macOS 13 Ventura or later, Apple silicon or Intel. It is one download for both.</p>' },
+  { q: 'Do I need the Chrome extension as well?', a: '<p>No. Either one is enough, and they are the same timer: start it in the menu bar and stop it in Chrome, or the other way round.</p>' },
+  { q: 'Does it track team time?', a: '<p>Yes. If you are in a team, switch to its space under the panel’s head and the timer tracks against the team’s projects.</p>' },
+  { q: 'How do I remove it?', a: '<p>Quit it from its menu, then drag Involets from your Applications folder to the Bin. Your time is in your account, not on the Mac, so nothing is lost.</p>' },
+];
+
+function mac() {
+  const route = '/mac';
+  const trail = [['/', 'Home'], [route, 'Mac app']];
+  const notes = [
+    ['clock', 'The menu bar wears the clock', 'While something runs, the time sits beside your Mac’s own clock, so any app you are in is enough to see it.'],
+    ['keyboard', 'A shortcut from anywhere', 'Option+Shift+T starts and stops the timer whichever app is in front. Turn it on in Settings.'],
+    ['pin', 'Keep it open', 'Pin the panel and it stays in a small window above your work, instead of closing when you click away.'],
+    ['coffee', 'It notices when you were away', 'If your Mac sat idle or locked with the clock running, it asks whether to keep that time or stop the clock when you left.'],
+    ['cloud-off', 'Offline is normal', 'The clock keeps going without a connection. What you start and stop is sent when you are back.'],
+    ['folder', 'It never invents a project', 'You start from work already on your desk. Projects, clients and invoices are made on the desk.'],
+  ];
+  const steps = [
+    ['Download Involets', 'One disk image for every Mac, Apple silicon or Intel.'],
+    ['Drag it into Applications', 'Open <strong>Involets.dmg</strong> and drag Involets onto the Applications folder beside it.'],
+    ['Open it and connect', 'Open Involets from Applications. Its mark appears in the menu bar; click it and press <strong>Connect</strong>. Your browser opens your desk and hands this Mac the session you already have, with no password to type.'],
+  ];
+  const body = `
+<header class="page-head">
+  <div class="wrap">
+    ${crumbs(trail)}
+    <div class="feature" style="align-items:center;margin-top:var(--space-6)">
+      <div>
+        <span class="eyebrow eyebrow-accent">${icon('laptop', 'style="width:14px;height:14px"')} Involets for Mac</span>
+        <h1 class="display">A time tracker in your Mac’s menu bar</h1>
+        <p class="lede">The running time beside your clock, and today’s entries one click away. It is the same timer as the one on your desk and in Chrome, with the same projects and the same figures.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary btn-lg" href="${MAC_DMG}" download data-download="mac">${icon('download')} Download for Mac</a>
+          <a class="btn btn-paper btn-lg" href="${SIGNUP}" data-auth="signup">Make a free account</a>
+        </div>
+        <p class="muted small" style="margin-top:var(--space-4)">Free. macOS 13 Ventura or later, Apple silicon and Intel. You will need an Involets account.</p>
+      </div>
+      <div class="feature-art tint-sky grain ext-art">${macMock()}</div>
+    </div>
+  </div>
+</header>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="card ext-steps">
+      <h2 class="h3">Installing it takes about a minute</h2>
+      <ol>
+        ${steps.map(([h, t], i) => `<li><span class="ext-n">${i + 1}</span><div><h3>${esc(h)}</h3><p>${t}</p></div></li>`).join('\n        ')}
+      </ol>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="section-head"><span class="eyebrow">What it does</span><h2 class="h3">The timer, where your eyes already are</h2><p class="muted" style="margin-top:var(--space-2)">And the panel is the one you know from Chrome: the week, the day’s entries, play and stop.</p></div>
+    <div class="cards">
+      ${notes.map(([ic, h, t], i) => `<div class="card"><span class="icon-tile tint-${['sky', 'sage', 'butter', 'peach', 'lavender', 'coral'][i]}">${icon(ic)}</span><h3 class="card-h">${esc(h)}</h3><p>${esc(t)}</p></div>`).join('\n      ')}
+    </div>
+    <p class="muted" style="margin-top:var(--space-6)">Step-by-step help: <a href="/help/use-the-mac-app">Install and use the Mac app</a>. The same timer is in your <a href="/extension">Chrome toolbar</a>.</p>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">The Mac app: what people ask</h2></div>
+    ${faq(MAC_FAQ)}
+  </div>
+</section>
+${closing()}`;
+  return {
+    route,
+    file: 'mac.html',
+    html: page({
+      route,
+      title: 'Time tracker for the Mac menu bar, free · Involets',
+      description: 'The Involets timer in your Mac menu bar: the running time beside your clock, today’s entries a click away, and Option+Shift+T from any app. Free; Apple silicon and Intel.',
+      ld: [crumbsLd(trail), faqLd(MAC_FAQ)],
       body,
     }),
   };
@@ -289,6 +376,7 @@ export function legalPages() {
     }),
     support(),
     extension(),
+    mac(),
     notFound(),
   ];
 }

@@ -1,7 +1,7 @@
 /* /features and one page per feature. The order and the short names come from
    FEATURE_NAV in layout.mjs; the pages themselves are below. Claims are held
    to what the desk does today — no budgets, no emailing invoices, no payments
-   taken, nothing about the Mac app (it is not something people can download). */
+   taken. The Mac app is a download (/mac), and is described as one. */
 import { page, icon, arrow, tick, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
 import { articleBySlug } from './help.mjs';
 import { extensionMock, macMock, teamMock, mockShot } from './mocks.mjs';
@@ -200,7 +200,7 @@ const FEATURES = {
       { q: 'Is it priced per person?', a: '<p>No. $6 a month or $60 a year covers the whole team, up to 30 people. The people you invite join free.</p>' },
       { q: 'Can my team see my personal projects?', a: '<p>No. Your personal space is yours alone. A team only sees what is in the team\'s space.</p>' },
       { q: 'Can I be in more than one team?', a: '<p>Yes. You can be a member of as many teams as invite you. Each Team plan pays for one team of its own.</p>' },
-      { q: 'Does the Chrome extension track team time?', a: '<p>Not yet. The extension and the Mac app track time in your personal space. In a team\'s space, use the timer on the desk.</p>' },
+      { q: 'Does the Chrome extension track team time?', a: '<p>Yes. The extension and the Mac app have the same switcher as the desk: choose a team and the timer tracks against the team\'s projects, or Personal for your own.</p>' },
       { q: 'What happens to my work if I leave a team?', a: '<p>What you tracked and wrote in the team\'s space stays with the team. Your personal space is not affected.</p>' },
     ],
   },
@@ -277,6 +277,7 @@ function featurePage(slug) {
         <h3 class="h3">In your menu bar</h3>
         <p>The running time sits next to your clock. Click it for the week, start or stop, and add time. Right-click lists today's projects. It connects from your desk with one click, no password.</p>
         ${macMock()}
+        <div class="btn-row"><a class="btn btn-paper" href="/mac">Get the Mac app ${arrow()}</a></div>
       </div>
     </div>
   </div>
@@ -387,7 +388,7 @@ function overview() {
     <div class="cards">
       ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3 class="serif-title">${esc(o.name)}</h3><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
       <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h3 class="serif-title">Chrome extension</h3><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
-      <a class="card" href="/features/time-tracking#mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
+      <a class="card" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
       <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Pricing</h3><p>Free for personal use. $6 a month for a whole team.</p><span class="go">See pricing ${arrow()}</span></a>
     </div>
   </div>

@@ -127,7 +127,21 @@ function nav(route) {
         </li>
         <li><a href="/features/teams"${here('/features/teams')}>Teams</a></li>
         <li><a href="/pricing"${here('/pricing')}>Pricing</a></li>
-        <li><a href="/extension"${here('/extension')}>Extension</a></li>
+        <li>
+          <details data-menu>
+            <summary${route === '/extension' || route === '/mac' ? ' aria-current="page"' : ''}>Download ${icon('chevron-down')}</summary>
+            <div class="menu-panel menu-panel-apps">
+              <a href="/mac">
+                <span class="icon-tile tint-sky" style="width:36px;height:36px;margin:0;border-radius:10px">${icon('laptop', 'style="width:18px;height:18px"')}</span>
+                <span><b>Involets for Mac</b><small>The timer in your menu bar</small></span>
+              </a>
+              <a href="/extension">
+                <span class="icon-tile tint-sage" style="width:36px;height:36px;margin:0;border-radius:10px">${icon('chrome', 'style="width:18px;height:18px"')}</span>
+                <span><b>Involets for Chrome</b><small>The timer in your toolbar</small></span>
+              </a>
+            </div>
+          </details>
+        </li>
         <li><a href="/help"${here('/help')}>Help</a></li>
       </ul>
       <div class="nav-actions">
@@ -142,7 +156,7 @@ function nav(route) {
             <a href="/features/teams">Teams</a>
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
-            <a href="/features/time-tracking#mac">Mac app</a>
+            <a href="/mac">Mac app</a>
             <a href="/help">Help centre</a>
             <a href="${SIGNIN}" data-auth="signin">Log in</a>
             <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start free</a>
@@ -167,7 +181,7 @@ function footer() {
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
         <p class="footer-blurb">Time tracking and invoicing for freelancers and small teams. Free for personal use; Team is $6 a month for the whole team.</p>
-      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/extension', 'Chrome extension'], ['/features/time-tracking#mac', 'Mac app']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
+      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>

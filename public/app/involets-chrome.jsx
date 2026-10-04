@@ -2140,17 +2140,32 @@ function PickerField({ id, label, hint, error, value, onChange, options, placeho
       if (!inField && !inPop) { setOpen(false); setQ(''); }
     };
     const key = (e) => { if (e.key === 'Escape') { setOpen(false); setQ(''); } };
-    const shut = () => { setOpen(false); setQ(''); };
+    /* A scroll or a resize moves the field away from its panel, so the panel
+       goes. But on a phone Safari scrolls and resizes for reasons of its own:
+       a tap nudges the page, the toolbar collapses, the list itself scrolls.
+       Each closed the list before the tap that chose a member could land, so
+       on an iPhone a picker could be opened and never answered. What still
+       closes it: a scroll outside the list, a change of WIDTH, and nothing
+       in the first moment after it opened. */
+    const opened = Date.now();
+    const width = window.innerWidth;
+    const settled = () => Date.now() - opened > 450;
+    const onScroll = (e) => {
+      if (!settled()) return;
+      if (pop.current && e.target && e.target.nodeType === 1 && pop.current.contains(e.target)) return;
+      setOpen(false); setQ('');
+    };
+    const onResize = () => { if (settled() && window.innerWidth !== width) { setOpen(false); setQ(''); } };
     window.addEventListener('pointerdown', away);
     window.addEventListener('keydown', key);
     /* Capture: the dialog's body scrolls without the window ever hearing. */
-    window.addEventListener('scroll', shut, true);
-    window.addEventListener('resize', shut);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('pointerdown', away);
       window.removeEventListener('keydown', key);
-      window.removeEventListener('scroll', shut, true);
-      window.removeEventListener('resize', shut);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
 
@@ -2651,7 +2666,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.8.00';
+const APP_VERSION = '1.8.02';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';
