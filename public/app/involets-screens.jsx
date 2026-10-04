@@ -3706,6 +3706,10 @@ const ACCENTS = ['#4F5CB2', '#3B6E96', '#4C7749', '#A45C37', '#A64D47', '#8E7020
    first, then how it bills, then the desk itself, then the account. */
 const SETTINGS_SECTIONS = [
   { id: 'business', label: 'Company', icon: 'building-2', tint: 'peach' },
+  /* In the personal space Company lists your companies, and your own
+     letterhead and invoice branding are here; in a company's space both
+     are on its Company tab. */
+  { id: 'brand', label: 'Branding', icon: 'palette', tint: 'lavender', personal: true },
   { id: 'invoicing', label: 'Invoicing', icon: 'file-text', tint: 'sage' },
   { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
   { id: 'wallpaper', label: 'Wallpaper', icon: 'image', tint: 'sky' },
@@ -3829,7 +3833,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const canEdit = !company || company.role === 'owner' || company.role === 'admin';
   const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company));
   const asked = tabProp || ownTab;
-  const tab = asked === 'team' || (asked === 'plan' && company) ? 'business' : asked;
+  const tab = asked === 'team' || ((asked === 'plan' || asked === 'brand') && company) ? 'business' : asked;
   const setTab = onTab || setOwnTab;
   /* The details on show: the person's own business through the desk's
      state, or the company's straight off IV.business, which the backend
@@ -3969,7 +3973,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
               </div>
             </Card>
           </div>
-        ) : tab === 'business' ? (
+        ) : tab === 'business' && !company ? (
+          window.IVTEAM && window.IVTEAM.CompanyList
+            ? <window.IVTEAM.CompanyList onToast={onToast} onPlan={() => setTab('plan')} />
+            : null
+        ) : tab === 'business' || tab === 'brand' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div>
               <Card padding="lg">
@@ -4025,7 +4033,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
               <IVS.BrandScreen brand={brand} onChange={onBrand} onToast={onToast} biz={bizNow} embedded />
             </div>
 
-            {window.IVTEAM && window.IVTEAM.CompanyExtras ? (
+            {company && window.IVTEAM && window.IVTEAM.CompanyExtras ? (
               <window.IVTEAM.CompanyExtras onToast={onToast} onPlan={() => setTab('plan')} />
             ) : null}
           </div>

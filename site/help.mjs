@@ -355,10 +355,10 @@ export const ARTICLES = [
   {
     slug: 'brand-your-invoices', topic: 'invoices',
     title: 'Put your brand on your invoices',
-    summary: 'Add your logo, pick an ink colour and choose typefaces in the Brand app.',
+    summary: 'Add your logo, pick an ink colour and choose typefaces in Settings, Branding.',
     keywords: 'brand logo font typeface colour color design invoice look custom',
     body: `
-<p>Open ${ui('Brand')} (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>) and switch from the Involets default to your own. A preview of an invoice changes as you go.</p>
+<p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its branding and details are under ${path('Settings', 'Company')}.</p>
 <ul>
   <li><strong>Logo</strong>: PNG, JPEG, SVG or WebP, up to 1 MB.</li>
   <li><strong>Ink colour</strong>: one of seven, or any colour by its hex code.</li>
@@ -438,7 +438,7 @@ export const ARTICLES = [
   <li>Choose ${ui('Start a company…')} from the space menu at the top left of the desk, type the company's name and press ${ui('Create company')}.</li>
 </ol>
 <p>The desk switches to the new company's space straight away. It starts empty, with its own details, invoice branding, payment methods and numbering. Fill them in under ${path('Settings', 'Company')} while you are in its space: see <a href="/help/company-details">Your company's details</a>.</p>
-<div class="note tint-sky"><b>More than one company</b>One Company plan covers every company you start. To add another, choose ${ui('New company…')} from the space menu, or create another from ${path('Settings', 'Company')}. Being a member of someone else's company costs you nothing.</div>
+<div class="note tint-sky"><b>More than one company</b>One Company plan covers every company you start. To add another, choose ${ui('New company…')} from the space menu, or create another from ${path('Settings', 'Company')}. In your personal space, that page lists every company you are in, each with a ${ui('Switch')} button. Being a member of someone else's company costs you nothing.</div>
 <p>Next: <a href="/help/invite-people-to-your-company">invite your people</a>.</p>`,
   },
   {

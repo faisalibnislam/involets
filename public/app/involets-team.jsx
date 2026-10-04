@@ -11,8 +11,9 @@
  *                  any invitation waiting, and the way to start one
  *   PlanSettings   Settings → Plan (personal space only): the plan, billing
  *   CompanyHead    Settings → Company, in a company: its picture and name
- *   CompanyExtras  under the details: its people and "create another"; in
- *                  the personal space, invitations and "create a company"
+ *   CompanyExtras  under a company's details: its people, "create another"
+ *   CompanyList    Settings → Company in the personal space: every company
+ *                  you are in, a switch away, invitations, "create a company"
  *   OwnerSelect    a project's owner, picked from the team's members
  *   OwnerBadge     who owns a project, on its card
  *   InactiveNote   the banner on a team whose plan has ended
@@ -487,33 +488,70 @@ function PlanSettings({ onToast }) {
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}><PlanCard data={data} onToast={toast} /></div>;
 }
 
-/* What Settings → Company adds under the details. In the personal space:
-   the invitations waiting and a way to create a company (or, without the
-   plan, a pointer to it). In a company's space: its people, and a way to
-   create another. Never a list of every company: each is seen from its own
-   space. */
-function CompanyExtras({ onToast, onPlan }) {
+/* What Settings → Company adds under a company's details: its people, and
+   a way to create another. */
+function CompanyExtras({ onToast }) {
   const data = useTeams();
   const toast = onToast || (() => {});
-  if (!db().online || !data) return null;
+  if (!db().online || !data || !db().team) return null;
   const canCreate = data.canCreate !== undefined ? data.canCreate : (data.plan === 'team' && !data.owns);
-  if (db().team) {
-    return (
-      <React.Fragment>
-        <CompanyPeople onToast={toast} />
-        {canCreate ? <CreateTeam onToast={toast} another /> : null}
-      </React.Fragment>
-    );
-  }
-  const inAny = (data.teams || []).length;
   return (
     <React.Fragment>
+      <CompanyPeople onToast={toast} />
+      {canCreate ? <CreateTeam onToast={toast} another /> : null}
+    </React.Fragment>
+  );
+}
+
+/* Settings → Company in the personal space: every company you are in, each
+   a switch away, the invitations waiting, and a way to create one (or,
+   without the plan, a pointer to it). A company's own details are seen
+   from its own space; this only lists them. */
+function CompanyList({ onToast, onPlan }) {
+  const data = useTeams();
+  const toast = onToast || (() => {});
+  if (!db().online) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
+        <Card padding="lg">
+          <h2 style={h2}>Companies</h2>
+          <p style={{ ...small, fontSize: 'var(--fs-body-md)', margin: '8px 0 0' }}>Companies need an account. Sign in to create one or to join one you were invited to.</p>
+        </Card>
+      </div>
+    );
+  }
+  if (!data) return <Card padding="lg"><span style={small}>Loading your companies…</span></Card>;
+  const teams = data.teams || [];
+  const canCreate = data.canCreate !== undefined ? data.canCreate : (data.plan === 'team' && !data.owns);
+  const go = (id) => { if (db().setSpace) db().setSpace(id); };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
+      {teams.length ? (
+        <Card padding="lg">
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', margin: '0 0 4px' }}>Your companies</h2>
+          <span style={small}>Switch to one to see and change its details, branding and people.</span>
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column' }}>
+            {teams.map((t, i) => (
+              <div key={t.id} style={{ ...row, padding: '12px 0', borderTop: i ? '1px solid var(--border-hairline)' : 'none' }}>
+                <TeamMark name={t.name} src={t.mark} size={36} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ ...title, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
+                  <span style={small}>
+                    {t.members} {t.members === 1 ? 'person' : 'people'} · you are {String(ROLE_LABEL[t.role] || 'member').toLowerCase()}{t.active ? '' : ' · plan ended'}
+                  </span>
+                </div>
+                <Button size="sm" variant="secondary" iconLeft="arrow-right-left" onClick={() => go(t.id)}>Switch</Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
       <Invitations data={data} onToast={toast} />
-      {canCreate ? <CreateTeam onToast={toast} another={!!data.owns} /> : data.plan !== 'team' ? (
+      {canCreate ? <CreateTeam onToast={toast} another={teams.length > 0} /> : data.plan !== 'team' ? (
         <Card padding="lg">
           <div style={{ ...row, flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-              <h2 style={h2}>Run a company on Involets</h2>
+              <h2 style={h2}>{teams.length ? 'Run your own company' : 'Run a company on Involets'}</h2>
               <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
                 A company has its own space, details, branding and people. It comes with the Company plan, $6 a month for every company you run.
               </p>
@@ -522,12 +560,7 @@ function CompanyExtras({ onToast, onPlan }) {
           </div>
         </Card>
       ) : null}
-      {inAny ? (
-        <p style={{ ...small, margin: 0 }}>
-          {inAny === 1 ? 'You are in one company.' : 'You are in ' + inAny + ' companies.'} Switch to one from the space menu in the menu bar to see its details.
-        </p>
-      ) : null}
-    </React.Fragment>
+    </div>
   );
 }
 
@@ -778,7 +811,7 @@ function MemberEmpty({ what, icon }) {
 }
 
 Object.assign(window.IVTEAM, {
-  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
   useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,

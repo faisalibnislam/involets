@@ -292,8 +292,10 @@ write). Settings → Company there is the company alone: `CompanyHead` (picture,
 details (name — which renames the space when the field is left — contact person, address, email, phone,
 website, tax ID, registration number, all printed via `IV.letterExtra` on the sheet, the Brand preview
 and the PDF), its branding, its people, and "create another". It never lists every company. In the
-personal space it is your own business, invitations and "create a company". **Plan** is its own tab,
-shown only in the personal space. A company's branding and payment methods are on its business row
+personal space it is a list of every company you are in, each with Switch (`IVTEAM.CompanyList`), the
+invitations and "create a company"; your own letterhead and invoice branding are on **Branding**
+(tab id `brand`), and **Plan** is its own tab. Branding and Plan show only in the personal space (a
+request for either in a company's space opens Company). A company's branding and payment methods are on its business row
 (`brand`, `payMethods`; `brandNow`/`payNow` in `involets-desktop.jsx`); the personal space keeps its own
 in the desk state as before. The person's own name and occupation are never a company's: the backend
 puts the personal ones on `IV.business` in a company's space and never sends them as the company's, and
