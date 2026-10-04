@@ -267,10 +267,16 @@ save in flight cannot resurrect them.
 **A team's picture** is `teams.mark`: a data URL the client cuts to 128px (`IVTEAM.squareImage`), set by
 an owner or admin (`teams.setMark`), drawn by `IVTEAM.TeamMark` wherever the team's letter was.
 
-**Reports by member.** In a team's space Reports has a member picker. With a member chosen, every figure
-is counted from that member's own entries (`e.by`): tracked time, the value of their billed and unbilled
-hourly time (billed by the date it was tracked). Invoices and fixed prices belong to the team and are left
-out, and the screen says so.
+**Whose work, by member.** In a team's space Timesheet, Projects, Clients, Invoices and Reports carry one
+member picker (`IVTEAM.MemberPicker`), and it is ONE choice for all five (`IVTEAM.useMember`), kept per team
+on this device in `involet.member.v1` (`'*'` is All members, so that is remembered too); until somebody picks,
+it is you. `IVTEAM.memberScope(member)` says what a member's is: entries they tracked (`e.by`; a row not yet
+back from the server has none and is yours); projects they own or have tracked time on (an unowned project
+with no time yet shows for everyone); the clients of those projects; invoices billing any of their entries
+or on a project they own. A screen with nothing for that member says so (`IVTEAM.MemberEmpty`, with "Show
+all members") instead of its first-run empty state. Reports counts a member's figures from their own
+entries; invoices and fixed prices belong to the team and are left out there, and the screen says so.
+Overview, the widgets and the phone's Today and Unbilled stay the whole team's, deliberately.
 
 **Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).

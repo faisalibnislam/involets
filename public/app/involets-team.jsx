@@ -11,6 +11,9 @@
  *   OwnerSelect    a project's owner, picked from the team's members
  *   OwnerBadge     who owns a project, on its card
  *   InactiveNote   the banner on a team whose plan has ended
+ *   useMember      whose work the screens show in a team's space: one
+ *   MemberPicker   member or all of them, one choice for every screen
+ *   memberScope    (Timesheet, Projects, Clients, Invoices, Reports)
  *
  * Everything reads window.IVDB at call time: this file is evaluated while
  * the page is still assembling, and the session arrives after it.
@@ -576,9 +579,112 @@ function MoveProjectDialog({ project, to, onClose, onToast }) {
   );
 }
 
+/* ------------------------------------------------------------ whose work
+   In a team's space, Timesheet, Projects, Clients, Invoices and Reports show
+   one member's work or everybody's. It is ONE choice for all of them, kept
+   per team on this device; until somebody picks, it is you. 'All members'
+   is stored as '*', so it is remembered rather than falling back to you.
+
+   What "a member's" means, per screen:
+     entries   the ones they tracked (e.by; a row made here a moment ago and
+               not yet back from the server has no `by`, and is yours)
+     projects  the ones they own, and any they have tracked time on; a
+               project with no owner and no time yet shows for everyone, so
+               a new one is never lost
+     clients   the clients of those projects
+     invoices  the ones billing any of their time, or on a project they own */
+const MEMBER_KEY = 'involet.member.v1';
+const memberSubs = new Set();
+function readPicks() {
+  try { return JSON.parse(localStorage.getItem(MEMBER_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function myId() { return db().auth && db().auth.userId ? db().auth.userId() : ''; }
+/* The member whose work is on screen, or '' for everybody (and outside a
+   team, where there is nobody else). */
+function currentMember() {
+  const team = db().team;
+  const people = db().people || [];
+  if (!team || people.length < 2) return '';
+  const pick = readPicks()[team.id];
+  if (pick === '*') return '';
+  if (pick && people.some((p) => p.id === pick)) return pick;
+  const me = myId();
+  return people.some((p) => p.id === me) ? me : '';
+}
+function setMember(id) {
+  const team = db().team;
+  if (!team) return;
+  const picks = readPicks();
+  picks[team.id] = id || '*';
+  try { localStorage.setItem(MEMBER_KEY, JSON.stringify(picks)); } catch (e) { /* private mode: this sitting only */ }
+  memberSubs.forEach((fn) => fn());
+}
+function useMember() {
+  const [, force] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => {
+    memberSubs.add(force);
+    const off = db().subscribe ? db().subscribe(force) : null;
+    return () => { memberSubs.delete(force); if (off) off(); };
+  }, []);
+  const people = (db().team && db().people) || [];
+  const member = currentMember();
+  const person = member ? people.filter((p) => p.id === member)[0] : null;
+  return { member, setMember, people, team: db().team || null, name: person ? person.name : '', isMe: !!member && member === myId(), shown: !!db().team && people.length > 1 };
+}
+function memberScope(member) {
+  const IV = window.IV;
+  if (!member || !IV) {
+    const all = () => true;
+    return { entry: all, project: all, client: all, invoice: all };
+  }
+  const entry = (e) => (e.by || myId()) === member;
+  const mine = {};
+  const touched = {};
+  (IV.entries || []).forEach((e) => { if (e.project) { touched[e.project] = true; if (entry(e)) mine[e.project] = true; } });
+  const project = (p) => !!p && (p.owner === member || !!mine[p.id] || (!p.owner && !touched[p.id]));
+  const projects = (IV.projectsAll || IV.projects || []).filter(project);
+  const clientIds = {};
+  projects.forEach((p) => { if (p.clientId) clientIds[p.clientId] = true; });
+  const projIds = {};
+  projects.forEach((p) => { if (p.owner === member) projIds[p.id] = true; });
+  const entryIds = {};
+  (IV.entries || []).forEach((e) => { if (entry(e)) entryIds[e.id] = true; });
+  const invoice = (i) => !!i && ((i.entryIds || []).some((id) => entryIds[id]) || !!projIds[i.projectId]);
+  return { entry, project, client: (c) => !!c && !!clientIds[c.id], invoice };
+}
+/* The picker itself, the one Reports has had: All members, then each
+   person. Nothing outside a team, or in a team of one. */
+function MemberPicker({ width, id }) {
+  const m = useMember();
+  const C = window.IVC;
+  if (!m.shown || !C || !C.PickerField) return null;
+  const me = myId();
+  return (
+    <span style={{ width: width || 200, flex: '0 0 auto' }}>
+      <C.PickerField id={id || 'member-pick'} size="sm" value={m.member || '__all'} onChange={(v) => m.setMember(v === '__all' ? '' : v)}
+        options={[{ value: '__all', label: 'All members', meta: String(m.people.length) }].concat(m.people.map((x) => ({ value: x.id, label: x.id === me ? x.name + ' (you)' : x.name })))} />
+    </span>
+  );
+}
+
+/* A screen with nothing for the member on show, in a team that does have
+   some: said as that, with the way back to everybody, rather than the
+   first-run invitation to make your first one. */
+function MemberEmpty({ what, icon }) {
+  const m = useMember();
+  const ES = DS.EmptyState;
+  return (
+    <ES icon={icon || 'users'} tint="sky"
+      title={m.isMe ? 'You have no ' + what + ' here yet' : 'No ' + what + ' for ' + (m.name || 'this member')}
+      description={'Everybody in ' + ((m.team && m.team.name) || 'the team') + ' is under All members.'}
+      action={<Button variant="secondary" iconLeft="users" onClick={() => m.setMember('')}>Show all members</Button>} />
+  );
+}
+
 Object.assign(window.IVTEAM, {
   useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, TeamSettings, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
+  useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,
   Loader: () => null,
 });

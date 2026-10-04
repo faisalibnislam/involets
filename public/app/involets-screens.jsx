@@ -792,6 +792,11 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
   /* Nothing to track against is a different empty state from a quiet week. */
   const noProjects = window.IV.projects.length === 0;
   const IV = window.IV;
+  /* In a team's space: one member's time or everybody's (IVTEAM.useMember,
+     one choice for every screen). Everything below reads `ents`. */
+  const T = window.IVTEAM;
+  const who = T && T.useMember ? T.useMember() : { member: '' };
+  const ents = T && T.memberScope ? IV.entries.filter(T.memberScope(who.member).entry) : IV.entries;
   const [range, setRange] = React.useState('Day');
   const [from, setFrom] = React.useState('2026-09-01');
   const [to, setTo] = React.useState('2026-09-07');
@@ -815,7 +820,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
   const KEY_FOR = new Proxy({}, { get: (t, iso) => IV.keyForIso(String(iso)) });
   const isoOf = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const monday = (() => { const x = new Date(TODAY); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + weekOff * 7); return x; })();
-  const minsForKey = (k) => IV.entries.filter((e) => e.day === k).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
+  const minsForKey = (k) => ents.filter((e) => e.day === k).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
   const weekDays = [];
   for (let n = 0; n < 7; n += 1) {
     const dt = new Date(monday); dt.setDate(monday.getDate() + n);
@@ -855,13 +860,13 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
   /* one row per project touched this week, one cell per day */
   const gridRows = (() => {
     const seen = [];
-    weekDays.forEach((d) => IV.entries.filter((e) => e.day === d.key).forEach((e) => { if (seen.indexOf(e.project) === -1) seen.push(e.project); }));
+    weekDays.forEach((d) => ents.filter((e) => e.day === d.key).forEach((e) => { if (seen.indexOf(e.project) === -1) seen.push(e.project); }));
     return seen.map((id) => {
       const p = IV.projectById(id) || {};
       const mins = {};
       let total = 0;
       weekDays.forEach((d) => {
-        const m = IV.entries.filter((e) => e.day === d.key && e.project === id).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
+        const m = ents.filter((e) => e.day === d.key && e.project === id).reduce((a, e) => a + (e.running ? timerMinutes : e.minutes), 0);
         mins[d.key] = m; total += m;
       });
       return { id: id, name: p.name, client: p.client, tint: p.tint, mins: mins, total: total };
@@ -883,7 +888,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
   /* A week cell is a total, so it stands for one sitting or several. One opens
      for editing; several are ambiguous, so the cell adds to the day rather
      than guessing which sitting was meant. */
-  const cellEntries = (pid, dayKey) => IV.entries.filter((e) => e.project === pid && e.day === dayKey);
+  const cellEntries = (pid, dayKey) => ents.filter((e) => e.project === pid && e.day === dayKey);
   const hm2 = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm');
   const editCell = (pid, dayKey, at) => {
     const hits = cellEntries(pid, dayKey);
@@ -924,7 +929,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
     : range === 'Month' ? monthAnchor.toLocaleString('en-GB', { month: 'long', year: 'numeric' })
     : fmt(from) + ' to ' + fmt(to);
   const days = IV.days.filter(inRange);
-  const shown = IV.entries.filter((e) => !filter || e.project === filter).filter((e) => days.some((d) => d.key === e.day));
+  const shown = ents.filter((e) => !filter || e.project === filter).filter((e) => days.some((d) => d.key === e.day));
   const spanMins = shown.reduce((s2, e) => s2 + (e.running ? timerMinutes : e.minutes), 0);
   const spanBillable = shown.filter((e) => e.billable).reduce((s2, e) => s2 + (e.running ? timerMinutes : e.minutes), 0);
   const spanValue = shown.filter((e) => e.billable).reduce((s2, e) => {
@@ -938,6 +943,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
         title="Timesheet"
         actions={
           <React.Fragment>
+            {T && T.MemberPicker ? <T.MemberPicker id="ts-member" width={190} /> : null}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: 2, borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--btn-depth-paper-sm)' }}>
               <IconButton icon="chevron-left" label={isMonth ? 'Previous month' : 'Previous week'} variant="ghost" size="sm" onClick={() => (isMonth ? setMonthOff(monthOff - 1) : setWeekOff(weekOff - 1))} />
               <span style={{ minWidth: 128, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>
@@ -1190,7 +1196,9 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
             </div>
           </Card>
         ) : shown.length === 0 ? (
-          IV.entries.length === 0 ? (
+          ents.length === 0 && IV.entries.length && who.member && T.MemberEmpty ? (
+            <T.MemberEmpty what="time" icon="timer" />
+          ) : ents.length === 0 ? (
             <window.IVDELIGHT.PlayfulEmpty kind={noProjects ? 'timeFirst' : 'time'} onAction={noProjects ? onNewProject : onStartTimer} />
           ) : filter ? (
             <EmptyState icon="timer" tint="lavender" title="Nothing tracked for that project" description="Clear the filter, or add the time you already worked." action={<Button variant="secondary" onClick={() => setFilter(null)}>Clear filter</Button>} />
@@ -1642,7 +1650,11 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
   }, [billingFilter]);
   const [model, setModel] = React.useState('All projects');
   const st = projectState || { archived: [], deleted: [] };
-  const all = IV.projectsAll || IV.projects;
+  /* In a team's space: one member's projects (owned or tracked on) or
+     everybody's; the counts and the tabs follow. */
+  const T = window.IVTEAM;
+  const who = T && T.useMember ? T.useMember() : { member: '' };
+  const all = (IV.projectsAll || IV.projects).filter(T && T.memberScope ? T.memberScope(who.member).project : () => true);
   const isArchived = (p) => st.archived.indexOf(p.id) !== -1;
   const isDeleted = (p) => st.deleted.indexOf(p.id) !== -1;
   const counts = {
@@ -1706,6 +1718,7 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
         primary={<Button size="sm" iconLeft="plus" onClick={onNewProject}>New project</Button>}
         actions={
           <React.Fragment>
+            {T && T.MemberPicker ? <T.MemberPicker id="pj-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a project" style={{ width: 210 }} />
             {status === 'active' ? <span style={{ width: 158 }}><C.PickerField id="pj-billing" size="sm" value={billing} onChange={setBilling} options={['Any billing', 'Fully billed', 'Partly billed', 'Unbilled']} /></span> : null}
             {status === 'active' ? <span style={{ width: 148 }}><C.PickerField id="pj-model" size="sm" value={model} onChange={setModel} options={['All projects', 'Fixed price', 'Hourly']} /></span> : null}
@@ -1737,7 +1750,9 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
           ) : status === 'deleted' ? (
             <EmptyState icon="trash-2" tint="cream" title="Nothing deleted" description="Deleted projects wait here for 30 days before they go for good." />
           ) : (
-            all.length === 0 ? (
+            all.length === 0 && (IV.projectsAll || IV.projects).length && who.member && T.MemberEmpty ? (
+              <T.MemberEmpty what="projects" icon="folder" />
+            ) : all.length === 0 ? (
               <window.IVDELIGHT.PlayfulEmpty kind="projects" onAction={onNewProject} />
             ) : <EmptyState icon="folder" tint="sky" title="No projects match that" description="Try a different word, or start a new project." action={<Button variant="secondary" onClick={() => setQ('')}>Clear search</Button>} />
           )
@@ -2167,24 +2182,32 @@ const { ClientCard, Button, IconButton, SearchField, Breadcrumbs, Card, KpiCard,
 
 function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   const IV = window.IV;
+  /* In a team's space: the clients of one member's projects, or everyone's
+     (IVTEAM.useMember); what they were billed counts that member's invoices. */
+  const T = window.IVTEAM;
+  const who = T && T.useMember ? T.useMember() : { member: '' };
+  const scope = T && T.memberScope ? T.memberScope(who.member) : null;
+  const cls = scope ? IV.clients.filter(scope.client) : IV.clients;
+  const invs = scope ? IV.invoices.filter(scope.invoice) : IV.invoices;
   const [q, setQ] = React.useState('');
   /* who pays, and who owes — the first question a freelancer asks this screen */
-  const ranked = IV.clients
-    .map((c) => ({ c: c, billed: IV.invoices.filter((i) => i.clientId === c.id).reduce((s2, i) => s2 + i.total, 0) }))
+  const ranked = cls
+    .map((c) => ({ c: c, billed: invs.filter((i) => i.clientId === c.id).reduce((s2, i) => s2 + i.total, 0) }))
     .sort((a, b) => b.billed - a.billed);
   const top = ranked[0] || { c: { name: '\u2014' }, billed: 0 };
   const totalBilled = ranked.reduce((s2, x) => s2 + x.billed, 0);
-  const totalOutstanding = IV.clients.reduce((s2, c) => s2 + c.outstanding, 0);
-  const totalUnbilled = IV.clients.reduce((s2, c) => s2 + c.unbilled, 0);
-  const anyOverdue = IV.clients.some((c) => c.overdue);
-  const shown = IV.clients.filter((c) => !q || (c.name + ' ' + c.contact).toLowerCase().indexOf(q.toLowerCase()) !== -1);
+  const totalOutstanding = cls.reduce((s2, c) => s2 + c.outstanding, 0);
+  const totalUnbilled = cls.reduce((s2, c) => s2 + c.unbilled, 0);
+  const anyOverdue = cls.some((c) => c.overdue);
+  const shown = cls.filter((c) => !q || (c.name + ' ' + c.contact).toLowerCase().indexOf(q.toLowerCase()) !== -1);
   const head = (
       <IVS.ScreenHeader
         flows
-        eyebrow={IV.clients.length ? IV.clients.length + (IV.clients.length === 1 ? ' client' : ' clients') : undefined}
+        eyebrow={cls.length ? cls.length + (cls.length === 1 ? ' client' : ' clients') : undefined}
         title="Clients"
         actions={
           <React.Fragment>
+            {T && T.MemberPicker ? <T.MemberPicker id="cl-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find a client" style={{ width: 210 }} />
             <Button size="sm" iconLeft="plus" onClick={onNewClient}>New client</Button>
           </React.Fragment>
@@ -2195,12 +2218,12 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
   return (
     <React.Fragment>
       <IVS.Scroll header={head}>
-        {IV.clients.length ? (
+        {cls.length ? (
         <React.Fragment>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(186px,1fr))', gap: 14, marginBottom: 18 }}>
           <KpiCard label="Top client" tint="sage" caption={IV.business.currency + Math.round(top.billed).toLocaleString('en-US') + ' billed all time'}
             value={<span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-sm)', color: 'currentColor' }}>{top.c.name}</span>} />
-          <KpiCard label="Billed all time" value={<Money amount={totalBilled} size="lg" showCents={false} />} caption={IV.invoices.length + ' invoices'} />
+          <KpiCard label="Billed all time" value={<Money amount={totalBilled} size="lg" showCents={false} />} caption={invs.length + ' invoices'} />
           <KpiCard label="Outstanding" tint={anyOverdue ? 'coral' : undefined} value={<Money amount={totalOutstanding} size="lg" showCents={false} />} caption="awaiting payment" />
           <KpiCard label="Unbilled" tint="butter" value={<Money amount={totalUnbilled} size="lg" showCents={false} />} caption="ready to invoice" />
         </div>
@@ -2223,7 +2246,9 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient }) {
         ) : null}
 
         {shown.length === 0 ? (
-          IV.clients.length === 0 ? (
+          cls.length === 0 && IV.clients.length && who.member && T.MemberEmpty ? (
+            <T.MemberEmpty what="clients" icon="building-2" />
+          ) : cls.length === 0 ? (
             <window.IVDELIGHT.PlayfulEmpty kind="clients" onAction={onNewClient} />
           ) : <EmptyState icon="building-2" tint="peach" title="No clients match that" action={<Button variant="secondary" onClick={() => setQ('')}>Clear search</Button>} />
         ) : (
@@ -2360,6 +2385,11 @@ const { InvoiceRow, Button, SearchField, SegmentedControl, Card, EmptyState, Ale
    as passed, because the landing desk renders this screen with no props. */
 function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMarkPaid, onUnmarkPaid, onExport, onDelete, onRowMenu, onToast }) {
   const IV = window.IV;
+  /* In a team's space: invoices billing one member's time (or on a project
+     they own), or everyone's (IVTEAM.useMember). */
+  const T = window.IVTEAM;
+  const who = T && T.useMember ? T.useMember() : { member: '' };
+  const invs = T && T.memberScope ? IV.invoices.filter(T.memberScope(who.member).invoice) : IV.invoices;
   const [filter, setFilter] = React.useState('All');
   const [q, setQ] = React.useState('');
 
@@ -2375,16 +2405,16 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
     if (filter === 'Sent') return i.status === 'sent' || i.status === 'overdue';
     return i.status === 'paid';
   };
-  const shown = IV.invoices.filter(byFilter).filter((i) => !q || (i.id + ' ' + i.client + ' ' + i.project).toLowerCase().indexOf(q.toLowerCase()) !== -1);
-  const outstanding = IV.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0);
-  const overdueTotal = IV.invoices.filter((i) => i.status === 'overdue').reduce((s, i) => s + i.total, 0);
-  const paidTotal = IV.invoices.filter((i) => i.status === 'paid').reduce((s, i) => s + i.total, 0);
-  const overdueCount = IV.invoices.filter((i) => i.status === 'overdue').length;
+  const shown = invs.filter(byFilter).filter((i) => !q || (i.id + ' ' + i.client + ' ' + i.project).toLowerCase().indexOf(q.toLowerCase()) !== -1);
+  const outstanding = invs.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.total, 0);
+  const overdueTotal = invs.filter((i) => i.status === 'overdue').reduce((s, i) => s + i.total, 0);
+  const paidTotal = invs.filter((i) => i.status === 'paid').reduce((s, i) => s + i.total, 0);
+  const overdueCount = invs.filter((i) => i.status === 'overdue').length;
   /* The one that has been late longest, so the notice and the button agree. */
-  const oldestOverdue = IV.invoices.filter((i) => i.status === 'overdue')
+  const oldestOverdue = invs.filter((i) => i.status === 'overdue')
     .slice()
     .sort((a, b) => String(a.due || '').localeCompare(String(b.due || '')))[0] || null;
-  const paidCount = IV.invoices.filter((i) => i.status === 'paid').length;
+  const paidCount = invs.filter((i) => i.status === 'paid').length;
 
   const head = (
       <IVS.ScreenHeader
@@ -2392,6 +2422,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
         title="Invoices"
         actions={
           <React.Fragment>
+            {T && T.MemberPicker ? <T.MemberPicker id="iv-member" width={190} /> : null}
             <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Find an invoice" style={{ width: 210 }} />
             <Button size="sm" iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>
           </React.Fragment>
@@ -2412,7 +2443,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
             tone="warning"
             title={overdueCount === 1 ? 'One invoice is overdue' : overdueCount + ' invoices are overdue'}
             actionLabel="Open it"
-            onAction={() => onOpenInvoice(oldestOverdue || IV.invoices[0])}
+            onAction={() => onOpenInvoice(oldestOverdue || invs[0])}
             style={{ marginBottom: 20 }}
           >
             {/* This named the sample's INV-0142 and Northgate Clinic to
@@ -2424,7 +2455,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
           </Alert>
         ) : null}
 
-        {IV.invoices.length ? (
+        {invs.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14, marginBottom: 24 }}>
             <KpiCard label="Outstanding" value={<Money amount={outstanding} size="lg" />} caption="invoiced, awaiting payment" />
             <KpiCard label="Overdue" tint="coral" value={<Money amount={overdueTotal} size="lg" />} caption={overdueCount + (overdueCount === 1 ? ' invoice past due' : ' invoices past due')} />
@@ -2433,7 +2464,9 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
         ) : null}
 
         {shown.length === 0 ? (
-          IV.invoices.length === 0 ? (
+          invs.length === 0 && IV.invoices.length && who.member && T.MemberEmpty ? (
+            <T.MemberEmpty what="invoices" icon="file-text" />
+          ) : invs.length === 0 ? (
             <window.IVDELIGHT.PlayfulEmpty kind="invoices" onAction={onCreateInvoice} />
           ) : filter === 'Sent' ? (
             <window.IVDELIGHT.PlayfulEmpty kind="unpaid" />
@@ -3151,10 +3184,12 @@ function ReportsScreen({ recentCur }) {
   /* In a team's space, the report can be one member's: their time, and what
      their time is worth. Invoices and fixed prices belong to the team, so a
      member's figures are counted from their own entries (e.by) instead. */
-  const team = window.IVDB && window.IVDB.team;
-  const people = (team && window.IVDB.people) || [];
-  const [member, setMember] = React.useState('');
-  const memberName = member ? ((people.filter((x) => x.id === member)[0] || {}).name || 'This member') : '';
+  /* The member is the one choice every screen shares (IVTEAM.useMember):
+     you, until you pick someone else or All members. */
+  const T = window.IVTEAM;
+  const who = T && T.useMember ? T.useMember() : { member: '', name: '' };
+  const member = who.member;
+  const memberName = member ? (who.name || 'This member') : '';
   const theirs = (e) => !member || e.by === member;
   const hourlyValue = (e) => {
     const pr = IV.projectById ? IV.projectById(e.project) : null;
@@ -3357,18 +3392,13 @@ function ReportsScreen({ recentCur }) {
               <window.IVCUR.CurrencyPicker id="rp-cur" value={reportCur} recent={recentCur} onChange={setReportCur} />
             </span>
             <Button size="sm" variant="secondary" iconLeft="download" onClick={exportReport}>Export CSV</Button>
-            {team && people.length ? (
-              <span style={{ width: 200 }}>
-                <C.PickerField id="rp-member" size="sm" value={member || '__all'} onChange={(v) => setMember(v === '__all' ? '' : v)}
-                  options={[{ value: '__all', label: 'All members', meta: String(people.length) }].concat(people.map((x) => ({ value: x.id, label: x.name })))} />
-              </span>
-            ) : null}
+            {T && T.MemberPicker ? <T.MemberPicker id="rp-member" width={200} /> : null}
           </React.Fragment>
         }
       >
         {member ? (
           <p style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-            {memberName}'s time only. Billed and unbilled are the value of their hourly time; invoices and fixed prices belong to the team and are left out.
+            {who.isMe ? 'Your' : memberName + '\'s'} time only. Billed and unbilled are the value of {who.isMe ? 'your' : 'their'} hourly time; invoices and fixed prices belong to the team and are left out.
           </p>
         ) : null}
         {range === 'Custom' ? (
