@@ -151,6 +151,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
 <body>
+<div class="iv-edge iv-edge-top" aria-hidden="true"></div><div class="iv-edge iv-edge-foot" aria-hidden="true"></div>
 <div id="iv-boot" role="progressbar" aria-label="Starting Involets" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
   <div class="wall" aria-hidden="true"></div>
   <div class="card">
@@ -1477,17 +1478,29 @@ section > div > header { position: relative; z-index: 20; }
   max-height: calc(100dvh - 160px) !important;
 }
 
-/* Safari draws the page under its status bar and its floating toolbar. The
-   page there was the pale wash, so the phone's wallpaper stopped short of
-   both edges; the wallpaper is the page's own ground on a phone, placed as
-   the desk places it (center bottom, cover), so whatever shows past the
-   desk is the same picture. */
+/* Safari's status bar and toolbar on a phone. Safari 26 does not draw the
+   page behind them while it is at rest: it fills each with ONE colour, taken
+   from a fixed element touching that edge or else from the page's own
+   background colour. A picture cannot be that colour, so the wallpaper's
+   own edges are: #50BCF6, the sky along the top of the part of Involets
+   Bliss a phone shows, and #73A539, the grass along its foot (measured from
+   bliss-mls-1-4k.jpg placed center bottom / cover at 390x844). The two
+   strips are what Safari samples; they sit over the same colours in the
+   wallpaper, so nothing shows. With an app open the screen is paper, and
+   so is the top strip. Behind them the page is the wallpaper too, for the
+   moments Safari does draw past the desk (overscroll, the toolbar
+   collapsing). */
+.iv-edge { display: none; }
 @media (max-width: 560px) {
   html {
-    background: url("app/wallpapers/bliss-mls-1-4k.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%);
-    background-color: #5FAE33;
+    background: url("app/wallpapers/bliss-mls-1-4k.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #50BCF6 0%, #8FD0F5 70%, #73A539 100%);
+    background-color: #50BCF6;
   }
   body { background: transparent; }
+  .iv-edge { display: block; position: fixed; left: 0; right: 0; z-index: 2147482000; pointer-events: none; }
+  .iv-edge-top { top: 0; height: max(1px, env(safe-area-inset-top, 0px)); background: #50BCF6; }
+  .iv-edge-foot { bottom: 0; height: 1px; background: #73A539; }
+  html:has([data-phone-app-view]) .iv-edge-top { background: var(--bg-page); }
 }
 
 /* A switch knob is a physical object: it slides, it does not change colour. */

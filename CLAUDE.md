@@ -227,8 +227,10 @@ in a four-column grid, Today and Unbilled), and each app full screen under a bar
 history) and Home. Both bars are one floating white pill, `phoneBar`, 56px tall and 12px from the sides,
 and the menus that open from it hang below it (`[data-phone-bar]` in `app.html`). **A phone has no dock
 and no widgets**: the dock sat under Safari's floating toolbar, and an app's widget floated over every
-screen; the App Store does not mention widgets there either. The page is `viewport-fit=cover` and, on a
-phone, the wallpaper is also the `html` background, so Safari's status bar and toolbar show the picture. Because the screens are the desk's own, the phone has
+screen; the App Store does not mention widgets there either. Safari 26 fills its status bar and toolbar with
+one solid colour sampled from a fixed element at that edge, so `app.html` keeps two invisible strips there
+(`.iv-edge`) in the wallpaper's own edge colours, sky `#50BCF6` and grass `#73A539`, paper when an app is
+open. Re-measure both if the wallpaper changes. Because the screens are the desk's own, the phone has
 every feature the desk has. Screens adapt with `window.usePhone()` (`involets-screens.jsx`): `ScreenHeader`
 drops the title and back button the phone header already shows (`keepBack` keeps a back that header does
 not know, as in the App Store), Settings becomes a list that opens one section at a time, the App Store's
