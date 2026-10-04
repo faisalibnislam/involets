@@ -3234,6 +3234,7 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
           <div data-part="doc" style={Object.assign({ position: 'relative', width: 794 * scale, height: 1123 * scale, margin: '0 auto' }, docFontVars)}>
             <InvoicePreview
               scale={scale}
+              style={IV.paperOf && IV.paperOf(br) ? { background: IV.paperOf(br) } : undefined}
               business={docBusiness}
               client={client}
               number={inv.id}

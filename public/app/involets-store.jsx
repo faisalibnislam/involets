@@ -282,6 +282,26 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   };
   /* What an invoice row says under the client: the project, and for a
      recurring draft the period it bills. */
+  /* THE INVOICE'S PAPER: a custom brand's background colour, behind the
+     sheet on screen and the whole page of the PDF. Always very light: a
+     colour darker than that is mixed toward white until it is, so the words
+     on it stay readable whatever is typed. Null when there is none, and the
+     sheet and the PDF stay as they were. */
+  IV.paperOf = function (brand) {
+    var b = brand || {};
+    if (b.mode !== 'custom' || !b.paper) return null;
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(b.paper).trim());
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    var c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    var lum = function (v) {
+      var l = v.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+      return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+    };
+    for (var i = 0; i < 20 && lum(c) < 0.88; i += 1) c = c.map(function (x) { return Math.round(x + (255 - x) * 0.15); });
+    return '#' + c.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').toUpperCase();
+  };
+
   /* The letterhead's last lines: the website, then the tax ID and the
      registration number on one line. Empty ones print nothing. The sheet,
      the Brand preview and the PDF all read them here. */

@@ -307,6 +307,9 @@ window.IVPDF = window.IVPDF || {};
     var page = doc.addPage(size);
     var W = size[0], H = size[1];
     var y = H - M;
+    /* the brand's background, under everything (IV.paperOf keeps it light) */
+    var paperHex = IV && IV.paperOf ? IV.paperOf(brand) : null;
+    if (paperHex && hexRgb(paperHex)) page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: PDFLib.rgb.apply(null, hexRgb(paperHex)) });
 
     function text(str, x, yy, font, sz, colour) {
       page.drawText(safe(font, str), {
