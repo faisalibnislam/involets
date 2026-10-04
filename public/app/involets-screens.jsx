@@ -3717,8 +3717,9 @@ const SETTINGS_SECTIONS = [
   { id: 'wallpaper', label: 'Wallpaper', icon: 'image', tint: 'sky' },
   { id: 'payments', label: 'Payment', icon: 'landmark', tint: 'sage' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', tint: 'butter' },
-  { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender' },
-  { id: 'account', label: 'Account', icon: 'shield', tint: 'cream' },
+  { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender', personal: true },
+  /* sign-in, security, devices and deleting the account are the person's */
+  { id: 'account', label: 'Account', icon: 'shield', tint: 'cream', personal: true },
   /* the plan is the person's, so it is only in the personal space */
   { id: 'plan', label: 'Plan', icon: 'credit-card', tint: 'sage', personal: true },
 ];
@@ -3835,7 +3836,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const canEdit = !company || company.role === 'owner' || company.role === 'admin';
   const sections = SETTINGS_SECTIONS.filter((sec) => !(sec.personal && company));
   const asked = tabProp || ownTab;
-  const tab = asked === 'team' || (asked === 'plan' && company) ? 'business' : asked;
+  const tab = asked === 'team' || ((asked === 'plan' || asked === 'account' || asked === 'profile') && company) ? 'business' : asked;
   const setTab = onTab || setOwnTab;
   /* The details on show: the person's own business through the desk's
      state, or the company's straight off IV.business, which the backend
@@ -3853,6 +3854,22 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const phone = window.usePhone ? window.usePhone() : false;
   const [phoneList, setPhoneList] = React.useState(tab === 'business');
   const pick = (id) => { setTab(id); setPhoneList(false); };
+
+  /* Export is the space's: on Account in the personal space, and on a
+     company's Company tab (Account is the person's, so a company has none). */
+  const exportCard = (
+    <Card padding="lg">
+      <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 6 }}>Export</h2>
+      <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>{company ? 'Everything ' + company.name + ' has tracked and invoiced, as CSV.' : 'Everything you have tracked and invoiced, as CSV.'}</p>
+      <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+        <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('entries')}>Time entries</Button>
+        <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('invoices')}>Invoices</Button>
+        {/* Everything is the one export worth a second factor: it is
+           the whole business in one file. */}
+        <Button variant="ghost" size="sm" iconLeft="download" onClick={() => gate.request('Exporting everything', () => runExport('all'))}>Everything</Button>
+      </div>
+    </Card>
+  );
 
   return (
     <React.Fragment>
@@ -4048,6 +4065,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
             {company && window.IVTEAM && window.IVTEAM.CompanyExtras ? (
               <window.IVTEAM.CompanyExtras onToast={onToast} onPlan={() => setTab('plan')} />
             ) : null}
+            {company ? exportCard : null}
           </div>
         ) : tab === 'invoicing' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
@@ -4355,17 +4373,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
               {window.IV2FA && window.IV2FA.Sessions ? <window.IV2FA.Sessions onToast={onToast} /> : null}
             </Card>
 
-            <Card padding="lg">
-              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 6 }}>Export</h2>
-              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>Everything you have tracked and invoiced, as CSV.</p>
-              <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
-                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('entries')}>Time entries</Button>
-                <Button variant="secondary" size="sm" iconLeft="download" onClick={() => runExport('invoices')}>Invoices</Button>
-                {/* Everything is the one export worth a second factor: it is
-                   the whole business in one file. */}
-                <Button variant="ghost" size="sm" iconLeft="download" onClick={() => gate.request('Exporting everything', () => runExport('all'))}>Everything</Button>
-              </div>
-            </Card>
+            {exportCard}
 
             {/* The real thing now (involets-2fa.jsx): it asks for the address
                 typed back and, on a 2FA account, a code, then deletes. */}

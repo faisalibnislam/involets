@@ -394,7 +394,7 @@ export const ARTICLES = [
     summary: 'Download your time, invoices, projects and clients as CSV files.',
     keywords: 'export download backup csv spreadsheet excel data leave move',
     body: `
-<p>In ${path('Settings', 'Account')}, the ${ui('Export')} card has three buttons:</p>
+<p>In your personal space the ${ui('Export')} card is in ${path('Settings', 'Account')}; in a company's space it is at the foot of ${path('Settings', 'Company')} and exports that company's work. It has three buttons:</p>
 <ul>
   <li>${ui('Time entries')} downloads <code>involets-time-entries.csv</code>.</li>
   <li>${ui('Invoices')} downloads <code>involets-invoices.csv</code> and <code>involets-invoice-lines.csv</code>.</li>
@@ -662,7 +662,7 @@ export const ARTICLES = [
 <p>Two-factor sign-in asks for a code from an authenticator app, such as 1Password, Google Authenticator or Authy, as well as your password.</p>
 <h2>Set it up</h2>
 <ol>
-  <li>Go to ${path('Settings', 'Account')} and find ${ui('Authenticator app')} under Security. Press ${ui('Set it up')}.</li>
+  <li>In your personal space, go to ${path('Settings', 'Account')} and find ${ui('Authenticator app')} under Security. Press ${ui('Set it up')}.</li>
   <li>Scan the QR code with your authenticator app. If you cannot scan, type the ${ui('Setup key')} into the app instead.</li>
   <li>Enter the six-digit code the app shows.</li>
   <li>Save your ten recovery codes. ${ui('Download')} keeps them as a text file. Then press ${ui('I have kept them')}.</li>
@@ -685,7 +685,7 @@ export const ARTICLES = [
     summary: 'Check where you are signed in and end any of those sign-ins.',
     keywords: 'devices sessions signed in sign out log out everywhere browser lost stolen',
     body: `
-<p>${path('Settings', 'Account')} lists every browser and app signed in to your account under Security, with roughly where each one is. The one you are using is marked ${ui('This device')}.</p>
+<p>${path('Settings', 'Account')}, in your personal space, lists every browser and app signed in to your account under Security, with roughly where each one is. The one you are using is marked ${ui('This device')}.</p>
 <ul>
   <li>Press ${ui('Sign out')} beside a device to end that sign-in.</li>
   <li>Press ${ui('Sign out everywhere else')} to end every sign-in except this one.</li>
@@ -698,7 +698,7 @@ export const ARTICLES = [
     summary: 'Both are in Settings, and a new email address is confirmed with a code.',
     keywords: 'change email address password update new login',
     body: `
-<p>Both are in ${path('Settings', 'Account')}, under Sign-in.</p>
+<p>Both are in ${path('Settings', 'Account')}, under Sign-in, in your personal space.</p>
 <h2>Email address</h2>
 <p>Type the new address and save. Involets sends an eight-digit code to the new address, and nothing changes until you enter it, so a typo cannot lock you out.</p>
 <h2>Password</h2>
@@ -713,7 +713,7 @@ export const ARTICLES = [
     body: `
 <p>Deleting your account removes it and everything in it: projects, clients, time entries, invoices, the trash, your settings and brand, installed apps, and your support tickets. It cannot be undone, so <a href="/help/export-your-data">export your data</a> first if you want a copy.</p>
 <ol>
-  <li>Go to ${path('Settings', 'Account')} and press ${ui('Delete')} under Delete account.</li>
+  <li>In your personal space, go to ${path('Settings', 'Account')} and press ${ui('Delete')} under Delete account.</li>
   <li>Type your email address to confirm.</li>
   <li>If two-factor is on, enter a code from your authenticator app.</li>
   <li>Press ${ui('Delete my account')}.</li>
