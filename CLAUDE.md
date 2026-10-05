@@ -185,6 +185,15 @@ how to test an update locally.
   differ — text, the resize edges, not-allowed on a disabled control — stay. `app.html`
   carries the reasoning; the other documents and `extension/popup.css` repeat the rule
   because none of them see that CSS.
+  Since October 2026 the arrow is the site's own drawing everywhere (`public/app/cursor.svg` and its
+  2x), set once at the end of `skin.css`, which every document links last; the site build points it at
+  `/app/` and the extension build carries the two files beside its copy of the skin.
+- **No browser right-click menu on the desk.** A listener on `document` in `involets-desktop.jsx`
+  (`fallbackMenu`) answers every right-click no part of the desk handled (they call `preventDefault`):
+  Cut, Copy, Paste and Select all in a field; Copy on selected text; Open and Copy link on a link; the
+  window's own menu inside a window; the desktop's elsewhere. It draws in `topMenu`, over dialogs.
+  Give a new kind of row or card its own menu with `onContextMenu` (or `IVS.DeskRowMenu`, whose row now
+  answers a right-click with the same items as its "⋯" button) rather than relying on the fallback.
 - **Personal is free; the Company plan is paid.** Personal is everything Involets does for one person,
   free, with no card, and nothing in it is held back to sell the plan. The Company plan is $6 a month or
   $60 a year for every company a person runs, up to 30 people in each, never per seat (prices live once, in `PLANS` in `site/layout.mjs`, and in

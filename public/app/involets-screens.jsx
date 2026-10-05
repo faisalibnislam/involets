@@ -766,6 +766,23 @@ const { Icon, IconButton, TimeEntryRow, DailyTimeSummary, WeeklyTimesheet, Segme
    reaches them, so the row hides the kit's trigger and shows this one, which
    opens the desk's own menu layer outside every window. */
 function DeskRowMenu({ label, items, onRowMenu, top, right, left }) {
+  /* The row it sits in answers a right-click with the same menu: the button
+     is the visible route, the right-click the quick one. */
+  const here = React.useRef(null);
+  const latest = React.useRef(null);
+  latest.current = { label: label, items: items, onRowMenu: onRowMenu };
+  React.useEffect(() => {
+    const row = here.current && here.current.parentElement;
+    if (!row) return undefined;
+    const onCtx = (e) => {
+      const l = latest.current;
+      if (!l || !l.onRowMenu || e.defaultPrevented) return;
+      e.preventDefault();
+      l.onRowMenu({ x: e.clientX, y: e.clientY }, { label: l.label, items: l.items });
+    };
+    row.addEventListener('contextmenu', onCtx);
+    return () => row.removeEventListener('contextmenu', onCtx);
+  }, []);
   if (!onRowMenu) return null;
   const open = (x, y) => onRowMenu({ x: x, y: y }, { label: label, items: items });
   return (
@@ -782,7 +799,7 @@ function DeskRowMenu({ label, items, onRowMenu, top, right, left }) {
       left: left,
       right: left === undefined ? (right === undefined ? 10 : right) : undefined,
       zIndex: 2,
-    }}>
+    }} ref={here}>
       <IconButton
         icon="ellipsis"
         label={label + ' actions'}
@@ -2358,7 +2375,7 @@ function noClientFolder() {
   });
 }
 
-function ClientsScreen({ onOpenClient, onNewClient, onEditClient, onUnarchiveClient }) {
+function ClientsScreen({ onOpenClient, onNewClient, onEditClient, onUnarchiveClient, onClientMenu }) {
   const IV = window.IV;
   /* In a team's space: the clients of one member's projects, or everyone's
      (IVTEAM.useMember); what they were billed counts that member's invoices. */
@@ -2453,7 +2470,8 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient, onUnarchiveCli
               /* The edit control sits over the card's corner, so the card's
                  header keeps clear of it (data-edit-host, app/skin.css) and a
                  long name ends in an ellipsis instead of running underneath. */
-              <div key={c.id} data-edit-host="" style={{ position: 'relative' }}>
+              <div key={c.id} data-edit-host="" style={{ position: 'relative' }}
+                onContextMenu={onClientMenu ? (e) => { e.preventDefault(); onClientMenu(c, { x: e.clientX, y: e.clientY }); } : undefined}>
                 <ClientCard name={c.name} logo={c.logo || undefined} contact={c.contact} email={c.email} projectCount={c.projects} outstanding={c.outstanding} unbilled={c.unbilled} overdue={c.overdue} onOpen={() => onOpenClient(c)} />
                 <span style={{ position: 'absolute', top: 14, right: 14 }}>
                   {c.archived
@@ -2466,7 +2484,8 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient, onUnarchiveCli
             {!archivedView && !q ? (() => {
               const nc = noClientFolder();
               return (
-                <div key="__none" style={{ position: 'relative' }}>
+                <div key="__none" style={{ position: 'relative' }}
+                  onContextMenu={onClientMenu ? (e) => { e.preventDefault(); onClientMenu(nc, { x: e.clientX, y: e.clientY }); } : undefined}>
                   <ClientCard name="No client" logo={NO_CLIENT_MARK} contact="Projects not with a client" email="" projectCount={nc.projects} outstanding={nc.outstanding} unbilled={nc.unbilled} overdue={nc.overdue} onOpen={() => onOpenClient(nc)} />
                 </div>
               );
