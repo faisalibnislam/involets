@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const SITE = 'https://www.involets.com';
-export const OG_IMAGE = SITE + '/icons/og.jpg';
+export const OG_IMAGE = SITE + '/icons/og.jpg?v=2';
 export const APP = '/app';
 /* The sign-up and sign-in links. Both open /app, which for somebody signed
    out is the sign-in screen (involets-auth.jsx, SignInScreen); ?signup opens
