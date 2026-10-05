@@ -41,7 +41,7 @@ css += '\n/* ---- app/theme.css ---- */\n' + fs.readFileSync(path.join(PUBLIC, '
    are one thing. Its font URLs are relative to app/, so they are made
    absolute here. Its #dc-root and [data-part] rules find nothing on the
    site and cost nothing. */
-css += '\n/* ---- app/skin.css ---- */\n' + fs.readFileSync(path.join(PUBLIC, 'app/skin.css'), 'utf8').replace(/url\("fonts\//g, 'url("/app/fonts/');
+css += '\n/* ---- app/skin.css ---- */\n' + fs.readFileSync(path.join(PUBLIC, 'app/skin.css'), 'utf8').replace(/url\("fonts\//g, 'url("/app/fonts/').replace(/url\("cursor/g, 'url("/app/cursor');
 css += '\n/* ---- site/site.css ---- */\n' + fs.readFileSync(path.join(ROOT, 'site/site.css'), 'utf8');
 const js = fs.readFileSync(path.join(ROOT, 'site/site.js'), 'utf8');
 

@@ -1041,7 +1041,7 @@ function Crumbs({ home, icon, here, onHome }) {
 function WindowFrame2({
   title, icon, geom, minWidth, minHeight, active, zIndex, maximized, snug, bottomInset, bounds, closable,
   onFocus, onClose, onGeom, onReset, onMenu, resizable, children, style,
-  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip, crumbs,
+  onBack, onForward, canBack, canForward, backLabel, forwardLabel, app, tabStrip, crumbs, winKey,
 }) {
   const drag = React.useRef(null);
   const minW = minWidth || 460, minH = minHeight || 300;
@@ -1113,6 +1113,8 @@ function WindowFrame2({
   return (
     <section
       data-part="window"
+      /* which window this is, for the desk's fallback right-click menu */
+      data-win-key={winKey}
       onPointerDown={onFocus}
       style={{
         position: 'absolute', ...box, zIndex: zIndex,
@@ -2672,7 +2674,7 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
  *
  * Bump this in the same commit as the change it describes. A version that
  * moves only when somebody remembers is worse than no version at all. */
-const APP_VERSION = '1.10.03';
+const APP_VERSION = '1.10.04';
 const APP_COPYRIGHT = '© 2026 Involets';
 
 const LOGO_FULL = 'app/logo/involets-full.svg';

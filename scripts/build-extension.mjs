@@ -214,6 +214,8 @@ const carried = await carry();
 await mkdir(path.join(SRC, 'vendor/app'), { recursive: true });
 await copyFile(path.join(PUBLIC, 'app/skin.css'), path.join(SRC, 'vendor/app/skin.css'));
 await copyDir(path.join(PUBLIC, 'app/fonts'), path.join(SRC, 'vendor/app/fonts'));
+/* the arrow the skin names (cursor.svg and its 2x), beside it */
+for (const f of ['cursor.svg', 'cursor@2x.svg']) await copyFile(path.join(PUBLIC, 'app', f), path.join(SRC, 'vendor/app', f));
 
 const manifest = JSON.parse(await readFile(path.join(SRC, 'manifest.json'), 'utf8'));
 const problems = [];

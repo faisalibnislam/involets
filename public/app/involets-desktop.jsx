@@ -763,6 +763,9 @@ function Desk(props) {
      icons back on the desk of everybody who had any. */
   const [selected, setSelected] = React.useState(null);
   const [menu, setMenu] = React.useState(null);
+  /* A menu drawn over everything (dialogs included), in page coordinates:
+     the fallback right-click menu (see the contextmenu listener below). */
+  const [topMenu, setTopMenu] = React.useState(null);
   const [overview, setOverview] = React.useState(false);
   const [newProject, setNewProject] = React.useState(false);
   /* In a team's space a project has an owner, picked from its members. Read
@@ -2894,6 +2897,31 @@ function Desk(props) {
   };
 
   /* ---------- menus ---------- */
+  /* A client's right-click menu, on its card in Clients. */
+  const clientMenuItems = (c, w) => {
+    const go = (app, rec) => (w ? navigate(w.key, app, rec) : open(app, rec));
+    if (c.none) return [
+      { id: 'open', label: 'Open', icon: 'folder-open', onSelect: () => go('clientDetail', c) },
+      { id: 'newp', label: 'New project', icon: 'plus', onSelect: () => { setDraft((d) => Object.assign({}, d, { client: '' })); setNewProject(true); } },
+    ];
+    if (c.archived) return [
+      { id: 'open', label: 'Open', icon: 'folder-open', onSelect: () => go('clientDetail', c) },
+      { id: 'unarch', label: 'Unarchive client', icon: 'archive-restore', onSelect: () => unarchiveClient(c) },
+    ];
+    const first = (IV.projects || []).filter((p) => p.clientId === c.id && !p.archived)[0];
+    return [
+      { id: 'open', label: 'Open', icon: 'folder-open', onSelect: () => go('clientDetail', c) },
+      { id: 'win', label: 'Open in new window', icon: 'app-window', onSelect: () => openWindow('clientDetail', c) },
+      { divider: true },
+      { id: 'edit', label: 'Edit client', icon: 'pencil', onSelect: () => openClientModal({ mode: 'edit', client: c }) },
+      { id: 'newp', label: 'New project', icon: 'plus', onSelect: () => { setDraft((d) => Object.assign({}, d, { client: c.id })); setNewProject(true); } },
+      { id: 'newi', label: 'New invoice', icon: 'file-text', disabled: !first, onSelect: () => go('createInvoice', first) },
+      { divider: true },
+      { id: 'arch', label: 'Archive client', icon: 'archive', onSelect: () => archiveClient(c) },
+      { id: 'del', label: 'Delete client', icon: 'trash-2', danger: true, onSelect: () => deleteClient(c) },
+    ];
+  };
+
   const desktopMenuItems = [].concat([
     { id: 'wall', label: 'Change wallpaper…', icon: 'image', onSelect: () => { setSettingsTab('wallpaper'); open('settings'); } },
     { id: 'reset', label: 'Reset desktop', icon: 'grid-2x2', hint: 'snap to grid', onSelect: resetDesktop },
@@ -2998,7 +3026,7 @@ function Desk(props) {
     if (w.app === 'projects') return <S.ProjectsScreen billingFilter={projectFilter} onFilterApplied={() => setProjectFilter(null)} onNewFirst={() => setNewProject(true)} running={running} timerProject={timerProject} onOpenProject={(pr) => navigate(w.key, 'projectDetail', pr)} onOpenInNewWindow={(pr) => openWindow('projectDetail', pr)} onToast={setToast} onNewProject={(cl) => { if (cl && cl.id) setDraft((d) => Object.assign({}, d, { client: cl.id })); setNewProject(true); }} projectState={projectState} onArchive={archiveProject} onRestore={restoreProject} onDelete={deleteProject} onPurge={purgeProject} onProjectMenu={(pr, pt) => openMenu(pt, { title: pr.name, items: [
       ...projectMenuItems(pr, w),
     ] })} />;
-    if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onUnarchiveClient={unarchiveClient} />;
+    if (w.app === 'clients') return <S.ClientsScreen onOpenClient={(c) => navigate(w.key, 'clientDetail', c)} onNewClient={() => openClientModal({ mode: 'new' })} onEditClient={(c) => openClientModal({ mode: 'edit', client: c })} onUnarchiveClient={unarchiveClient} onClientMenu={(c, pt) => openMenu(pt, { title: c.name, items: clientMenuItems(c, w) })} />;
     if (w.app === 'brand') return <BrandScreen brand={brandNow} onChange={setBrandNow} onToast={setToast} />;
     if (w.app === 'appstore') return (
       <S.AppStoreScreen
@@ -3085,6 +3113,64 @@ function Desk(props) {
 
 
   const activeWin = wins.filter((w) => w.key === focus)[0] || wins[wins.length - 1];
+
+  /* NO BROWSER MENU ON THE DESK (October 2026). Every right-click the desk's
+     own parts do not answer (they call preventDefault) is answered here, with
+     the desk's menu for where it landed: a text field gets Cut, Copy, Paste and
+     Select all; selected text gets Copy; a link gets Open and Copy link; inside
+     a window, that window's menu; anywhere else, the desktop's. It is drawn in
+     its own layer (topMenu) so it opens over dialogs too. The listener reads
+     the latest render through a ref. */
+  const fallbackMenu = React.useRef(null);
+  fallbackMenu.current = (e) => {
+    const t = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+    if (!t) return;
+    const pt = { x: e.clientX, y: e.clientY };
+    const field = t.closest('textarea, [contenteditable=""], [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="color"])');
+    if (field) {
+      const isInput = field.tagName === 'INPUT' || field.tagName === 'TEXTAREA';
+      const start = isInput ? field.selectionStart : null;
+      const end = isInput ? field.selectionEnd : null;
+      const picked = isInput ? String(field.value || '').slice(start || 0, end || 0) : String(window.getSelection() || '');
+      const editable = !(field.readOnly || field.disabled || field.getAttribute('aria-readonly') === 'true');
+      const back = () => { try { field.focus(); if (isInput && start != null) field.setSelectionRange(start, end); } catch (err) { /* gone */ } };
+      setTopMenu({ x: pt.x, y: pt.y, items: [
+        { id: 'cut', label: 'Cut', icon: 'scissors', disabled: !picked || !editable || field.type === 'password', onSelect: () => { back(); document.execCommand('cut'); } },
+        { id: 'copy', label: 'Copy', icon: 'copy', disabled: !picked || field.type === 'password', onSelect: () => { back(); document.execCommand('copy'); } },
+        { id: 'paste', label: 'Paste', icon: 'clipboard-paste', disabled: !editable || !(navigator.clipboard && navigator.clipboard.readText), onSelect: () => {
+          navigator.clipboard.readText().then((text) => { back(); document.execCommand('insertText', false, text); }, () => setToast({ tone: 'neutral', message: 'Paste with ⌘V or Ctrl+V: the browser did not allow it from the menu' }));
+        } },
+        { divider: true },
+        { id: 'all', label: 'Select all', icon: 'text-select', onSelect: () => { try { field.focus(); if (isInput) field.select(); else document.execCommand('selectAll'); } catch (err) { /* gone */ } } },
+      ] });
+      return;
+    }
+    const items = [];
+    const sel = String(window.getSelection() || '').trim();
+    if (sel) items.push({ id: 'copysel', label: 'Copy', icon: 'copy', onSelect: () => { try { navigator.clipboard.writeText(sel); } catch (err) { document.execCommand('copy'); } } });
+    const link = t.closest('a[href]');
+    if (link && !/^#|^javascript:/i.test(link.getAttribute('href') || '')) {
+      items.push(
+        { id: 'openlink', label: 'Open link in new tab', icon: 'external-link', onSelect: () => { try { window.open(link.href, '_blank', 'noopener,noreferrer'); } catch (err) { /* blocked */ } } },
+        { id: 'copylink', label: 'Copy link', icon: 'link', onSelect: () => { try { navigator.clipboard.writeText(link.href); setToast({ tone: 'neutral', message: 'Link copied' }); } catch (err) { /* blocked */ } } },
+      );
+    }
+    const winEl = t.closest('[data-win-key]');
+    const w = winEl ? wins.filter((x) => x.key === winEl.getAttribute('data-win-key'))[0] : null;
+    const rest = w ? windowMenuItems(w) : (t.closest('[role="dialog"]') ? [] : desktopMenuItems);
+    const all = items.concat(items.length && rest.length ? [{ divider: true }] : [], rest);
+    if (!all.length) return;
+    setTopMenu({ x: pt.x, y: pt.y, title: w ? titleFor(w.app, w.record) : undefined, items: all });
+  };
+  React.useEffect(() => {
+    const onCtx = (e) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      if (fallbackMenu.current) fallbackMenu.current(e);
+    };
+    document.addEventListener('contextmenu', onCtx);
+    return () => document.removeEventListener('contextmenu', onCtx);
+  }, []);
 
   /* ---------- the phone (October 2026) ----------
      A home screen on the wallpaper, as a phone has: the space switcher and
@@ -3461,7 +3547,10 @@ function Desk(props) {
           ? { position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }
           : { position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', isolation: 'isolate' }}
         onContextMenu={(e) => {
-          if (e.target.closest('section,[data-widget],[data-desk-item]')) return;
+          /* the desktop's own menu only on the desktop itself; a dialog, a
+             field or anything else is answered by the fallback (below) */
+          if (e.target.closest('section,[data-widget],[data-desk-item],[role="dialog"],input,textarea,select,[contenteditable]')) return;
+          if (newProject || confirm || clientModal) return;
           e.preventDefault();
           setSelected(null);
           openMenu({ x: e.clientX, y: e.clientY }, { items: desktopMenuItems });
@@ -3571,6 +3660,7 @@ function Desk(props) {
         {(phone ? [] : roomy ? wins : wins.filter((w) => w.key === focus)).map((w) => (
           <C.WindowFrame2
             key={w.key}
+            winKey={w.key}
             /* The workspace is the product, so its title bar says so and
                stays saying so. It used to name whatever was on screen —
                "Grant Application" — which put the same answer in three places
@@ -3686,6 +3776,11 @@ function Desk(props) {
           />
         ) : null}
         {menu ? <C.ContextMenu menu={menu} bounds={{ w: deskW, h: deskH }} onClose={() => setMenu(null)} /> : null}
+        {topMenu ? (
+          <div style={{ position: 'fixed', inset: 0, zIndex: C.Z.spotlight + 400 }}>
+            <C.ContextMenu menu={topMenu} bounds={{ w: window.innerWidth, h: window.innerHeight }} onClose={() => setTopMenu(null)} />
+          </div>
+        ) : null}
 
         {/* About: one shape for every app, whether it shipped with Involets or
             came from the store. */}

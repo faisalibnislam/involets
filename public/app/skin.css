@@ -771,3 +771,22 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
 [style*="border-bottom: 1px solid"]:not([style*="border-bottom: 1px solid transparent"]) { border-bottom-color: var(--rule) !important; }
 [style*="height: 1px"][style*="background: var(--border-"] { background: var(--rule) !important; }
 [data-entry-row] + [data-entry-row] { border-top-color: var(--rule) !important; }
+
+/* THE ARROW, EVERYWHERE (October 2026). The site's own pointer
+   (cursor.svg: black with a white edge, so it reads on the sky, on white and
+   on black; the 2x drawing for a Retina screen; hotspot at the tip) on every
+   document that links this skin: the desk, the console, the static pages,
+   connect and confirm, and the extension popup, not only the marketing site.
+   Still one arrow and never a hand: everything that would have shown a hand,
+   or the design system's grab, shows this instead. A cursor that genuinely
+   differs keeps its own (the text bar in a field, the resize edges,
+   not-allowed on a disabled control). Relative to this file; the site build
+   points it at /app/ and the extension build carries the two files beside it. */
+html { cursor: url("cursor.svg") 4 4, default; cursor: -webkit-image-set(url("cursor.svg") 1x, url("cursor@2x.svg") 2x) 4 4, default; }
+a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], summary, label, select,
+input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"], input[type="button"], input[type="submit"],
+[style*="cursor: pointer"], [style*="cursor: grab"], [style*="cursor: default"] {
+  cursor: url("cursor.svg") 4 4, default !important;
+  cursor: -webkit-image-set(url("cursor.svg") 1x, url("cursor@2x.svg") 2x) 4 4, default !important;
+}
+button:disabled, [aria-disabled="true"], [style*="cursor: not-allowed"] { cursor: not-allowed !important; }
