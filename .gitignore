@@ -35,3 +35,10 @@ supabase-export*.json
 
 # One-off statements holding a secret (the move to Convex). Never committed.
 *.local.sql
+
+# The desk's modules compiled ahead of time by scripts/build-app.mjs on every
+# deploy; locally the dev server compiles them on request. React and the
+# design system's icons, copied there from node_modules by the same script.
+public/app/dist/
+public/app/lucide/
+public/app/vendor/

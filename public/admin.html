@@ -40,7 +40,7 @@
      colour for every page a customer lands on; the console is a different
      room, and it keeps the kit's own warm ground. Adding the link back turns
      this whole console cool-grey in one line. -->
-<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js?v=5"></script>
+<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js?v=6"></script>
 <script src="app/data.9.js"></script>
 <script src="app/involets-accounts.js"></script>
 <script src="app/involets-support-store.js"></script>
@@ -168,42 +168,42 @@ a:hover { color: var(--warm-950); }
   <!-- The workbench is loaded alongside the console: the console's app list
        opens each app in it. -->
   <div style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
-    <x-import component-from-global-scope="IVWB.Loader" from="./app/involets-workbench.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVAUTH.Loader" from="./app/involets-auth.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVSUPUI.Loader" from="./app/involets-support.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVBUILD.Loader" from="./app/involets-appbuild.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-store.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-chrome.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-currency.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-screens.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-icons.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-boot.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-games.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-widgets.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-payments.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-addons2.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-addons.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-appstore.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-brand.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVWB.Loader" from="./app/dist/involets-workbench.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVAUTH.Loader" from="./app/dist/involets-auth.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVSUPUI.Loader" from="./app/dist/involets-support.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVBUILD.Loader" from="./app/dist/involets-appbuild.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-store.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-chrome.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-currency.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-screens.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-icons.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-boot.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-games.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-widgets.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-payments.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-addons2.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-addons.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-appstore.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-brand.js" hint-size="0px,0px"></x-import>
     <!-- The console's Wallpapers pane reads IVS.WALLPAPERS and paints each one
          with IVS.WallLayers, and both are published by involets-desktop.jsx —
          which this page never loaded, so the pane rendered an empty grid under
          its own heading. The module exports a 0×0 Loader for exactly this: the
          desk is not mounted, only its wallpaper table and the component that
          draws one. -->
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-desktop.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-admin.jsx" hint-size="0px,0px"></x-import>
-    <x-import component-from-global-scope="IVS.Loader" from="./app/involets-adminpage.jsx" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-desktop.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-admin.js" hint-size="0px,0px"></x-import>
+    <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-adminpage.js" hint-size="0px,0px"></x-import>
   </div>
   <!-- The console had no gate, because a prototype in one browser did not need
        one. On a public URL it does. Row policies already mean an unauthorised
        reader would see an empty queue rather than anybody's tickets — this is
        the second lock, not the only one. -->
   <sc-if value="{{ isConsole }}" hint-placeholder-val="{{ true }}">
-    <x-import component-from-global-scope="IVADMINPAGE.AdminPage" from="./app/involets-adminpage.jsx" hint-size="100%,100%" data-build="3"></x-import>
+    <x-import component-from-global-scope="IVADMINPAGE.AdminPage" from="./app/dist/involets-adminpage.js" hint-size="100%,100%" data-build="3"></x-import>
   </sc-if>
   <sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
-    <x-import component-from-global-scope="IVAUTH.AuthDesk" from="./app/involets-auth.jsx" on-done="{{ signIn }}" hint-size="100%,100%"></x-import>
+    <x-import component-from-global-scope="IVAUTH.AuthDesk" from="./app/dist/involets-auth.js" on-done="{{ signIn }}" hint-size="100%,100%"></x-import>
   </sc-if>
   <!-- Signed in, but not staff. Saying so plainly beats a blank screen, and
        beats pretending the page does not exist to somebody who has an account.
@@ -211,7 +211,7 @@ a:hover { color: var(--warm-950); }
        carry a sign-out: the static version told a person their account had no
        access without saying which account, and left them no way off the page. -->
   <sc-if value="{{ isRefused }}" hint-placeholder-val="{{ false }}">
-    <x-import component-from-global-scope="IVADMINPAGE.ConsoleRefused" from="./app/involets-adminpage.jsx" email="{{ whoEmail }}" name="{{ whoName }}" hint-size="100%,100%" data-build="4"></x-import>
+    <x-import component-from-global-scope="IVADMINPAGE.ConsoleRefused" from="./app/dist/involets-adminpage.js" email="{{ whoEmail }}" name="{{ whoName }}" hint-size="100%,100%" data-build="4"></x-import>
   </sc-if>
 </div>
 </x-dc>

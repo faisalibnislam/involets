@@ -202,7 +202,7 @@ Object.assign(__ds_scope, { Divider });
 // components/core/Icon.jsx
 try { (() => {
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
-const CDN = 'https://unpkg.com/lucide-static@0.544.0/icons/';
+const CDN = '/app/lucide/0.544.0/';
 
 /* Lucide line icons, masked so they inherit currentColor.
    Stroke weight is baked at Lucide's default 2 — see readme ICONOGRAPHY. */
@@ -11880,7 +11880,7 @@ function Hero({
       color: on ? 'var(--text-title)' : 'var(--text-secondary)'
     }
   }, /*#__PURE__*/React.createElement("img", {
-    src: 'https://unpkg.com/lucide-static@0.544.0/icons/' + ic + '.svg',
+    src: '/app/lucide/0.544.0/' + ic + '.svg',
     width: "17",
     height: "17",
     alt: "",
@@ -12286,7 +12286,7 @@ function Pricing({
       opacity: 0.88
     }
   }, /*#__PURE__*/React.createElement("img", {
-    src: "https://unpkg.com/lucide-static@0.544.0/icons/check.svg",
+    src: "/app/lucide/0.544.0/check.svg",
     width: "16",
     height: "16",
     alt: "",

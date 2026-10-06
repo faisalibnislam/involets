@@ -6,7 +6,8 @@
  * preview build) that step is skipped, and the preview has no backend, as
  * it never did.
  *
- * Then the extension zip, as before. */
+ * Then the desk's modules, compiled ahead of time (scripts/build-app.mjs), and
+ * the extension zip, as before. */
 import { spawnSync } from 'node:child_process';
 
 function run(cmd, args) {
@@ -20,5 +21,7 @@ if (process.env.CONVEX_DEPLOY_KEY) {
 } else {
   console.log('==> No CONVEX_DEPLOY_KEY: the Convex functions are not deployed by this build');
 }
+console.log('==> The desk\'s modules, compiled');
+run('node', ['scripts/build-app.mjs']);
 console.log('==> The extension');
 run('node', ['scripts/build-extension.mjs']);

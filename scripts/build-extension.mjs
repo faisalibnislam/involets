@@ -147,9 +147,10 @@ async function carry() {
   return CARRIED.map((r) => 'vendor/app/' + path.basename(r).replace(/\.jsx$/, '.js'));
 }
 
-/* The design system's Icon masks an SVG fetched from unpkg, by name, at the
-   moment it renders. On a page that is a CDN; in a popup it is three or four
-   third-party requests every time the toolbar button is pressed, icons that
+/* The design system's Icon masks an SVG fetched by name, at the moment it
+   renders, from /app/lucide/ on the site (it was unpkg until October 2026;
+   scripts/build-app.mjs puts them there). In a popup that would be three or four
+   network requests every time the toolbar button is pressed, icons that
    arrive after everything else, and — for a panel that has an OFFLINE state —
    no icons at all in exactly the situation that state exists for.
  *
@@ -187,8 +188,8 @@ async function carryIcons() {
      icons/ is already the extension's OWN folder, the one holding the
      toolbar PNGs. Every glyph would have quietly resolved to a 16px icon. */
   const before = js;
-  js = js.replace(/https:\/\/unpkg\.com\/lucide-static@[\d.]+\/icons\//g, 'vendor/ds/icons/');
-  if (js === before) throw new Error('no unpkg icon urls in the bundle. Check whether this rewrite is still needed');
+  js = js.replace(/\/app\/lucide\/[\d.]+\//g, 'vendor/ds/icons/');
+  if (js === before) throw new Error('no /app/lucide/ icon urls in the bundle. Check whether this rewrite is still needed');
   if (/unpkg\.com/.test(js)) throw new Error('an unpkg url survived the icon rewrite');
   await writeFile(path.join(VENDOR, 'ds', 'bundle.js'), js);
 

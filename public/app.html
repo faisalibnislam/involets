@@ -70,6 +70,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 #iv-boot .wall {
   position: absolute; inset: 0;
   background: url("app/wallpapers/bliss-mls-1-4k.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%);
+  /* the AVIF cut where the browser takes it (a third of the bytes, the same
+     picture); a browser that does not know image-set's type() keeps the JPEG */
+  background-image: image-set(url("app/wallpapers/bliss-mls-1-4k.avif") type("image/avif"), url("app/wallpapers/bliss-mls-1-4k.jpg") type("image/jpeg")), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%);
   filter: blur(calc(var(--iv-left, 1) * 40px)) saturate(1.1);
   transform: scale(calc(1 + var(--iv-left, 1) * .25));
   transition: filter 420ms cubic-bezier(.2, .7, .2, 1), transform 420ms cubic-bezier(.2, .7, .2, 1);
@@ -77,7 +80,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 /* the default wallpaper's 6K cut on a desktop, the 4K one elsewhere, the
    same choice the desk makes (wallSrc in involets-desktop.jsx) */
 @media (pointer: fine) and (min-width: 1024px) {
-  #iv-boot .wall { background-image: url("app/wallpapers/bliss-mls-1-6k.jpg"), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%); }
+  #iv-boot .wall { background-image: url("app/wallpapers/bliss-mls-1-6k.jpg"), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%); background-image: image-set(url("app/wallpapers/bliss-mls-1-6k.avif") type("image/avif"), url("app/wallpapers/bliss-mls-1-6k.jpg") type("image/jpeg")), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%); }
 }
 /* the card: a window's white and corner (skin.css), holding the mark, the bar
    and the line */
@@ -349,7 +352,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
      browser that has the bundle never asks again, so an edit to it reaches
      nobody until the URL changes. Bump it with every edit to the bundle, here,
      in admin.html and in review.html. (v4: InvoiceRow and ProjectCard take the client logo; ProjectCard draws a recurring project.) -->
-<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js?v=5"></script>
+<script src="_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/_ds_bundle.js?v=6"></script>
 <!-- The authenticator QR: a small generator, so the otpauth URI can be
      scanned rather than typed. The setup key below it is the fallback. -->
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -1511,6 +1514,7 @@ section > div > header { position: relative; z-index: 20; }
 @media (max-width: 560px) {
   html {
     background: url("app/wallpapers/bliss-mls-1-4k.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #50BCF6 0%, #8FD0F5 70%, #73A539 100%);
+    background-image: image-set(url("app/wallpapers/bliss-mls-1-4k.avif") type("image/avif"), url("app/wallpapers/bliss-mls-1-4k.jpg") type("image/jpeg")), linear-gradient(180deg, #50BCF6 0%, #8FD0F5 70%, #73A539 100%);
     background-color: #50BCF6;
   }
   body { background: transparent; }
@@ -1830,37 +1834,37 @@ section > div > header { position: relative; z-index: 20; }
 <link rel="stylesheet" href="app/skin.css">
 </helmet>
 <div style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
-  <x-import component-from-global-scope="IVPAGES.Loader" from="./app/involets-pages.8.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVSUPUI.Loader" from="./app/involets-support.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IV2FA.Loader" from="./app/involets-2fa.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVTEAM.Loader" from="./app/involets-team.jsx" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVPAGES.Loader" from="./app/dist/involets-pages.8.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVSUPUI.Loader" from="./app/dist/involets-support.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IV2FA.Loader" from="./app/dist/involets-2fa.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVTEAM.Loader" from="./app/dist/involets-team.js" hint-size="0px,0px"></x-import>
   <!-- The app, in sixteen pieces plus the desk. Each was one IIFE of the old
        single file; they talk to each other through window globals only, so the
        order here is for readability rather than correctness. The login desk
        paints the app's own wallpaper and reads its currency table, so these
        load even when no desk is mounted. -->
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-store.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-chrome.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-currency.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-screens.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-icons.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-boot.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-games.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-widgets.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-payments.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-addons2.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-addons.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-appstore.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-brand.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-admin.jsx" hint-size="0px,0px"></x-import>
-  <x-import component-from-global-scope="IVS.Loader" from="./app/involets-adminpage.jsx" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-store.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-chrome.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-currency.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-screens.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-icons.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-boot.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-games.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-widgets.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-payments.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-addons2.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-addons.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-appstore.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-brand.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-admin.js" hint-size="0px,0px"></x-import>
+  <x-import component-from-global-scope="IVS.Loader" from="./app/dist/involets-adminpage.js" hint-size="0px,0px"></x-import>
 </div>
 <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
 <div style="height: 100vh; min-height: 520px; overflow: hidden; background: var(--bg-page-deep)">
   <!-- Nobody signed in yet: the same desk, with one window on it. Signing in
        closes that window and mounts the desk it belongs to. -->
   <sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
-    <x-import component-from-global-scope="IVAUTH.AuthDesk" from="./app/involets-auth.jsx" on-done="{{ signIn }}" start="{{ authStart }}" hint-size="100%,100%"></x-import>
+    <x-import component-from-global-scope="IVAUTH.AuthDesk" from="./app/dist/involets-auth.js" on-done="{{ signIn }}" start="{{ authStart }}" hint-size="100%,100%"></x-import>
   </sc-if>
   <!-- Between signing in and the account arriving. The desk draws the same
        line while its own modules load, so this reads as the same wait rather
@@ -1871,13 +1875,13 @@ section > div > header { position: relative; z-index: 20; }
     </div>
   </sc-if>
   <sc-if value="{{ isSeeded }}" hint-placeholder-val="{{ true }}">
-    <x-import component-from-global-scope="IVS.Desktop" from="./app/involets-desktop.jsx" start-app="{{ startApp }}" running="{{ running }}" on-sign-out="{{ signOut }}" hint-size="100%,100%" data-build="64"></x-import>
+    <x-import component-from-global-scope="IVS.Desktop" from="./app/dist/involets-desktop.js" start-app="{{ startApp }}" running="{{ running }}" on-sign-out="{{ signOut }}" hint-size="100%,100%" data-build="64"></x-import>
   </sc-if>
   <!-- A brand-new account is its own mount, not a prop on the running one:
        the desk reads its saved session once, at mount, so the two states have
        to be two lifetimes or the empty desk inherits the full one. -->
   <sc-if value="{{ isFresh }}" hint-placeholder-val="{{ false }}">
-    <x-import component-from-global-scope="IVS.Desktop" from="./app/involets-desktop.jsx" start-app="{{ startApp }}" fresh="{{ true }}" on-sign-out="{{ signOut }}" hint-size="100%,100%" data-build="64"></x-import>
+    <x-import component-from-global-scope="IVS.Desktop" from="./app/dist/involets-desktop.js" start-app="{{ startApp }}" fresh="{{ true }}" on-sign-out="{{ signOut }}" hint-size="100%,100%" data-build="64"></x-import>
   </sc-if>
 </div>
 </sc-if>
@@ -1888,7 +1892,7 @@ section > div > header { position: relative; z-index: 20; }
      them does not. -->
 <sc-if value="{{ isMobileAuth }}" hint-placeholder-val="{{ false }}">
 <div class="iv-phone-host">
-  <x-import component-from-global-scope="MobileAuth" from="./app/involets-mobile.jsx" on-done="{{ signIn }}" start="{{ authStart }}" hint-size="390px,820px"></x-import>
+  <x-import component-from-global-scope="MobileAuth" from="./app/dist/involets-mobile.js" on-done="{{ signIn }}" start="{{ authStart }}" hint-size="390px,820px"></x-import>
 </div>
 </sc-if>
 <sc-if value="{{ isMobileWaiting }}" hint-placeholder-val="{{ false }}">
@@ -1900,7 +1904,7 @@ section > div > header { position: relative; z-index: 20; }
 </sc-if>
 <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
 <div class="iv-phone-host">
-  <x-import component-from-global-scope="MobileApp" from="./app/involets-mobile.jsx" hint-size="390px,820px"></x-import>
+  <x-import component-from-global-scope="MobileApp" from="./app/dist/involets-mobile.js" hint-size="390px,820px"></x-import>
 </div>
 </sc-if>
 <!-- Its own mount for the same reason the desk's fresh state is: the phone
@@ -1908,7 +1912,7 @@ section > div > header { position: relative; z-index: 20; }
      or the empty one inherits the full one. -->
 <sc-if value="{{ isMobileFresh }}" hint-placeholder-val="{{ false }}">
 <div class="iv-phone-host">
-  <x-import component-from-global-scope="MobileApp" from="./app/involets-mobile.jsx" fresh="{{ true }}" hint-size="390px,820px"></x-import>
+  <x-import component-from-global-scope="MobileApp" from="./app/dist/involets-mobile.js" fresh="{{ true }}" hint-size="390px,820px"></x-import>
 </div>
 </sc-if>
 </x-dc>
