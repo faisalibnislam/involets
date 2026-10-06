@@ -7,6 +7,7 @@ design_handoff_involets/
 # excluded, and `scripts/` excluded the directory itself — so vercel-build died
 # with MODULE_NOT_FOUND and took the whole deploy with it.
 scripts/*
+!scripts/build-app.mjs
 !scripts/build-extension.mjs
 !scripts/vercel-build.mjs
 
