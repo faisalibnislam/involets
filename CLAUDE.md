@@ -106,6 +106,21 @@ force a reload is the old way, and it is what produced the pile.
 In Claude Code, edit in place and leave the filename alone; if a rename is needed, update every
 `from=`/`src=` reference in the DC files in the same change.
 
+**The modules are compiled ahead of time (October 2026).** `app.html` and `admin.html` import
+`app/dist/<name>.js`, never the `.jsx`: `scripts/build-app.mjs` (run by `vercel-build`) compiles
+every `public/app/*.jsx` there with esbuild, the same classic `React.createElement` transform Babel
+did, so the browser no longer downloads Babel standalone or compiles two megabytes of JSX on every
+load. Locally `scripts/dev-server.mjs` compiles each one on request, unminified and uncached, so
+you still edit the `.jsx` and open a new tab. `public/app/dist/` is not committed. A new module is
+a new `.jsx` in `public/app` and an `x-import` naming `./app/dist/<name>.js`. The same script puts
+React (`app/vendor/`, checked against the integrity hashes in `support.js`) and the design system's
+Lucide icons (`app/lucide/<version>/`, which `_ds_bundle.js` asks for) beside them, so nothing on
+the desk's first paint comes from unpkg; the dev server serves both straight from `node_modules`.
+
+**`public/support.js` (the DC runtime) carries local patches,** each marked "Involets patch": the
+helmet manager no longer runs the helmet's scripts a second time, and React is loaded from
+`app/vendor/`. Keep them if the runtime is ever replaced.
+
 ## The Mac app
 
 `macos/` is the menu bar app, and the split inside it is what to understand
@@ -248,7 +263,9 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
 - The wallpaper is one photograph, **Involets Bliss** (id `bliss-mls-1`, the files' name, which
   saved desks carry), in `app/wallpapers`, served in cuts from its 11520px original: 6K for desktops,
   4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`), listed in `WALLPAPERS`
-  in `involets-desktop.jsx`. Meadow, Hills and Blue hills were removed in October 2026; a desk saved
+  in `involets-desktop.jsx`. The 6K and 4K cuts also exist as AVIF (`sips -s format avif`, about a
+  third of the bytes), offered with the JPEG through `image-set()` (`wallImage`, and the power-on
+  and phone backgrounds in `app.html`); a re-cut needs both. Meadow, Hills and Blue hills were removed in October 2026; a desk saved
   with one opens on the default. The power-on screen in `app.html` starts on the same picture. The
   interface's colours do not follow the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
@@ -331,7 +348,7 @@ owned rows with no `teamId`** — so every query on `clients`, `projects`, `entr
 `trash` or `businessSettings` by `by_user` must filter `teamId === undefined`, or a member's team work
 leaks into their own desk (`timer.ts`, `account.ts` and `desk.ts` all do). In a team's rows `userId` is
 who wrote the row, kept when a teammate edits it; the desk reads it as `by`. Projects carry `owner`
-(a member's user id). A team has its own `businessSettings` row (`by_team`): letterhead and numbering.
+(a member's user id; `desk:save` keeps the stored owner when it is sent one who is not in the team). A team has its own `businessSettings` row (`by_team`): letterhead and numbering.
 
 **Moving a project between spaces** (`teams.moveProject`, `IVTEAM.MoveProjectDialog`, the "Move to …"
 items in every project menu): the project moves with its time entries and its invoices; its client is
@@ -454,7 +471,9 @@ read mark, which is what the badges and the console bell count.
 
 **Two-factor is real.** A 20-byte base32 secret, the standard `otpauth://` URI (QR drawn by
 `qrcode-generator`, loaded in the App DC's helmet; the typed key is the fallback), and codes
-verified on the server (`convex/twofa.ts`), accepting the previous and next 30-second step. A code
+verified on the server (`convex/twofa.ts`), accepting the previous and next 30-second step. Five
+wrong codes rest the factor for fifteen minutes; `twofa:verify` answers a wrong code with
+`{ ok: false, error }` rather than throwing, because a throw would roll the count back. A code
 is asked at sign-in only when it looks unusual (`convex/sessions.ts`), and before the acts that
 cannot be undone by the person they are done to: a new password, a new email address, and
 deleting the account (`requireStepUp` in `convex/account.ts`). `IV2FA.useGate()` is kept for its
@@ -604,9 +623,9 @@ Four rules hold the site together:
 ## Verifying a change
 
 Open the DC in a browser. The console should be silent — the Babel 500 KB note is gone with the
-split, so a new warning means something you just did. The App DC loads all seventeen modules
-through 0×0 `IVS.Loader` mounts; adding a module means adding one of those (and to the console
-and extension documents too, if they need it).
+split, so a new warning means something you just did. The App DC loads its modules
+through 0×0 `IVS.Loader` mounts of `app/dist/*.js`; adding a module means adding one of those (and
+to the console and extension documents too, if they need it).
 
 **Test an edit in a NEW tab.** The DC runtime compiles each `app/*.jsx` once per browsing
 context and keeps that copy: reloading, a new query string, or `fetch(…, {cache: 'reload'})`

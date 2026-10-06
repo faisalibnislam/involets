@@ -20,7 +20,7 @@ import { query, mutation, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireTrusted, requireUser } from "./lib/access";
+import { requireTrusted, requireUser, isTrusted } from "./lib/access";
 import { queueMail } from "./mail";
 
 export const TEAM_MAX = 30;
@@ -88,13 +88,18 @@ function personOf(u: Doc<"users"> | null, fallback = "Former member") {
 }
 
 /* Everything the desk needs to draw the plan, the spaces and any invitation
-   waiting for this address. Answers for an untrusted session too (null
-   teams), so the sign-in screen can ask without failing. */
+   waiting for this address. Answers for an untrusted session too, with no
+   companies and no invitations, so the sign-in screen can ask without
+   failing and a password alone shows nothing of anybody's companies. The
+   answer fills in by itself once the session passes its code. */
 export const mine = query({
   args: {},
   handler: async (ctx) => {
     const who = await requireUser(ctx);
-    const rows = await ctx.db.query("teamMembers").withIndex("by_user", (q) => q.eq("userId", who.userId)).collect();
+    const trusted = await isTrusted(ctx, who);
+    const rows = trusted
+      ? await ctx.db.query("teamMembers").withIndex("by_user", (q) => q.eq("userId", who.userId)).collect()
+      : [];
     const teams = [];
     for (const m of rows) {
       const t = await ctx.db.get(m.teamId);
@@ -107,7 +112,7 @@ export const mine = query({
       });
     }
     const email = clean(who.user.email ?? "");
-    const waiting = email
+    const waiting = email && trusted
       ? (await ctx.db.query("teamInvites").withIndex("by_email", (q) => q.eq("email", email)).collect()).filter((i) => i.status === "pending")
       : [];
     const invites = [];

@@ -1,9 +1,9 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "0192b8c6de3b9a45df0ac849a56624504c9341198c92f9628ff136913815fc74",
-  "size": 2130416,
-  "released": "2026-10-04",
-  "notes": "Switch between your own space and a team's from the panel. The panel is drawn like the Chrome extension's, and Involets now updates itself from the website."
+  "sha256": "9f983ec005a762130735f2d7279196b1be689c348c792bfb0ecfa6a02d9d3c3a",
+  "size": 2134117,
+  "released": "2026-10-06",
+  "notes": "When Involets turns down a two-factor code, the panel now says why, including when there have been too many wrong codes in a row."
 }

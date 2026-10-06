@@ -9,6 +9,7 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR } from './build-app.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -105,6 +106,42 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/console') pathname = '/admin.html';
   if (!path.extname(pathname)) pathname += '.html';
+
+  /* The desk's compiled modules (scripts/build-app.mjs), compiled here on
+     request from the .jsx beside them, unminified, so a local edit is what the
+     next new tab runs and a stale dist/ left by a build can never shadow it. */
+  const dist = /^\/app\/dist\/([\w.-]+)\.js$/.exec(pathname);
+  if (dist) {
+    try {
+      const name = dist[1] + '.jsx';
+      const src = await readFile(path.join(PUBLIC, 'app', name), 'utf8');
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(await compileJsx(src, name, { minify: false }));
+    } catch (e) {
+      res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'content-type': 'text/plain' });
+      res.end(e.code === 'ENOENT' ? 'Not found' : String(e.message));
+    }
+    return;
+  }
+
+  /* React and the design system's icons, from node_modules, as build-app.mjs
+     copies them. */
+  const vendor = /^\/app\/vendor\/([\w.-]+)$/.exec(pathname);
+  if (vendor && VENDOR[vendor[1]]) {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+    res.end(await readFile(VENDOR[vendor[1]]));
+    return;
+  }
+  if (pathname.startsWith(LUCIDE_PATH) && /^[\w-]+\.svg$/.test(pathname.slice(LUCIDE_PATH.length))) {
+    try {
+      const data = await readFile(path.join(LUCIDE_SRC, pathname.slice(LUCIDE_PATH.length)));
+      res.writeHead(200, { 'content-type': 'image/svg+xml' });
+      res.end(data);
+    } catch (e) {
+      res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+    }
+    return;
+  }
 
   const file = path.join(PUBLIC, pathname);
   if (!file.startsWith(PUBLIC)) { res.writeHead(403).end('No'); return; }

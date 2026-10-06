@@ -1,4 +1,5 @@
 // GENERATED from dc-runtime/src/*.ts — do not edit. Rebuild with `cd dc-runtime && bun run build`.
+// Involets carries local patches to this file (search "Involets patch"); dc-runtime is not in this repository, so keep them if it is ever replaced.
 "use strict";
 (() => {
   var __defProp = Object.defineProperty;
@@ -163,6 +164,22 @@
       });
     }
     const dc = doc.querySelector("x-dc");
+    /* Involets patch (October 2026): the browser has already run every script
+       and fetched every stylesheet in this document's <helmet> while parsing
+       it, so the helmet manager below must not add them again. It used to, and
+       every helmet script (the design system bundle, the data layer, the
+       backend client) ran twice on each load. Scripts are remembered and
+       skipped; stylesheets move to <head>, already loaded, before <x-dc> and
+       everything in it leaves the page. */
+    const parsedHelmet = /* @__PURE__ */ new Set();
+    for (const s of dc.querySelectorAll("helmet > script")) {
+      parsedHelmet.add("SCRIPT|" + (s.getAttribute("src") || s.textContent || ""));
+    }
+    for (const l of dc.querySelectorAll('helmet > link[rel~="stylesheet"]')) {
+      parsedHelmet.add("LINK|" + (l.getAttribute("href") || l.getAttribute("src") || l.outerHTML));
+      doc.head.appendChild(l);
+    }
+    window.__dcParsedHelmet = parsedHelmet;
     const hostEl = doc.createElement("div");
     hostEl.id = "dc-root";
     dc.replaceWith(hostEl);
@@ -1140,9 +1157,12 @@
   }
 
   // src/cdn.ts
-  var REACT_URL = "https://unpkg.com/react@18.3.1/umd/react.production.min.js";
+  /* Involets patch (October 2026): React from this site rather than unpkg,
+     the same bytes (scripts/build-app.mjs copies them from node_modules and
+     checks them against these hashes). */
+  var REACT_URL = "/app/vendor/react-18.3.1.production.min.js";
   var REACT_SRI = "sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z";
-  var REACT_DOM_URL = "https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js";
+  var REACT_DOM_URL = "/app/vendor/react-dom-18.3.1.production.min.js";
   var REACT_DOM_SRI = "sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1";
   var BABEL_URL = "https://unpkg.com/@babel/standalone@7.29.0/babel.min.js";
   var BABEL_SRI = "sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y";
@@ -1191,11 +1211,17 @@
       return babelLoading;
     }
     const pending = /* @__PURE__ */ new Map();
+    /* Involets patch (October 2026): the two lines below were printed for
+       every module on every load, some fifty to a page. They are kept for
+       debugging behind localStorage "dc.debug" = "1". */
+    const debug = (() => {
+      try { return localStorage.getItem("dc.debug") === "1"; } catch { return false; }
+    })();
     function load(kind, url, after) {
       const existing = pending.get(url);
       if (existing) return existing;
       cache.set(url, null);
-      console.info("[dc-runtime] x-import: loading", url, "(" + kind + ")");
+      if (debug) console.info("[dc-runtime] x-import: loading", url, "(" + kind + ")");
       const ready = Promise.all([
         kind === "jsx" ? ensureBabel() : Promise.resolve(),
         after ?? Promise.resolve()
@@ -1228,7 +1254,7 @@
           }
         }
         cache.set(url, { mod: module.exports, globals });
-        console.info(
+        if (debug) console.info(
           "[dc-runtime] x-import: loaded",
           url,
           "\u2014 exports:",
@@ -1439,6 +1465,7 @@
             const key = "SCRIPT|" + (child.getAttribute("src") || child.textContent || "");
             if (mounted.has(key)) continue;
             mounted.add(key);
+            if (window.__dcParsedHelmet && window.__dcParsedHelmet.has(key)) continue;
             const el = doc.createElement("script");
             for (const { name: an, value } of [...child.attributes])
               el.setAttribute(an, value);
@@ -1449,6 +1476,7 @@
             const key = tag + "|" + (child.getAttribute("href") || child.getAttribute("src") || child.outerHTML);
             if (mounted.has(key)) continue;
             mounted.add(key);
+            if (window.__dcParsedHelmet && window.__dcParsedHelmet.has(key)) continue;
             if (tag === "LINK") {
               const rel = (child.getAttribute("rel") || "").toLowerCase().split(/\s+/);
               const href = (child.getAttribute("href") || "").trim();

@@ -14,7 +14,7 @@
 /* Bumped when a precached or immutable asset changes its bytes without
    changing its name: /icons/ is served cache-first, so the old artwork would
    outlive the deploy otherwise. */
-const VERSION = 'involets-v4';
+const VERSION = 'involets-v5';
 const SHELL = `${VERSION}-shell`;
 const DOCS = `${VERSION}-docs`;
 
@@ -53,7 +53,7 @@ self.addEventListener('activate', (event) => {
 function isImmutable(url) {
   return url.pathname.startsWith('/_ds/')
     || url.pathname.startsWith('/icons/')
-    || /^\/app\/(avatars|icons|logo)\//.test(url.pathname);
+    || /^\/app\/(avatars|icons|logo|lucide|vendor)\//.test(url.pathname);
 }
 
 self.addEventListener('fetch', (event) => {

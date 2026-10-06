@@ -19,6 +19,11 @@ import { requireUser, requireTrusted, sha256, sawCountry, type Caller } from "./
 import { newSecret, matchStep, otpauthUri } from "./lib/totp";
 
 const TRUST_MS = 30 * 24 * 60 * 60 * 1000;
+/* Wrong codes allowed in a row before the factor rests for LOCK_MS. Three
+   steps are accepted, so an unlimited guesser with the password would find
+   one in well under an hour; five every fifteen minutes takes years. */
+const MAX_FAILS = 5;
+const LOCK_MS = 15 * 60 * 1000;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /* The shape the desk has always shown: XXXXX-XXXXX. */
@@ -169,16 +174,31 @@ export const confirm = mutation({
 });
 
 /* A code, for a sign-in the server asked about or an act that needs one.
-   Callable by a session that is NOT yet trusted — that is its purpose. */
+   Callable by a session that is NOT yet trusted — that is its purpose, and
+   why wrong codes are counted. A wrong code is ANSWERED ({ ok: false }),
+   not thrown: a throw would roll the count back with everything else. */
 export const verify = mutation({
   args: { code: v.string() },
   handler: async (ctx, { code }) => {
     const who = await requireUser(ctx);
     const f = await verifiedFactor(ctx, who.userId);
     if (!f) throw new ConvexError("No authenticator is set up on this account.");
-    const step = await matchStep(f.secret, code, Date.now(), f.lastStep);
-    if (step === null) throw new ConvexError("That code is not right. Codes change every thirty seconds.");
-    await ctx.db.patch(f._id, { lastStep: step });
+    const now = Date.now();
+    if ((f.lockedUntil ?? 0) > now) {
+      return { ok: false, error: "Too many wrong codes. Wait fifteen minutes, or use a recovery code." };
+    }
+    const step = await matchStep(f.secret, code, now, f.lastStep);
+    if (step === null) {
+      const fails = (f.fails ?? 0) + 1;
+      await ctx.db.patch(f._id, fails >= MAX_FAILS ? { fails: 0, lockedUntil: now + LOCK_MS } : { fails });
+      return {
+        ok: false,
+        error: fails >= MAX_FAILS
+          ? "Too many wrong codes. Wait fifteen minutes, or use a recovery code."
+          : "That code is not right. Codes change every thirty seconds.",
+      };
+    }
+    await ctx.db.patch(f._id, { lastStep: step, fails: 0, lockedUntil: undefined });
     await markPassed(ctx, who);
     return { ok: true };
   },

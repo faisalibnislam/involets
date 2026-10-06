@@ -27,7 +27,7 @@ import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
-import { requireMember, teamActive } from "./teams";
+import { requireMember, teamActive, membership } from "./teams";
 import { schedulesFor } from "./recurring";
 import { contactOf } from "./lib/contact";
 
@@ -246,6 +246,20 @@ async function upsert<T extends Owned>(
   const { by: _by, ...data } = row as typeof row & { by?: unknown };
   const found = await find(ctx, table, scope, row.id);
   const team = scope.teamId ? { teamId: scope.teamId } : {};
+  /* a client's logo is a picture the desk cut (IVTEAM.squareImage), never
+     an address: teammates who open the client would fetch it */
+  if (table === "clients" && typeof data.logo === "string" && data.logo && !/^data:image\/(png|jpeg|webp);base64,/.test(data.logo)) {
+    delete (data as Record<string, unknown>).logo;
+  }
+  /* a team project's owner must be somebody in the team: the field decides
+     who may move the project out and whose details a recurring invoice
+     prints, so an id from anywhere else keeps the owner it had */
+  if (scope.teamId && table === "projects" && typeof data.owner === "string" && data.owner) {
+    const ownerId = ctx.db.normalizeId("users", data.owner);
+    if (!ownerId || !(await membership(ctx, scope.teamId, ownerId))) {
+      (data as Record<string, unknown>).owner = (found as { owner?: string } | null)?.owner;
+    }
+  }
   if (found) {
     /* a teammate editing a row does not take its authorship */
     const author = scope.teamId ? (found as { userId: Id<"users"> }).userId : scope.userId;

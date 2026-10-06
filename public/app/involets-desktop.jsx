@@ -178,7 +178,7 @@ const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.r
    2026), gets the default. */
 const WALLPAPERS = [
   { id: 'bliss-mls-1', label: 'Involets Bliss', src: 'app/wallpapers/bliss-mls-1-6k.jpg', ground: 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)', isDefault: true,
-    cuts: { desk: 'app/wallpapers/bliss-mls-1-6k.jpg', small: 'app/wallpapers/bliss-mls-1-4k.jpg', thumb: 'app/wallpapers/bliss-mls-1-thumb.jpg' } },
+    cuts: { desk: 'app/wallpapers/bliss-mls-1-6k.jpg', small: 'app/wallpapers/bliss-mls-1-4k.jpg', thumb: 'app/wallpapers/bliss-mls-1-thumb.jpg' }, avif: true },
 ];
 const DEFAULT_WALL = WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0];
 
@@ -198,12 +198,24 @@ function wallSrc(w, thumb) {
   return WALL_DESKTOP ? w.cuts.desk : w.cuts.small;
 }
 
+/* The 6K and 4K cuts also come as AVIF (a third of the bytes, the same
+   picture), offered with the JPEG beside it where the browser understands
+   image-set's type(); elsewhere the JPEG alone. Read once. */
+const IMAGE_SET_TYPES = (function () {
+  try { return !!(window.CSS && CSS.supports('background-image', 'image-set(url("a.avif") type("image/avif"))')); } catch (e) { return false; }
+}());
+function wallImage(w, thumb) {
+  const src = wallSrc(w, thumb);
+  if (!w.avif || thumb || !IMAGE_SET_TYPES || !/\.jpg$/.test(src)) return 'url("' + src + '")';
+  return 'image-set(url("' + src.replace(/\.jpg$/, '.avif') + '") type("image/avif"), url("' + src + '") type("image/jpeg"))';
+}
+
 function WallLayers({ w, thumb }) {
   const layer = { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' };
   return (
     <React.Fragment>
       <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: w.ground || 'var(--bg-page-deep)' }} />
-      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: 'url("' + wallSrc(w, thumb) + '") center bottom / cover no-repeat' }} />
+      <span aria-hidden="true" data-part="wall-layer" style={{ ...layer, background: wallImage(w, thumb) + ' center bottom / cover no-repeat' }} />
     </React.Fragment>
   );
 }

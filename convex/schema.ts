@@ -556,6 +556,10 @@ export default defineSchema({
     createdAt: v.number(),
     verifiedAt: v.optional(v.number()),
     lastStep: v.optional(v.number()),
+    /* wrong codes in a row, and the time the factor takes codes again
+       after too many (twofa.verify) */
+    fails: v.optional(v.number()),
+    lockedUntil: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
   /* Recovery codes, hashed; the plain codes are shown once. */
