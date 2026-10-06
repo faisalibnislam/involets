@@ -472,7 +472,8 @@ async function verify2fa(code) {
   const s = await session();
   if (!s) return { ok: false, error: 'Sign in again.' };
   try {
-    await convex(s, 'mutation', 'twofa:verify', { code: String(code || '').replace(/\s/g, '') }, s.accessToken);
+    const r = await convex(s, 'mutation', 'twofa:verify', { code: String(code || '').replace(/\s/g, '') }, s.accessToken);
+    if (r && r.ok === false) return { ok: false, error: r.error || 'That code is not right. Codes change every thirty seconds.' };
   } catch (e) {
     if (!e.status) return { ok: false, error: 'Involets could not be reached. Try again.' };
     const said = e.data && (typeof e.data === 'string' ? e.data : e.data.message);

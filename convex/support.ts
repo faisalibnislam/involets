@@ -72,6 +72,24 @@ export const list = query({
   },
 });
 
+/* Attachments as the desk makes them (involets-support.jsx, take): at most
+   four, each a name, a size and a type, and a picture only as a data URL.
+   Anything else in `src` — an address on another server, say — is dropped,
+   so opening a thread never fetches from somewhere a writer chose. */
+function cleanFiles(list: unknown): { name: string; size: number; type: string; src?: string }[] {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 4).map((f) => {
+    const x = (f ?? {}) as { name?: unknown; size?: unknown; type?: unknown; src?: unknown };
+    const src = typeof x.src === "string" && /^data:image\/(png|jpeg|gif|webp);base64,/.test(x.src) ? x.src : undefined;
+    return {
+      name: String(x.name ?? "file").slice(0, 200),
+      size: Number(x.size) || 0,
+      type: String(x.type ?? "").slice(0, 100),
+      ...(src ? { src } : {}),
+    };
+  });
+}
+
 export const open = mutation({
   args: {
     subject: v.optional(v.string()), body: v.optional(v.string()),
@@ -91,7 +109,7 @@ export const open = mutation({
     });
     await ctx.db.insert("supportMessages", {
       id: mid("g"), ticketId: id, side: "user", author: who.name ?? "", body: (a.body ?? "").trim(),
-      attachments: a.attachments ?? [], via: "app", at: now,
+      attachments: cleanFiles(a.attachments), via: "app", at: now,
     });
     if (who.email) {
       await queueMail(ctx, {
@@ -119,7 +137,7 @@ export const reply = mutation({
     /* Only staff speak for Involets. */
     if (a.side === "staff" && !isStaff(me.user)) throw new ConvexError({ code: "forbidden", message: "That is for staff." });
     const text = (a.body ?? "").trim();
-    const files = Array.isArray(a.attachments) ? a.attachments : [];
+    const files = cleanFiles(a.attachments);
     if (!text && !files.length) return { id: t.id };
     const now = Date.now();
     const who = t.who as Who;
@@ -292,8 +310,10 @@ export const openPublic = internalMutation({
     await ctx.db.insert("supportMessages", {
       id: mid("g"), ticketId: id, side: "user", author: name, body, attachments: [], via: "web", at: now,
     });
+    /* no name either: "Hello <first word>," would carry a word of the
+       sender's choosing to an address that may not be theirs */
     await queueMail(ctx, {
-      to: email, name, kind: "ticket", ref: id,
+      to: email, name: "", kind: "ticket", ref: id,
       subject: "We have your message · " + id,
       lines: [
         `Thank you for writing in. Your ticket number is ${id}.`,

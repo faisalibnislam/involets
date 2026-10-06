@@ -1346,7 +1346,8 @@ window.IVDB = window.IVDB || {};
       await ready;
       if (!client || !session || !window.IVDB.needs2fa) return { error: 'Nothing is waiting for a code.' };
       try {
-        await client.mutation('twofa:verify', { code: String(code || '').replace(/\s/g, '') });
+        var r = await client.mutation('twofa:verify', { code: String(code || '').replace(/\s/g, '') });
+        if (r && r.ok === false) return { error: r.error || 'That code is not right. Codes change every thirty seconds.' };
       } catch (e) {
         return { error: said(e, 'That code is not right. Codes change every thirty seconds.') };
       }
@@ -1396,7 +1397,8 @@ window.IVDB = window.IVDB || {};
     stepUp: async function (code) {
       await ready;
       try {
-        await client.mutation('twofa:verify', { code: String(code || '').replace(/\s/g, '') });
+        var r = await client.mutation('twofa:verify', { code: String(code || '').replace(/\s/g, '') });
+        if (r && r.ok === false) return { error: r.error || 'That code is not right. Codes change every thirty seconds.' };
       } catch (e) {
         return { error: said(e, 'That code is not right. Codes change every thirty seconds.') };
       }
@@ -1531,6 +1533,7 @@ window.IVDB = window.IVDB || {};
       await ready;
       try {
         var r = await client.mutation('account:confirmEmailChange', { code: String(code || '') });
+        if (r && r.error) return { error: r.error };
         if (me) me.email = r.email;
         publishIdentity();
         bump();

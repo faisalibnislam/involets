@@ -14,7 +14,7 @@ import { query, mutation, action, internalQuery, internalMutation, internalActio
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { requireUser, isStaff } from "./lib/access";
+import { requireUser, requireStaff, isStaff, isTrusted } from "./lib/access";
 import { render, plain } from "../api/_lib/email.js";
 
 const KINDS = ["ticket", "reply", "security", "notice"] as const;
@@ -166,12 +166,15 @@ export const send = action({
   },
 });
 
-/* The person's inbox preview (Support → Emails), or, for staff, the outbox. */
+/* The person's inbox preview (Support → Emails), or, for staff, the outbox:
+   every customer's mail, so only for a staff session that has passed its
+   code. A session still waiting for one sees an empty inbox. */
 export const list = query({
   args: { all: v.optional(v.boolean()) },
   handler: async (ctx, { all }) => {
-    const who = await requireUser(ctx);
-    const rows = all && isStaff(who.user)
+    const who = all ? await requireStaff(ctx) : await requireUser(ctx);
+    if (!all && !(await isTrusted(ctx, who))) return [];
+    const rows = all
       ? await ctx.db.query("mailLog").order("desc").take(500)
       : await ctx.db.query("mailLog").withIndex("by_user", (q) => q.eq("userId", who.userId)).order("desc").take(500);
     return rows.map(({ _creationTime, legacyId, userId, ...m }) => m);

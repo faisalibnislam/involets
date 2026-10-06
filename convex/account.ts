@@ -20,6 +20,9 @@ import { sendMail } from "./lib/mail";
 import { AUTH_MAIL } from "../api/_lib/auth-mail.js";
 
 const CHANGE_LIFE_MS = 60 * 60 * 1000;
+/* Codes sent to new addresses, per account per hour: each one is a message
+   to an address the requester typed, so it is not left unlimited. */
+const CHANGES_PER_HOUR = 5;
 
 async function requireStepUp(ctx: MutationCtx, who: Caller) {
   if (!(await hasMfa(ctx, who.userId))) return;
@@ -64,6 +67,13 @@ export const stageEmailChange = internalMutation({
     if (want === (who.user.email ?? "").toLowerCase()) throw new ConvexError("That is already your address.");
     const taken = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", want)).first();
     if (taken) throw new ConvexError("That address belongs to another account.");
+    const counter = `email-change:${who.userId}:${Math.floor(Date.now() / 3600000)}`;
+    const sent = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", counter)).first();
+    if ((sent?.value ?? 0) >= CHANGES_PER_HOUR) {
+      throw new ConvexError({ code: "rate", message: "That is a lot of codes in one hour. Try again a little later." });
+    }
+    if (sent) await ctx.db.patch(sent._id, { value: sent.value + 1 });
+    else await ctx.db.insert("counters", { name: counter, value: 1 });
     const old = await ctx.db.query("emailChanges").withIndex("by_user", (q) => q.eq("userId", who.userId)).collect();
     for (const o of old) await ctx.db.delete(o._id);
     await ctx.db.insert("emailChanges", { userId: who.userId, newEmail: want, codeHash, expiresAt: Date.now() + CHANGE_LIFE_MS, tries: 0 });
@@ -92,19 +102,21 @@ export const requestEmailChange = action({
   },
 });
 
+/* A wrong code is answered ({ error }) rather than thrown, so the count of
+   tries is kept: a throw would roll it back, and the limit never arrive. */
 export const confirmEmailChange = mutation({
   args: { code: v.string() },
   handler: async (ctx, { code }) => {
     const who = await requireTrusted(ctx);
     const pending = await ctx.db.query("emailChanges").withIndex("by_user", (q) => q.eq("userId", who.userId)).first();
     if (!pending || pending.expiresAt < Date.now()) throw new ConvexError("That code has expired. Ask for a new one.");
-    if (pending.tries >= 5) {
-      await ctx.db.delete(pending._id);
-      throw new ConvexError("Too many tries. Ask for a new code.");
-    }
     if ((await sha256(code.replace(/\D/g, ""))) !== pending.codeHash) {
+      if (pending.tries + 1 >= 5) {
+        await ctx.db.delete(pending._id);
+        return { email: null, error: "Too many tries. Ask for a new code." };
+      }
       await ctx.db.patch(pending._id, { tries: pending.tries + 1 });
-      throw new ConvexError("That code is wrong. Check the message, or ask for a new one.");
+      return { email: null, error: "That code is wrong. Check the message, or ask for a new one." };
     }
     const taken = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", pending.newEmail)).first();
     if (taken && taken._id !== who.userId) throw new ConvexError("That address belongs to another account.");

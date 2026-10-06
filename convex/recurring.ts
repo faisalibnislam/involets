@@ -30,7 +30,7 @@ import { query, mutation, internalMutation } from "./_generated/server";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
-import { requireMember, teamActive } from "./teams";
+import { requireMember, teamActive, membership } from "./teams";
 import { queueMail } from "./mail";
 import { contactOf } from "./lib/contact";
 
@@ -238,7 +238,7 @@ async function draft(ctx: MutationCtx, s: Doc<"schedules">, k: number, notify: b
     schedule: { project: project.id, period: from, until },
     /* in a company, named for the project's owner (else whoever set the
        schedule up), as an invoice made on the desk would be */
-    ...(scope.teamId ? { contact: await contactOf(ctx, (project.owner ? ctx.db.normalizeId("users", project.owner) : null) ?? s.userId) } : {}),
+    ...(scope.teamId ? { contact: await contactOf(ctx, (await ownerIn(ctx, project)) ?? s.userId) } : {}),
     createdAt: Date.now(),
   });
   s.periods = [...s.periods, from];
@@ -247,10 +247,19 @@ async function draft(ctx: MutationCtx, s: Doc<"schedules">, k: number, notify: b
   return { id };
 }
 
+/* A team project's owner, while they are still in the team; otherwise null.
+   The field is written by the desk, so it is checked before anybody's
+   contact details are copied onto an invoice or an email goes to them. */
+async function ownerIn(ctx: MutationCtx, project: Doc<"projects">): Promise<Id<"users"> | null> {
+  if (!project.teamId || !project.owner) return null;
+  const ownerId = ctx.db.normalizeId("users", project.owner);
+  return ownerId && (await membership(ctx, project.teamId, ownerId)) ? ownerId : null;
+}
+
 /* The email, to whoever owns the project (its owner in a team, or the
    person whose space it is), unless they have switched it off. */
 async function tell(ctx: MutationCtx, s: Doc<"schedules">, project: Doc<"projects">, id: string, when: string, total: number, symbol: string) {
-  const ownerId = project.owner ? ctx.db.normalizeId("users", project.owner) : null;
+  const ownerId = await ownerIn(ctx, project);
   const person = await ctx.db.get(ownerId ?? s.userId);
   if (!person || !person.email || person.mailRecurring === false) return;
   const figure = symbol + total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
