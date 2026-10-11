@@ -2,7 +2,7 @@
    short on purpose: the live desk in the hero does most of the explaining. */
 import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD, OG_IMAGE } from './layout.mjs';
 import { planCards } from './plans.mjs';
-import { teamScene, securityMock, anywhereScene, deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, storeIcon, STORE_APPS } from './mocks.mjs';
+import { teamScene, securityMock, anywhereScene, deskMock, phoneMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, timesheetPhone, invoicesPhone, projectsPhone, reportsPhone, storePhone, securityPhone, storeIcon, STORE_APPS } from './mocks.mjs';
 
 export const HOME_FAQ = [
   { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
@@ -16,10 +16,10 @@ export const HOME_FAQ = [
 ];
 
 const FEATURES = [
-  { slug: 'time-tracking', tint: 'sage', icon: 'timer', eyebrow: 'Time tracking', title: 'Every hour, on the right day', text: 'One timer at a time. Read the day, the week or the month.', mock: timesheetMock },
-  { slug: 'invoicing', tint: 'peach', icon: 'file-text', eyebrow: 'Invoicing', title: 'Invoices from tracked hours', text: 'Tick the hours, add your tax, download a branded PDF.', mock: invoicesMock },
-  { slug: 'clients-and-projects', tint: 'sky', icon: 'folder-open', eyebrow: 'Clients and projects', title: 'Hourly or fixed price', text: 'See what is billed, unbilled and left on every project.', mock: projectsMock },
-  { slug: 'reports', tint: 'coral', icon: 'chart-column', eyebrow: 'Reports', title: 'What the month earned', text: 'Billed, unbilled, tracked and your real hourly rate.', mock: reportsMock },
+  { slug: 'time-tracking', tint: 'sage', icon: 'timer', eyebrow: 'Time tracking', title: 'Every hour, on the right day', text: 'One timer at a time. Read the day, the week or the month.', mock: timesheetMock, phone: timesheetPhone },
+  { slug: 'invoicing', tint: 'peach', icon: 'file-text', eyebrow: 'Invoicing', title: 'Invoices from tracked hours', text: 'Tick the hours, add your tax, download a branded PDF.', mock: invoicesMock, phone: invoicesPhone },
+  { slug: 'clients-and-projects', tint: 'sky', icon: 'folder-open', eyebrow: 'Clients and projects', title: 'Hourly or fixed price', text: 'See what is billed, unbilled and left on every project.', mock: projectsMock, phone: projectsPhone },
+  { slug: 'reports', tint: 'coral', icon: 'chart-column', eyebrow: 'Reports', title: 'What the month earned', text: 'Billed, unbilled, tracked and your real hourly rate.', mock: reportsMock, phone: reportsPhone },
 ];
 
 export function home() {
@@ -46,10 +46,13 @@ export function home() {
           </div>
         </div>
       </div>
+      <div class="demo-phone">
+        ${phoneMock()}
+      </div>
     </div>
 
     <div class="hero-after">
-      <p class="lede">Involets is free time tracking and invoicing for freelancers and small companies. Start a timer on the desk, in Chrome or from the Mac menu bar, and turn the hours into PDF invoices in any currency.</p>
+      <p class="lede">Involets simplifies time tracking and invoicing for freelancers and small businesses. Track hours, manage fixed-price projects and recurring billing, and create invoices in any currency.</p>
       <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a><a class="btn btn-paper btn-lg" href="#how">See how it works</a></div>
     </div>
 
@@ -115,7 +118,7 @@ export function home() {
       </div>
       </div>
       <div class="tour-stage tint-${FEATURES[0].tint} grain">
-        ${FEATURES.map((f, i) => `<div class="tour-panel${i === 0 ? ' on' : ''}" id="tour-${f.slug}" role="tabpanel" aria-labelledby="tour-tab-${f.slug}">${f.mock()}</div>`).join('\n        ')}
+        ${FEATURES.map((f, i) => `<div class="tour-panel${i === 0 ? ' on' : ''}" id="tour-${f.slug}" role="tabpanel" aria-labelledby="tour-tab-${f.slug}"><div class="only-wide">${f.mock()}</div>${f.phone()}</div>`).join('\n        ')}
       </div>
     </div>
     <div class="store-in" id="app-store">
@@ -127,7 +130,7 @@ export function home() {
         </ul>
         <div class="btn-row" style="margin-top:var(--space-7)"><a class="btn btn-primary" href="/features/app-store">See every app ${arrow()}</a></div>
     </div>
-    <div class="store-art" data-store>${storeMock()}</div>
+    <div class="store-art" data-store><div class="only-wide">${storeMock()}</div>${storePhone()}</div>
     </div>
   </div>
   <div class="marquee" aria-hidden="true">
@@ -151,7 +154,7 @@ export function home() {
         </ul>
         <div class="btn-row"><a class="btn btn-paper" href="/features/security">How it is kept safe ${arrow()}</a></div>
       </div>
-      <div class="sec-stage tint-lavender grain">${securityMock()}</div>
+      <div class="sec-stage tint-lavender grain"><div class="only-wide">${securityMock()}</div>${securityPhone()}</div>
     </div>
   </div>
 </section>
