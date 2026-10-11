@@ -178,6 +178,113 @@ export function overviewMock() {
   </div>`, 'mw-overview');
 }
 
+/* -------------------------------------------------------- the phone screens
+   What the home page shows on a phone in place of each window above: the
+   same screen as the desk lays it out on a phone (usePhone in
+   involets-screens.jsx), one column, at the size it is read. The content
+   only, no phone around it; the hero keeps its device frame. Shown by
+   .only-phone, with the window wrapped in .only-wide. */
+const ps = (cls, title, action, body) => `<div class="ps ${cls} only-phone" aria-hidden="true">
+  <div class="ps-head"><h4>${title}</h4>${action ? `<span class="ps-btn">${icon('plus')} ${action}</span>` : ''}</div>
+  ${body}
+</div>`;
+const psRow = (lead, name, sub, end, pill = '') => `<div class="ps-row">${lead}<span class="ps-row-w"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="ps-row-e">${end}${pill}</span></div>`;
+
+export function timesheetPhone() {
+  const days = [['M', '6:12', 70], ['T', '7:05', 80], ['W', '8:41', 98], ['T', '3:20', 38], ['F', '0:00', 0], ['S', '0:00', 0], ['S', '0:00', 0]];
+  const entry = (name, time, running) => `<div class="ps-entry${running ? ' running' : ''}">${running ? '<i class="dot"></i>' : icon('play')}<span>${name}</span><b${running ? ' data-tick="5048"' : ''}>${time}</b></div>`;
+  return ps('ps-time', 'Timesheet', 'Add time', `
+  <div class="ps-seg"><span class="on">Day</span><span>Week</span><span>Month</span></div>
+  <div class="ps-week">${days.map(([d, t, h], i) => `<span class="${i === 3 ? 'today' : ''}"><small>${d}</small><i style="--h:${h}%"></i><b>${t}</b></span>`).join('')}</div>
+  <div class="ps-day"><b>Thursday 10 September</b><span>3h 20m</span></div>
+  <div class="ps-group">
+    <div class="ps-proj"><i style="background:var(--mount-sky)"></i><b>Website Rewrite</b><small>Northgate Clinic</small></div>
+    ${entry('Homepage copy rewrite', '1:24:08', true)}${entry('Pricing page copy', '1:45')}${entry('Client call', '0:45')}
+  </div>
+  <div class="ps-group">
+    <div class="ps-proj"><i style="background:var(--mount-peach)"></i><b>Bilingual Brochure</b><small>Foldwell Logistics</small></div>
+    ${entry('Spanish layout, pages 1 to 6', '2:10')}${entry('Proof corrections', '0:40')}
+  </div>`);
+}
+
+export function invoicesPhone() {
+  const inv = (no, client, amt, pill, label) => psRow('', no, client, `<em${pill === 'late' ? ' class="owed"' : ''}>${amt}</em>`, `<i class="pill ${pill}">${label}</i>`);
+  return ps('ps-inv', 'Invoices', 'New invoice', `
+  <div class="ps-tiles"><div><small>Outstanding</small><b>$4,700.50</b></div><div class="late"><small>Overdue</small><b>$2,320.50</b></div></div>
+  <div class="ps-chips"><span class="on">All</span><span>Drafts</span><span>Sent</span><span>Paid</span><span>Archived</span></div>
+  <div class="ps-list">
+    ${inv('INV-0143', 'Palewood Press', '$412.50', 'draft', 'Draft')}
+    ${inv('INV-0142', 'Northgate Clinic', '$2,320.50', 'late', '6 days late')}
+    ${inv('INV-0141', 'Foldwell Logistics', '$2,380.00', 'sent', 'Sent')}
+    ${inv('INV-0140', 'Palewood Press', '$1,359.58', 'paid', 'Paid')}
+    ${inv('INV-0139', 'Ardley Foundation', '$880.00', 'sent', 'Sent')}
+    ${inv('INV-0138', 'Northgate Clinic', '$1,240.00', 'paid', 'Paid')}
+  </div>`);
+}
+
+export function projectsPhone() {
+  const rows = [
+    ['Website Rewrite', 'Northgate Clinic', 'sky', 62, 24, 'Hourly · $75/h', '$302.50 unbilled'],
+    ['Bilingual Brochure', 'Foldwell Logistics', 'peach', 48, 30, 'Fixed · $2,400', '$1,200 left'],
+    ['Manuscript Edit', 'Palewood Press', 'sage', 90, 6, 'Hourly · $60/h', '$96.00 unbilled'],
+    ['Grant Application', 'Ardley Foundation', 'lavender', 30, 44, 'Hourly · $80/h', '$880.00 unbilled'],
+  ];
+  return ps('ps-projects', 'Projects', 'New project', `
+  <div class="ps-chips"><span class="on">Active 10</span><span>Archived</span><span>Recently deleted</span></div>
+  <div class="ps-cards">
+    ${rows.map(([n, c, t, b, u, model, note]) => `<div class="ps-pj"><span class="ps-pj-tab" style="background:var(--mount-${t})"></span>
+      <div class="ps-pj-top"><b>${n}</b><small>${c}</small></div>
+      <small class="ps-pj-model">${model}</small>
+      <div class="pj-bar"><i class="billed" style="--w:${b}%"></i><i class="unbilled" style="--w:${u}%"></i></div>
+      <small class="ps-pj-note">${note}</small></div>`).join('')}
+  </div>`);
+}
+
+export function reportsPhone() {
+  const months = [['Apr', 40, 10], ['May', 62, 8], ['Jun', 48, 18], ['Jul', 75, 12], ['Aug', 58, 22], ['Sep', 70, 26]];
+  const clients = [['Northgate Clinic', '46h 20m', '$2,560.50', 100], ['Foldwell Logistics', '38h 05m', '$2,380.00', 93], ['Palewood Press', '24h 40m', '$1,359.58', 53]];
+  return ps('ps-rep', 'Reports', '', `
+  <div class="ps-seg"><span>30 days</span><span class="on">6 months</span><span>Year</span></div>
+  <div class="ps-tiles four">
+    <div><small>Billed</small><b>$6,736.46</b></div><div class="un"><small>Unbilled</small><b>$5,828.75</b></div>
+    <div><small>Tracked</small><b>121h 55m</b></div><div><small>Effective rate</small><b>$55.25</b></div>
+  </div>
+  <div class="ps-chart">${months.map(([m, b, u]) => `<span><span class="stack"><i class="unbilled" style="--h:${u}%"></i><i class="billed" style="--h:${b}%"></i></span><small>${m}</small></span>`).join('')}</div>
+  <div class="ps-sub">By client</div>
+  <div class="ps-list">${clients.map(([n, h, b, w]) => `<div class="ps-client"><span><b>${n}</b><small>${h}</small><i style="--w:${w}%"></i></span><em>${b}</em></div>`).join('')}</div>`);
+}
+
+export function storePhone() {
+  const card = (name, tagline, about, size, ramp) => `<div class="ps-app">
+    <div class="ps-app-top" style="background:var(--paper-${ramp})">${iconSvg(STORE_KEY[name], 44)}<b>${name} <i class="ps-beta">Beta</i></b><small>${tagline}</small></div>
+    <div class="ps-app-body"><p>${about}</p><div class="ps-app-foot"><small>${size}</small><span>${icon('download')} Install</span></div></div>
+  </div>`;
+  return `<div class="ps ps-store only-phone" aria-hidden="true">
+  <div class="ps-store-rail"><span class="ps-search">${icon('search')} Search apps</span>
+    <div class="ps-chips"><span class="on dark">Home</span><span>All apps <em>31</em></span><span>Installed <em>1</em></span><span>Productivity</span><span>Finance</span></div></div>
+  <div class="ps-store-main">
+    <div class="ps-sub">Featured <small>Hand-picked for freelancers and small companies</small></div>
+    ${card('Expense Tracker', 'Every cost, in one column', 'Log what you spend, sort it by category, and see the month total without opening a spreadsheet.', '180 KB', 'peach')}
+    ${card('Rate Calculator', 'What you should be charging', 'Work backwards from the income you want to the hourly rate that gets you there.', '96 KB', 'lavender')}
+  </div>
+</div>`;
+}
+
+export function securityPhone() {
+  const dev = (ic, name, when, now) => psRow(`<span class="ps-ic">${icon(ic)}</span>`, name, when, now ? '' : '<span class="ps-link">Sign out</span>', now ? '<i class="pill paid">This device</i>' : '');
+  return `<div class="ps ps-sec only-phone" aria-hidden="true">
+  <div class="ps-head"><h4>Security</h4><span class="sec-on">${icon('shield-check')} Protected</span></div>
+  <div class="ps-2fa"><span class="ps-ic">${icon('key-round')}</span><span class="ps-row-w"><b>Two-factor sign-in</b><small>On · authenticator app · 10 recovery codes</small></span></div>
+  <div class="ps-sub">Signed in on</div>
+  <div class="ps-list">
+    ${dev('laptop', 'Safari on a MacBook Air', 'Now · London', true)}
+    ${dev('puzzle', 'Chrome extension', '2 hours ago · London')}
+    ${dev('monitor', 'Involets for Mac', 'Yesterday · London')}
+    ${dev('smartphone', 'Safari on an iPhone', '3 days ago · Leeds')}
+  </div>
+</div>`;
+}
+
 /* The feature pages' pictures of the product: the same windows, laid out
    at a design width and zoomed to the column (site.js, [data-fit]), so the
    type is drawn at the size it is read and stays sharp. No screenshots
