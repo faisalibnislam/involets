@@ -3199,6 +3199,36 @@ function Desk(props) {
   const phoneWho = String(IV.business.ownerName || (window.IV_SESSION && window.IV_SESSION.name) || '').split(' ')[0];
   const phoneHour = baseDate().getHours();
   const phoneHello = (phoneHour < 12 ? 'Good morning' : phoneHour < 18 ? 'Good afternoon' : 'Good evening') + (phoneWho ? ', ' + phoneWho : '');
+  /* The account menu: the menu bar's on a desk, the avatar's on a phone,
+     where the downloads for the Mac and Chrome and "Close all apps" have
+     nothing to do. */
+  const accountMenu = (dismiss, onPhone) => (
+    <React.Fragment>
+      <div style={{ padding: '6px 10px 8px', borderBottom: '1px solid var(--border-hairline)', marginBottom: 4 }}>
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{IV.business.ownerName || IV.business.name}</div>
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{signInEmail()}</div>
+      </div>
+      <C.MenuItems
+        onClose={dismiss}
+        items={[
+          { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => (onPhone ? phoneGo('settings') : open('settings')) },
+          { divider: true },
+        ].concat(onPhone ? [] : [
+          { id: 'mac', label: 'Download for Mac', icon: 'laptop', onSelect: getMac },
+          { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
+        ], [
+          { id: 'support', label: 'Support', icon: 'life-buoy', onSelect: () => (onPhone ? phoneGo('support') : open('support')) },
+          { id: 'privacy', label: 'Privacy policy', icon: 'shield', onSelect: () => (onPhone ? phoneGo('privacy') : open('privacy')) },
+          { id: 'terms', label: 'Terms of service', icon: 'scale', onSelect: () => (onPhone ? phoneGo('terms') : open('terms')) },
+          { divider: true },
+        ], onPhone ? [] : [
+          { id: 'closeall', label: 'Close all apps', icon: 'layers', disabled: !wins.length, onSelect: closeAll },
+        ], [
+          { id: 'logout', label: 'Log out', icon: 'log-out', danger: true, onSelect: () => (props.onSignOut ? props.onSignOut() : setToast({ tone: 'neutral', message: 'Signed out' })) },
+        ])}
+      />
+    </React.Fragment>
+  );
   const phoneBell = (onGlass) => (
     <C.BarMenu
       align="right"
@@ -3240,9 +3270,12 @@ function Desk(props) {
           ) : <span style={{ display: 'inline-flex', paddingLeft: 8 }}><C.Wordmark height={20} /></span>}
           <span style={{ flex: 1 }} />
           {phoneBell(false)}
-          <button type="button" aria-label="Settings" onClick={() => phoneGo('settings')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', flex: '0 0 auto' }}>
-            <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={34} />
-          </button>
+          <C.BarMenu
+            align="right"
+            panelWidth={240}
+            label={<span aria-label="Account" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={34} /></span>}
+            render={(dismiss) => accountMenu(dismiss, true)}
+          />
         </div>
         <div data-phone-scroll="" style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: phoneBelowBar + ' 16px calc(env(safe-area-inset-bottom, 0px) + 96px)' }}>
           <div style={{ margin: '6px 4px 16px' }}>
@@ -3523,29 +3556,7 @@ function Desk(props) {
               <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={20} />
               <span data-menu-name="" style={{ color: 'var(--text-title)', fontWeight: 'var(--fw-medium)' }}>{String(IV.business.ownerName || IV.business.name || '').trim().split(' ')[0] || 'You'}</span>
             </span>}
-            render={(dismiss) => (
-              <React.Fragment>
-                <div style={{ padding: '6px 10px 8px', borderBottom: '1px solid var(--border-hairline)', marginBottom: 4 }}>
-                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{IV.business.ownerName || IV.business.name}</div>
-                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{signInEmail()}</div>
-                </div>
-                <C.MenuItems
-                  onClose={dismiss}
-                  items={[
-                    { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
-                    { divider: true },
-                    { id: 'mac', label: 'Download for Mac', icon: 'laptop', onSelect: getMac },
-                    { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
-                    { id: 'support', label: 'Support', icon: 'life-buoy', onSelect: () => open('support') },
-                    { id: 'privacy', label: 'Privacy policy', icon: 'shield', onSelect: () => open('privacy') },
-                    { id: 'terms', label: 'Terms of service', icon: 'scale', onSelect: () => open('terms') },
-                    { divider: true },
-                    { id: 'closeall', label: 'Close all apps', icon: 'layers', disabled: !wins.length, onSelect: closeAll },
-                    { id: 'logout', label: 'Log out', icon: 'log-out', danger: true, onSelect: () => (props.onSignOut ? props.onSignOut() : setToast({ tone: 'neutral', message: 'Signed out' })) },
-                  ]}
-                />
-              </React.Fragment>
-            )}
+            render={(dismiss) => accountMenu(dismiss, false)}
           />
         </div>
       </div>
