@@ -52,7 +52,7 @@ export function home() {
     </div>
 
     <div class="hero-after">
-      <p class="lede">Involets is free time tracking and invoicing for freelancers and small companies. Start a timer on the desk, in Chrome or from the Mac menu bar, and turn the hours into PDF invoices in any currency.</p>
+      <p class="lede">Involets simplifies time tracking and invoicing for freelancers and small businesses. Track hours, manage fixed-price projects and recurring billing, and create invoices in any currency.</p>
       <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a><a class="btn btn-paper btn-lg" href="#how">See how it works</a></div>
     </div>
 

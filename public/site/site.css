@@ -1753,7 +1753,10 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 /* Under the demo: the line that says what it is, and the two ways in. */
 .hero-after { text-align: center; margin-top: var(--space-8); }
 .hero-after .lede { margin: 0 auto; max-width: 62rem; font-size: clamp(.85rem, 1.445vw, 1.116rem); line-height: 1.55; color: var(--p-black); text-wrap: balance; }
-.hero-after .btn-row { justify-content: center; margin-top: var(--space-6); }
+/* the two buttons are one width, the wider one's: two equal columns in a
+   grid as wide as its content; stacked full width where they do not fit */
+.hero-after .btn-row { display: grid; grid-template-columns: 1fr 1fr; width: fit-content; margin: var(--space-6) auto 0; }
+@media (max-width: 560px) { .hero-after .btn-row { grid-template-columns: 1fr; width: 100%; max-width: 320px; } }
 .script-note { font-family: var(--font-script); font-weight: var(--fw-script); font-size: var(--fs-script-sm); color: var(--accent-ink); }
 
 /* The live desk, in a window of its own. The frame is drawn here; inside it
