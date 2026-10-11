@@ -2,7 +2,7 @@
    short on purpose: the live desk in the hero does most of the explaining. */
 import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD, OG_IMAGE } from './layout.mjs';
 import { planCards } from './plans.mjs';
-import { teamScene, securityMock, anywhereScene, deskMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, storeIcon, STORE_APPS } from './mocks.mjs';
+import { teamScene, securityMock, anywhereScene, deskMock, phoneMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, storeIcon, STORE_APPS } from './mocks.mjs';
 
 export const HOME_FAQ = [
   { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
@@ -45,6 +45,10 @@ export function home() {
             <a class="btn btn-primary btn-lg btn-pulse" href="/app" data-demo-start>${icon('mouse-pointer-2')} <span class="wide-only">Click to try it</span><span class="narrow-only">Open the live desk</span></a>
           </div>
         </div>
+      </div>
+      <div class="demo-phone">
+        ${phoneMock()}
+        <a class="btn btn-primary btn-lg btn-pulse" href="/app">${icon('mouse-pointer-2')} Open the live desk</a>
       </div>
     </div>
 

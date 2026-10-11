@@ -292,6 +292,35 @@ export function deskMock() {
 </div>`;
 }
 
+/* The desk as a phone shows it (phoneShell in involets-desktop.jsx): the
+   floating bar, the greeting, the timer, every app in four columns, and Today
+   and Unbilled. The hero shows this in place of the desk on a phone, where a
+   1440px desk scaled to a column is too small to read. Drawn at the phone's
+   own 390px and scaled to the device by CSS (.pm-in). */
+const PHONE_APPS = [
+  ['dashboard', 'Overview'], ['time', 'Timesheet'], ['projects', 'Projects'], ['clients', 'Clients'],
+  ['invoices', 'Invoices'], ['reports', 'Reports'], ['appstore', 'App Store'], ['settings', 'Settings'],
+  ['brand', 'Brand'], ['support', 'Support'], ['currency', 'Currency'], ['worldclock', 'World Clock'],
+];
+export function phoneMock() {
+  return `<div class="pm-device" aria-hidden="true"><div class="pm-screen"><div class="pm-in">
+  <div class="pm-status"><b>9:41</b><i class="pm-island"></i><span>${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div>
+  <div class="pm-bar"><span class="pm-space">${icon('user')}Personal${icon('chevrons-up-down')}</span><span class="pm-bell">${icon('bell')}<i></i></span>${face('Mira', 'pm-face')}</div>
+  <div class="pm-hello"><small>Friday 2 October</small><h4>Good afternoon, Mira</h4></div>
+  <div class="pm-timer">
+    <small><i></i>Timer</small>
+    <div class="pm-clock"><b data-tick="8220" data-format="hm">2:17</b><span class="pm-stop"><i></i></span></div>
+    <span class="pm-what">Website Rewrite</span>
+    <div class="pm-foot"><span>${icon('plus')}Add time</span><span>${icon('clock')}Timesheet</span></div>
+  </div>
+  <div class="pm-grid">${PHONE_APPS.map(([k, label]) => `<span>${iconSvg(k, 60)}<small>${label}</small></span>`).join('')}</div>
+  <div class="pm-cards">
+    <div><small>Today</small><b>5h 47m</b><span>across 2 projects</span></div>
+    <div class="un"><small>Unbilled</small><b>$5,828.75</b><span>across 4 projects</span></div>
+  </div>
+</div></div></div>`;
+}
+
 /* ------------------------------------------------- beyond the browser tab */
 export function extensionMock() {
   return `<div class="popup" aria-hidden="true">

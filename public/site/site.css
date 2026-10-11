@@ -1811,6 +1811,59 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
   .demo-frame { border-radius: var(--radius-lg); }
 }
 
+/* On a phone the hero shows the desk as a phone draws it (phoneMock in
+   site/mocks.mjs) instead of the 1440px desk in a browser frame. The phone
+   is drawn at 390 by 844 and scaled to the device's 248px screen. */
+.demo-phone { display: none; }
+@media (max-width: 720px) {
+  .demo-frame { display: none; }
+  .demo-phone { display: flex; flex-direction: column; align-items: center; }
+  .demo-phone > .btn { position: relative; z-index: 1; margin-top: -26px; height: 48px; padding: 0 20px; font-size: var(--fs-body-md); box-shadow: var(--btn-depth-lg), 0 20px 60px -10px rgb(var(--shadow-ink) / .35); }
+}
+.pm-device {
+  width: 264px; height: 552px; padding: 8px; border-radius: 46px; background: var(--p-black);
+  box-shadow: var(--shadow-float), 0 50px 100px -40px rgb(var(--accent-rgb) / .35);
+}
+.pm-screen { position: relative; width: 248px; height: 536px; border-radius: 38px; overflow: hidden; }
+.pm-in {
+  position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform: scale(.6359); transform-origin: 0 0;
+  background: url("/app/wallpapers/bliss-mls-1-thumb.jpg") center bottom / cover no-repeat, #50BCF6;
+  font-size: 14px; color: var(--text-title);
+}
+.pm-in svg:not(.app-img) { width: 1em; height: 1em; flex: 0 0 auto; }
+.pm-status { position: relative; display: flex; align-items: center; justify-content: space-between; height: 54px; padding: 4px 34px 0 40px; font-size: 17px; }
+.pm-status b { font-weight: var(--fw-semibold); }
+.pm-status span { display: flex; gap: 6px; font-size: 18px; }
+.pm-island { position: absolute; left: 50%; top: 12px; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: var(--p-black); }
+.pm-bar { display: flex; align-items: center; gap: 14px; height: 56px; margin: 4px 12px 0; padding: 0 10px 0 18px; border-radius: 28px; background: var(--p-white); box-shadow: var(--shadow-md); font-size: 15px; }
+.pm-space { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--text-secondary); }
+.pm-space svg:first-child { font-size: 17px; } .pm-space svg:last-child { font-size: 13px; }
+.pm-bell { position: relative; display: flex; font-size: 20px; }
+.pm-bell i { position: absolute; right: -1px; top: -1px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--p-white); }
+.pm-face { width: 38px; height: 38px; border-radius: 50%; }
+.pm-hello { padding: 22px 20px 16px; }
+.pm-hello small { display: block; font-size: 15px; font-weight: var(--fw-semibold); }
+.pm-hello h4 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 31px; line-height: 1.1; color: var(--text-title); }
+.pm-timer { margin: 0 16px; padding: 18px 20px 0; border-radius: 22px; background: var(--p-white); box-shadow: var(--shadow-md); }
+.pm-timer > small { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: var(--fw-semibold); }
+.pm-timer > small i { width: 8px; height: 8px; border-radius: 50%; background: var(--status-running); }
+.pm-clock { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.pm-clock b { font-family: var(--font-serif); font-weight: var(--fw-regular); font-size: 52px; line-height: 1; }
+.pm-stop { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: var(--surface-raised); box-shadow: var(--btn-depth-paper-md); }
+.pm-stop i { width: 16px; height: 16px; border: 2.5px solid var(--p-black); border-radius: 4px; }
+.pm-what { display: block; margin: 6px 0 16px; color: var(--text-secondary); font-size: 15px; }
+.pm-foot { display: flex; justify-content: space-between; height: 54px; align-items: center; border-top: 1px solid var(--border-hairline); font-size: 15px; }
+.pm-foot span { display: flex; align-items: center; gap: 8px; }
+.pm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; margin: 24px 16px 22px; }
+.pm-grid span { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.pm-grid small { max-width: 100%; padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .78); font-size: 12.5px; font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 16px; }
+.pm-cards > div { padding: 16px 18px; border-radius: 20px; background: var(--p-white); box-shadow: var(--shadow-md); }
+.pm-cards small { font-size: 15px; font-weight: var(--fw-semibold); }
+.pm-cards b { display: block; margin: 8px 0 4px; font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 26px; }
+.pm-cards span { font-size: 13px; color: var(--text-secondary); }
+.pm-cards .un { background: var(--paper-butter); }
+
 /* The button over the live desk breathes: a ring that leaves it and fades,
    so the eye finds it without the button itself jumping about. */
 .btn-pulse { position: relative; }
