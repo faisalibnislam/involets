@@ -285,7 +285,7 @@ export function closing({ title = 'Start with the timer. The invoice follows.', 
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
         ${secondary ? '<a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>' : ''}
       </div>
-      <div class="fineprint"><span>${icon('check')} Free for personal use</span><span>${icon('check')} $6/mo for companies with up to 30 team members.</span><span>${icon('check')} Export your data any time</span></div>
+      <div class="fineprint"><span>${icon('check')} Free for personal use</span><span>${icon('check')} $6/mo for Companies</span><span>${icon('check')} Export your data any time</span></div>
     </div>
   </div>
 </section>`;
