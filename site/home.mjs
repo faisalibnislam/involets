@@ -48,7 +48,6 @@ export function home() {
       </div>
       <div class="demo-phone">
         ${phoneMock()}
-        <a class="btn btn-primary btn-lg btn-pulse" href="/app">${icon('mouse-pointer-2')} Open the live desk</a>
       </div>
     </div>
 
