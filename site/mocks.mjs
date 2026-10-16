@@ -440,7 +440,7 @@ export function extensionMock() {
 /* The menu bar app's panel, as PanelView.swift draws it since October 2026:
    the extension's popup line for line (the head with the wordmark and the
    account, the day, the week's letters, the day's rows, the footer). */
-function macPanel() {
+export function macPanel() {
   const week = [['M', '3:10'], ['T', '4:05'], ['W', '5:20'], ['T', '3:12'], ['F', '0:00'], ['S', '0:00'], ['S', '0:00']];
   const row = (client, name, time, live, tick) => `<div class="mp-row${live ? ' live' : ''}"><div><small>${client}</small><b>${name}</b><em${tick ? ` data-tick="${tick}" data-format="hm"` : ''}>${time}</em></div><span class="mp-btn">${live ? '<i class="sq"></i>' : icon('play')}</span></div>`;
   return `<div class="mac-panel">

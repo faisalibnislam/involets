@@ -192,6 +192,14 @@ async function carryIcons() {
   if (js === before) throw new Error('no /app/lucide/ icon urls in the bundle. Check whether this rewrite is still needed');
   if (/unpkg\.com/.test(js)) throw new Error('an unpkg url survived the icon rewrite');
   await writeFile(path.join(VENDOR, 'ds', 'bundle.js'), js);
+  /* The app's own files name the site's copy too (AppIcon's line icons). */
+  for (const f of await readdir(path.join(VENDOR, 'app'))) {
+    const file = path.join(VENDOR, 'app', f);
+    const text = await readFile(file, 'utf8');
+    const local = text.replace(/\/app\/lucide\/[\d.]+\//g, 'vendor/ds/icons/');
+    if (/unpkg\.com/.test(local)) throw new Error(f + ' still loads something from unpkg');
+    if (local !== text) await writeFile(file, local);
+  }
 
   return wanted.size;
 }

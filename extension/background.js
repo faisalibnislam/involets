@@ -568,18 +568,25 @@ async function paintBadge() {
  *
  * `locked` is the stronger signal (the machine was shut), so it is recorded
  * separately from plain `idle`.
+ *
+ * Only the Mac app asks the question (PanelView.swift, Away), through its own
+ * chrome.idle in chrome-shim.js. Chrome's popup never does, so the extension
+ * does not ask Chrome for the `idle` permission (the Web Store refuses one
+ * that is not used) and chrome.idle is simply absent there.
  */
-chrome.idle.setDetectionInterval(IDLE_SECONDS);
+if (chrome.idle) {
+  chrome.idle.setDetectionInterval(IDLE_SECONDS);
 
-chrome.idle.onStateChanged.addListener(async (state) => {
-  if (state === 'active') return;
-  const entry = await running();
-  if (!entry) return;
-  await chrome.storage.local.set({
-    awaySince: Date.now() - IDLE_SECONDS * 1000,
-    awayKind: state, /* 'idle' | 'locked' */
+  chrome.idle.onStateChanged.addListener(async (state) => {
+    if (state === 'active') return;
+    const entry = await running();
+    if (!entry) return;
+    await chrome.storage.local.set({
+      awaySince: Date.now() - IDLE_SECONDS * 1000,
+      awayKind: state, /* 'idle' | 'locked' */
+    });
   });
-});
+}
 
 /* ---------- wiring ---------- */
 

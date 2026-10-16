@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Involets",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "The timer, one click from any tab. Start, stop and see today's total without leaving what you are doing.",
   "action": {
     "default_title": "Involets",
@@ -24,8 +24,7 @@
   },
   "permissions": [
     "storage",
-    "alarms",
-    "idle"
+    "alarms"
   ],
   "host_permissions": [
     "https://www.involets.com/*",

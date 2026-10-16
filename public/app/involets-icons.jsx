@@ -1941,7 +1941,7 @@ function AppIcon({ app, size, style, bare, lift, ground: groundProp, icon, tint 
     if (!icon) return null;
     const s1 = size || 40;
     const t = tint || 'lavender';
-    const mask = 'url(https://unpkg.com/lucide-static@0.544.0/icons/' + icon + '.svg)';
+    const mask = 'url(/app/lucide/0.544.0/' + icon + '.svg)';  /* the site's copy (scripts/build-app.mjs) */
     return (
       <span
         role="img"
