@@ -607,21 +607,15 @@ export const ARTICLES = [
     slug: 'use-the-chrome-extension', topic: 'apps',
     title: 'Install and use the Chrome extension',
     summary: 'Put the timer in your toolbar, connect it to your desk, and start it with a shortcut.',
-    keywords: 'chrome extension browser toolbar install unpacked connect edge brave shortcut alt shift t badge',
+    keywords: 'chrome extension web store add to chrome browser toolbar install connect edge brave shortcut alt shift t badge',
     body: `
 <p>The extension puts the same timer in your browser toolbar. It works in Chrome, Edge and Brave, and it never reads the pages you visit.</p>
 <h2>Install it</h2>
-${CHROME_STORE ? `<ol>
-  <li>Open Involets on the <a href="${CHROME_STORE}">Chrome Web Store</a> and press ${ui('Add to Chrome')}.</li>
+<ol>
+  <li>Open Involets on the <a href="${CHROME_STORE}">Chrome Web Store</a> and press ${ui('Add to Chrome')}. Edge and Brave install it from the same page.</li>
   <li>Pin Involets to the toolbar from the puzzle-piece menu.</li>
 </ol>
-<p>If you installed the unpacked copy before, remove it at <code>chrome://extensions</code>; the store copy updates itself.</p>` : `<p>Involets is not on the Chrome Web Store yet, so the extension installs from a folder, which Chrome calls unpacked.</p>
-<ol>
-  <li>Download it from the <a href="/extension">extension page</a> and unzip the file.</li>
-  <li>Open <code>chrome://extensions</code> and turn on ${ui('Developer mode')}.</li>
-  <li>Press ${ui('Load unpacked')} and choose the unzipped folder.</li>
-  <li>Pin Involets to the toolbar from the puzzle-piece menu.</li>
-</ol>`}
+<p>If you installed the earlier copy from a folder, remove it at <code>chrome://extensions</code>; the store copy updates itself.</p>
 <h2>Connect it</h2>
 <p>Open the extension and either sign in with your email and password, or press ${ui('Connect')} to use the desk you are already signed in to. Connecting opens a page on involets.com that hands the extension a one-time code, which works for five minutes.</p>
 <h2>Use it</h2>
@@ -632,7 +626,7 @@ ${CHROME_STORE ? `<ol>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
   <li>In a company, the switcher under the head moves between Personal and the company's space, the way the desk's does.</li>
 </ul>
-${CHROME_STORE ? '<p>Chrome keeps the extension up to date by itself.</p>' : '<p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p>'}`,
+<p>Chrome keeps the extension up to date by itself.</p>`,
   },
   {
     slug: 'use-the-mac-app', topic: 'apps',

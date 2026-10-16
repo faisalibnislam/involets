@@ -15,10 +15,9 @@ export const APP = '/app';
    out is the sign-in screen (involets-auth.jsx, SignInScreen); ?signup opens
    it on the sign-up step. */
 export const SIGNUP = '/app?signup';  /* the sign-in screen opens on its sign-up step */
-/* The extension's Chrome Web Store page, once it is published there. While
-   this is empty, /extension and the help article explain the unpacked install
-   from /involets-extension.zip; set it and both send people to the store. */
-export const CHROME_STORE = '';
+/* The extension's Chrome Web Store page (published October 2026). The desk
+   keeps its own copy of this address in involets-desktop.jsx (CHROME_STORE). */
+export const CHROME_STORE = 'https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma';
 export const SIGNIN = '/app';
 
 export const esc = (s) => String(s)

@@ -2883,9 +2883,12 @@ function Desk(props) {
   });
   const setPayDefault = (id) => setPayNow((prev) => prev.map((x) => Object.assign({}, x, { default: x.id === id })));
 
+  /* Straight to the extension's page on the Chrome Web Store, where Add to
+     Chrome is one press; the address is CHROME_STORE in site/layout.mjs too. */
+  const CHROME_STORE = 'https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma';
   const getExtension = () => {
-    try { window.open('/extension', '_blank', 'noopener,noreferrer'); } catch (e) {}
-    setToast({ tone: 'neutral', message: 'The extension opened in a new tab' });
+    try { window.open(CHROME_STORE, '_blank', 'noopener,noreferrer'); } catch (e) {}
+    setToast({ tone: 'neutral', message: 'The Chrome Web Store opened in a new tab' });
   };
   /* The Mac app is one file (macos/build.sh --dmg, MAC_DMG in
      site/legal.mjs), so this downloads it rather than sending you to a page

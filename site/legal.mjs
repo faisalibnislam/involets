@@ -161,9 +161,7 @@ function support() {
 const EXT_FAQ = [
   { q: 'Is the Involets Chrome extension free?', a: '<p>Yes. It is part of Involets on both plans, and works with a free Personal account.</p>' },
   { q: 'Which browsers does it work in?', a: '<p>Chrome, Edge and Brave: any browser that installs Chrome extensions.</p>' },
-  CHROME_STORE
-    ? { q: 'Where do I get it?', a: '<p>From the <a href="' + CHROME_STORE + '">Chrome Web Store</a>. Edge and Brave install it from there too.</p>' }
-    : { q: 'Why is it not on the Chrome Web Store?', a: '<p>Not yet. Until it is, it installs from a folder on your computer, which Chrome calls unpacked. It takes four steps instead of one, and works the same.</p>' },
+  { q: 'Where do I get it?', a: '<p>From the <a href="' + CHROME_STORE + '">Chrome Web Store</a>. Edge and Brave install it from there too, and it keeps itself up to date.</p>' },
   { q: 'Does the extension read the pages I visit?', a: '<p>No. It shows your own projects and the day’s entries, and starts and stops your timer. It reads the page you are on for nothing at all.</p>' },
 ];
 
@@ -178,14 +176,9 @@ function extension() {
     ['user', 'It says whose desk it is', 'Your name, your address and your picture sit in the head, so two accounts are never mistaken for one.'],
     ['bell-off', 'It does not interrupt', 'No notifications, no nudges, no prompts about idle time. The one thing it will do is keep counting.'],
   ];
-  const steps = CHROME_STORE ? [
+  const steps = [
     ['Add it to Chrome', 'Open Involets on the <a href="' + CHROME_STORE + '">Chrome Web Store</a> and press <strong>Add to Chrome</strong>. Edge and Brave install it from the same page.'],
     ['Pin it', 'Involets appears in your toolbar. If it is hiding under the puzzle piece, pin it there.'],
-    ['Sign in', 'Open the popup and sign in with your Involets email and password, or press <strong>Connect to your desk</strong> to take the session from the desk you are already signed in to, with no password at all.'],
-  ] : [
-    ['Download and unzip it', 'Put the folder somewhere you will not delete by accident. Chrome reads the extension from that folder every time it starts, so it has to stay put.'],
-    ['Open Chrome’s extensions page', 'Go to <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> with the switch at the top right.'],
-    ['Load unpacked', 'Press <strong>Load unpacked</strong>, then choose the folder you just unzipped. Involets appears in your toolbar. Pin it if it is hiding under the puzzle piece.'],
     ['Sign in', 'Open the popup and sign in with your Involets email and password, or press <strong>Connect to your desk</strong> to take the session from the desk you are already signed in to, with no password at all.'],
   ];
   const body = `
@@ -198,9 +191,7 @@ function extension() {
         <h1 class="display">A time tracker in your Chrome toolbar</h1>
         <p class="lede">Start and stop the clock without leaving what you are doing, and see what today comes to. It is the same timer as the one on your desk, with the same projects and the same figures.</p>
         <div class="btn-row">
-          ${CHROME_STORE
-            ? `<a class="btn btn-primary btn-lg" href="${CHROME_STORE}">${icon('chrome')} Add to Chrome</a>`
-            : `<a class="btn btn-primary btn-lg" href="/involets-extension.zip" download>${icon('download')} Download for Chrome</a>`}
+          <a class="btn btn-primary btn-lg" href="${CHROME_STORE}">${icon('chrome')} Add to Chrome</a>
           <a class="btn btn-paper btn-lg" href="${SIGNUP}" data-auth="signup">Make a free account</a>
         </div>
         <p class="muted small" style="margin-top:var(--space-4)">Free, and works in Chrome, Edge and Brave. You will need an Involets account.</p>
@@ -212,14 +203,11 @@ function extension() {
 <section class="section-tight">
   <div class="wrap">
     <div class="card ext-steps">
-      <h2 class="h3">Installing it takes ${CHROME_STORE ? 'a few seconds' : 'about a minute'}</h2>
-      ${CHROME_STORE ? '' : '<p>Involets is not on the Chrome Web Store yet, so it installs the way developers install extensions: from a folder on your computer. Chrome calls this <strong>unpacked</strong>. It is a normal, supported thing to do; it just takes four steps instead of one.</p>'}
+      <h2 class="h3">Installing it takes a few seconds</h2>
       <ol>
         ${steps.map(([h, t], i) => `<li><span class="ext-n">${i + 1}</span><div><h3>${esc(h)}</h3><p>${t}</p></div></li>`).join('\n        ')}
       </ol>
-      ${CHROME_STORE
-        ? '<p class="muted small">Installed the unpacked copy before? Remove it at <code>chrome://extensions</code> after adding this one; the store copy updates itself.</p>'
-        : '<p class="muted small">Chrome may remind you about developer-mode extensions each time it opens. That notice is about where the extension came from, not about what it does, and it will go once Involets is on the Web Store.</p>'}
+      <p class="muted small">Installed the earlier copy from a folder? Remove it at <code>chrome://extensions</code> after adding this one; the store copy updates itself.</p>
     </div>
   </div>
 </section>
@@ -246,7 +234,10 @@ ${closing()}`;
       route,
       title: 'Time tracker Chrome extension, free · Involets',
       description: 'The Involets timer in your Chrome toolbar: start and stop it from any tab with Alt+Shift+T, and see today’s total. Free; works in Chrome, Edge and Brave.',
-      ld: [crumbsLd(trail), faqLd(EXT_FAQ)],
+      ld: [crumbsLd(trail), faqLd(EXT_FAQ), {
+        '@type': 'SoftwareApplication', name: 'Involets for Chrome', applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Chrome, Edge, Brave', installUrl: CHROME_STORE, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      }],
       body,
     }),
   };

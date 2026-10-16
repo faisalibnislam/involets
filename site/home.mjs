@@ -1,6 +1,6 @@
 /* The home page. Every claim on it is something the desk does today. Kept
    short on purpose: the live desk in the hero does most of the explaining. */
-import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD, OG_IMAGE } from './layout.mjs';
+import { page, icon, arrow, closing, faq, faqLd, SITE, SIGNUP, APP_LD, OG_IMAGE, CHROME_STORE } from './layout.mjs';
 import { planCards } from './plans.mjs';
 import { teamScene, securityMock, anywhereScene, deskMock, phoneMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, timesheetPhone, invoicesPhone, projectsPhone, reportsPhone, storePhone, securityPhone, storeIcon, STORE_APPS } from './mocks.mjs';
 
@@ -168,7 +168,7 @@ export function home() {
     </div>
     ${anywhereScene()}
     <div class="scene-ctas">
-      <a class="scene-cta" href="/extension"><span class="icon-tile tint-butter">${icon('chrome')}</span><div><b>Chrome extension</b><small>The timer in your toolbar, on every tab.</small></div><span class="go">Get it ${arrow()}</span></a>
+      <a class="scene-cta" href="${CHROME_STORE}"><span class="icon-tile tint-butter">${icon('chrome')}</span><div><b>Chrome extension</b><small>The timer in your toolbar, on every tab.</small></div><span class="go">Add to Chrome ${arrow()}</span></a>
       <a class="scene-cta" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><div><b>Mac app</b><small>The running time next to your clock.</small></div><span class="go">Get it ${arrow()}</span></a>
     </div>
   </div>

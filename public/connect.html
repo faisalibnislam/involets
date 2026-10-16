@@ -31,9 +31,10 @@
   hash. The device spends it on a sign-in of its own, so tokens never travel
   — through a URL scheme any app on the Mac could claim, or anywhere else.
 
-  The extension is reached with chrome.runtime.sendMessage to its id (the id
-  arrives in the query string: an unpacked extension's id is assigned when it
-  is loaded). The Mac app is answered down its involets:// scheme, with the
+  The extension is reached with chrome.runtime.sendMessage to its id, which
+  arrives in the query string: the Chrome Web Store copy's is
+  nfpnodnmfkdggjkoabhlpjnllkikemma, and an unpacked development copy is given
+  its own when it is loaded. The Mac app is answered down its involets:// scheme, with the
   nonce it asked with, so a page somebody else wrote cannot hand it a code of
   their choosing.
 
