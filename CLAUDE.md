@@ -687,7 +687,19 @@ it — in that order, in separate deploys. Locally, `npx convex dev` (or `CONVEX
 npx convex dev` without an account) runs a deployment on this Mac; `scripts/dev-server.mjs` picks
 its URL and key up from `.env.local` and `.convex/local`.
 
-**The extension installs unpacked** — no `update_url`, no Web Store listing. Vercel rebuilds
+**The extension installs unpacked** — no `update_url`, no Web Store listing yet. Vercel rebuilds
 `public/involets-extension.zip` and `extension/vendor/` from source on every deploy
 (`vercel-build`), so neither is committed; an installed copy updates only when it is reloaded at
 `chrome://extensions`.
+
+**The Chrome Web Store (October 2026).** The developer account is verified and the listing is in
+`store/chrome/`: `listing.md` (every field the dashboard asks for, in its order) and `images/`,
+made with the package by `node scripts/build-store-assets.mjs` (dev server running; the zip is
+`public/involets-extension.zip` renamed with the manifest's version and is not committed). The
+images are the site's drawings (`macPanel` is the popup), never a live account. Keep the
+permissions to what Chrome's popup uses: `idle` was dropped because only the Mac app asks about
+time away, so `background.js` runs its idle code only where `chrome.idle` exists (the Mac's
+`chrome-shim.js`). Once the store page exists, set `CHROME_STORE` in `site/layout.mjs` to its URL:
+`/extension` and the help article then send people to the store instead of the unpacked steps.
+The connect page takes the extension's id from its query string, so the store copy's new id needs
+no change there.

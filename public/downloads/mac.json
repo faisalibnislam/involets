@@ -1,9 +1,9 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "9f983ec005a762130735f2d7279196b1be689c348c792bfb0ecfa6a02d9d3c3a",
-  "size": 2134117,
-  "released": "2026-10-06",
-  "notes": "When Involets turns down a two-factor code, the panel now says why, including when there have been too many wrong codes in a row."
+  "sha256": "5a5b59ca0e9fd8d65ef7fbc568fac3753d71d514053195c66612f3185e7c36b6",
+  "size": 2134260,
+  "released": "2026-10-16",
+  "notes": "A small fix behind the scenes, made while getting the Chrome extension ready for the Chrome Web Store. Nothing changes in the panel."
 }

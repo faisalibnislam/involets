@@ -6,7 +6,7 @@
  * rather than described: no emailing invoices, no closing an account from
  * Settings, no timer on the phone.
  */
-import { page, icon, arrow, crumbs, crumbsLd, esc, SITE, SIGNUP } from './layout.mjs';
+import { page, icon, arrow, crumbs, crumbsLd, esc, SITE, SIGNUP, CHROME_STORE } from './layout.mjs';
 
 export const TOPICS = [
   { id: 'start', name: 'Getting started', icon: 'sparkles', tint: 'sky', blurb: 'Your account, the desk and where to ask' },
@@ -611,13 +611,17 @@ export const ARTICLES = [
     body: `
 <p>The extension puts the same timer in your browser toolbar. It works in Chrome, Edge and Brave, and it never reads the pages you visit.</p>
 <h2>Install it</h2>
-<p>Involets is not on the Chrome Web Store yet, so the extension installs from a folder, which Chrome calls unpacked.</p>
+${CHROME_STORE ? `<ol>
+  <li>Open Involets on the <a href="${CHROME_STORE}">Chrome Web Store</a> and press ${ui('Add to Chrome')}.</li>
+  <li>Pin Involets to the toolbar from the puzzle-piece menu.</li>
+</ol>
+<p>If you installed the unpacked copy before, remove it at <code>chrome://extensions</code>; the store copy updates itself.</p>` : `<p>Involets is not on the Chrome Web Store yet, so the extension installs from a folder, which Chrome calls unpacked.</p>
 <ol>
   <li>Download it from the <a href="/extension">extension page</a> and unzip the file.</li>
   <li>Open <code>chrome://extensions</code> and turn on ${ui('Developer mode')}.</li>
   <li>Press ${ui('Load unpacked')} and choose the unzipped folder.</li>
   <li>Pin Involets to the toolbar from the puzzle-piece menu.</li>
-</ol>
+</ol>`}
 <h2>Connect it</h2>
 <p>Open the extension and either sign in with your email and password, or press ${ui('Connect')} to use the desk you are already signed in to. Connecting opens a page on involets.com that hands the extension a one-time code, which works for five minutes.</p>
 <h2>Use it</h2>
@@ -628,7 +632,7 @@ export const ARTICLES = [
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
   <li>In a company, the switcher under the head moves between Personal and the company's space, the way the desk's does.</li>
 </ul>
-<p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p>`,
+${CHROME_STORE ? '<p>Chrome keeps the extension up to date by itself.</p>' : '<p>An installed copy updates when you reload it at <code>chrome://extensions</code>.</p>'}`,
   },
   {
     slug: 'use-the-mac-app', topic: 'apps',

@@ -42,3 +42,7 @@ supabase-export*.json
 public/app/dist/
 public/app/lucide/
 public/app/vendor/
+
+# The Chrome Web Store package, made by scripts/build-store-assets.mjs; the
+# listing text and images beside it are committed.
+store/chrome/*.zip
