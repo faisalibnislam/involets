@@ -4340,7 +4340,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Chrome extension</h2>
                   <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>Start and stop the timer without opening Involets. Pick a project, hit start, see today's total. A 380px popup and nothing more.</p>
-                  <Button size="md" iconLeft="download" onClick={onGetExtension}>Get Chrome extension</Button>
+                  <Button size="md" iconLeft="chrome" onClick={onGetExtension}>Add to Chrome</Button>
                 </div>
               </div>
             </Card>

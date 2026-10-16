@@ -2,7 +2,7 @@
 
 > Time tracking and invoicing for freelancers and small companies: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, reports, recurring invoices, and shared company spaces. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. Personal use is free with every feature and no card; the Company plan is $6 a month or $60 a year for every company a person runs, each with up to 30 people, not per seat.
 
-Involets is built for people who bill by the hour or by the project, alone or in a small company. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar, and a Mac app puts it in the menu bar.
+Involets is built for people who bill by the hour or by the project, alone or in a small company. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar (on the Chrome Web Store: https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma), and a Mac app puts it in the menu bar.
 
 ## Plans
 

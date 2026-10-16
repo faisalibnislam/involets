@@ -2,7 +2,7 @@
    FEATURE_NAV in layout.mjs; the pages themselves are below. Claims are held
    to what the desk does today — no budgets, no emailing invoices, no payments
    taken. The Mac app is a download (/mac), and is described as one. */
-import { page, icon, arrow, tick, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP } from './layout.mjs';
+import { page, icon, arrow, tick, closing, faq, faqLd, crumbs, crumbsLd, esc, FEATURE_NAV, SIGNUP, CHROME_STORE } from './layout.mjs';
 import { articleBySlug } from './help.mjs';
 import { extensionMock, macMock, teamMock, mockShot } from './mocks.mjs';
 
@@ -276,7 +276,7 @@ function featurePage(slug) {
         <h3 class="h3">In your toolbar</h3>
         <p>Start, stop and add time from any tab. The icon shows the running time, and <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> toggles the timer. It works in Chrome, Edge and Brave.</p>
         ${extensionMock()}
-        <div class="btn-row"><a class="btn btn-paper" href="/extension">Get the extension ${arrow()}</a></div>
+        <div class="btn-row"><a class="btn btn-paper" href="${CHROME_STORE}">Add to Chrome ${arrow()}</a></div>
       </div>
       <div class="tint-lavender grain">
         <span class="eyebrow">${icon('laptop', 'style="width:14px;height:14px"')} Mac app</span>
