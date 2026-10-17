@@ -43,10 +43,24 @@ export const changePassword = mutation({
       .query("authAccounts")
       .withIndex("userIdAndProvider", (q) => q.eq("userId", who.userId).eq("provider", "password"))
       .first();
-    if (!account) throw new ConvexError("This account does not sign in with a password.");
     /* Sync, as in convex/auth.ts: a mutation may not wait on setTimeout. */
-    await ctx.db.patch(account._id, { secret: bcrypt.hashSync(password, 10) });
-    return { ok: true };
+    const secret = bcrypt.hashSync(password, 10);
+    if (account) {
+      await ctx.db.patch(account._id, { secret });
+      return { ok: true };
+    }
+    /* An account that came in with Google has no password yet: this makes
+       one, as Convex Auth's password sign-up would have, keyed on the
+       account's address, so the email and password sign in from now on too. */
+    const email = (who.user.email ?? "").toLowerCase();
+    if (!email) throw new ConvexError("This account has no email address to sign in with.");
+    const taken = await ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
+      .first();
+    if (taken) throw new ConvexError("Another account already signs in with this address.");
+    await ctx.db.insert("authAccounts", { userId: who.userId, provider: "password", providerAccountId: email, secret, emailVerified: email });
+    return { ok: true, created: true };
   },
 });
 

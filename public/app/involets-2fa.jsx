@@ -635,28 +635,35 @@ function PasswordForm({ onToast }) {
   const [busy, setBusy] = React.useState(false);
   const up = useStepUp();
   const A = AUTH();
+  /* an account that came in with Google may have no password yet */
+  const none = !!(A && A.hasPassword && !A.hasPassword());
 
   const save = () => {
     if (pw.length < 8) { setErr('Eight characters at least'); return; }
     if (pw !== again) { setErr('The two do not match'); return; }
-    up.request('A new password', () => {
+    up.request(none ? 'A password' : 'A new password', () => {
       setBusy(true);
       AUTH().changePassword(pw).then((r) => {
         setBusy(false);
         if (r.error) { setErr(r.error === 'stepup' ? 'Enter a code from your app first' : r.error); return; }
         setPw(''); setAgain(''); setErr('');
-        onToast && onToast({ tone: 'success', message: 'Password updated' });
+        onToast && onToast({ tone: 'success', message: r.created ? 'Password set. You can sign in with your email too.' : 'Password updated' });
       });
     });
   };
 
   return (
     <React.Fragment>
+      {none ? (
+        <p style={{ margin: '0 0 14px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+          You sign in with Google. Set a password to sign in with your email address too.
+        </p>
+      ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
-        <Input id="s-pw-new" type="password" autoComplete="new-password" label="New password" hint="At least 8 characters" value={pw} error={err || undefined} onChange={(e) => { setPw(e.target.value); setErr(''); }} />
-        <Input id="s-pw-conf" type="password" autoComplete="new-password" label="Repeat new password" value={again} onChange={(e) => { setAgain(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+        <Input id="s-pw-new" type="password" autoComplete="new-password" label={none ? 'Password' : 'New password'} hint="At least 8 characters" value={pw} error={err || undefined} onChange={(e) => { setPw(e.target.value); setErr(''); }} />
+        <Input id="s-pw-conf" type="password" autoComplete="new-password" label={none ? 'Repeat password' : 'Repeat new password'} value={again} onChange={(e) => { setAgain(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
       </div>
-      <Button size="sm" style={{ marginTop: 16 }} disabled={!A || busy || !pw} onClick={save}>{busy ? 'Saving…' : 'Update password'}</Button>
+      <Button size="sm" style={{ marginTop: 16 }} disabled={!A || busy || !pw} onClick={save}>{busy ? 'Saving…' : (none ? 'Set password' : 'Update password')}</Button>
       {!A ? <span style={{ display: 'block', marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>Sign in to change your password.</span> : null}
       {up.node}
     </React.Fragment>

@@ -18,6 +18,9 @@ export const me = query({
     if (!who) return null;
     const u = who.user;
     const mfa = await hasMfa(ctx, who.userId);
+    /* How this account signs in: Settings offers "Set a password" to an
+       account that came in with Google and has none. */
+    const doors = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", who.userId)).collect();
     return {
       id: who.userId,
       email: u.email ?? "",
@@ -37,6 +40,8 @@ export const me = query({
       sessionId: who.sessionId,
       plan: planOf(u),
       lastSpace: u.lastSpace ?? null,
+      hasPassword: doors.some((a) => a.provider === "password"),
+      google: doors.some((a) => a.provider === "google"),
     };
   },
 });
