@@ -480,6 +480,25 @@ deleting the account (`requireStepUp` in `convex/account.ts`). `IV2FA.useGate()`
 callers' shape and no longer asks anything. Recovery codes are ten single-use strings; the console
 can see whether 2FA is on, never the secret.
 
+**Continue with Google (October 2026, 1.11.00).** A third Convex Auth provider (`google` in
+`convex/auth.ts`), on the desk's sign-in and sign-up cards (`GoogleButton` in `involets-auth.jsx`).
+The Google Cloud project is `involets`, client "Involets web"; the deployment's environment holds
+`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `CUSTOM_AUTH_SITE_URL` (production
+`https://www.involets.com`, dev `http://localhost:4321`). Google returns to
+`<CUSTOM_AUTH_SITE_URL>/api/auth/callback/google`, which `vercel.json` (production) and
+`scripts/dev-server.mjs` (locally) pass to the deployment's own `/api/auth/*`, so Google's screen
+names involets.com; both addresses are the client's authorized redirect URIs. The desk keeps the
+verifier in `sessionStorage` (`involet.oauth.v1`) for the trip and spends `?code=` at boot
+(`involets-backend.js`), before anything draws; `app.html` plays the power-on screen meanwhile.
+`createOrUpdateUser` in `convex/auth.ts` is Convex Auth's own rule written out with two changes: an
+existing person keeps their name (Google's is only filled in where there is none), and a Google-
+verified address also opens an account whose password sign-up was never confirmed, after deleting
+that unconfirmed password. A Google-only account sets a password in Settings → Account
+(`account:changePassword` creates the password sign-in; `users:me` says `hasPassword`). The button
+shows only when `GOOGLE_SIGNIN=on` in Vercel (`api/config.js`; the dev server turns it on): Google
+keeps an app with a logo in "Testing", where only listed test users get through, until it has
+verified it. The privacy policy's "Signing in with Google" section is what Google's reviewers read.
+
 **Staff can delete an account** from the console (Users → a person → Delete…, owner and admin only):
 `admin.deleteUser` asks for the account's email typed back, ends every sign-in (`account.shutAccess`, shared
 with deleting your own), writes the audit log and schedules `account.purge`. The permanent owner and your

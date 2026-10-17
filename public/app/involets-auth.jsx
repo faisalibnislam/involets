@@ -242,6 +242,48 @@ function AuthHead({ title, sub }) {
   );
 }
 
+/* Continue with Google, at the top of the sign-in and sign-up cards, with
+   "or" between it and the email fields. The secondary pill with Google's
+   own four-colour mark, which Google's brand rules ask for: the one place
+   colours outside the palette appear, because they are Google's, not ours.
+   It leaves the page for Google; the trip back is involets-backend.js's. */
+function GoogleButton({ onError }) {
+  const [busy, setBusy] = React.useState(false);
+  /* off until Google has verified the app (api/config.js); config arrives
+     with the backend, so look again once it is ready */
+  const [on, setOn] = React.useState(() => !!(window.IVDB && window.IVDB.auth && window.IVDB.auth.googleOn && window.IVDB.auth.googleOn()));
+  React.useEffect(() => {
+    if (on || !window.IVDB || !window.IVDB.ready) return undefined;
+    let live = true;
+    window.IVDB.ready.then(() => { if (live && window.IVDB.auth.googleOn && window.IVDB.auth.googleOn()) setOn(true); });
+    return () => { live = false; };
+  }, []);
+  const go = () => {
+    if (busy || !ONLINE() || !window.IVDB.auth.google) return;
+    setBusy(true);
+    window.IVDB.auth.google().catch((e) => { setBusy(false); if (onError) onError(e.message); });
+  };
+  if (!on) return null;
+  return (
+    <React.Fragment>
+      <Button type="button" variant="secondary" fullWidth size="lg" disabled={busy} onClick={go}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style={{ flex: '0 0 auto' }}>
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+          </svg>
+          {busy ? 'Opening Google\u2026' : 'Continue with Google'}
+        </span>
+      </Button>
+      <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '2px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+        <span style={{ flex: 1, height: 1, background: 'var(--border-hairline)' }} />or<span style={{ flex: 1, height: 1, background: 'var(--border-hairline)' }} />
+      </div>
+    </React.Fragment>
+  );
+}
+
 /* `stack` sets the line above a full-width button (the way between signing
    in and signing up is a secondary button, not a link). */
 function AuthFoot({ children, stack }) {
@@ -294,6 +336,8 @@ function AuthCard({ start, onDone, onHeight }) {
     /* And a session that the server has asked for a code — a reload in the
        middle of signing in lands back on the code, not on the desk. */
     const check = () => {
+      const fromGoogle = window.IVDB.auth && window.IVDB.auth.takeGoogleError ? window.IVDB.auth.takeGoogleError() : '';
+      if (fromGoogle) setErr({ google: fromGoogle });
       if (window.IVDB.recovering) go('newpassword');
       else if (window.IVDB.needs2fa) setView((v) => (v === 'twofa' || v === 'recover' ? v : 'twofa'));
     };
@@ -303,7 +347,9 @@ function AuthCard({ start, onDone, onHeight }) {
 
   const finish = (skip) => {
     const rate = parseFloat(String(taxRate).replace(/[^0-9.]/g, '')) || 0;
-    const who = { name: name.trim() || (window.IV_SESSION && window.IV_SESSION.name) || '', email: String(email).trim().toLowerCase() };
+    /* after Continue with Google the form never had a name or an address:
+       they are the account's, from the session */
+    const who = { name: name.trim() || (window.IV_SESSION && window.IV_SESSION.name) || '', email: String(email).trim().toLowerCase() || (window.IV_SESSION && window.IV_SESSION.email) || '' };
     window.IV_SESSION = Object.assign({}, window.IV_SESSION, who);
     window.IV_NEWACCOUNT = skip
       ? { name: who.name, email: who.email }
@@ -484,6 +530,8 @@ function AuthCard({ start, onDone, onHeight }) {
       <React.Fragment>
         <AuthHead title="Welcome back" sub="Sign in to your desk." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <GoogleButton onError={(m) => setErr({ google: m })} />
+          {err.google ? <span role="alert" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--danger)', textWrap: 'pretty' }}>{err.google}</span> : null}
           <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
           {pwField('Password')}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -504,6 +552,8 @@ function AuthCard({ start, onDone, onHeight }) {
         <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 1 of 4</div>
         <AuthHead title="Create your desk" sub="Time tracking and invoicing for freelancers and small companies." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <GoogleButton onError={(m) => setErr({ google: m })} />
+          {err.google ? <span role="alert" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--danger)', textWrap: 'pretty' }}>{err.google}</span> : null}
           <Input id="auth-name" label="Your name" hint="This is the name your clients see on an invoice" autoComplete="name" placeholder="Mira Alvarez" value={name} error={err.name} onChange={(e) => { setName(e.target.value); if (err.name) setErr({}); }} />
           <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
           <div>

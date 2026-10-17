@@ -258,6 +258,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   try {
     var t = JSON.parse(localStorage.getItem('involet.auth.v1') || 'null');
     signedIn = !!(t && t.token && t.refreshToken);
+    /* back from Continue with Google: the sign-in is a moment away
+       (involets-backend.js spends the code), so play as if it were here */
+    if (!signedIn && /[?&]code=/.test(location.search) && sessionStorage.getItem('involet.oauth.v1')) signedIn = true;
   } catch (e) {}
   /* The home page's live desk (/app?demo) plays the whole sequence, over
      the hills it stands on there. The page around it draws this screen's

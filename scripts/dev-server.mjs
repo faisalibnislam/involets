@@ -27,6 +27,11 @@ async function localConvex() {
     const env = await readFile(path.join(ROOT, '.env.local'), 'utf8');
     const url = /^CONVEX_URL=(.+)$/m.exec(env);
     if (url) process.env.CONVEX_URL = url[1].trim();
+    const site = /^CONVEX_SITE_URL=(.+)$/m.exec(env);
+    if (site && !process.env.CONVEX_SITE_URL) process.env.CONVEX_SITE_URL = site[1].trim();
+    /* Continue with Google is on here (api/config.js): the dev deployment's
+       Google client works for the app's test users. */
+    if (!process.env.GOOGLE_SIGNIN) process.env.GOOGLE_SIGNIN = 'on';
   } catch { return; }
   try {
     const local = JSON.parse(await readFile(path.join(ROOT, '.convex/local/default/config.json'), 'utf8'));
@@ -81,6 +86,30 @@ const server = http.createServer(async (req, res) => {
      keep silent. Accept and drop it — a development server counting nothing is
      the right amount of counting. */
   if (pathname.startsWith('/_vercel/insights/')) { res.writeHead(204).end(); return; }
+
+  /* Continue with Google comes back through here, as it comes back through
+     www.involets.com in production (vercel.json): the deployment's own
+     /api/auth/*, passed on untouched, redirects and cookies included. The dev
+     deployment's CUSTOM_AUTH_SITE_URL is http://localhost:4321. */
+  if (pathname.startsWith('/api/auth/') && process.env.CONVEX_SITE_URL) {
+    try {
+      const upstream = await fetch(process.env.CONVEX_SITE_URL + req.url, {
+        method: req.method,
+        headers: Object.fromEntries(Object.entries(req.headers).filter(([k]) => !['host', 'connection', 'accept-encoding'].includes(k))),
+        body: req.method === 'GET' || req.method === 'HEAD' ? undefined : (await body(req), req.rawBody),
+        redirect: 'manual',
+      });
+      const headers = {};
+      upstream.headers.forEach((v, k) => { if (k !== 'set-cookie' && k !== 'content-encoding' && k !== 'content-length') headers[k] = v; });
+      const cookies = upstream.headers.getSetCookie ? upstream.headers.getSetCookie() : [];
+      if (cookies.length) headers['set-cookie'] = cookies;
+      res.writeHead(upstream.status, headers);
+      res.end(Buffer.from(await upstream.arrayBuffer()));
+    } catch (e) {
+      res.writeHead(502, { 'content-type': 'text/plain' }).end(String(e.message));
+    }
+    return;
+  }
 
   if (pathname.startsWith('/api/')) {
     const file = path.join(ROOT, `${pathname.replace(/\/$/, '')}.js`);

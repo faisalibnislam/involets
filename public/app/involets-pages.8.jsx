@@ -212,7 +212,7 @@ function Privacy({ embedded, onOpen }) {
   return (
     <Doc embedded={embedded} page="privacy">
         <article>
-          <Stamp>Last updated 4 October 2026</Stamp>
+          <Stamp>Last updated 17 October 2026</Stamp>
           <H1>Privacy policy</H1>
           <Lede>
             Involets holds the record of your work and what you billed for it. That is
@@ -223,7 +223,7 @@ function Privacy({ embedded, onOpen }) {
           <H2>What we hold</H2>
           <P>Your account, and the working record you create in it.</P>
           <List items={[
-            'Your name, email address and password. The password is stored hashed, never in plain text.',
+            'Your name, email address and password. The password is stored hashed, never in plain text. If you sign in with Google, the identifier Google gives your Google account instead of, or as well as, a password.',
             'Your working record: projects, clients, time entries, invoices, expenses, and the business details that print on a document.',
             'Your desk: which apps are on the dock, which widgets you keep, the wallpaper, your picture. This lives in your browser, not on our servers.',
             'Basic technical logs: the time of a request, the error it produced, the browser that made it.',
@@ -244,6 +244,11 @@ function Privacy({ embedded, onOpen }) {
 
           <H2>Confirming your email address</H2>
           <P>We ask you to confirm your address before your desk opens, because that address is how we would reach you about your own account. Until it is confirmed the account exists but cannot sign in.</P>
+
+          <H2>Signing in with Google</H2>
+          <P>If you choose Continue with Google, Google tells us your name, your email address, that Google has confirmed that address, and an identifier for your Google account. We use them only to sign you in, and to put your name on a new account. We do not receive your Google password, and we do not ask for or receive your contacts, your files, your calendar or anything else in your Google account. We do not keep your Google profile picture.</P>
+          <P>If the address Google gives us already belongs to an Involets account, that account opens. You can remove Involets from your Google account at any time, in your Google Account's security settings; your Involets account stays, and you can sign in with a password if you have set one in Settings.</P>
+          <P>Involets' use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.</P>
 
           <H2>Two-factor authentication</H2>
           <P>If you add an authenticator app we store the shared secret it needs, the date you added it, and which of your ten recovery codes have been used. Staff can see whether two-factor is on. Nobody at Involets can see the secret or your codes, and there is no way for us to sign in as you.</P>

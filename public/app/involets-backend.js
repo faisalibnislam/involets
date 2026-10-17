@@ -38,6 +38,9 @@ window.IVDB = window.IVDB || {};
   /* The sign-in: Convex Auth's access and refresh tokens. Versioned like
      every other key (CLAUDE.md). */
   var AUTH_KEY = 'involet.auth.v1';
+  /* Continue with Google: the verifier Convex Auth hands out when the trip to
+     Google starts, kept for this tab until Google sends it back with a code. */
+  var OAUTH_KEY = 'involet.oauth.v1';
 
   var cfg = null;
   var client = null;      // ConvexClient: live queries, mutations, actions
@@ -239,6 +242,29 @@ window.IVDB = window.IVDB || {};
     }
 
     tokens = readTokens();
+
+    /* Back from Google (auth.google below): Convex Auth sends the browser to
+       /app?code=…, and the code is spent with the verifier this tab kept
+       before the desk draws anything, so the sign-in card never shows. The
+       code leaves the address bar either way. */
+    try {
+      var back = new URLSearchParams(window.location.search).get('code');
+      var verifier = back ? window.sessionStorage.getItem(OAUTH_KEY) : null;
+      if (back && verifier) {
+        window.sessionStorage.removeItem(OAUTH_KEY);
+        var clean = new URLSearchParams(window.location.search);
+        clean.delete('code');
+        window.history.replaceState(null, '', window.location.pathname + (clean.toString() ? '?' + clean : '') + window.location.hash);
+        try {
+          var g = await authHttp.action('auth:signIn', { params: { code: back }, verifier: verifier });
+          if (g && g.tokens) { writeTokens(g.tokens); tokens = g.tokens; }
+          else window.IVDB.googleError = 'Signing in with Google did not finish. Try again.';
+        } catch (e) {
+          window.IVDB.googleError = said(e, 'Signing in with Google did not work. Try again.');
+        }
+      }
+    } catch (e) { /* no storage or no history: the card is shown as usual */ }
+
     /* Signed out, there is no account to wait for. */
     if (!tokens) window.IVDB.hydrated = true;
 
@@ -280,6 +306,7 @@ window.IVDB = window.IVDB || {};
       email_confirmed_at: u.emailConfirmedAt || null,
       plan: u.plan || { plan: 'personal' },
       last_space: u.lastSpace,
+      has_password: u.hasPassword !== false, google: !!u.google,
     };
   }
 
@@ -1221,6 +1248,34 @@ window.IVDB = window.IVDB || {};
       }
     },
 
+    /* Continue with Google, for signing in and for signing up alike: the
+       server says where to send the browser, and the verifier waits in this
+       tab for the trip back (boot, above). An address Google has verified
+       opens the account that already has it (convex/auth.ts). */
+    google: async function () {
+      await ready;
+      if (!authHttp) throw new Error('Involets could not be reached. Check your connection and try again.');
+      var r;
+      try {
+        r = await authHttp.action('auth:signIn', { provider: 'google', params: { redirectTo: window.location.origin + '/app' } });
+      } catch (err) {
+        throw new Error(said(err, 'Google sign-in is not available right now. Use your email and password instead.'));
+      }
+      if (!r || !r.redirect || !r.verifier) throw new Error('Google sign-in is not available right now. Use your email and password instead.');
+      try { window.sessionStorage.setItem(OAUTH_KEY, r.verifier); } catch (e) {
+        throw new Error('This browser is blocking what Google sign-in needs. Use your email and password instead.');
+      }
+      window.location.assign(r.redirect);
+    },
+    /* Whether to offer it at all (api/config.js, GOOGLE_SIGNIN). */
+    googleOn: function () { return !!(cfg && cfg.google); },
+    /* What went wrong on the way back from Google, once. */
+    takeGoogleError: function () {
+      var e = window.IVDB.googleError || '';
+      window.IVDB.googleError = '';
+      return e;
+    },
+
     signIn: async function (email, password) {
       await ready;
       var e = norm(email);
@@ -1503,12 +1558,19 @@ window.IVDB = window.IVDB || {};
       catch (e) { return { error: said(e, 'That did not work.') }; }
     },
 
-    /* On a 2FA account, only from a session that has passed a code. */
+    /* Whether the account has a password at all: one that came in with
+       Google may not, and Settings then offers to set one. */
+    hasPassword: function () { return !me || me.has_password !== false; },
+
+    /* On a 2FA account, only from a session that has passed a code. Sets a
+       password where the account has none (convex/account.ts). */
     changePassword: async function (password) {
       await ready;
       try {
-        await client.mutation('account:changePassword', { password: password });
-        return { ok: true };
+        var r = await client.mutation('account:changePassword', { password: password });
+        if (me) me.has_password = true;
+        bump();
+        return { ok: true, created: !!(r && r.created) };
       } catch (e) {
         return codeOf(e) === 'stepup' ? { error: 'stepup' } : { error: said(e, 'That did not work. Try again.') };
       }

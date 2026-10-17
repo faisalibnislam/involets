@@ -15,6 +15,11 @@ export default function handler(req, res) {
     convexUrl: process.env.CONVEX_URL,
     appUrl: process.env.APP_URL || '',
     mail: Boolean(process.env.RESEND_API_KEY),
+    /* Continue with Google on the sign-in card. Off until Google has
+       verified the app: before that only its test users get past Google's
+       screen, and everybody else would meet "Access blocked". Set
+       GOOGLE_SIGNIN=on in the Production environment and redeploy. */
+    google: process.env.GOOGLE_SIGNIN === 'on',
     /* Staging shares production's data on purpose; the desk draws a banner
        so nobody forgets which one they are in. */
     env: process.env.INVOLETS_ENV === 'staging' ? 'staging' : 'production',
