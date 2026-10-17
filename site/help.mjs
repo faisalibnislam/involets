@@ -28,13 +28,13 @@ export const ARTICLES = [
     seoTitle: 'Get started: account to first invoice', slug: 'getting-started', topic: 'start',
     title: 'Create your account and send your first invoice',
     summary: 'Sign up, confirm your email, and go from an empty desk to an invoice in three steps.',
-    keywords: 'sign up register new account start begin first setup onboarding',
+    keywords: 'sign up register new account start begin first setup onboarding google',
     body: `
 <p>Signing up takes four short steps, and then the desk itself shows you the way to your first invoice.</p>
 <h2>Sign up</h2>
 <ol>
   <li>Go to <a href="/app">involets.com/app</a> and press ${ui('Sign up')}.</li>
-  <li>Enter your name, your email address and a password of at least eight characters.</li>
+  <li>Enter your name, your email address and a password of at least eight characters. Or press ${ui('Continue with Google')} and choose your Google account: Involets takes your name and your confirmed address from Google, and you go straight to the picture.</li>
   <li>Check your email for an eight-digit code and type it in. The code works for an hour; if it runs out, ask for another from the same screen.</li>
   <li>Pick a picture: one of sixteen drawn avatars, or a photo of your own.</li>
   <li>Choose the currency you invoice in, and the name and rate of your tax if you charge one. You can change both later in ${path('Settings', 'Invoicing')}.</li>
@@ -702,13 +702,16 @@ export const ARTICLES = [
     slug: 'change-your-email-or-password', topic: 'account',
     title: 'Change your email address or password',
     summary: 'Both are in Settings, and a new email address is confirmed with a code.',
-    keywords: 'change email address password update new login',
+    keywords: 'change email address password update new login google set password',
     body: `
 <p>Both are in ${path('Settings', 'Account')}, under Sign-in, in your personal space.</p>
 <h2>Email address</h2>
 <p>Type the new address and save. Involets sends an eight-digit code to the new address, and nothing changes until you enter it, so a typo cannot lock you out.</p>
 <h2>Password</h2>
 <p>Use the password form beside it to set a new one. It must be at least eight characters long.</p>
+<p>If you signed up with ${ui('Continue with Google')}, your account has no password until you choose one. The form says so and offers ${ui('Set password')}; after that you can sign in with Google or with your email address and password.</p>
+<h2>Signing in with Google</h2>
+<p>Press ${ui('Continue with Google')} on the sign-in screen. If your Google address is the one on your Involets account, that account opens, and your name and picture in Involets stay as you set them.</p>
 <p>If two-factor is on, both changes ask for a code from your authenticator app first, unless this sign-in has just passed one.</p>`,
   },
   {
