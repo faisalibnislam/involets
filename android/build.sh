@@ -25,13 +25,13 @@ if [ "$WANTED" = "--release" ]; then
     echo "The upload key's password is not in the Keychain (involets-android-upload)."; exit 1; }
   export INVOLETS_UPLOAD_PASSWORD
   echo "→ the release bundle, signed with the upload key"
-  ./gradlew -q bundleRelease
+  ./gradlew -q bundleRelease -PversionCode="$(date -u +%y%m%d%H)"
   echo "✓ app/build/outputs/bundle/release/app-release.aab"
   exit 0
 fi
 
 echo "→ a debug build (it talks to the dev server on localhost:4321)"
-./gradlew -q assembleDebug
+./gradlew -q assembleDebug -PversionCode="$(date -u +%y%m%d%H)"
 if "$ADB" get-state >/dev/null 2>&1; then
   # The app asks for localhost:4321; on the device that is this Mac.
   "$ADB" reverse tcp:4321 tcp:4321 >/dev/null

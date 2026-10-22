@@ -76,7 +76,9 @@ That makes the signed bundle for Play,
 upload key, `~/.android-keys/involets-upload.jks` (alias `involets-upload`),
 whose password is the login Keychain item `involets-android-upload`. Play App
 Signing holds the key the app is finally signed with. The version code is the
-hour of the build (`yyMMddHH`); the version name is in `app/build.gradle.kts`.
+hour of the build (`yyMMddHH`), passed in by `build.sh` as `-PversionCode` (Gradle's
+configuration cache would otherwise keep the first build's hour). The version name
+is the one version every platform shares, written by `scripts/version.mjs`.
 
 Gradle 9.8 and the Android Gradle plugin 9.4 need JDK 17
 (`brew install openjdk@17`); the script points `JAVA_HOME` at it.

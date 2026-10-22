@@ -1,15 +1,14 @@
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.TimeZone
-
 plugins {
   id("com.android.application")
   id("org.jetbrains.kotlin.plugin.compose")
 }
 
-/* Every upload to Play needs a version code above the last one; the hour of
-   the build always is (yyMMddHH, well under Play's ceiling until 2099). */
-val buildHour: Int = SimpleDateFormat("yyMMddHH").apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date()).toInt()
+/* Every upload to Play needs a version code above the last one. build.sh
+   passes the hour of the build (-PversionCode=yyMMddHH, well under Play's
+   ceiling until 2099). It is a Gradle property, not computed here, because the
+   configuration cache would keep the first build's hour for every build after
+   it: the second Play upload was refused for repeating 26102207. */
+val versionCodeGiven: Int = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 1
 
 /* The upload key lives outside the repository (~/.android-keys) and its
    password in the macOS login Keychain; android/build.sh reads it from there
@@ -26,8 +25,8 @@ android {
     applicationId = "com.airlystudio.involets"
     minSdk = 26
     targetSdk = 36
-    versionCode = buildHour
-    versionName = "1.0.0"
+    versionCode = versionCodeGiven
+    versionName = "1.13.00"
   }
 
   signingConfigs {

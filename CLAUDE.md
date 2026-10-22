@@ -142,7 +142,7 @@ app's README covers the rest, including why the panel stopped being
 **The download** is `public/downloads/Involets.dmg`, made by `macos/build.sh --dmg`
 (universal binary, the drawn drag-to-Applications window in `macos/dmg/`) and
 committed, because Vercel cannot build a Mac app: rebuild it whenever the app
-changes, after bumping `extension/manifest.json`. `/mac` (site/legal.mjs,
+changes, with the release's version (see Shipping). `/mac` (site/legal.mjs,
 `MAC_DMG`), the site's Download menu, the help article `use-the-mac-app`, the
 desk's user and desktop menus (Download for Mac) and Settings → Time tracking all
 point at it. The pages say nothing about signing or notarization.
@@ -688,13 +688,21 @@ one sign-in and rotate each other's refresh token away.
 
 ## Shipping
 
-**The app's version is `1.M.mm`,** written once as `APP_VERSION` in `involets-chrome.jsx` and
-shown in About Involets. The `1` never moves; the middle digit is a medium update; the last two
-are a minor one (`1.0.01` … `1.0.09`, `1.0.10`). **Bump it in the same commit as the change, on
-every push that changes what the app does.** It is not the same line as the Chrome extension and
-the Mac app, which share theirs out of `extension/manifest.json` (`macos/build.sh` reads it for
-`CFBundleShortVersionString`) — Chrome refuses an extension whose version goes down, and reads
-`1.0.00` as `1.0.0`. Bump the manifest separately when the extension or Mac app changes.
+**One version for every platform, `#.#.##`** (October 2026, from 1.13.00): the first number a
+once-in-a-while big release, the second a big change, the last two a minor release (`1.13.01` …
+`1.13.09`, `1.13.10`). Plain digits everywhere people see it, never a build number beside it. It
+lives in `version.json`; `node scripts/version.mjs 1.13.01` sets it and writes it into the desk
+(`APP_VERSION`, About Involets), `extension/manifest.json` (`version_name` as written, `version`
+without leading zeros because Chrome compares that one), the Mac app (`macos/build.sh` reads
+`version_name`), `ios/project.yml` and `android/app/build.gradle.kts`; the site's footer reads the
+file. `--check` says whether they agree. It is shown in About Involets, the phone apps' account
+menus, the Mac menu, the extension popup's account menu and the site footer. The stores' hidden
+build numbers are the time of the build and only go up.
+
+**Releases, not pushes.** Desk changes deploy as they are ready without a new number. When the
+owner calls a release, the number goes up once and all five platforms ship with it together: the
+desk deploys, the Mac download is rebuilt, the extension is packaged for the owner to upload, and
+the iPhone and Android builds go to TestFlight and Play (asking before each upload).
 
 **Batch changes; push only when asked.** Every push builds a Vercel preview and every merge to
 `main` builds production, and the account is on the free plan's 100-deployments-a-day limit.
@@ -728,7 +736,7 @@ its URL and key up from `.env.local` and `.convex/local`.
 (`/extension`, the help article, the home page and the time-tracking feature page) and in
 `involets-desktop.jsx` (the desk's Get Chrome extension and Settings → Time tracking); change both
 together. Installed copies update from the store, so **an extension change ships only when a new
-version is uploaded there**: raise `extension/manifest.json`, run `scripts/build-extension.mjs` and
+version is uploaded there**: set the release's version (`scripts/version.mjs`), run `scripts/build-extension.mjs` and
 then `scripts/build-store-assets.mjs` (dev server running), and upload
 `store/chrome/involets-chrome-<version>.zip` in the developer dashboard; the steps are in
 `extension/README.md` and every listing field is in `store/chrome/listing.md`. Vercel still

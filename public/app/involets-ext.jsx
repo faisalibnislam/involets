@@ -101,6 +101,8 @@ function Who({ who, onSignOut, onOpen }) {
   if (!who || !(who.name || who.email)) return null;
   const first = String(who.name || '').trim().split(' ')[0] || String(who.email || '').split('@')[0];
   const AV = window.IVAV && window.IVAV.UserAvatar;
+  let version = '';
+  try { version = chrome.runtime.getManifest().version_name || ''; } catch (e) { /* the site's drawn popup has no manifest */ }
 
   /* Lit the way MenuItems lights a row on the desk — same accent mix, same
      radius, same coral for the one that ends something. In state, because the
@@ -176,6 +178,12 @@ function Who({ who, onSignOut, onOpen }) {
         >
           {item(0, 'external-link', 'Open Involets', onOpen)}
           {item(1, 'log-out', 'Log out', onSignOut, true)}
+          {/* the one version every platform shares (version.json) */}
+          {version ? (
+            <span style={{ padding: '6px 9px 3px', borderTop: '1px solid var(--border-hairline)', marginTop: 3, fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>
+              Version {version}
+            </span>
+          ) : null}
         </span>
       ) : null}
     </span>

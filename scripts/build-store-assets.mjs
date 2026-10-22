@@ -143,7 +143,8 @@ for (const s of shots) {
   console.log('images/' + s.file + '  ' + s.w + '×' + s.h);
 }
 await copyFile(path.join(ROOT, 'extension', 'icons', 'icon-128.png'), path.join(IMAGES, 'icon-128.png'));
-const { version } = JSON.parse(await readFile(path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-const zip = 'involets-chrome-' + version + '.zip';
+/* named for the version people see (version_name, 1.13.00), not Chrome's copy */
+const { version, version_name } = JSON.parse(await readFile(path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
+const zip = 'involets-chrome-' + (version_name || version) + '.zip';
 await copyFile(path.join(ROOT, 'public', 'involets-extension.zip'), path.join(OUT, zip));
 console.log(zip);

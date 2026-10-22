@@ -158,6 +158,9 @@ private fun Head(model: AppModel) {
               leadingIcon = { Glyph(R.drawable.ic_trash_2, 18.dp, Paper.coral) },
               onClick = { open = false; confirmDelete = true },
             )
+            /* the one version every platform shares (version.json) */
+            Text("Version " + com.airlystudio.involets.BuildConfig.VERSION_NAME, style = sans(12, color = Paper.muted),
+              modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
           }
         }
       }
