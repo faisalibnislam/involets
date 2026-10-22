@@ -39,6 +39,13 @@ snapshot, the space and the waiting acts are in the App Group
 
 ## Signing in
 
+- **Sign in with Apple** (the App Store asks for it beside Google): Apple's own
+  sheet, whose identity token the server checks against Apple's keys
+  (`convex/lib/apple.ts`, provider `apple` in `convex/auth.ts`). An address
+  Apple has verified opens the account that has it; a hidden one arrives as a
+  private relay address and a new account. With `APPLE_SIGNIN_KEY` and
+  `APPLE_SIGNIN_KEY_ID` set on the deployment, the server keeps Apple's refresh
+  token and revokes it when the account is deleted.
 - **Email and password**, then the six-digit code when the account asks for one.
 - **Continue with Google**: `ASWebAuthenticationSession` opens Google with the
   web client and comes back to `involets://auth?code=…`, which Convex Auth's
@@ -49,7 +56,9 @@ snapshot, the space and the waiting acts are in the App Group
   lasts five minutes (`convex/devices.ts`, kind `phone`).
 
 Creating an account and resetting a password stay on the site, where the
-confirmation email is.
+confirmation email is. Deleting one too: the account menu's "Delete account…"
+opens the desk on Settings → Account (`/app?app=settings&tab=account`), which
+is what the App Store asks of an app that can open an account.
 
 ## The look
 

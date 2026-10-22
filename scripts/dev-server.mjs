@@ -37,7 +37,11 @@ async function localConvex() {
   } catch { return; }
   try {
     const local = JSON.parse(await readFile(path.join(ROOT, '.convex/local/default/config.json'), 'utf8'));
-    if (local.adminKey && !process.env.CONVEX_ADMIN_KEY) process.env.CONVEX_ADMIN_KEY = local.adminKey;
+    /* only for a deployment on this Mac: a key left behind by an old local
+       backend, sent to the cloud dev deployment, failed every server-side
+       call (sessions:register answered 500) */
+    const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(process.env.CONVEX_URL || '');
+    if (isLocal && local.adminKey && !process.env.CONVEX_ADMIN_KEY) process.env.CONVEX_ADMIN_KEY = local.adminKey;
   } catch { /* a cloud dev deployment: no local admin key */ }
 }
 await localConvex();

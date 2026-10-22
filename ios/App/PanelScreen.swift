@@ -52,6 +52,7 @@ struct PanelScreen: View {
 private struct Head: View {
   @EnvironmentObject var model: AppModel
   @Environment(\.openURL) private var openURL
+  @State private var confirmDelete = false
 
   var body: some View {
     HStack(spacing: 10) {
@@ -77,6 +78,9 @@ private struct Head: View {
         }
         Button { openURL(model.siteURL) } label: { Label("Open Involets", systemImage: "safari") }
         Button(role: .destructive) { Task { await model.signOut() } } label: { Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
+        Section {
+          Button(role: .destructive) { confirmDelete = true } label: { Label("Delete account…", systemImage: "trash") }
+        }
       } label: {
         HStack(spacing: 9) {
           VStack(alignment: .trailing, spacing: 1) {
@@ -94,6 +98,12 @@ private struct Head: View {
     .frame(maxWidth: 640)
     .frame(maxWidth: .infinity)
     .overlay(alignment: .bottom) { Paper.hairline.frame(height: 1) }
+    .alert("Delete your account?", isPresented: $confirmDelete) {
+      Button("Continue on the site") { openURL(model.deleteAccountURL) }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Your account is deleted in Settings → Account on your desk, which opens next. It removes everything in it: projects, clients, time, invoices and settings.")
+    }
   }
 
   private var first: String {

@@ -69,6 +69,7 @@ targets:
     entitlements:
       path: App/Involets.entitlements
       properties:
+        com.apple.developer.applesignin: [Default]
         com.apple.security.application-groups: [group.com.airlystudio.involets]
         keychain-access-groups: [$(AppIdentifierPrefix)com.airlystudio.involets.shared]
     settings:

@@ -1,9 +1,11 @@
 import SwiftUI
 import AuthenticationServices
+import CryptoKit
 
-/* Signing in, three ways, as the desk and the extension offer them: email and
- * password, Continue with Google (Google's own sheet, back to involets://auth),
- * and Connect from the desk (scan the code in Settings → Time tracking).
+/* Signing in, four ways: Sign in with Apple (Apple's own sheet, which the App
+ * Store asks for beside Google), email and password, Continue with Google
+ * (Google's own sheet, back to involets://auth), and Connect from the desk
+ * (scan the code in Settings → Time tracking).
  * Creating an account and resetting a password stay on the site, where the
  * confirmation mail is. */
 struct SignInView: View {
@@ -15,6 +17,7 @@ struct SignInView: View {
   @State private var error: String?
   @State private var scanning = false
   @State private var googleBusy = false
+  @State private var appleNonce = ""
 
   var body: some View {
     ScrollView {
@@ -25,6 +28,7 @@ struct SignInView: View {
           Text("The same timer as your desk, in your pocket.").font(Face.sans(15)).foregroundStyle(Paper.secondary)
         }
 
+        appleButton
         googleButton
 
         HStack(spacing: 12) {
@@ -69,6 +73,50 @@ struct SignInView: View {
         Task { error = await model.connect(code: code) }
       }
     }
+  }
+
+  /* Apple's own button, drawn as Apple asks (black, its own words and mark),
+     cut to the pill every control here is. */
+  private var appleButton: some View {
+    SignInWithAppleButton(.continue) { request in
+      appleNonce = Self.randomNonce()
+      request.requestedScopes = [.fullName, .email]
+      request.nonce = Self.sha256(appleNonce)
+    } onCompletion: { result in
+      Task { await apple(result) }
+    }
+    .signInWithAppleButtonStyle(.black)
+    .frame(height: 46)
+    .clipShape(Capsule())
+    .disabled(model.busy)
+  }
+
+  private func apple(_ result: Result<ASAuthorization, Error>) async {
+    error = nil
+    switch result {
+    case .failure(let e):
+      if (e as? ASAuthorizationError)?.code == .canceled { return }
+      error = "Signing in with Apple did not work. Try again."
+    case .success(let auth):
+      guard let credential = auth.credential as? ASAuthorizationAppleIDCredential,
+            let tokenData = credential.identityToken, let token = String(data: tokenData, encoding: .utf8) else {
+        error = "Signing in with Apple did not work. Try again."
+        return
+      }
+      let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+      let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }
+      error = await model.appleSignIn(identityToken: token, nonce: appleNonce, code: code, name: name)
+    }
+  }
+
+  private static func randomNonce() -> String {
+    var bytes = [UInt8](repeating: 0, count: 32)
+    _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    return bytes.map { String(format: "%02x", $0) }.joined()
+  }
+
+  private static func sha256(_ text: String) -> String {
+    SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
   }
 
   private var googleButton: some View {

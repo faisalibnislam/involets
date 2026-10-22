@@ -162,7 +162,8 @@ they do not carry `background.js`: their widgets and lock-screen buttons run out
 view can, so each has a native client (`ios/Shared/Client.swift`, `android/.../data/Client.kt`) that follows
 `background.js` rule for rule and calls the same endpoints. Change one, change all three. Outside the app: a
 Live Activity (iOS) or an ongoing notification (Android) with Stop, and a home screen widget on both. Sign-in
-is password plus code, Continue with Google (returning to `involets://auth`, allowed in `convex/auth.ts`), or
+is password plus code, Sign in with Apple on iOS (provider `apple`, `convex/lib/apple.ts`; revocation needs
+`APPLE_SIGNIN_KEY` and `APPLE_SIGNIN_KEY_ID`), Continue with Google (returning to `involets://auth`, allowed in `convex/auth.ts`), or
 Connect a phone: Settings → Time tracking shows `involets://connect?code=…` from `devices:mint` kind `phone`,
 offered only when `/api/config` says `phones` (`PHONE_APPS=on`; the dev server turns it on). Debug builds talk
 to the dev server on `localhost:4321` (Android through `adb reverse`), release builds to www.involets.com.

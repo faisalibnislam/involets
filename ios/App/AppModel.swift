@@ -132,6 +132,11 @@ final class AppModel: ObservableObject {
     return await handle(await Client.shared.connect(code: code))
   }
 
+  func appleSignIn(identityToken: String, nonce: String, code: String?, name: String?) async -> String? {
+    busy = true; defer { busy = false }
+    return await handle(await Client.shared.appleSignIn(identityToken: identityToken, nonce: nonce, code: code, name: name))
+  }
+
   func googleFinish(code: String) async -> String? {
     busy = true; defer { busy = false }
     return await handle(await Client.shared.googleFinish(code: code))
@@ -261,4 +266,7 @@ final class AppModel: ObservableObject {
 
   var siteURL: URL { URL(string: Client.site + "/app")! }
   func appURL(_ app: String) -> URL { URL(string: Client.site + "/app?app=" + app)! }
+  /* Settings → Account on the desk, where an account is deleted (the App
+     Store asks that an app which can open an account can also close one) */
+  var deleteAccountURL: URL { URL(string: Client.site + "/app?app=settings&tab=account")! }
 }

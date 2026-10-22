@@ -21,6 +21,7 @@
     "bcryptjs": "^3.0.3",
     "convex": "^1.46.0",
     "esbuild": "^0.24.2",
+    "jose": "^6.2.12",
     "lucide-static": "0.544.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

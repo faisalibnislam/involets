@@ -212,6 +212,27 @@ actor Client {
     return await gate()
   }
 
+  /* Sign in with Apple: the identity token from Apple's sheet, with the nonce
+     it was asked for (Apple signs only its hash) and the one-time code the
+     server spends for a token it can revoke when the account is deleted. The
+     name comes once, on the first sign-in, and fills an account with none. */
+  func appleSignIn(identityToken: String, nonce: String, code: String?, name: String?) async -> SignInResult {
+    let convexUrl: String
+    do { convexUrl = try await siteConfig() } catch { return .failed("Involets could not be reached. Try again.") }
+    var params: [String: Any] = ["identityToken": identityToken, "nonce": nonce]
+    if let code = code { params["authorizationCode"] = code }
+    if let name = name, !name.isEmpty { params["name"] = name }
+    do {
+      let value = try await convex(convexUrl, kind: "action", path: "auth:signIn", args: ["provider": "apple", "params": params])
+      guard adopt(value, convexUrl: convexUrl, email: nil) else { return .failed("Signing in with Apple did not finish. Try again.") }
+    } catch let e as APIError {
+      return .failed(e.status == nil ? "Involets could not be reached. Try again." : "Signing in with Apple did not work. Try again.")
+    } catch {
+      return .failed("Signing in with Apple did not work. Try again.")
+    }
+    return await gate()
+  }
+
   /* Connect: a one-time code from the desk (Settings → Time tracking shows it
      as a QR, involets://connect?code=…), spent on a sign-in of this phone's
      own. No token ever travels. */

@@ -21,6 +21,13 @@
  *   An address Google has verified opens the account that already has it
  *   (createOrUpdateUser below).
  *
+ *   "apple" — Sign in with Apple in the iPhone and iPad app (October 2026),
+ *   which the App Store asks for beside Continue with Google. The app shows
+ *   Apple's own sheet and sends the identity token it gets; it is checked
+ *   against Apple's keys in convex/lib/apple.ts, and an address Apple has
+ *   verified opens the account that has it, as Google's does. A person who
+ *   hides their address arrives with a private relay one and a new account.
+ *
  * SESSIONS LAST. Convex Auth ends every session after thirty days, active or
  * not, which is the "the Mac app signs me out" complaint on a timer. A sign-
  * in here lasts a year and ends early only after ninety days unused.
@@ -30,6 +37,8 @@ import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials";
+import { createAccount } from "@convex-dev/auth/server";
+import { verifyAppleIdentity } from "./lib/apple";
 import Google from "@auth/core/providers/google";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -155,6 +164,35 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         });
       },
     }),
+    ConvexCredentials({
+      id: "apple",
+      async authorize(params, ctx) {
+        const token = String(params.identityToken || "");
+        if (!token) return null;
+        let who;
+        try {
+          who = await verifyAppleIdentity(token, String(params.nonce || ""));
+        } catch (e) {
+          console.log("apple sign-in refused: " + String((e as Error).message || e));
+          throw new ConvexError("Signing in with Apple did not work. Try again.");
+        }
+        /* Apple gives the name once, to the app, on the first sign-in only */
+        const name = params.name ? String(params.name).trim().slice(0, 80) : "";
+        const { user } = await createAccount(ctx, {
+          provider: "apple",
+          account: { id: who.sub },
+          profile: {
+            ...(who.email ? { email: who.email } : {}),
+            emailVerified: who.emailVerified,
+            ...(name ? { name } : {}),
+          } as never,
+          shouldLinkViaEmail: who.emailVerified,
+        });
+        const code = params.authorizationCode ? String(params.authorizationCode) : "";
+        if (code) await ctx.scheduler.runAfter(0, internal.apple.keep, { userId: user._id, sub: who.sub, code });
+        return { userId: user._id };
+      },
+    }),
   ],
   session: {
     totalDurationMs: SESSION_TOTAL_MS,
@@ -187,10 +225,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
          copies the provider's profile over the person at every sign-in, so
          each Continue with Google would put Google's name back over the one
          set in Involets; here a name is only filled in where there is none.
-       - An address Google has verified also opens an account whose password
-         sign-up was never confirmed, and that account's password is thrown
-         away first. Somebody could have started that sign-up with an address
-         that is not theirs; Google has just shown whose it is.
+       - An address Google or Apple has verified also opens an account whose
+         password sign-up was never confirmed, and that account's password is
+         thrown away first. Somebody could have started that sign-up with an
+         address that is not theirs; Google or Apple has just shown whose it is.
 
        Everything else is as Convex Auth does it: a verified address joins the
        one account that has it, and a new person is set up as before. */
@@ -210,7 +248,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         const confirmed = same.filter((u) => u.emailVerificationTime !== undefined);
         if (confirmed.length === 1) {
           userId = confirmed[0]._id;
-        } else if (confirmed.length === 0 && same.length === 1 && oauth && verified) {
+        } else if (confirmed.length === 0 && same.length === 1 && (oauth || provider.id === "apple") && verified) {
           userId = same[0]._id;
           const passwords = await ctx.db
             .query("authAccounts")

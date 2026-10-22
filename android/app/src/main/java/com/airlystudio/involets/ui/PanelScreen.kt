@@ -21,11 +21,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +100,7 @@ private fun Head(model: AppModel) {
   val context = LocalContext.current
   val snap = model.snapshot
   var open by remember { mutableStateOf(false) }
+  var confirmDelete by remember { mutableStateOf(false) }
   val first = snap.who?.name?.trim()?.split(" ")?.firstOrNull()?.takeIf { it.isNotEmpty() }
     ?: (snap.who?.email ?: snap.email)?.substringBefore('@') ?: "Account"
   val spaceName = if (snap.space.isEmpty()) "Personal" else snap.teams.firstOrNull { it.id == snap.space }?.name ?: "Company"
@@ -149,11 +152,35 @@ private fun Head(model: AppModel) {
               leadingIcon = { Glyph(R.drawable.ic_log_out, 18.dp, Paper.coral) },
               onClick = { open = false; model.signOut() },
             )
+            HorizontalDivider(color = Paper.hairline, modifier = Modifier.padding(vertical = 4.dp))
+            DropdownMenuItem(
+              text = { Text("Delete account…", style = sans(15, color = Paper.coral)) },
+              leadingIcon = { Glyph(R.drawable.ic_trash_2, 18.dp, Paper.coral) },
+              onClick = { open = false; confirmDelete = true },
+            )
           }
         }
       }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Paper.hairline))
+  }
+
+  if (confirmDelete) {
+    AlertDialog(
+      onDismissRequest = { confirmDelete = false },
+      title = { Text("Delete your account?", style = figure(20, FontWeight.Medium)) },
+      text = {
+        Text("Your account is deleted in Settings → Account on your desk, which opens next. It removes everything in it: projects, clients, time, invoices and settings.",
+          style = sans(15, color = Paper.secondary))
+      },
+      confirmButton = {
+        TextButton(onClick = { confirmDelete = false; openTab(context, model.deleteAccountUrl) }) {
+          Text("Continue on the site", style = sans(15, FontWeight.Medium, Paper.coral))
+        }
+      },
+      dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel", style = sans(15)) } },
+      containerColor = Paper.raised,
+    )
   }
 }
 
