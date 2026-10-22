@@ -177,6 +177,11 @@ export async function shutAccess(ctx: MutationCtx, userId: Id<"users">) {
     .query("authAccounts")
     .withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
     .collect();
+  /* Sign in with Apple: Apple is told this app no longer holds the sign-in. */
+  for (const t of await ctx.db.query("appleTokens").withIndex("by_user", (q) => q.eq("userId", userId)).collect()) {
+    await ctx.scheduler.runAfter(0, internal.apple.revoke, { refreshToken: t.refreshToken });
+    await ctx.db.delete(t._id);
+  }
   for (const a of accounts) {
     const codes = await ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", a._id)).collect();
     for (const c of codes) await ctx.db.delete(c._id);

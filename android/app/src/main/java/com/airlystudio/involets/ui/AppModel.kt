@@ -145,8 +145,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
   // MARK: signing in
 
+  /* The desk loads in the model's own scope: the sign-in screen that asked
+     leaves the composition the moment the phase changes, and its scope (and
+     a load running in it) is cancelled with it. */
+  private fun loadAfterSignIn() {
+    phase = Phase.Loading
+    viewModelScope.launch { load() }
+  }
+
   private suspend fun handle(result: SignInResult): String? = when (result) {
-    is SignInResult.SignedIn -> { phase = Phase.Loading; load(); null }
+    is SignInResult.SignedIn -> { loadAfterSignIn(); null }
     is SignInResult.NeedsCode -> { codeReason = result.reason; phase = Phase.NeedsCode; null }
     is SignInResult.Failed -> result.message
   }
@@ -161,7 +169,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
   suspend fun googleFinish(code: String) = busyWhile { handle(Client.googleFinish(code)) }
 
   suspend fun verify(code: String): String? = busyWhile {
-    Client.verify2fa(code) ?: run { phase = Phase.Loading; load(); null }
+    Client.verify2fa(code) ?: run { loadAfterSignIn(); null }
   }
 
   fun signOut() {
@@ -286,4 +294,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
   val siteUrl: String get() = Client.site + "/app"
   fun appUrl(app: String) = Client.site + "/app?app=" + app
+  /* Settings → Account on the desk, where an account is deleted: Google Play
+     asks that an app which can open an account can also close one */
+  val deleteAccountUrl: String get() = Client.site + "/app?app=settings&tab=account"
 }

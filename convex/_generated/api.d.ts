@@ -10,6 +10,7 @@
 
 import type * as account from "../account.js";
 import type * as admin from "../admin.js";
+import type * as apple from "../apple.js";
 import type * as auth from "../auth.js";
 import type * as billing from "../billing.js";
 import type * as crons from "../crons.js";
@@ -17,6 +18,7 @@ import type * as desk from "../desk.js";
 import type * as devices from "../devices.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_apple from "../lib/apple.js";
 import type * as lib_contact from "../lib/contact.js";
 import type * as lib_mail from "../lib/mail.js";
 import type * as lib_totp from "../lib/totp.js";
@@ -39,6 +41,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   admin: typeof admin;
+  apple: typeof apple;
   auth: typeof auth;
   billing: typeof billing;
   crons: typeof crons;
@@ -46,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   devices: typeof devices;
   http: typeof http;
   "lib/access": typeof lib_access;
+  "lib/apple": typeof lib_apple;
   "lib/contact": typeof lib_contact;
   "lib/mail": typeof lib_mail;
   "lib/totp": typeof lib_totp;

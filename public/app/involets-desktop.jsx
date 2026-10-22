@@ -669,13 +669,21 @@ function Desk(props) {
 
      Read ONCE, here, and spent on the way: left in the address bar it would
      reopen the app on every reload, over whatever you had moved on to. */
+  /* &tab= goes with ?app=settings: the phone apps' Delete account opens
+     Settings on its Account tab (/app?app=settings&tab=account). */
+  const linkedTab = React.useRef('');
   const linked = React.useRef(function () {
     var want = '';
-    try { want = new URLSearchParams(window.location.search).get('app') || ''; } catch (e) { return ''; }
+    try {
+      var q = new URLSearchParams(window.location.search);
+      want = q.get('app') || '';
+      linkedTab.current = q.get('tab') || '';
+    } catch (e) { return ''; }
     if (!want) return '';
     try {
       var url = new URL(window.location.href);
       url.searchParams.delete('app');
+      url.searchParams.delete('tab');
       window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     } catch (e) { /* no history to rewrite; the parameter simply stays */ }
     return (ALIAS[want] || want);
@@ -1201,7 +1209,7 @@ function Desk(props) {
   const [installing, setInstalling] = React.useState(null);
   const [sizes, setSizes] = React.useState((saved && saved.sizes) || {});
   const [about, setAbout] = React.useState(null);
-  const [settingsTab, setSettingsTab] = React.useState('business');
+  const [settingsTab, setSettingsTab] = React.useState(linked === 'settings' && linkedTab.current ? linkedTab.current : 'business');
   /* Who this desk belongs to. The auth window records it on the way in; a desk
      opened straight from the seed belongs to the sample account, which is also
      the account the seeded support threads were written by. */

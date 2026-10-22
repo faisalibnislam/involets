@@ -41,6 +41,10 @@ Kotlin and Jetpack Compose, one activity, Android 8 (API 26) and later.
   scanner (Play services' own camera screen, so no camera permission), or the
   phone's camera opens the app with it.
 
+The account menu's "Delete account…" opens the desk on Settings → Account,
+which Google Play asks of an app that can open an account (Continue with Google
+can).
+
 ## Drawings and faces
 
 `scripts/assets.mjs` writes the vector drawables from the site's own files: the

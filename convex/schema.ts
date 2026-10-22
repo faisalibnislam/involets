@@ -586,4 +586,13 @@ export default defineSchema({
     expiresAt: v.number(),
     usedAt: v.optional(v.number()),
   }).index("by_hash", ["codeHash"]),
+
+  /* Sign in with Apple's refresh tokens (convex/apple.ts), kept only so the
+     sign-in can be revoked with Apple when the account is deleted. */
+  appleTokens: defineTable({
+    userId: v.id("users"),
+    sub: v.string(),
+    refreshToken: v.string(),
+    at: v.number(),
+  }).index("by_user", ["userId"]).index("by_sub", ["sub"]),
 });

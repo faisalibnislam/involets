@@ -45,8 +45,11 @@ object Client {
 
   private class Reply(val status: Int, val text: String)
 
-  /* An IOException is the network; anything with a status is the server. */
+  /* An IOException is the network; anything with a status is the server.
+     Debug builds log each request and its answer under the tag "Involets". */
   private suspend fun request(url: String, method: String, body: String?, token: String?): Reply = withContext(Dispatchers.IO) {
+    val began = System.currentTimeMillis()
+    if (BuildConfig.DEBUG) android.util.Log.d("Involets", "→ $method $url")
     val c = URL(url).openConnection() as HttpURLConnection
     try {
       c.requestMethod = method
@@ -61,7 +64,9 @@ object Client {
       }
       val status = c.responseCode
       val stream = if (status >= 400) c.errorStream else c.inputStream
-      Reply(status, stream?.bufferedReader()?.use { it.readText() } ?: "")
+      Reply(status, stream?.bufferedReader()?.use { it.readText() } ?: "").also {
+        if (BuildConfig.DEBUG) android.util.Log.d("Involets", "← $status $method $url ${System.currentTimeMillis() - began}ms")
+      }
     } finally {
       c.disconnect()
     }
