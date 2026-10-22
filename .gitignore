@@ -51,3 +51,10 @@ store/chrome/*.zip
 # by XcodeGen (ios/build.sh), and the build output is rebuilt on every run.
 ios/Involets.xcodeproj/
 ios/build/
+
+# The Android app: Gradle's caches and output, and this machine's SDK path.
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
