@@ -46,3 +46,8 @@ public/app/vendor/
 # The Chrome Web Store package, made by scripts/build-store-assets.mjs; the
 # listing text and images beside it are committed.
 store/chrome/*.zip
+
+# The iPhone and iPad app: the Xcode project is generated from ios/project.yml
+# by XcodeGen (ios/build.sh), and the build output is rebuilt on every run.
+ios/Involets.xcodeproj/
+ios/build/

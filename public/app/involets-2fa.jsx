@@ -112,7 +112,7 @@ function uri(email, secret) {
    Drawn by qrcode-generator, loaded beside the design system. If it is not
    there, the key below it is the enrolment path — every authenticator app
    takes a typed secret, so the flow never depends on the picture. */
-function QR({ text, size }) {
+function QR({ text, size, label, fallback }) {
   const [html, setHtml] = React.useState(null);
   React.useEffect(() => {
     let live = true;
@@ -139,14 +139,14 @@ function QR({ text, size }) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: box, height: box, flex: '0 0 auto', background: 'var(--surface-sunken)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', textAlign: 'center', padding: 12 }}>
         <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-          Type the key instead. Every authenticator app takes one.
+          {fallback || 'Type the key instead. Every authenticator app takes one.'}
         </span>
       </div>
     );
   }
   return (
     <div
-      aria-label="Scan this with your authenticator app"
+      aria-label={label || 'Scan this with your authenticator app'}
       style={{ width: box, height: box, flex: '0 0 auto', padding: 8, background: '#FFFFFF', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--highlight-soft), var(--shadow-xs)' }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
@@ -755,8 +755,88 @@ function DeleteAccount({ onToast }) {
   );
 }
 
+/* ------------------------------------------------------- connect a phone ---
+   Settings → Time tracking. A one-time code (convex/devices.ts, kind 'phone')
+   drawn as involets://connect?code=…, which the iPhone and Android apps scan
+   from their sign-in screen and the phone's own Camera hands to them. It is
+   good once, for five minutes, and a fresh one is a press away; the phone it
+   signs in then shows under Settings → Account → Where you are signed in. */
+function ConnectPhone({ onClose }) {
+  const [state, setState] = React.useState({ phase: 'loading' });
+  const [now, setNow] = React.useState(Date.now());
+  /* Drawn over the whole window, as DeleteAccount's is: in place it would sit
+     at the top of the Settings scroll, out of view from the card below. */
+  const [host, setHost] = React.useState(undefined);
+  const anchor = React.useCallback((el) => { if (el) setHost(el.closest('[data-part="window"]') || null); }, []);
+
+  const mint = React.useCallback(() => {
+    setState({ phase: 'loading' });
+    const auth = window.IVDB && window.IVDB.auth;
+    if (!auth || !auth.deviceCode) { setState({ phase: 'failed', error: 'Connecting a phone needs you to be signed in.' }); return; }
+    auth.deviceCode('phone').then((r) => {
+      if (!r || r.error || !r.code) setState({ phase: 'failed', error: (r && r.error) || 'That did not work. Try again.' });
+      else setState({ phase: 'ready', code: r.code, expiresAt: r.expiresAt });
+    });
+  }, []);
+  React.useEffect(() => { mint(); }, [mint]);
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const left = state.phase === 'ready' ? Math.max(0, Math.ceil((state.expiresAt - now) / 1000)) : 0;
+  const spent = state.phase === 'ready' && left === 0;
+  const clock = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const step = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.55, color: 'var(--text-secondary)' };
+
+  if (host === undefined) return <span ref={anchor} style={{ display: 'none' }} />;
+  const modal = (
+    <Modal
+      open
+      width={560}
+      title="Connect a phone"
+      description="Sign in Involets on your iPhone, iPad or Android phone without typing a password."
+      onClose={onClose}
+      footer={(
+        <React.Fragment>
+          {spent || state.phase === 'failed' ? <Button variant="secondary" iconLeft="refresh-cw" onClick={mint}>New code</Button> : null}
+          <Button variant="ghost" onClick={onClose}>Done</Button>
+        </React.Fragment>
+      )}
+    >
+      {state.phase === 'failed' ? (
+        <Alert tone="danger" title="No code this time">{state.error}</Alert>
+      ) : (
+        <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ position: 'relative', opacity: spent ? 0.25 : 1 }}>
+            {state.phase === 'ready'
+              ? <QR text={'involets://connect?code=' + state.code} size={196} label="Scan this with Involets on your phone" fallback="The square could not be drawn. Sign in on the phone with your email instead." />
+              : <div style={{ width: 196, height: 196, background: 'var(--surface-sunken)', borderRadius: 'var(--radius-md)' }} />}
+          </div>
+          <div style={{ flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {['Open Involets on your phone.', 'Press Connect from your desk.', 'Point the camera at this square.'].map((t, i) => (
+                <li key={i} style={{ ...step, display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                  <span style={{ flex: '0 0 auto', width: 22, height: 22, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--surface-sunken)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{i + 1}</span>
+                  {t}
+                </li>
+              ))}
+            </ol>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: spent ? 'var(--text-title)' : 'var(--text-muted)' }}>
+              {state.phase !== 'ready' ? 'Making a code…' : spent ? 'This code has run out. Make a new one.' : 'Works once, for the next ' + clock + '.'}
+            </span>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+  return host && window.ReactDOM && window.ReactDOM.createPortal ? window.ReactDOM.createPortal(modal, host) : modal;
+}
+
 /* Filled IN PLACE, not assigned — see the note on namespaces in CLAUDE.md. */
 Object.assign(window.IV2FA, {
+  QR: QR,
+  ConnectPhone: ConnectPhone,
   SecurityPanel: SecurityPanel,
   Sessions: Sessions,
   PasswordForm: PasswordForm,

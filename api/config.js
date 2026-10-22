@@ -20,6 +20,10 @@ export default function handler(req, res) {
        screen, and everybody else would meet "Access blocked". Set
        GOOGLE_SIGNIN=on in the Production environment and redeploy. */
     google: process.env.GOOGLE_SIGNIN === 'on',
+    /* The iPhone and Android apps (ios/, android/): Settings → Time tracking
+       offers Connect a phone only once they can be installed. Set
+       PHONE_APPS=on in the Production environment when they are. */
+    phones: process.env.PHONE_APPS === 'on',
     /* Staging shares production's data on purpose; the desk draws a banner
        so nobody forgets which one they are in. */
     env: process.env.INVOLETS_ENV === 'staging' ? 'staging' : 'production',

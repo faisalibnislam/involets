@@ -1,0 +1,116 @@
+# Involets for iPhone and iPad.
+#
+# XcodeGen describes the project so the repository holds a file a person can
+# read; `xcodegen generate` (run by ios/build.sh) writes Involets.xcodeproj
+# from it. Edit this, never the .xcodeproj.
+#
+# Two targets share Shared/: the app, and the widget extension that draws the
+# home screen widget and the Live Activity. Both reach the account through the
+# same client (Shared/Client.swift) and the same sign-in, kept in a keychain
+# group the two share.
+name: Involets
+options:
+  bundleIdPrefix: com.airlystudio
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: 7K32QQ2FX8
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    SWIFT_STRICT_CONCURRENCY: minimal
+  configs:
+    Debug:
+      # The dev server on this Mac, which the simulator reaches as localhost.
+      INVOLETS_SITE: "http://localhost:4321"
+    Release:
+      INVOLETS_SITE: "https://www.involets.com"
+targets:
+  Involets:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+      - path: Assets.xcassets
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Involets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        InvoletsSite: $(INVOLETS_SITE)
+        InvoletsKeychainGroup: $(AppIdentifierPrefix)com.airlystudio.involets.shared
+        CFBundleURLTypes:
+          - CFBundleURLName: com.airlystudio.involets
+            CFBundleURLSchemes: [involets]
+        NSCameraUsageDescription: Involets uses the camera to scan the code on your desk, so you can sign in without a password.
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchPaper
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIUserInterfaceStyle: Light
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: App/Involets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.airlystudio.involets]
+        keychain-access-groups: [$(AppIdentifierPrefix)com.airlystudio.involets.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    dependencies:
+      - target: InvoletsWidgets
+    postBuildScripts:
+      - name: The site's fonts and avatars
+        script: '"$SRCROOT/scripts/resources.sh"'
+        basedOnDependencyAnalysis: false
+
+  InvoletsWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+      - path: Assets.xcassets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Involets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        InvoletsSite: $(INVOLETS_SITE)
+        InvoletsKeychainGroup: $(AppIdentifierPrefix)com.airlystudio.involets.shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Widgets/InvoletsWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.airlystudio.involets]
+        keychain-access-groups: [$(AppIdentifierPrefix)com.airlystudio.involets.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets.widgets
+    postBuildScripts:
+      - name: The site's fonts
+        script: '"$SRCROOT/scripts/resources.sh"'
+        basedOnDependencyAnalysis: false

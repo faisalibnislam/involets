@@ -1269,6 +1269,8 @@ window.IVDB = window.IVDB || {};
     },
     /* Whether to offer it at all (api/config.js, GOOGLE_SIGNIN). */
     googleOn: function () { return !!(cfg && cfg.google); },
+    /* Whether the phone apps exist yet (api/config.js, PHONE_APPS). */
+    phonesOn: function () { return !!(cfg && cfg.phones); },
     /* What went wrong on the way back from Google, once. */
     takeGoogleError: function () {
       var e = window.IVDB.googleError || '';
@@ -1827,12 +1829,12 @@ window.IVDB = window.IVDB || {};
       return true;
     },
 
-    /* A one-time code for the Mac app or the toolbar extension, which it
-       spends on a sign-in of its own (convex/devices.ts). */
+    /* A one-time code for the Mac app, the toolbar extension or a phone,
+       which it spends on a sign-in of its own (convex/devices.ts). */
     deviceCode: async function (kind) {
       await ready;
       if (!client || !session) return { error: 'Sign in first.' };
-      try { return await client.mutation('devices:mint', { kind: kind === 'mac' ? 'mac' : 'extension' }); }
+      try { return await client.mutation('devices:mint', { kind: kind === 'mac' || kind === 'phone' ? kind : 'extension' }); }
       catch (e) { return { error: said(e, 'That did not work. Try again.') }; }
     },
 
