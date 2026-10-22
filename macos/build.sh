@@ -124,9 +124,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc signature. Enough for this Mac to run it and for WKWebView to load
-# local files; a build for anybody else needs a Developer ID and notarising.
-codesign --force --deep --sign - "$APP" 2>/dev/null || echo "  (unsigned — fine for running it here)"
+# Signed with the Apple Development certificate of team 7K32QQ2FX8, so every
+# build keeps the same code identity (macOS keys login items and Keychain trust
+# to it). SIGN_IDENTITY overrides it; without the certificate the build falls
+# back to an ad-hoc signature, which runs on this Mac only. A build for anybody
+# else still needs the team's Developer ID and notarising.
+SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Apple Development: Abu Mohammad Faisal ([^"]*)\)".*/\1/p' | head -1)}"
+if [ -n "$SIGN_IDENTITY" ]; then
+  codesign --force --deep --sign "$SIGN_IDENTITY" "$APP" >/dev/null 2>&1 || { echo "  signing with \"$SIGN_IDENTITY\" failed" >&2; exit 1; }
+  echo "→ signed: $SIGN_IDENTITY"
+else
+  echo "  (no Apple Development certificate for team 7K32QQ2FX8 — signing ad hoc)"
+  codesign --force --deep --sign - "$APP" 2>/dev/null || echo "  (unsigned — fine for running it here)"
+fi
 
 echo "→ $APP"
 du -sh "$APP" | sed 's/^/  /'

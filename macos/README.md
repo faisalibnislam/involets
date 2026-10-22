@@ -245,8 +245,10 @@ then quietly does nothing is worse than one that explains itself.
 open build/Involets.app
 ```
 
-Needs Xcode's Swift toolchain. The signature is ad-hoc, which is enough to
-run it on the machine that built it.
+Needs Xcode's Swift toolchain. It is signed with the Apple Development
+certificate of team 7K32QQ2FX8 (`SIGN_IDENTITY` overrides it; ad hoc when the
+certificate is missing), which keeps the same code identity from build to
+build.
 
 ### Checking a build without clicking it
 
@@ -332,9 +334,10 @@ the same drawing the PWA and the extension use — through `sips` and
 
 ## Two things to know before shipping it to anybody else
 
-**It is not notarised.** An ad-hoc signature runs here and nowhere else.
-Distributing it means a Developer ID certificate, `codesign --options
-runtime`, and `notarytool submit`. Until then it is a build for you.
+**It is not notarised.** A development signature runs on the team's Macs and
+nowhere else. Distributing it means the team's Developer ID Application
+certificate (7K32QQ2FX8), `codesign --options runtime`, and `notarytool
+submit`. Until then it is a build for you.
 
 **The handoff uses a custom URL scheme.** `connect.html` hands the session to
 `involets://connect?session=…`, and the app checks a nonce it minted itself,
