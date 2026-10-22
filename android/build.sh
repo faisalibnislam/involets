@@ -25,7 +25,7 @@ if [ "$WANTED" = "--release" ]; then
     echo "The upload key's password is not in the Keychain (involets-android-upload)."; exit 1; }
   export INVOLETS_UPLOAD_PASSWORD
   echo "→ the release bundle, signed with the upload key"
-  ./gradlew -q bundleRelease
+  ./gradlew -q bundleRelease -PversionCode="$(date -u +%y%m%d%H)"
   echo "✓ app/build/outputs/bundle/release/app-release.aab"
   exit 0
 fi
