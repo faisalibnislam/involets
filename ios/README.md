@@ -79,9 +79,13 @@ ios/build.sh --export
 ios/build.sh --upload
 ```
 
-These make a signed Release archive (team `7K32QQ2FX8`, automatic signing, the
-App Store Connect API key, build number from the time), export the `.ipa`, or
-send it to App Store Connect for TestFlight. Uploading is a release: run it on
+These make a signed Release archive (team `7K32QQ2FX8`, automatic signing,
+build number from the time), export the `.ipa` (Apple Distribution), or send it
+to App Store Connect for TestFlight. Archiving and exporting sign through the
+Apple Account signed in to Xcode: automatic signing has to register the App
+Group and make a development profile (which needs an iPhone or iPad registered
+to the team), and Xcode's signing service refused to do that for the App Store
+Connect API key. The upload uses the key. Uploading is a release: run it on
 purpose.
 
 ## Testing
