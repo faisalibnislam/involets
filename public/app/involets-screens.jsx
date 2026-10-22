@@ -3921,6 +3921,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
   const photoInput = React.useRef(null);
   const IV = window.IV;
   const [, bumpDefaults] = React.useReducer((n) => n + 1, 0);
+  const [connectPhone, setConnectPhone] = React.useState(false);
 
   /* Read off window at call time, not captured: this file is evaluated while
      the page is still assembling and the session arrives after it. */
@@ -4358,6 +4359,26 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 </div>
               </Card>
             ) : null}
+            {/* The phone apps (ios/, android/), once they can be installed:
+                api/config.js says so (PHONE_APPS). A phone signs in with its
+                own email and password too; this is the way without typing. */}
+            {auth && auth.phonesOn && auth.phonesOn() ? (
+              <Card padding="lg" tint="sky">
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, flexWrap: 'wrap' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 52, height: 52, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid rgb(var(--shadow-ink) / .10)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
+                    <Icon name="smartphone" size={28} color="var(--ink-sky)" />
+                  </span>
+                  <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                    <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Phone and tablet</h2>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>The same timer on iPhone, iPad and Android, with the running time on your lock screen. Sign in there with your email, or connect it from here with a code.</p>
+                    <Button size="md" iconLeft="qr-code" onClick={() => setConnectPhone(true)}>Connect a phone</Button>
+                  </div>
+                </div>
+              </Card>
+            ) : null}
+            {connectPhone && window.IV2FA && window.IV2FA.ConnectPhone
+              ? <window.IV2FA.ConnectPhone onClose={() => setConnectPhone(false)} />
+              : null}
           </div>
         ) : tab === 'profile' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>

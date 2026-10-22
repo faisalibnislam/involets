@@ -171,6 +171,9 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         .filter((u): u is string => !!u)
         .map((u) => u.replace(/\/$/, ""));
       if (redirectTo.startsWith("/") || redirectTo.startsWith("?")) return allowed[0] + redirectTo;
+      /* the iPhone and Android apps: Google's answer comes back to the app
+         itself, which spends the code with the verifier it kept */
+      if (redirectTo === "involets://auth") return redirectTo;
       for (const base of allowed) {
         const after = redirectTo[base.length];
         if (redirectTo.startsWith(base) && (after === undefined || after === "/" || after === "?")) return redirectTo;

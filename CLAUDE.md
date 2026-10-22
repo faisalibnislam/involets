@@ -154,6 +154,21 @@ desk or the API would break older Mac apps; apps below it show a red strip that 
 be put off, an alert, and "Update" in the menu bar. The macos README has the details and
 how to test an update locally.
 
+## The phone apps
+
+`ios/` (SwiftUI, iPhone and iPad, iOS 17+) and `android/` (Kotlin and Compose, Android 8+) are the
+timer and nothing the Chrome extension does not do, both `com.airlystudio.involets`. Unlike the Mac app
+they do not carry `background.js`: their widgets and lock-screen buttons run outside the app, where no web
+view can, so each has a native client (`ios/Shared/Client.swift`, `android/.../data/Client.kt`) that follows
+`background.js` rule for rule and calls the same endpoints. Change one, change all three. Outside the app: a
+Live Activity (iOS) or an ongoing notification (Android) with Stop, and a home screen widget on both. Sign-in
+is password plus code, Continue with Google (returning to `involets://auth`, allowed in `convex/auth.ts`), or
+Connect a phone: Settings → Time tracking shows `involets://connect?code=…` from `devices:mint` kind `phone`,
+offered only when `/api/config` says `phones` (`PHONE_APPS=on`; the dev server turns it on). Debug builds talk
+to the dev server on `localhost:4321` (Android through `adb reverse`), release builds to www.involets.com.
+`ios/build.sh` and `android/build.sh` build, sign and package; their READMEs have the rest. Uploads to
+TestFlight and Play are asked for every time.
+
 ## Conventions that matter
 
 - **Inline styles only.** No stylesheets or CSS classes in DC templates. The only CSS lives in

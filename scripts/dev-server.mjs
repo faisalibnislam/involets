@@ -32,6 +32,8 @@ async function localConvex() {
     /* Continue with Google is on here (api/config.js): the dev deployment's
        Google client works for the app's test users. */
     if (!process.env.GOOGLE_SIGNIN) process.env.GOOGLE_SIGNIN = 'on';
+    /* And so is Connect a phone, for the apps built in ios/ and android/. */
+    if (!process.env.PHONE_APPS) process.env.PHONE_APPS = 'on';
   } catch { return; }
   try {
     const local = JSON.parse(await readFile(path.join(ROOT, '.convex/local/default/config.json'), 'utf8'));

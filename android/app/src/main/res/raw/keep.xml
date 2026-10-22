@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The avatars are found by name (AvatarView: "avatar_" + the account's id),
+     which the release build's resource shrinker cannot see. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/avatar_*" />

@@ -20,9 +20,12 @@ import { SESSION_TOTAL_MS } from "./auth";
 
 const CODE_LIFE_MS = 5 * 60 * 1000;
 
-/* Called by the connect page, from a signed-in desk. */
+/* Called by the connect page, from a signed-in desk, and by Settings → Time
+   tracking for a phone: the iPhone and Android apps scan the code from a QR
+   (involets://connect?code=…) and spend it the same way. */
+const LABEL = { mac: "Involets for Mac", extension: "Chrome extension", phone: "Involets on a phone" } as const;
 export const mint = mutation({
-  args: { kind: v.union(v.literal("mac"), v.literal("extension")) },
+  args: { kind: v.union(v.literal("mac"), v.literal("extension"), v.literal("phone")) },
   handler: async (ctx, { kind }) => {
     const who = await requireTrusted(ctx);
     const code = randomToken(32);
@@ -30,7 +33,7 @@ export const mint = mutation({
       codeHash: await sha256(code),
       userId: who.userId,
       fromSession: who.sessionId,
-      label: kind === "mac" ? "Involets for Mac" : "Chrome extension",
+      label: LABEL[kind],
       kind,
       expiresAt: Date.now() + CODE_LIFE_MS,
     });

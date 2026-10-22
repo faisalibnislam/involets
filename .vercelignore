@@ -14,3 +14,8 @@ scripts/*
 # extension/ is deliberately NOT ignored: build-extension.mjs reads it. Nothing
 # here is served either way — vercel.json sets outputDirectory to public, so the
 # site is only ever what that folder contains.
+
+# The phone apps: built on this Mac (ios/build.sh, android/build.sh), never by
+# a deploy, and nothing in them is served.
+ios/
+android/

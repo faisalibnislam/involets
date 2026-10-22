@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widget (live/TimerWidget.kt). A launcher draws this from
+     XML in its own process, so only the views RemoteViews allows are here:
+     the empty FrameLayouts are the spacers a View would have been. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_background"
+  android:orientation="vertical"
+  android:padding="14dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <ImageView
+      android:layout_width="16dp"
+      android:layout_height="16dp"
+      android:contentDescription="@string/app_name"
+      android:src="@drawable/mark"
+      android:tint="#FF000000" />
+    <FrameLayout
+      android:layout_width="0dp"
+      android:layout_height="1dp"
+      android:layout_weight="1" />
+    <ImageView
+      android:id="@+id/dot"
+      android:layout_width="10dp"
+      android:layout_height="10dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/widget_dot"
+      android:visibility="gone" />
+  </LinearLayout>
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+
+  <TextView
+    android:id="@+id/label"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:fontFamily="@font/inter_medium"
+    android:letterSpacing="0.04"
+    android:maxLines="1"
+    android:text="@string/today"
+    android:textColor="#FF616161"
+    android:textSize="11sp" />
+
+  <TextView
+    android:id="@+id/total"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFamily="@font/inter_tight_regular"
+    android:text="0:00"
+    android:textColor="#FF000000"
+    android:textSize="28sp" />
+
+  <Chronometer
+    android:id="@+id/chrono"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFamily="@font/inter_tight_regular"
+    android:textColor="#FF000000"
+    android:textSize="26sp"
+    android:visibility="gone" />
+
+  <TextView
+    android:id="@+id/project"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:fontFamily="@font/inter_medium"
+    android:maxLines="1"
+    android:textColor="#FF474747"
+    android:textSize="13sp"
+    android:visibility="gone" />
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+
+  <LinearLayout
+    android:id="@+id/action"
+    android:layout_width="match_parent"
+    android:layout_height="34dp"
+    android:background="@drawable/widget_button"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/action_text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:drawablePadding="6dp"
+      android:fontFamily="@font/inter_medium"
+      android:gravity="center_vertical"
+      android:text="@string/start"
+      android:textColor="#FFFFFFFF"
+      android:textSize="13sp" />
+  </LinearLayout>
+</LinearLayout>
