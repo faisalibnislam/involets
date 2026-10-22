@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const SITE = 'https://www.involets.com';
+/* The one version every platform shares (version.json, scripts/version.mjs). */
+export const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).version;
 export const OG_IMAGE = SITE + '/icons/og.jpg?v=2';
 export const APP = '/app';
 /* The sign-up and sign-in links. Both open /app, which for somebody signed
@@ -188,7 +190,7 @@ function footer() {
       </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
-      <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+      <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version ${VERSION}</span>
       <span>Made for people who bill by the hour.</span>
     </div>
   </div>

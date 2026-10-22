@@ -898,6 +898,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     menu.addItem(prefs)
 
     menu.addItem(.separator())
+    /* the one version every platform shares (version.json) */
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    let shown = NSMenuItem(title: "Version " + version, action: nil, keyEquivalent: "")
+    shown.isEnabled = false
+    menu.addItem(shown)
     let quit = NSMenuItem(title: "Quit Involets", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     menu.addItem(quit)
 

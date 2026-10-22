@@ -87,7 +87,9 @@ sips -z 1024 1024 "$SRC" --out "$ICONSET/icon_512x512@2x.png" >/dev/null 2>&1
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Involets.icns"
 rm -rf "$ICONSET"
 
-VERSION="$(node -p "require('$ROOT/extension/manifest.json').version")"
+# The one version (version.json, written by scripts/version.mjs): the manifest's
+# version_name is it as people see it, 1.13.00; its version is Chrome's copy.
+VERSION="$(node -p "const m = require('$ROOT/extension/manifest.json'); m.version_name || m.version")"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

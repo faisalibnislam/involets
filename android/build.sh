@@ -31,7 +31,7 @@ if [ "$WANTED" = "--release" ]; then
 fi
 
 echo "→ a debug build (it talks to the dev server on localhost:4321)"
-./gradlew -q assembleDebug
+./gradlew -q assembleDebug -PversionCode="$(date -u +%y%m%d%H)"
 if "$ADB" get-state >/dev/null 2>&1; then
   # The app asks for localhost:4321; on the device that is this Mac.
   "$ADB" reverse tcp:4321 tcp:4321 >/dev/null

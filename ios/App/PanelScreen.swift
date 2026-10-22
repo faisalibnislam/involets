@@ -80,6 +80,9 @@ private struct Head: View {
         Button(role: .destructive) { Task { await model.signOut() } } label: { Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
         Section {
           Button(role: .destructive) { confirmDelete = true } label: { Label("Delete account…", systemImage: "trash") }
+          /* the one version every platform shares (version.json); a Text in
+             a menu is a row nobody can press */
+          Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
         }
       } label: {
         HStack(spacing: 9) {

@@ -1,9 +1,9 @@
 {
-  "version": "1.2.2",
+  "version": "1.13.00",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "5a5b59ca0e9fd8d65ef7fbc568fac3753d71d514053195c66612f3185e7c36b6",
-  "size": 2134260,
-  "released": "2026-10-16",
-  "notes": "A small fix behind the scenes, made while getting the Chrome extension ready for the Chrome Web Store. Nothing changes in the panel."
+  "sha256": "ce43b47f6ccf8a597f0da21862817d3ed47c2989a0e9d3563c622ecad378e35d",
+  "size": 2136610,
+  "released": "2026-10-22",
+  "notes": "Involets has one version number on every platform now, 1.13.00, and the menu bar menu shows it."
 }
