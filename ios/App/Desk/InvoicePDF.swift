@@ -8,8 +8,20 @@ enum InvoicePDF {
   @MainActor
   static func file(_ inv: InvoiceRow, desk: Desk) -> URL? {
     let data = render(inv, desk: desk)
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(inv.id.replacingOccurrences(of: "/", with: "-") + ".pdf")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName(inv))
     do { try data.write(to: url); return url } catch { return nil }
+  }
+
+  /* "Project name - Date - Invoice ID.pdf", as the desk names it
+     (IVPDF.fileName): the day it was issued, characters a file system
+     refuses left out. */
+  static func fileName(_ inv: InvoiceRow) -> String {
+    let bad = CharacterSet(charactersIn: "/\\:*?\"<>|")
+    let parts = [inv.project, inv.issued ?? "", inv.id.isEmpty ? "invoice" : inv.id].map { part in
+      part.components(separatedBy: bad).joined(separator: " ")
+        .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }.filter { !$0.isEmpty }
+    return (parts.isEmpty ? "invoice" : parts.joined(separator: " - ")) + ".pdf"
   }
 
   @MainActor
