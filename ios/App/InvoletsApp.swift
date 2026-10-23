@@ -1,10 +1,13 @@
 import SwiftUI
 
-/* Involets for iPhone and iPad: the timer, and nothing the Chrome extension
- * does not do. */
+/* Involets for iPhone and iPad: the desk's phone home, native — the timer,
+ * and the desk's own apps (1.14.00). */
 @main
 struct InvoletsApp: App {
   @StateObject private var model = AppModel()
+  @StateObject private var desk = Desk.shared
+  @StateObject private var home = Home()
+  @StateObject private var nav = Nav()
   @Environment(\.scenePhase) private var scenePhase
 
   init() { Face.register() }
@@ -13,6 +16,9 @@ struct InvoletsApp: App {
     WindowGroup {
       Root()
         .environmentObject(model)
+        .environmentObject(desk)
+        .environmentObject(home)
+        .environmentObject(nav)
         .environment(\.colorScheme, .light)
         .tint(Paper.title)
         .task { await model.load() }
@@ -43,7 +49,7 @@ private struct Root: View {
     case .needsCode:
       CodeView()
     case .ready:
-      PanelScreen()
+      Shell()
     }
   }
 }

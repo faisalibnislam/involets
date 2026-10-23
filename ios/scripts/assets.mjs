@@ -25,7 +25,21 @@ export const ICONS = [
   'chevron-left', 'chevron-right', 'chevron-down', 'play', 'square', 'ellipsis', 'plus', 'clock', 'timer',
   'calendar', 'folder-plus', 'cloud-off', 'log-out', 'x', 'check', 'building-2', 'user', 'scan-qr-code',
   'external-link', 'trash-2', 'pencil', 'refresh-cw', 'circle-alert', 'mail', 'key-round',
+  /* 1.14.00: the desk's apps on the phone */
+  'house', 'bell', 'search', 'share', 'send', 'circle-check', 'undo-2', 'archive', 'file-text', 'download',
+  'minus', 'chevrons-up-down', 'lock', 'image', 'paperclip', 'arrow-up', 'list-filter', 'rotate-ccw', 'users',
+  'folder', 'receipt-text', 'circle-dollar-sign', 'arrow-right', 'layout-grid', 'triangle-alert', 'repeat',
 ];
+
+/* The desk's app icons (FLAT in public/app/involets-icons.jsx): each app's
+   Phosphor duotone glyph, read out of that file so the phone draws exactly
+   the desk's, as a template whose body is the ink at 35%. The round tile is
+   drawn in Swift (AppTile), in the same colour as the desk's. */
+export const APPS = {
+  dashboard: 'squares-four', time: 'clock', projects: 'folder-simple', clients: 'users', invoices: 'receipt',
+  reports: 'chart-bar', search: 'magnifying-glass', brand: 'paint-brush', support: 'lifebuoy', settings: 'gear-six',
+  trash: 'trash',
+};
 
 const json = (o) => JSON.stringify(o, null, 2) + '\n';
 const info = { author: 'xcode', version: 1 };
@@ -89,6 +103,24 @@ for (const [name, file] of [['wordmark', 'involets-full.svg'], ['mark', 'involet
   await writeFile(path.join(dir, 'Contents.json'), json({
     images: [{ filename: 'google-g.svg', idiom: 'universal' }], info, properties: { 'preserves-vector-representation': true },
   }));
+}
+
+{
+  const src = await readFile(path.join(ROOT, 'public/app/involets-icons.jsx'), 'utf8');
+  const table = (name) => {
+    const at = src.indexOf('const ' + name + ' = {');
+    const end = src.indexOf('\n};', at);
+    /* an object literal of strings, as written there */
+    return new Function('return ' + src.slice(src.indexOf('{', at), end + 2))();
+  };
+  const flat = table('FLAT_GLYPH');
+  const duo = table('DUO_GLYPH');
+  for (const [app, glyph] of Object.entries(APPS)) {
+    const paths = duo[glyph]
+      ? `<path d="${duo[glyph][0]}" fill="#000000" fill-opacity=".35"/><path d="${duo[glyph][1]}" fill="#000000"/>`
+      : `<path d="${flat[glyph]}" fill="#000000"/>`;
+    await imageset('app-' + app, `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">${paths}</svg>`);
+  }
 }
 
 const paper = path.join(OUT, 'LaunchPaper.colorset');
