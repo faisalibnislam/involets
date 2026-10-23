@@ -20,9 +20,8 @@ struct SignInView: View {
   @State private var appleNonce = ""
 
   var body: some View {
-    ScrollView {
+    WallCard {
       VStack(alignment: .leading, spacing: 18) {
-        Wordmark(height: 24).padding(.bottom, 10)
         VStack(alignment: .leading, spacing: 6) {
           Text("Sign in to track time").font(Face.figure(26, .medium)).foregroundStyle(Paper.title)
           Text("The same timer as your desk, in your pocket.").font(Face.sans(15)).foregroundStyle(Paper.secondary)
@@ -60,13 +59,7 @@ struct SignInView: View {
         .buttonStyle(Press())
         .padding(.top, 4)
       }
-      .padding(24)
-      .frame(maxWidth: 460)
-      .frame(maxWidth: .infinity)
-      .padding(.top, UIDeviceShim.isPad ? 120 : 0)
     }
-    .background(Paper.raised)
-    .scrollDismissesKeyboard(.interactively)
     .sheet(isPresented: $scanning) {
       ScannerSheet { code in
         scanning = false
@@ -142,7 +135,11 @@ struct SignInView: View {
     defer { googleBusy = false }
     do {
       let start = try await Client.shared.googleStart()
-      let back = try await webAuth.authenticate(using: start, callbackURLScheme: "involets", preferredBrowserSession: .shared)
+      /* Safari's own sign-in sheet, inside the app: straight to Google's
+         page. `.shared` meant the person's default browser, and a browser
+         that asks you to sign in to it first put its own Apple / Google /
+         email page in front of Google's. */
+      let back = try await webAuth.authenticate(using: start, callbackURLScheme: "involets")
       error = await model.open(back)
     } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
       return
@@ -161,28 +158,65 @@ struct CodeView: View {
   @State private var error: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      Wordmark(height: 24).padding(.bottom, 10)
-      Glyph(name: "key-round", size: 22)
-        .frame(width: 48, height: 48)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.lavender))
-      Text("Enter the code from your authenticator app").font(Face.figure(24, .medium)).foregroundStyle(Paper.title)
-      Text(model.codeReason ?? "This sign-in looks new, so your account asks for a code. This " + (UIDeviceShim.isPad ? "iPad" : "phone") + " is then trusted for thirty days.")
-        .font(Face.sans(15)).foregroundStyle(Paper.secondary).fixedSize(horizontal: false, vertical: true)
-      Field(label: "Code", text: $code, placeholder: "123 456", keyboard: .numberPad, content: .oneTimeCode)
-      if let error = error {
-        Text(error).font(Face.sans(14)).foregroundStyle(Paper.coral)
+    WallCard {
+      VStack(alignment: .leading, spacing: 18) {
+        Glyph(name: "key-round", size: 22)
+          .frame(width: 48, height: 48)
+          .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.lavender))
+        Text("Enter the code from your authenticator app").font(Face.figure(24, .medium)).foregroundStyle(Paper.title)
+        Text(model.codeReason ?? "This sign-in looks new, so your account asks for a code. This " + (UIDeviceShim.isPad ? "iPad" : "phone") + " is then trusted for thirty days.")
+          .font(Face.sans(15)).foregroundStyle(Paper.secondary).fixedSize(horizontal: false, vertical: true)
+        Field(label: "Code", text: $code, placeholder: "123 456", keyboard: .numberPad, content: .oneTimeCode)
+        if let error = error {
+          Text(error).font(Face.sans(14)).foregroundStyle(Paper.coral)
+        }
+        PillButton(title: "Continue", style: .primary, full: true, busy: model.busy) {
+          Task { error = await model.verify(code) }
+        }
+        .disabled(code.filter(\.isNumber).count < 6)
+        PillButton(title: "Sign out", style: .ghost, full: true) { Task { await model.signOut() } }
       }
-      PillButton(title: "Continue", style: .primary, full: true, busy: model.busy) {
-        Task { error = await model.verify(code) }
-      }
-      .disabled(code.filter(\.isNumber).count < 6)
-      PillButton(title: "Sign out", style: .ghost, full: true) { Task { await model.signOut() } }
-      Spacer()
     }
-    .padding(24)
-    .frame(maxWidth: 460)
-    .frame(maxWidth: .infinity)
-    .background(Paper.raised)
+  }
+}
+
+/* The web's sign-in screen (SignInScreen in involets-auth.jsx), on a phone
+ * and a tablet: the wallpaper, Involets Bliss, under one white card with the
+ * wordmark at its top left. It comes in as the web's power-on screen does:
+ * the field soft and a little near, settling sharp, and the card zooming in
+ * over it. */
+struct WallCard<Content: View>: View {
+  @ViewBuilder var content: () -> Content
+  @State private var shown = false
+
+  var body: some View {
+    ZStack {
+      Wallpaper()
+        .scaleEffect(shown ? 1 : 1.14)
+        .blur(radius: shown ? 0 : 18)
+        .animation(.easeOut(duration: 1.3), value: shown)
+        .ignoresSafeArea()
+      GeometryReader { geo in
+        ScrollView(showsIndicators: false) {
+          VStack(alignment: .leading, spacing: 22) {
+            Wordmark(height: 22)
+            content()
+          }
+          .padding(.horizontal, UIDeviceShim.isPad ? 32 : 24)
+          .padding(.top, 28).padding(.bottom, 26)
+          .frame(maxWidth: 440)
+          .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Paper.raised)
+            .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
+            .shadow(color: .black.opacity(0.16), radius: 30, y: 16))
+          .scaleEffect(shown ? 1 : 0.86)
+          .opacity(shown ? 1 : 0)
+          .animation(.spring(response: 0.62, dampingFraction: 0.82).delay(0.35), value: shown)
+          .padding(.horizontal, 16)
+          .frame(maxWidth: .infinity, minHeight: geo.size.height)
+        }
+        .scrollDismissesKeyboard(.interactively)
+      }
+    }
+    .onAppear { shown = true }
   }
 }
