@@ -47,8 +47,8 @@ struct MenuCard: View {
           } else {
             Button {
               close()
-              /* after the card has gone, so a sheet the act opens is not refused */
-              DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { item.action() }
+              /* after the card has gone */
+              DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { item.action() }
             } label: {
               HStack(spacing: 12) {
                 if let icon = item.icon {
@@ -71,9 +71,6 @@ struct MenuCard: View {
       .padding(.vertical, 6)
     }
     .scrollBounceBehavior(.basedOnSize)
-    .frame(width: 300)
-    .frame(maxHeight: 460)
-    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -83,19 +80,101 @@ private struct MenuRowStyle: ButtonStyle {
   }
 }
 
-extension View {
-  /* A popover drawn on our paper, never in glass, on iPhone too. */
-  func paperPopover<C: View>(isPresented: Binding<Bool>, arrowEdge: Edge = .top, @ViewBuilder content: @escaping () -> C) -> some View {
-    popover(isPresented: isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: arrowEdge) {
-      content()
-        .presentationCompactAdaptation(.popover)
-        .presentationBackground(Paper.raised)
+// MARK: - the floating layer
+
+/* Menus and pickers float on a layer of our own, over whatever is on
+ * screen, anchored to what opened them. Not a system popover: iOS 26 frames
+ * those in glass (the arrow, the frosted rim, the big corners) whatever is
+ * put inside them. One layer sits over the shell and one over each sheet
+ * (`.paperSheet()` installs it), because a sheet is a window of its own. */
+@MainActor
+final class Floater: ObservableObject {
+  struct Shown {
+    var content: AnyView
+    var anchor: CGRect
+    var size: CGSize
+    var matchWidth: Bool
+  }
+  @Published var shown: Shown?
+
+  func show<C: View>(_ content: C, from anchor: CGRect, size: CGSize, matchWidth: Bool = false) {
+    withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+      shown = Shown(content: AnyView(content), anchor: anchor, size: size, matchWidth: matchWidth)
     }
   }
+  func close() { withAnimation(.easeOut(duration: 0.14)) { shown = nil } }
+}
 
-  /* The menu a tap on this view opens. */
-  func paperMenu(_ open: Binding<Bool>, items: @escaping () -> [MenuEntry]) -> some View {
-    paperPopover(isPresented: open) { MenuCard(items: items(), close: { open.wrappedValue = false }) }
+private struct FloaterKey: EnvironmentKey { static let defaultValue: Floater? = nil }
+extension EnvironmentValues {
+  var floater: Floater? {
+    get { self[FloaterKey.self] }
+    set { self[FloaterKey.self] = newValue }
+  }
+}
+
+private struct FloatingLayer: ViewModifier {
+  @StateObject private var floater = Floater()
+
+  func body(content: Content) -> some View {
+    content
+      .environment(\.floater, floater)
+      .overlay {
+        GeometryReader { geo in
+          if let s = floater.shown {
+            let origin = geo.frame(in: .global).origin
+            let frame = place(s, in: geo.size, origin: origin)
+            ZStack(alignment: .topLeading) {
+              Color.white.opacity(0.001)
+                .contentShape(Rectangle())
+                .onTapGesture { floater.close() }
+              s.content
+                .environment(\.floater, floater)
+                .frame(width: frame.width, height: frame.height, alignment: .top)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Paper.hairline))
+                .shadow(color: .black.opacity(0.16), radius: 22, y: 10)
+                .offset(x: frame.minX, y: frame.minY)
+                .transition(.scale(scale: 0.94, anchor: frame.midY > s.anchor.midY - origin.y ? .top : .bottom).combined(with: .opacity))
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+          }
+        }
+        .ignoresSafeArea()
+      }
+  }
+
+  /* Below what opened it if it fits, else above; never off the screen. */
+  private func place(_ s: Floater.Shown, in size: CGSize, origin: CGPoint) -> CGRect {
+    let a = s.anchor.offsetBy(dx: -origin.x, dy: -origin.y)
+    let margin: CGFloat = 12, gap: CGFloat = 8
+    var w = s.matchWidth ? max(s.size.width, a.width) : s.size.width
+    w = min(w, size.width - margin * 2)
+    let below = size.height - a.maxY - gap - margin - 20
+    let above = a.minY - gap - margin - 50
+    var h = s.size.height
+    let downward = below >= min(h, 260) || below >= above
+    h = min(h, max(120, downward ? below : above))
+    var x = s.matchWidth ? a.minX : a.midX - w / 2
+    if a.midX > size.width * 0.66 && !s.matchWidth { x = a.maxX - w }
+    if a.midX < size.width * 0.33 && !s.matchWidth { x = a.minX }
+    x = min(max(margin, x), size.width - margin - w)
+    let y = downward ? a.maxY + gap : a.minY - gap - h
+    return CGRect(x: x, y: y, width: w, height: h)
+  }
+}
+
+extension View {
+  /* The floating layer, for the shell and for each sheet. */
+  func floatingLayer() -> some View { modifier(FloatingLayer()).noEdgeGlass() }
+
+  /* iOS 26 blurs the top and bottom of every scroll view in glass; the
+     pages fade under our own header instead. Inherited by every scroll view
+     below, so the shell and each sheet set it once. */
+  @ViewBuilder
+  func noEdgeGlass() -> some View {
+    if #available(iOS 26.0, *) { self.scrollEdgeEffectHidden(true, for: .all) } else { self }
   }
 
   /* A press and hold opens the menu (what a right-click is on the desk). */
@@ -104,27 +183,60 @@ extension View {
   }
 
   /* Every sheet is our paper at every height (glass shows through a
-     half-height system sheet otherwise). */
+     half-height system sheet otherwise), with its own floating layer. */
   func paperSheet() -> some View {
-    presentationBackground(Paper.page)
+    floatingLayer()
+      .presentationBackground(Paper.page)
       .presentationCornerRadius(22)
   }
+}
+
+/* Where a view is on screen, kept up to date, so a menu can open from it. */
+private struct FrameReader: ViewModifier {
+  @Binding var frame: CGRect
+  func body(content: Content) -> some View {
+    content.background(GeometryReader { g in
+      Color.clear
+        .onAppear { frame = g.frame(in: .global) }
+        .onChange(of: g.frame(in: .global)) { _, f in frame = f }
+    })
+  }
+}
+
+extension MenuCard {
+  /* What the card will need, so the layer can place it before it draws. */
+  static func height(_ items: [MenuEntry]) -> CGFloat {
+    items.reduce(12) { h, i in
+      if i.divider { return h + 11 }
+      if i.detail == "header" { return h + 30 }
+      if i.detail == "note" { return h + 36 }
+      return h + 46
+    }
+  }
+}
+
+@MainActor
+private func openMenu(_ floater: Floater?, _ items: [MenuEntry], from frame: CGRect, matchWidth: Bool = false) {
+  guard let floater = floater, !items.isEmpty else { return }
+  floater.show(MenuCard(items: items, close: { floater.close() }), from: frame,
+               size: CGSize(width: matchWidth ? 260 : 290, height: MenuCard.height(items)), matchWidth: matchWidth)
 }
 
 private struct HoldMenu: ViewModifier {
   var enabled: Bool
   var items: () -> [MenuEntry]
-  @State private var open = false
+  @Environment(\.floater) private var floater
+  @State private var frame: CGRect = .zero
 
   func body(content: Content) -> some View {
     if enabled {
       content
+        .modifier(FrameReader(frame: $frame))
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
           UIImpactFeedbackGenerator(style: .medium).impactOccurred()
           Hold.at = Date()
-          open = true
+          openMenu(floater, items(), from: frame)
         })
-        .paperMenu($open, items: items)
     } else {
       content
     }
@@ -133,14 +245,16 @@ private struct HoldMenu: ViewModifier {
 
 /* A button that opens a menu: the label is whatever it is given. */
 struct PaperMenu<Label: View>: View {
+  var matchWidth = false
   var items: () -> [MenuEntry]
   @ViewBuilder var label: () -> Label
-  @State private var open = false
+  @Environment(\.floater) private var floater
+  @State private var frame: CGRect = .zero
 
   var body: some View {
-    Button { open = true } label: { label() }
+    Button { openMenu(floater, items(), from: frame, matchWidth: matchWidth) } label: { label() }
       .buttonStyle(Press())
-      .paperMenu($open, items: items)
+      .modifier(FrameReader(frame: $frame))
   }
 }
 
@@ -156,7 +270,8 @@ struct MoreButton: View {
 
 // MARK: - a choice
 
-/* A field that opens its choices: the pill on paper, and the list as our menu. */
+/* A field that opens its choices: the pill on paper, and the list as our
+   menu, as wide as the field. */
 struct ChoiceField<T: Hashable>: View {
   var options: [(T, String)]
   @Binding var value: T
@@ -164,7 +279,7 @@ struct ChoiceField<T: Hashable>: View {
   var placeholder = "Choose"
 
   var body: some View {
-    PaperMenu(items: {
+    PaperMenu(matchWidth: true, items: {
       options.map { opt in MenuEntry(title: opt.1, checked: opt.0 == value) { value = opt.0 } }
     }) {
       HStack {
@@ -188,7 +303,8 @@ struct DateField: View {
   @Binding var date: Date
   var latest: Date? = nil
   var utc = false
-  @State private var open = false
+  @Environment(\.floater) private var floater
+  @State private var frame: CGRect = .zero
 
   private var text: String {
     let f = DateFormatter()
@@ -199,7 +315,9 @@ struct DateField: View {
   }
 
   var body: some View {
-    Button { open = true } label: {
+    Button {
+      floater?.show(CalendarCard(date: $date, latest: latest, utc: utc, close: { floater?.close() }), from: frame, size: CGSize(width: 340, height: 360))
+    } label: {
       HStack(spacing: 8) {
         Glyph(name: "calendar", size: 15, color: Paper.secondary)
         Text(text).font(Face.sans(16)).foregroundStyle(Paper.title).monospacedDigit()
@@ -209,42 +327,51 @@ struct DateField: View {
       .contentShape(Capsule())
     }
     .buttonStyle(Press())
-    .paperPopover(isPresented: $open) {
-      Group {
-        if let latest = latest {
-          DatePicker("", selection: $date, in: ...latest, displayedComponents: .date)
-        } else {
-          DatePicker("", selection: $date, displayedComponents: .date)
-        }
+    .modifier(FrameReader(frame: $frame))
+  }
+}
+
+private struct CalendarCard: View {
+  @Binding var date: Date
+  var latest: Date?
+  var utc: Bool
+  var close: () -> Void
+
+  var body: some View {
+    Group {
+      if let latest = latest {
+        DatePicker("", selection: $date, in: ...latest, displayedComponents: .date)
+      } else {
+        DatePicker("", selection: $date, displayedComponents: .date)
       }
-      .datePickerStyle(.graphical)
-      .labelsHidden()
-      .tint(Paper.title)
-      .environment(\.timeZone, utc ? TimeZone(identifier: "UTC")! : .current)
-      .padding(12)
-      .frame(width: 330)
-      .onChange(of: date) { _, _ in open = false }
     }
+    .datePickerStyle(.graphical)
+    .labelsHidden()
+    .tint(Paper.title)
+    .environment(\.timeZone, utc ? TimeZone(identifier: "UTC")! : .current)
+    .padding(.horizontal, 12).padding(.vertical, 8)
+    .onChange(of: date) { _, _ in close() }
   }
 }
 
 /* A time of day, as a pill that opens a wheel on paper. */
 struct TimeField: View {
   @Binding var date: Date
-  @State private var open = false
+  @Environment(\.floater) private var floater
+  @State private var frame: CGRect = .zero
 
   var body: some View {
-    Button { open = true } label: {
+    Button {
+      floater?.show(
+        DatePicker("", selection: $date, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden().padding(10),
+        from: frame, size: CGSize(width: 280, height: 230))
+    } label: {
       Text(date.formatted(date: .omitted, time: .shortened)).font(Face.sans(16)).foregroundStyle(Paper.title).monospacedDigit()
         .padding(.horizontal, 16).frame(minHeight: 44)
         .background(Capsule().fill(Paper.sunken))
     }
     .buttonStyle(Press())
-    .paperPopover(isPresented: $open) {
-      DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
-        .datePickerStyle(.wheel).labelsHidden()
-        .padding(12).frame(width: 280)
-    }
+    .modifier(FrameReader(frame: $frame))
   }
 }
 

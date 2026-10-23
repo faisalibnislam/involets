@@ -15,6 +15,7 @@ struct InvoletsApp: App {
   var body: some Scene {
     WindowGroup {
       Root()
+        .noEdgeGlass()
         .environmentObject(model)
         .environmentObject(desk)
         .environmentObject(home)

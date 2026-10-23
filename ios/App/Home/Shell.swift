@@ -18,6 +18,7 @@ struct Shell: View {
       Wallpaper()
       if UIDeviceShim.isPad { pad } else { phone }
     }
+    .floatingLayer()
     .overlay(alignment: .top) { Trouble() }
     .sheet(item: $model.sheet) { draft in AddTimeSheet(draft: draft).environmentObject(model) }
     .sheet(item: $nav.sheet) { sheet in

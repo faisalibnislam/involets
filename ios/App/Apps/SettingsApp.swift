@@ -415,11 +415,31 @@ private struct BrandSection: View {
             }
           }
         }
-        ColorPicker(selection: Binding(get: { Color(UIColor(hexString: (custom ? b["primary"]?.string : nil) ?? desk.business.accent) ?? .black) },
-                                       set: { c in set { $0["primary"] = .string(c.hex) } }), supportsOpacity: false) {
-          Text("Colour").font(Face.sans(15))
+        /* swatches, not the system colour well (which iOS draws in glass) */
+        VStack(alignment: .leading, spacing: 10) {
+          Text("Colour").font(Face.sans(13, .medium))
+          let current = ((custom ? b["primary"]?.string : nil) ?? desk.business.accent).uppercased()
+          LazyVGrid(columns: Array(repeating: GridItem(.fixed(38), spacing: 10), count: UIDeviceShim.isPad ? 12 : 6), alignment: .leading, spacing: 10) {
+            ForEach(BrandSwatch.all, id: \.self) { hex in
+              Button { set { $0["primary"] = .string(hex) } } label: {
+                Circle().fill(Color(UIColor(hexString: hex) ?? .black)).frame(width: 34, height: 34)
+                  .overlay(Circle().strokeBorder(Paper.hairline))
+                  .overlay(Circle().strokeBorder(Paper.title, lineWidth: current == hex ? 2 : 0).padding(-4))
+              }
+              .buttonStyle(Press()).disabled(!edit).accessibilityLabel("Colour " + hex)
+            }
+          }
+          HStack(spacing: 10) {
+            Text("Hex").font(Face.sans(14)).foregroundStyle(Paper.secondary)
+            TextField("#4F5CB2", text: Binding(get: { current }, set: { v in
+              let t = v.trimmingCharacters(in: .whitespaces)
+              if UIColor(hexString: t) != nil { set { $0["primary"] = .string(t.hasPrefix("#") ? t.uppercased() : "#" + t.uppercased()) } }
+            }))
+            .font(Face.sans(15)).textInputAutocapitalization(.characters).autocorrectionDisabled()
+            .padding(.horizontal, 14).frame(width: 140, height: 40).background(Capsule().fill(Paper.sunken))
+            .disabled(!edit)
+          }
         }
-        .disabled(!edit)
         FormPicker(label: "Headings", options: families.map { ($0, $0) }, value: Binding(get: { b["heading"]?.string ?? "Recoleta" }, set: { v in set { $0["heading"] = .string(v) } }), disabled: !edit)
         FormPicker(label: "Body text", options: families.map { ($0, $0) }, value: Binding(get: { b["body"]?.string ?? "Public Sans" }, set: { v in set { $0["body"] = .string(v) } }), disabled: !edit)
         if custom {
@@ -853,4 +873,12 @@ private struct ExportSection: View {
     }
     Color.clear.frame(height: 0).sheet(item: Binding(get: { file.map(ShareItem.init) }, set: { if $0 == nil { file = nil } })) { item in ShareSheet(items: [item.url]) }
   }
+}
+
+/* The colours a brand can pick from without a system colour well: the desk's
+   default ink, deep and quiet tones that hold up on an invoice, and the
+   palette's own fills. Any other is typed as hex. */
+enum BrandSwatch {
+  static let all = ["#4F5CB2", "#000000", "#2A2E35", "#1A2F5E", "#2F6BFF", "#15B3A4", "#148E54", "#1DBF73",
+                    "#CAA234", "#FF8740", "#C2362B", "#EE6AA7", "#7C63F2", "#7D8996", "#B0E1F5", "#FDCA41"]
 }

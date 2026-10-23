@@ -172,7 +172,10 @@ A change to how the desk stores a record means the same change in `Desk.swift`. 
 menus and half-height sheets in Liquid Glass, which sits wrong beside our paper. The iOS app uses its own
 (`ios/App/Home/Paper.swift`: `PaperMenu`/`MoreButton`/`ChoiceField`, `.holdMenu`, `DateField`/`TimeField`,
 `PaperSwitch`, `PaperStepper`, `ConfirmCard` through `nav.confirm` or `.confirmCard`, `.paperSheet()` on every
-sheet); never a system `Menu`, `DatePicker`, `Toggle`, `contextMenu`, `alert` or toolbar button. Android gets the
+sheet); never a system `Menu`, `DatePicker`, `Toggle`, `contextMenu`, `alert`, `ColorPicker`, popover or toolbar
+button. Menus and pickers float on our own layer (`Floater`, `.floatingLayer()` on the shell; `.paperSheet()` adds one
+to each sheet), because iOS frames even a white popover in glass; and `.noEdgeGlass()` turns off the glass blur
+iOS 26 puts at the edges of scroll views. Android gets the
 same rule when it is resumed. Unlike the Mac app
 they do not carry `background.js`: their widgets and lock-screen buttons run outside the app, where no web
 view can, so each has a native client (`ios/Shared/Client.swift`, `android/.../data/Client.kt`) that follows
