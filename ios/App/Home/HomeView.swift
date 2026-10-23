@@ -12,28 +12,35 @@ struct HomeView: View {
   var showDock = true
 
   var body: some View {
+    /* The margin lives inside each page, not around the pager, so a page
+       slides in from the screen's edge instead of being cut off at the
+       margin (the same rule for the Android home). */
     VStack(spacing: 14) {
-      if home.editing { EditBar() } else { HomeBar() }
+      Group { if home.editing { EditBar() } else { HomeBar() } }
+        .padding(.horizontal, Self.margin)
       pages
       if home.layout.pages.count > 1 || home.editing { dots }
-      if showDock { Dock() }
+      if showDock { Dock().padding(.horizontal, Self.margin) }
     }
-    .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
     .padding(.top, 6)
     .padding(.bottom, UIDeviceShim.isPad ? 14 : 4)
   }
+
+  static var margin: CGFloat { UIDeviceShim.isPad ? 28 : 16 }
 
   private var pages: some View {
     TabView(selection: $home.page) {
       ForEach(Array(home.layout.pages.enumerated()), id: \.offset) { index, page in
         ScrollView(showsIndicators: false) {
           PageView(index: index, slots: page)
+            .padding(.horizontal, Self.margin)
+            .padding(.top, 8)
             .padding(.bottom, 12)
         }
         .tag(index)
       }
       if home.editing, !(home.layout.pages.last?.isEmpty ?? true) {
-        NewPageDrop().tag(home.layout.pages.count)
+        NewPageDrop().padding(.horizontal, Self.margin).tag(home.layout.pages.count)
       }
     }
     .tabViewStyle(.page(indexDisplayMode: .never))

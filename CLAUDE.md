@@ -161,7 +161,7 @@ how to test an update locally.
 October 2026). **Since 1.14.00 the iPhone and iPad app is the desk's phone home, native**: the wallpaper,
 the pill bar (space, bell, account), pages of widgets and apps the person rearranges (press and hold), and
 a dock with each app's name (on a tablet it stays below an open app, which fills the screen down to it, like
-a Mac window). The arrangement is kept on the account (`users.homeLayouts`, `users:setHomeLayout`; one for
+a Mac window). The pages slide edge to edge: the side margin is inside each page, never around the pager, so nothing is cut off mid-swipe (the Android home must do the same). The arrangement is kept on the account (`users.homeLayouts`, `users:setHomeLayout`; one for
 phones, one for tablets). The apps are the desk's own, drawn natively in `ios/App/Apps`: Overview,
 Timesheet, Projects, Clients, Invoices (with a native PDF, `InvoicePDF.swift`), Reports, Search, Brand,
 Support, Settings (everything but Plan) and Trash. They read and write the desk's records through
