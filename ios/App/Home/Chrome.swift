@@ -76,16 +76,19 @@ extension AppHeader where Trailing == EmptyView {
   init(title: String) { self.title = title; self.trailing = { EmptyView() } }
 }
 
-/* The iPad window's own top, as the desk draws a window: a bar along the
-   top edge with the close light and Back, and under it the six core apps as
-   tabs, the open one a white pill. The page's title is in the page. */
-struct WindowBar: View {
+/* The iPad window's own top, as the desk draws a window's title bar: the
+   close light and Back on the left, the app's name in the middle of the
+   window (whatever is beside it), and the page's own acts on the right. */
+struct WindowBar<Trailing: View>: View {
   @EnvironmentObject var nav: Nav
-  static let tabs: [AppKey] = [.dashboard, .clients, .projects, .time, .invoices, .reports]
+  var title: String
+  @ViewBuilder var trailing: () -> Trailing
 
   var body: some View {
-    VStack(spacing: 0) {
-      HStack(spacing: 8) {
+    ZStack {
+      Text(title).font(Face.sans(17, .medium)).foregroundStyle(Paper.title).lineLimit(1)
+        .frame(maxWidth: 520)
+      HStack(spacing: 6) {
         Button { nav.home() } label: {
           Glyph(name: "x", size: 10, color: Color.black.opacity(0.55))
             .frame(width: 28, height: 19)
@@ -100,49 +103,18 @@ struct WindowBar: View {
             .buttonStyle(Press()).accessibilityLabel("Back")
         }
         Spacer()
+        HStack(spacing: 8) { trailing() }
       }
-      .padding(.horizontal, 10)
-      .frame(height: 50)
-      HStack(spacing: 4) {
-        ForEach(Self.tabs) { app in
-          let on = nav.app == app
-          Button { if !on || !nav.path.isEmpty { nav.app = nil; nav.open(app) } } label: {
-            HStack(spacing: 8) {
-              Circle().fill(app.tile).frame(width: 10, height: 10)
-              Text(app.title).font(Face.sans(15, on ? .medium : .regular)).foregroundStyle(on ? Paper.title : Paper.secondary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? Paper.raised : .clear)
-              .shadow(color: .black.opacity(on ? 0.06 : 0), radius: 3, y: 1))
-            .contentShape(Rectangle())
-          }
-          .buttonStyle(Press())
-          .accessibilityLabel(app.title)
-          .accessibilityAddTraits(on ? .isSelected : [])
-        }
-      }
-      .padding(.horizontal, 10).padding(.vertical, 6)
-      .background(Paper.sunken)
-      Hairline()
     }
+    .padding(.horizontal, 10)
+    .frame(height: 56)
     .background(Paper.raised)
+    .overlay(alignment: .bottom) { Hairline() }
   }
 }
 
-/* The page's title, big, with the page's own acts beside it (the desk's
-   ScreenHeader inside a window). */
-struct PageTitle<Trailing: View>: View {
-  var title: String
-  @ViewBuilder var trailing: () -> Trailing
-
-  var body: some View {
-    HStack(alignment: .center, spacing: 12) {
-      Text(title).font(Face.figure(28)).foregroundStyle(Paper.title).lineLimit(1)
-      Spacer(minLength: 8)
-      HStack(spacing: 8) { trailing() }
-    }
-    .padding(.top, 4)
-  }
+extension WindowBar where Trailing == EmptyView {
+  init(title: String) { self.title = title; self.trailing = { EmptyView() } }
 }
 
 /* A screen of an app: the header, then whatever scrolls under it. */
@@ -155,7 +127,7 @@ struct AppScreen<Content: View, Trailing: View>: View {
   var body: some View {
     VStack(spacing: 0) {
       if UIDeviceShim.isPad {
-        WindowBar()
+        WindowBar(title: title, trailing: trailing)
       } else {
         AppHeader(title: title, trailing: trailing)
           /* room on every side for the pill's shadow: the navigation
@@ -166,11 +138,10 @@ struct AppScreen<Content: View, Trailing: View>: View {
       }
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
-          if UIDeviceShim.isPad { PageTitle(title: title, trailing: trailing).padding(.top, 14) }
           content()
         }
           .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
-          .padding(.top, 6)
+          .padding(.top, UIDeviceShim.isPad ? 20 : 6)
           .padding(.bottom, 28)
           .frame(maxWidth: UIDeviceShim.isPad ? .infinity : 680, alignment: .leading)
           .frame(maxWidth: .infinity)

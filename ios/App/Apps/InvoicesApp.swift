@@ -17,11 +17,10 @@ struct InvoicesApp: View {
   var body: some View {
     if UIDeviceShim.isPad {
       VStack(spacing: 0) {
-      WindowBar()
+      WindowBar(title: "Invoices") {
+        PillButton(title: "New invoice", icon: "plus", style: .primary) { nav.sheet = .newInvoice(project: nil) }
+      }
       VStack(spacing: 14) {
-        PageTitle(title: "Invoices") {
-          PillButton(title: "New invoice", icon: "plus", style: .primary) { nav.sheet = .newInvoice(project: nil) }
-        }
         figures
         HStack(alignment: .top, spacing: 14) {
           VStack(alignment: .leading, spacing: 12) {
