@@ -15,16 +15,23 @@ struct HomeView: View {
     /* The margin lives inside each page, not around the pager, so a page
        slides in from the screen's edge instead of being cut off at the
        margin (the same rule for the Android home). */
+    /* The bar floats over the pages, so a page scrolls up under it and on
+       to the top of the screen instead of stopping at a line below it. */
     VStack(spacing: 14) {
-      Group { if home.editing { EditBar() } else { HomeBar() } }
-        .padding(.horizontal, Self.margin)
       pages
       if home.layout.pages.count > 1 || home.editing { dots }
       if showDock { Dock().padding(.horizontal, Self.margin) }
     }
-    .padding(.top, 6)
+    .overlay(alignment: .top) {
+      Group { if home.editing { EditBar() } else { HomeBar() } }
+        .padding(.horizontal, Self.margin)
+        .padding(.top, 6)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { barHeight = $0 }
+    }
     .padding(.bottom, UIDeviceShim.isPad ? 14 : 4)
   }
+
+  @State private var barHeight: CGFloat = 62
 
   static var margin: CGFloat { UIDeviceShim.isPad ? 28 : 16 }
 
@@ -34,9 +41,10 @@ struct HomeView: View {
         ScrollView(showsIndicators: false) {
           PageView(index: index, slots: page)
             .padding(.horizontal, Self.margin)
-            .padding(.top, 8)
+            .padding(.top, barHeight + 22)
             .padding(.bottom, 12)
         }
+        .noEdgeGlass()
         .tag(index)
       }
       if home.editing, !(home.layout.pages.last?.isEmpty ?? true) {
