@@ -74,7 +74,7 @@ struct Shell: View {
     VStack(spacing: 12) {
       if let app = nav.app {
         AppRoot(app: app)
-          .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 4)
+          .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
           .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.page).shadow(color: .black.opacity(0.18), radius: 18, y: 12))
           .padding(.horizontal, 14)
           .edgeBack()

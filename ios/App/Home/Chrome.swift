@@ -78,12 +78,14 @@ struct AppScreen<Content: View, Trailing: View>: View {
   var body: some View {
     VStack(spacing: 0) {
       AppHeader(title: title, trailing: trailing)
-        .padding(.horizontal, UIDeviceShim.isPad ? 0 : 12)
-        .padding(.top, UIDeviceShim.isPad ? 0 : 6)
+        /* room on every side for the pill's shadow: the navigation
+           container clips whatever is drawn past its edges */
+        .padding(.horizontal, 12)
+        .padding(.top, UIDeviceShim.isPad ? 12 : 6)
         .padding(.bottom, 8)
       ScrollView {
         VStack(alignment: .leading, spacing: 14) { content() }
-          .padding(.horizontal, UIDeviceShim.isPad ? 4 : 16)
+          .padding(.horizontal, 16)
           .padding(.top, 6)
           .padding(.bottom, 28)
           .frame(maxWidth: UIDeviceShim.isPad ? .infinity : 680, alignment: .leading)

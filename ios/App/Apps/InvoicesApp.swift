@@ -40,6 +40,7 @@ struct InvoicesApp: View {
           .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.05), radius: 5, y: 2))
         }
       }
+      .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 12)
       .background(Paper.page)
       .toolbar(.hidden, for: .navigationBar)
     } else {
@@ -217,6 +218,7 @@ struct InvoiceDetail: View {
       VStack(spacing: 0) {
         InvoiceBody(invoiceID: invoiceID, inSplit: false)
       }
+      .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 12)
       .background(Paper.page)
       .toolbar(.hidden, for: .navigationBar)
     } else {
@@ -249,7 +251,7 @@ struct InvoiceBody: View {
           shareButton(inv)
           Menu { InvoiceMenu(invoice: inv) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 40, height: 44).contentShape(Rectangle()) }
         }
-        .padding(.horizontal, UIDeviceShim.isPad ? 0 : 12).padding(.top, 6).padding(.bottom, 8)
+        .padding(.horizontal, 12).padding(.top, UIDeviceShim.isPad ? 12 : 6).padding(.bottom, 8)
       }
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
