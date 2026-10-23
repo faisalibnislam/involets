@@ -44,8 +44,16 @@ struct AppHeader<Trailing: View>: View {
   var body: some View {
     HStack(spacing: 6) {
       if showHome {
-        Button { nav.home() } label: { Glyph(name: "house", size: 19).frame(width: 44, height: 44).contentShape(Rectangle()) }
-          .buttonStyle(Press()).accessibilityLabel("Home")
+        /* the desk window's close light: coral, a small x, top left */
+        Button { nav.home() } label: {
+          Glyph(name: "x", size: 11, color: Color.black.opacity(0.55))
+            .frame(width: 30, height: 21)
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color(hex: 0xED736B)))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.black.opacity(0.16)))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Press()).accessibilityLabel("Close")
         if !nav.path.isEmpty {
           Button { nav.back() } label: { Glyph(name: "chevron-left", size: 21).frame(width: 36, height: 44).contentShape(Rectangle()) }
             .buttonStyle(Press()).accessibilityLabel("Back")
