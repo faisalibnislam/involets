@@ -1,9 +1,9 @@
 {
-  "version": "1.13.00",
+  "version": "1.14.00",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "ce43b47f6ccf8a597f0da21862817d3ed47c2989a0e9d3563c622ecad378e35d",
-  "size": 2136610,
-  "released": "2026-10-22",
+  "sha256": "6efdcb2cf968c377f1f5b9996b2baf09052ca29db29bc68ad8d60df196339c0c",
+  "size": 2136601,
+  "released": "2026-10-23",
   "notes": "Involets has one version number on every platform now, 1.13.00, and the menu bar menu shows it."
 }
