@@ -128,7 +128,14 @@ struct ProjectMenu: View {
     } else {
       Button { desk.setArchived(project, true) } label: { Label("Archive", systemImage: "archivebox") }
     }
-    Button(role: .destructive) { desk.deleteProject(project); if nav.path.last == .project(project.id) { nav.back() } } label: { Label("Delete project", systemImage: "trash") }
+    Button(role: .destructive) {
+      nav.confirm = Confirm(title: "Delete " + project.name + "?",
+                            message: "It moves to the trash with its time entries and invoices, and leaves every figure until you put it back.",
+                            action: "Delete project") {
+        desk.deleteProject(project)
+        if nav.path.last == .project(project.id) { nav.back() }
+      }
+    } label: { Label("Delete project", systemImage: "trash") }
   }
 }
 

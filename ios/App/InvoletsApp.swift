@@ -23,6 +23,15 @@ struct InvoletsApp: App {
         .tint(Paper.title)
         .task { await model.load() }
         .onOpenURL { url in
+          /* involets://app/<app>[/<settings section>]: an app opened straight away
+             (the home screen widget's links) */
+          if url.host == "app" {
+            let parts = url.pathComponents.filter { $0 != "/" }
+            if let key = parts.first.flatMap(AppKey.init(rawValue:)) {
+              nav.open(key, parts.count > 1 ? SettingsSection(rawValue: parts[1]).map(Route.settings) : nil)
+            }
+            return
+          }
           Task { if let error = await model.open(url) { model.trouble = error } }
         }
         .onChange(of: scenePhase) { _, phase in

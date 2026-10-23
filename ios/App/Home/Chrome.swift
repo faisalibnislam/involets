@@ -384,7 +384,8 @@ struct SheetHeader: View {
 
   var body: some View {
     HStack {
-      Button("Cancel", action: onCancel).font(Face.sans(15)).foregroundStyle(Paper.title)
+      /* a sheet with nothing to save is closed, not cancelled */
+      Button(onDone == nil ? "Close" : "Cancel", action: onCancel).font(Face.sans(15)).foregroundStyle(Paper.title)
         .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
       Spacer()
       Text(title).font(Face.sans(17, .medium))

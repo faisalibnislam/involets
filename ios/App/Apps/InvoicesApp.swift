@@ -188,8 +188,22 @@ struct InvoiceMenu: View {
       Button { desk.markPaid(invoice.id) } label: { Label("Mark as paid", systemImage: "checkmark.circle") }
     }
     Divider()
-    Button { desk.rollback(invoice.id); if nav.path.last == .invoice(invoice.id) { nav.back() } } label: { Label("Roll back invoice", systemImage: "arrow.uturn.backward.circle") }
-    Button(role: .destructive) { desk.deleteInvoice(invoice.id); if nav.path.last == .invoice(invoice.id) { nav.back() } } label: { Label("Delete invoice", systemImage: "trash") }
+    Button {
+      nav.confirm = Confirm(title: "Roll back " + invoice.id + "?",
+                            message: "The time it billed goes back to unbilled and the project gets its value back, so the work can be invoiced again. The invoice moves to the trash.",
+                            action: "Roll back", danger: false) {
+        desk.rollback(invoice.id)
+        if nav.path.last == .invoice(invoice.id) { nav.back() }
+      }
+    } label: { Label("Roll back invoice", systemImage: "arrow.uturn.backward.circle") }
+    Button(role: .destructive) {
+      nav.confirm = Confirm(title: "Delete " + invoice.id + "?",
+                            message: "The document moves to the trash. The time it billed stays billed; roll it back instead to bill that time again.",
+                            action: "Delete invoice") {
+        desk.deleteInvoice(invoice.id)
+        if nav.path.last == .invoice(invoice.id) { nav.back() }
+      }
+    } label: { Label("Delete invoice", systemImage: "trash") }
   }
 }
 

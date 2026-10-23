@@ -355,7 +355,7 @@ private struct PeopleSection: View {
         }
       }
     }
-    EmptyView().task { await loadInvites() }
+    Color.clear.frame(height: 0).task { await loadInvites() }
   }
 
   private func loadInvites() async {
@@ -562,7 +562,7 @@ private struct PaymentSection: View {
       }
     }
     if edit { PillButton(title: "Add a payment method", icon: "plus", style: .secondary) { adding = true } }
-    EmptyView()
+    Color.clear.frame(height: 0)
       .sheet(isPresented: $adding) {
         PayMethodSheet(method: .object(["id": .string("p" + String(Int.random(in: 100000...999999), radix: 36)), "type": .string("bank")]), isNew: true) { m in
           guard let m = m else { return }
@@ -742,8 +742,9 @@ private struct AccountSection: View {
           if i > 0 { Hairline() }
           HStack {
             VStack(alignment: .leading, spacing: 2) {
-              Text((s["label"] as? String) ?? (s["userAgent"] as? String) ?? "A device").font(Face.sans(15)).lineLimit(1)
-              Text(((s["current"] as? Bool) == true ? "This device · " : "") + ([s["city"] as? String, s["country"] as? String].compactMap { $0 }.joined(separator: ", ")))
+              Text(Self.label(s)).font(Face.sans(15)).lineLimit(1)
+              Text(([(s["current"] as? Bool) == true ? "This device" : nil, [s["city"] as? String, s["country"] as? String].compactMap { $0 }.joined(separator: ", ")]
+                .compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: " · "))
                 .font(Face.sans(13)).foregroundStyle(Paper.muted)
             }
             Spacer()
@@ -760,7 +761,24 @@ private struct AccountSection: View {
     PillButton(title: "Sign out of this device", icon: "log-out", style: .secondary) { Task { await model.signOut() } }
     PillButton(title: "Delete your account…", icon: "trash-2", style: .danger) { openURL(model.deleteAccountURL) }
     Text("Deleting an account is done in Settings → Account on your desk, which opens on the web.").font(Face.sans(13)).foregroundStyle(Paper.muted).padding(.horizontal, 4)
-    EmptyView().task { await loadSessions() }
+    Color.clear.frame(height: 0).task { await loadSessions() }
+  }
+
+  /* what the server calls the sign-in, else what kind of thing it is */
+  static func label(_ s: [String: Any]) -> String {
+    if let l = s["label"] as? String, !l.isEmpty { return l }
+    switch s["kind"] as? String {
+    case "phone": return "A phone"
+    case "tablet": return "A tablet"
+    case "mac": return "Involets for Mac"
+    case "extension": return "The Chrome extension"
+    default:
+      let ua = (s["userAgent"] as? String) ?? ""
+      if ua.contains("Chrome") { return "Chrome" }
+      if ua.contains("Safari") { return "Safari" }
+      if ua.contains("Firefox") { return "Firefox" }
+      return "A browser"
+    }
   }
 
   private func loadSessions() async {
@@ -810,6 +828,6 @@ private struct ExportSection: View {
         .buttonStyle(.plain)
       }
     }
-    EmptyView().sheet(item: Binding(get: { file.map(ShareItem.init) }, set: { if $0 == nil { file = nil } })) { item in ShareSheet(items: [item.url]) }
+    Color.clear.frame(height: 0).sheet(item: Binding(get: { file.map(ShareItem.init) }, set: { if $0 == nil { file = nil } })) { item in ShareSheet(items: [item.url]) }
   }
 }

@@ -223,6 +223,8 @@ final class Nav: ObservableObject {
   @Published var path: [Route] = []
   @Published var sheet: Sheet?
   @Published var bell = false
+  /* a question before an act, as the desk's confirm dialog asks it */
+  @Published var confirm: Confirm?
 
   func open(_ app: AppKey, _ route: Route? = nil) {
     if self.app != app { path = [] }
@@ -267,4 +269,13 @@ enum Sheet: Identifiable, Equatable {
     case .addToHome: return "add"
     }
   }
+}
+
+struct Confirm: Identifiable {
+  var id = UUID()
+  var title: String
+  var message: String
+  var action: String
+  var danger = true
+  var run: () -> Void
 }

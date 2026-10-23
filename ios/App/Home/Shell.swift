@@ -32,6 +32,10 @@ struct Shell: View {
       }
       .environmentObject(model).environmentObject(desk).environmentObject(home).environmentObject(nav)
     }
+    .alert(nav.confirm?.title ?? "", isPresented: Binding(get: { nav.confirm != nil }, set: { if !$0 { nav.confirm = nil } }), presenting: nav.confirm) { c in
+      Button(c.action, role: c.danger ? .destructive : nil) { c.run() }
+      Button("Keep it", role: .cancel) {}
+    } message: { c in Text(c.message) }
     .sheet(isPresented: $nav.bell) {
       BellSheet().environmentObject(desk).environmentObject(nav)
     }
