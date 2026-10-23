@@ -17,6 +17,8 @@ import Foundation
 struct APIError: Error {
   var status: Int?
   var message: String
+  /* a ConvexError's own code ("mass-delete", "team-inactive", "stepup"), when it gave one */
+  var code: String? = nil
 }
 
 /* What a sign-in came to. */
@@ -57,9 +59,13 @@ actor Client {
     let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     if body["status"] as? String == "success" { return body["value"] }
     var message = (body["errorMessage"] as? String) ?? "convex \(status)"
+    var code: String?
     if let d = body["errorData"] as? String { message = d }
-    if let d = body["errorData"] as? [String: Any], let m = d["message"] as? String { message = m }
-    throw APIError(status: status, message: message)
+    if let d = body["errorData"] as? [String: Any] {
+      if let m = d["message"] as? String { message = m }
+      code = d["code"] as? String
+    }
+    throw APIError(status: status, message: message, code: code)
   }
 
   private static func expiresOf(_ jwt: String) -> Double {
@@ -306,6 +312,22 @@ actor Client {
   }
 
   var signedIn: Bool { Vault.session() != nil }
+
+  /* Any of the account's own functions, as this phone's sign-in: what the
+     desk's ConvexClient does, over HTTP. The desk's apps on the phone read
+     and write through here (desk:load and desk:save above all). */
+  func call(_ kind: String, _ path: String, _ args: [String: Any] = [:]) async throws -> Any? {
+    guard let s = await session() else { throw APIError(status: 401, message: "Signed out") }
+    do {
+      return try await convex(s.convexUrl, kind: kind, path: path, args: args, token: s.accessToken)
+    } catch let e as APIError where e.status == nil {
+      throw e
+    } catch let e as APIError {
+      throw e
+    } catch {
+      throw APIError(status: nil, message: "Involets could not be reached. Check your connection and try again.")
+    }
+  }
 
   // MARK: - the API
 

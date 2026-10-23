@@ -40,6 +40,7 @@ export const me = query({
       sessionId: who.sessionId,
       plan: planOf(u),
       lastSpace: u.lastSpace ?? null,
+      homeLayouts: u.homeLayouts ?? null,
       hasPassword: doors.some((a) => a.provider === "password"),
       google: doors.some((a) => a.provider === "google"),
     };
@@ -55,6 +56,22 @@ export const setLastSpace = mutation({
   handler: async (ctx, { space }) => {
     const { userId } = await requireTrusted(ctx);
     await ctx.db.patch(userId, { lastSpace: space.slice(0, 64) || undefined });
+  },
+});
+
+/* A phone app's home screen as arranged (1.14.00): kept on the account so a
+   new phone, or the same one after a fresh install, opens on the same home.
+   Phones share one layout and tablets another; null forgets it, and the app
+   goes back to its own arrangement. */
+export const setHomeLayout = mutation({
+  args: { kind: v.union(v.literal("phone"), v.literal("tablet")), layout: v.union(v.any(), v.null()) },
+  handler: async (ctx, { kind, layout }) => {
+    const { userId, user } = await requireTrusted(ctx);
+    if (layout !== null && JSON.stringify(layout).length > 20000) {
+      throw new ConvexError("That home screen is too large to keep.");
+    }
+    const was = user.homeLayouts ?? {};
+    await ctx.db.patch(userId, { homeLayouts: { ...was, [kind]: layout ?? undefined } });
   },
 });
 

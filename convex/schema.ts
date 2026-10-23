@@ -70,6 +70,11 @@ export default defineSchema({
     /* The space the desk was last in ('' for personal, else a company's id),
        so a new sign-in on any device opens where the person left off. */
     lastSpace: v.optional(v.string()),
+    /* The phone apps' home screens, as the person arranged them (October
+       2026, 1.14.00): pages of apps and widgets, and the dock. One for
+       phones (iPhone and Android) and one for tablets, whose grid is wider.
+       Opaque here; users:setHomeLayout caps its size. */
+    homeLayouts: v.optional(v.object({ phone: v.optional(v.any()), tablet: v.optional(v.any()) })),
     planInterval: v.optional(v.union(v.literal("month"), v.literal("year"))),
     planStatus: v.optional(v.string()),
     planRenewsAt: v.optional(v.number()),

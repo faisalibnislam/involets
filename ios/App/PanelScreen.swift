@@ -131,7 +131,7 @@ private struct SpaceLabel: View {
 }
 
 /* "Today • 21 Sep", with the arrows either side. */
-private struct DayRow: View {
+struct DayRow: View {
   @EnvironmentObject var model: AppModel
 
   var body: some View {
@@ -157,7 +157,7 @@ private struct DayRow: View {
 
 /* The seven days and their totals. The chosen day is the one blue; today,
    when it is not chosen, is ringed in it. */
-private struct WeekStrip: View {
+struct WeekStrip: View {
   @EnvironmentObject var model: AppModel
   var now: Date
 
@@ -192,7 +192,7 @@ private struct WeekStrip: View {
   }
 }
 
-private struct Rows: View {
+struct Rows: View {
   @EnvironmentObject var model: AppModel
   var now: Date
 
@@ -210,7 +210,7 @@ private struct Rows: View {
   }
 }
 
-private struct Row: View {
+struct Row: View {
   @EnvironmentObject var model: AppModel
   var entry: Snapshot.Entry
   var now: Date
@@ -265,7 +265,7 @@ private struct Row: View {
 }
 
 /* Nothing on the day: a small tilted tile, a line, and the next act. */
-private struct Empty: View {
+struct Empty: View {
   @EnvironmentObject var model: AppModel
   @Environment(\.openURL) private var openURL
 

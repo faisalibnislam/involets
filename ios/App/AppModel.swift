@@ -96,6 +96,7 @@ final class AppModel: ObservableObject {
   }
 
   func signedOut() {
+    Desk.shared.reset()
     snapshot = Snapshot()
     otherWeek = nil
     selectedDay = nil

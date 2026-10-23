@@ -156,8 +156,19 @@ how to test an update locally.
 
 ## The phone apps
 
-`ios/` (SwiftUI, iPhone and iPad, iOS 17+) and `android/` (Kotlin and Compose, Android 8+) are the
-timer and nothing the Chrome extension does not do, both `com.airlystudio.involets`. Unlike the Mac app
+`ios/` (SwiftUI, iPhone and iPad, iOS 17+) and `android/` (Kotlin and Compose, Android 8+), both
+`com.airlystudio.involets`. Android is the timer and nothing the Chrome extension does not do (paused,
+October 2026). **Since 1.14.00 the iPhone and iPad app is the desk's phone home, native**: the wallpaper,
+the pill bar (space, bell, account), pages of widgets and apps the person rearranges (press and hold), and
+a dock with each app's name (on a tablet it stays below an open app, which fills the screen down to it, like
+a Mac window). The pages slide edge to edge: the side margin is inside each page, never around the pager, so nothing is cut off mid-swipe (the Android home must do the same). The arrangement is kept on the account (`users.homeLayouts`, `users:setHomeLayout`; one for
+phones, one for tablets). The apps are the desk's own, drawn natively in `ios/App/Apps`: Overview,
+Timesheet, Projects, Clients, Invoices (with a native PDF, `InvoicePDF.swift`), Reports, Search, Brand,
+Support, Settings (everything but Plan) and Trash. They read and write the desk's records through
+`desk:load` and `desk:save` exactly as the desk does (`ios/App/Desk/Desk.swift`: the same shadow and diff,
+the same mass-delete guard, a trash item before every delete, the desk's own shapes in trash payloads, the
+deleted and archived project lists in `desk:state`); the timer itself still goes through the Client below.
+A change to how the desk stores a record means the same change in `Desk.swift`. Unlike the Mac app
 they do not carry `background.js`: their widgets and lock-screen buttons run outside the app, where no web
 view can, so each has a native client (`ios/Shared/Client.swift`, `android/.../data/Client.kt`) that follows
 `background.js` rule for rule and calls the same endpoints. Change one, change all three. Outside the app: a

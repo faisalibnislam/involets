@@ -14,6 +14,9 @@ for f in inter-latin-wght-normal.woff2 inter-tight-latin-wght-normal.woff2 Inter
 done
 
 if [ "$PRODUCT_TYPE" = "com.apple.product-type.application" ]; then
+  # The desk's wallpaper, Involets Bliss, in the 4K cut the desk gives
+  # tablets and phones: the home screen stands on it.
+  cp "$ROOT/public/app/wallpapers/bliss-mls-1-4k.jpg" "$OUT/wallpaper.jpg"
   mkdir -p "$OUT/avatars"
   for f in "$ROOT"/public/app/avatars/av-*.png; do
     sips -Z 128 "$f" --out "$OUT/avatars/$(basename "$f")" >/dev/null 2>&1
