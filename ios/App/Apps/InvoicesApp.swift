@@ -16,8 +16,10 @@ struct InvoicesApp: View {
 
   var body: some View {
     if UIDeviceShim.isPad {
+      VStack(spacing: 0) {
+      WindowBar()
       VStack(spacing: 14) {
-        AppHeader(title: "Invoices") {
+        PageTitle(title: "Invoices") {
           PillButton(title: "New invoice", icon: "plus", style: .primary) { nav.sheet = .newInvoice(project: nil) }
         }
         figures
@@ -40,7 +42,8 @@ struct InvoicesApp: View {
           .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.05), radius: 5, y: 2))
         }
       }
-      .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 12)
+      .padding(.horizontal, 28).padding(.top, 18).padding(.bottom, 16)
+      }
       .background(Paper.page)
       .toolbar(.hidden, for: .navigationBar)
     } else {
@@ -218,7 +221,6 @@ struct InvoiceDetail: View {
       VStack(spacing: 0) {
         InvoiceBody(invoiceID: invoiceID, inSplit: false)
       }
-      .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 12)
       .background(Paper.page)
       .toolbar(.hidden, for: .navigationBar)
     } else {
