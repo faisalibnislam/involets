@@ -531,12 +531,28 @@ window.IVPDF = window.IVPDF || {};
     return new Blob([await doc.save()], { type: 'application/pdf' });
   };
 
+  /* The file is called "Project name - Date - Invoice ID.pdf", the date being
+     the day it was issued, so a folder of them sorts by project and then by
+     date. Characters a file system refuses are left out. */
+  window.IVPDF.fileName = function (inv) {
+    var issued = String(inv.issued || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(issued)) {
+      var d = issued ? new Date(issued) : null;
+      issued = d && !isNaN(d.getTime()) ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : '';
+    }
+    var name = [inv.project, issued, inv.id || 'invoice']
+      .map(function (part) { return String(part || '').replace(/[\/\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(); })
+      .filter(Boolean)
+      .join(' - ');
+    return (name || 'invoice') + '.pdf';
+  };
+
   window.IVPDF.download = async function (inv, opts) {
     var blob = await window.IVPDF.build(inv, opts);
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = (inv.id || 'invoice') + '.pdf';
+    a.download = window.IVPDF.fileName(inv);
     document.body.appendChild(a);
     a.click();
     a.remove();
