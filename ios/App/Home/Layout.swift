@@ -10,6 +10,7 @@ enum Slot: Hashable, Codable, Identifiable {
   case widget(WidgetKind)
 
   var id: String { key }
+  var isWidget: Bool { if case .widget = self { return true }; return false }
 
   var key: String {
     switch self {
@@ -108,7 +109,17 @@ struct HomeLayout: Codable, Equatable {
 @MainActor
 final class Home: ObservableObject {
   @Published var layout: HomeLayout
-  @Published var editing = false
+  @Published var editing = false {
+    didSet {
+      Home.rearranging = editing
+      if editing && !oldValue { Home.startedAt = Date() }
+    }
+  }
+  /* Read by Nav: letting go of the long press that starts rearranging is
+     also a tap on whatever was under the finger, and must not open it. */
+  static var rearranging = false
+  static var startedAt = Date.distantPast
+  static var tapAllowed: Bool { !rearranging && Date().timeIntervalSince(startedAt) > 0.8 }
   @Published var page = 0
 
   private var push: Task<Void, Never>?
@@ -227,6 +238,7 @@ final class Nav: ObservableObject {
   @Published var confirm: Confirm?
 
   func open(_ app: AppKey, _ route: Route? = nil) {
+    guard Home.tapAllowed else { return }
     if self.app != app { path = [] }
     self.app = app
     if let r = route { path.append(r) }

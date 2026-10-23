@@ -44,6 +44,15 @@ struct HomeView: View {
       }
     }
     .tabViewStyle(.page(indexDisplayMode: .never))
+    .overlay {
+      if home.editing {
+        HStack {
+          PageTurn(step: -1)
+          Spacer()
+          PageTurn(step: 1)
+        }
+      }
+    }
   }
 
   private var dots: some View {
@@ -260,6 +269,9 @@ struct PageView: View {
    carries a remove badge, drags and takes drops. */
 struct Cell<Content: View>: View {
   @EnvironmentObject var home: Home
+  @EnvironmentObject var desk: Desk
+  @EnvironmentObject var model: AppModel
+  @EnvironmentObject var nav: Nav
   var slot: Slot
   @ViewBuilder var content: () -> Content
   @State private var wobble = false
@@ -267,6 +279,9 @@ struct Cell<Content: View>: View {
   var body: some View {
     content()
       .allowsHitTesting(!home.editing)
+      /* while rearranging, this takes the touch: the button below must not
+         open the app, and the drag needs something to start from */
+      .overlay { if home.editing { Color.white.opacity(0.001).contentShape(Rectangle()) } }
       .overlay(alignment: .topLeading) {
         if home.editing {
           Button { withAnimation { home.remove(slot) } } label: {
@@ -281,8 +296,14 @@ struct Cell<Content: View>: View {
       .rotationEffect(.degrees(home.editing ? (wobble ? 1.2 : -1.2) : 0))
       .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
       .onAppear { wobble = true }
-      .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in if !home.editing { withAnimation { home.editing = true } } })
-      .dragWhen(home.editing, key: slot.key) { content().frame(width: 80).opacity(0.85) }
+      .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } }, including: home.editing ? .subviews : .all)
+      /* the preview is drawn outside the view tree, so it is handed what
+         the widget inside it reads */
+      .dragWhen(home.editing, key: slot.key) {
+        content()
+          .frame(width: slot.isWidget ? 300 : 80)
+          .environmentObject(home).environmentObject(desk).environmentObject(model).environmentObject(nav)
+      }
       .dropDestination(for: String.self) { keys, _ in
         guard home.editing, let k = keys.first, let s = Slot(key: k) else { return false }
         withAnimation { home.move(s, before: slot) }
@@ -399,6 +420,9 @@ struct Dock: View {
         }
         .buttonStyle(Press())
         .allowsHitTesting(!home.editing)
+        /* while rearranging, this takes the touch: the button below must not
+           open the app, and the drag needs something to start from */
+          .overlay { if home.editing { Color.white.opacity(0.001).contentShape(Rectangle()) } }
         .overlay(alignment: .topLeading) {
           if home.editing {
             Button { withAnimation { home.removeFromDock(app) } } label: {
@@ -413,7 +437,7 @@ struct Dock: View {
         .rotationEffect(.degrees(home.editing ? (wobble ? 1.5 : -1.5) : 0))
         .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
         .onAppear { wobble = true }
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in if !home.editing { withAnimation { home.editing = true } } })
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } }, including: home.editing ? .subviews : .all)
         .dragWhen(home.editing, key: Slot.app(app).key) { AppTile(app: app, size: size) }
         .dropDestination(for: String.self) { keys, _ in
           guard home.editing, let k = keys.first, case .app(let a)? = Slot(key: k) else { return false }
@@ -512,5 +536,33 @@ extension View {
   @ViewBuilder
   func dragWhen<P: View>(_ on: Bool, key: String, @ViewBuilder preview: () -> P) -> some View {
     if on { self.draggable(key, preview: preview) } else { self }
+  }
+}
+
+/* A strip at the side of the pages while rearranging: hold something you are
+   dragging over it and the page turns, as on the iPhone's own home screen. */
+struct PageTurn: View {
+  @EnvironmentObject var home: Home
+  var step: Int
+  @State private var over = false
+
+  var body: some View {
+    Color.white.opacity(over ? 0.18 : 0.001)
+      .frame(width: 26)
+      .dropDestination(for: String.self) { keys, _ in
+        guard let k = keys.first, let s = Slot(key: k) else { return false }
+        withAnimation { home.move(s, toPage: max(0, home.page)) }
+        return true
+      } isTargeted: { on in
+        over = on
+        guard on else { return }
+        Task {
+          try? await Task.sleep(nanoseconds: 550_000_000)
+          guard over else { return }
+          let next = home.page + step
+          let last = home.layout.pages.count - (home.layout.pages.last?.isEmpty ?? true ? 1 : 0)
+          if next >= 0 && next <= last { withAnimation { home.page = next } }
+        }
+      }
   }
 }
