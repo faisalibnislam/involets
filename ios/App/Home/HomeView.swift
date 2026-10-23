@@ -296,7 +296,10 @@ struct Cell<Content: View>: View {
       .rotationEffect(.degrees(home.editing ? (wobble ? 1.2 : -1.2) : 0))
       .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
       .onAppear { wobble = true }
-      .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } }, including: home.editing ? .subviews : .all)
+      .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } },
+                           including: home.editing || !slot.isWidget ? .subviews : .all)
+      /* an app answers a press and hold with its menu, as the desk answers a right-click */
+      .menuWhen(!home.editing && !slot.isWidget) { if case .app(let a) = slot { AppMenu(app: a, inDock: false) } }
       /* the preview is drawn outside the view tree, so it is handed what
          the widget inside it reads */
       .dragWhen(home.editing, key: slot.key) {
@@ -437,7 +440,7 @@ struct Dock: View {
         .rotationEffect(.degrees(home.editing ? (wobble ? 1.5 : -1.5) : 0))
         .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
         .onAppear { wobble = true }
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } }, including: home.editing ? .subviews : .all)
+        .menuWhen(!home.editing) { AppMenu(app: app, inDock: true) }
         .dragWhen(home.editing, key: Slot.app(app).key) { AppTile(app: app, size: size) }
         .dropDestination(for: String.self) { keys, _ in
           guard home.editing, let k = keys.first, case .app(let a)? = Slot(key: k) else { return false }
@@ -496,6 +499,28 @@ struct AddToHomeSheet: View {
                 .padding(.vertical, 13).contentShape(Rectangle())
               }
               .buttonStyle(Press())
+            }
+          }
+          SectionTitle(text: "Dock")
+          let outOfDock = AppKey.allCases.filter { !home.layout.dock.contains($0) }
+          if outOfDock.isEmpty {
+            Text("Every app is in the dock.").font(Face.sans(14)).foregroundStyle(Paper.muted).padding(.horizontal, 4)
+          } else {
+            ListCard {
+              ForEach(Array(outOfDock.enumerated()), id: \.element) { i, a in
+                if i > 0 { Hairline() }
+                Button { home.keepInDock(a) } label: {
+                  HStack(spacing: 12) {
+                    AppTile(app: a, size: 36)
+                    Text(a.title).font(Face.sans(16)).foregroundStyle(Paper.title)
+                    Spacer()
+                    Text(home.layout.dock.count < HomeLayout.dockMax ? "Keep in Dock" : "Dock is full").font(Face.sans(14)).foregroundStyle(Paper.secondary)
+                  }
+                  .padding(.vertical, 10).contentShape(Rectangle())
+                }
+                .buttonStyle(Press())
+                .disabled(home.layout.dock.count >= HomeLayout.dockMax)
+              }
             }
           }
           SectionTitle(text: "Apps")
@@ -565,5 +590,37 @@ struct PageTurn: View {
           if next >= 0 && next <= last { withAnimation { home.page = next } }
         }
       }
+  }
+}
+
+/* An app's menu, on a page or in the dock: open it, put it in the dock or
+   take it out (the desk's Keep in Dock and Remove from Dock), take it off
+   the home screen, or start rearranging. Every choice is kept on the
+   account with the rest of the arrangement. */
+struct AppMenu: View {
+  @EnvironmentObject var home: Home
+  @EnvironmentObject var nav: Nav
+  var app: AppKey
+  var inDock: Bool
+
+  var body: some View {
+    Button { nav.open(app) } label: { Label("Open " + app.title, systemImage: "arrow.up.forward.app") }
+    if home.layout.dock.contains(app) {
+      Button { withAnimation { home.removeFromDock(app) } } label: { Label("Remove from Dock", systemImage: "minus.circle") }
+    } else if home.layout.dock.count < HomeLayout.dockMax {
+      Button { withAnimation { home.keepInDock(app) } } label: { Label("Keep in Dock", systemImage: "plus.circle") }
+    }
+    if !inDock {
+      Button(role: .destructive) { withAnimation { home.remove(.app(app)) } } label: { Label("Remove from home screen", systemImage: "trash") }
+    }
+    Divider()
+    Button { withAnimation { home.editing = true } } label: { Label("Edit home screen", systemImage: "square.grid.2x2") }
+  }
+}
+
+extension View {
+  @ViewBuilder
+  func menuWhen<M: View>(_ on: Bool, @ViewBuilder menu: () -> M) -> some View {
+    if on { self.contextMenu { menu() } } else { self }
   }
 }

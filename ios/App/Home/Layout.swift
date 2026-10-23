@@ -181,6 +181,17 @@ final class Home: ObservableObject {
     }
   }
 
+  /* Into the dock as well (the desk's Keep in Dock). On a tablet an app may
+     be on a page and in the dock at once, as on the desk; on a phone the dock
+     is where it goes. */
+  func keepInDock(_ app: AppKey) {
+    if UIDeviceShim.isPad {
+      change { l in if !l.dock.contains(app) { l.dock.append(app) } }
+    } else {
+      toDock(app)
+    }
+  }
+
   /* Dropped on another slot: it takes that place, wherever it came from. */
   func move(_ slot: Slot, before target: Slot) {
     guard slot != target else { return }
