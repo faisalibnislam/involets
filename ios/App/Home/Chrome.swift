@@ -124,33 +124,50 @@ struct AppScreen<Content: View, Trailing: View>: View {
   @ViewBuilder var trailing: () -> Trailing
   @ViewBuilder var content: () -> Content
 
+  /* The page scrolls up UNDER the header rather than stopping at its foot,
+     where a hard edge cut cards in half. On a phone the page's own colour
+     fades in behind the floating pill, so what passes under it softens away;
+     on a tablet the window bar is solid and the page slides beneath it. */
   var body: some View {
-    VStack(spacing: 0) {
-      if UIDeviceShim.isPad {
-        WindowBar(title: title, trailing: trailing)
-      } else {
-        AppHeader(title: title, trailing: trailing)
-          /* room on every side for the pill's shadow: the navigation
-             container clips whatever is drawn past its edges */
-          .padding(.horizontal, 12)
-          .padding(.top, 6)
-          .padding(.bottom, 8)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 14) {
+        content()
       }
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          content()
-        }
-          .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
-          .padding(.top, UIDeviceShim.isPad ? 20 : 6)
-          .padding(.bottom, 28)
-          .frame(maxWidth: UIDeviceShim.isPad ? .infinity : 680, alignment: .leading)
-          .frame(maxWidth: .infinity)
-      }
-      .scrollDismissesKeyboard(.interactively)
-      .refreshable { if let refresh = refresh { await refresh() } }
+        .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
+        .padding(.top, UIDeviceShim.isPad ? 20 : 6)
+        .padding(.bottom, 28)
+        .frame(maxWidth: UIDeviceShim.isPad ? .infinity : 680, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
+    .scrollDismissesKeyboard(.interactively)
+    .refreshable { if let refresh = refresh { await refresh() } }
+    .safeAreaInset(edge: .top, spacing: 0) { header }
     .background(Paper.page)
     .toolbar(.hidden, for: .navigationBar)
+  }
+
+  @ViewBuilder private var header: some View {
+    if UIDeviceShim.isPad {
+      WindowBar(title: title, trailing: trailing)
+    } else {
+      AppHeader(title: title, trailing: trailing)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 14)
+        .background(Fade())
+    }
+  }
+}
+
+/* The page's colour behind the phone's header, solid at the top and gone
+   at the foot: what scrolls beneath fades out instead of being cut. */
+struct Fade: View {
+  var body: some View {
+    LinearGradient(stops: [.init(color: Paper.page, location: 0), .init(color: Paper.page, location: 0.62),
+                           .init(color: Paper.page.opacity(0), location: 1)],
+                   startPoint: .top, endPoint: .bottom)
+      .ignoresSafeArea(edges: .top)
+      .allowsHitTesting(false)
   }
 }
 

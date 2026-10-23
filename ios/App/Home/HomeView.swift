@@ -147,7 +147,6 @@ struct AccountMenu: View {
   @EnvironmentObject var nav: Nav
   @EnvironmentObject var home: Home
   @Environment(\.openURL) private var openURL
-  @State private var confirmDelete = false
 
   var body: some View {
     Menu {
@@ -157,20 +156,15 @@ struct AccountMenu: View {
         Button { openURL(model.siteURL) } label: { Label("Open Involets on the web", systemImage: "safari") }
       }
       Button(role: .destructive) { Task { await model.signOut() } } label: { Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
+      /* Deleting the account is never in a menu like this one: it lives at
+         the foot of Settings → Account and security (a rule, see CLAUDE.md) */
       Section {
-        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete account…", systemImage: "trash") }
         Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
       }
     } label: {
       AvatarView(who: model.snapshot.who, size: 40).contentShape(Circle())
     }
     .accessibilityLabel("Account")
-    .alert("Delete your account?", isPresented: $confirmDelete) {
-      Button("Continue on the site") { openURL(model.deleteAccountURL) }
-      Button("Cancel", role: .cancel) {}
-    } message: {
-      Text("Your account is deleted in Settings → Account on your desk, which opens next. It removes everything in it: projects, clients, time, invoices and settings.")
-    }
   }
 }
 
@@ -222,7 +216,7 @@ struct PageView: View {
             if let b = b { Cell(slot: .widget(b)) { WidgetView(kind: b) } } else { Color.clear.frame(maxWidth: .infinity) }
           }
         case .apps(let apps):
-          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 18) {
+          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: UIDeviceShim.isPad ? 34 : 26) {
             ForEach(apps, id: \.self) { a in Cell(slot: .app(a)) { AppIconButton(app: a) } }
           }
         }
@@ -302,10 +296,12 @@ struct Cell<Content: View>: View {
       .menuWhen(!home.editing && !slot.isWidget) { if case .app(let a) = slot { AppMenu(app: a, inDock: false) } }
       /* the preview is drawn outside the view tree, so it is handed what
          the widget inside it reads */
-      .dragWhen(home.editing, key: slot.key) {
-        content()
-          .frame(width: slot.isWidget ? 300 : 80)
-          .environmentObject(home).environmentObject(desk).environmentObject(model).environmentObject(nav)
+      .dragWhen(home.editing, key: slot.key, shape: slot.isWidget ? AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) : AnyShape(Circle())) {
+        Group {
+          /* an app is dragged as its round tile alone, a widget as itself */
+          if case .app(let a) = slot { AppTile(app: a, size: UIDeviceShim.isPad ? 76 : 64) } else { content().frame(width: 300) }
+        }
+        .environmentObject(home).environmentObject(desk).environmentObject(model).environmentObject(nav)
       }
       .dropDestination(for: String.self) { keys, _ in
         guard home.editing, let k = keys.first, let s = Slot(key: k) else { return false }
@@ -441,7 +437,7 @@ struct Dock: View {
         .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
         .onAppear { wobble = true }
         .menuWhen(!home.editing) { AppMenu(app: app, inDock: true) }
-        .dragWhen(home.editing, key: Slot.app(app).key) { AppTile(app: app, size: size) }
+        .dragWhen(home.editing, key: Slot.app(app).key, shape: AnyShape(Circle())) { AppTile(app: app, size: size) }
         .dropDestination(for: String.self) { keys, _ in
           guard home.editing, let k = keys.first, case .app(let a)? = Slot(key: k) else { return false }
           withAnimation { home.toDock(a, before: app) }
@@ -560,8 +556,12 @@ extension View {
   /* Dragging only while rearranging: otherwise a long press is what starts
      rearranging, and a drag would take it first. */
   @ViewBuilder
-  func dragWhen<P: View>(_ on: Bool, key: String, @ViewBuilder preview: () -> P) -> some View {
-    if on { self.draggable(key, preview: preview) } else { self }
+  /* `shape` is what is being dragged: without it iOS lifts the item on a
+     shaded rectangle the size of its whole cell. */
+  func dragWhen<P: View>(_ on: Bool, key: String, shape: AnyShape, @ViewBuilder preview: () -> P) -> some View {
+    if on {
+      self.draggable(key) { preview().contentShape(.dragPreview, shape).clipShape(shape) }
+    } else { self }
   }
 }
 

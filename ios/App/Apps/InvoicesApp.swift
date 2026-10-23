@@ -247,13 +247,6 @@ struct InvoiceBody: View {
     let inv = desk.invoice(invoiceID) ?? InvoiceRow(id: invoiceID)
     let draft = inv.status == "draft"
     VStack(spacing: 0) {
-      if !inSplit {
-        AppHeader(title: inv.id) {
-          shareButton(inv)
-          Menu { InvoiceMenu(invoice: inv) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 40, height: 44).contentShape(Rectangle()) }
-        }
-        .padding(.horizontal, 12).padding(.top, UIDeviceShim.isPad ? 12 : 6).padding(.bottom, 8)
-      }
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
           if inSplit {
@@ -274,6 +267,17 @@ struct InvoiceBody: View {
         .padding(inSplit ? 22 : 16)
         .frame(maxWidth: 760, alignment: .leading)
         .frame(maxWidth: .infinity)
+      }
+      /* scrolls under its header, as every screen does */
+      .safeAreaInset(edge: .top, spacing: 0) {
+        if !inSplit {
+          AppHeader(title: inv.id) {
+            shareButton(inv)
+            Menu { InvoiceMenu(invoice: inv) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 40, height: 44).contentShape(Rectangle()) }
+          }
+          .padding(.horizontal, 12).padding(.top, UIDeviceShim.isPad ? 12 : 6).padding(.bottom, 14)
+          .background(Fade())
+        }
       }
     }
     .sheet(item: $editing) { line in

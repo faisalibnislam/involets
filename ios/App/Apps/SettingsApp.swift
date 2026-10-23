@@ -711,6 +711,7 @@ private struct AccountSection: View {
   @State private var busy = false
   @State private var done = false
   @State private var sessions: [[String: Any]] = []
+  @State private var confirmDelete = false
 
   var body: some View {
     CardBox {
@@ -760,8 +761,22 @@ private struct AccountSection: View {
       }
     }
     PillButton(title: "Sign out of this device", icon: "log-out", style: .secondary) { Task { await model.signOut() } }
-    PillButton(title: "Delete your account…", icon: "trash-2", style: .danger) { openURL(model.deleteAccountURL) }
-    Text("Deleting an account is done in Settings → Account on your desk, which opens on the web.").font(Face.sans(13)).foregroundStyle(Paper.muted).padding(.horizontal, 4)
+    /* Last and quiet: deleting the account is found where people look for it,
+       never put in their way. */
+    SectionTitle(text: "Delete your account").padding(.top, 24)
+    CardBox {
+      VStack(alignment: .leading, spacing: 10) {
+        Text("This removes everything in your account: projects, clients, time, invoices and settings. It is done in Settings → Account on your desk, which opens on the web.")
+          .font(Face.sans(14)).foregroundStyle(Paper.secondary)
+        PillButton(title: "Delete your account…", style: .danger) { confirmDelete = true }
+      }
+    }
+    .alert("Delete your account?", isPresented: $confirmDelete) {
+      Button("Continue on the site", role: .destructive) { openURL(model.deleteAccountURL) }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Your account is deleted in Settings → Account on your desk, which opens next.")
+    }
     Color.clear.frame(height: 0).task { await loadSessions() }
   }
 

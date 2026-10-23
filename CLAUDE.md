@@ -217,6 +217,11 @@ TestFlight and Play are asked for every time.
   you did not write.
 - **Dates** are formatted through the store helper (`shortDate`), not per screen.
 - Copy is sentence case, second person, present tense. No emoji anywhere.
+- **Deleting an account is never front and centre.** Not in an account or avatar menu, a menu bar, a
+  home screen or a dock, on any platform (desk, phone apps, Mac, extension). It lives at the foot of the
+  account settings page (Settings → Account; Account and security in the phone apps), last on the page,
+  behind a confirmation. The App Store's rule that an app which opens accounts can close them is met
+  there; it does not need the account menu.
 - **One arrow, everywhere.** No hand of any kind in Involets — not the pointing hand on a
   button, a link, a menu row, a tab or a dock tile, and not the grab hand on a title bar
   or a widget. Each document's override block sets `cursor: default !important`
