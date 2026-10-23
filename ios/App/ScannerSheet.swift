@@ -10,7 +10,8 @@ struct ScannerSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    NavigationStack {
+    VStack(spacing: 0) {
+      SheetHeader(title: "Connect from your desk", onCancel: { dismiss() }, onDone: nil)
       VStack(spacing: 16) {
         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
           Scanner(onCode: onCode)
@@ -37,13 +38,10 @@ struct ScannerSheet: View {
         Spacer()
       }
       .padding(20)
-      .navigationTitle("Connect from your desk")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-      }
     }
+    .background(Paper.page)
     .presentationDetents([.large])
+    .paperSheet()
   }
 }
 

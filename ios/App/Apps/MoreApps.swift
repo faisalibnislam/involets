@@ -328,13 +328,17 @@ struct SearchApp: View {
 /* The trash: what was deleted, kept until it is deleted for good. */
 struct TrashApp: View {
   @EnvironmentObject var desk: Desk
-  @State private var purging: TrashRow?
-  @State private var emptying = false
+  @EnvironmentObject var nav: Nav
 
   var body: some View {
     AppScreen(title: "Trash", refresh: { await desk.refresh() }) {
       if !desk.trash.isEmpty {
-        Button("Empty") { emptying = true }.font(Face.sans(15)).foregroundStyle(Paper.coral).padding(.horizontal, 10)
+        Button("Empty") {
+          nav.confirm = Confirm(title: "Empty the trash?",
+                                message: "\(desk.trash.count) \(desk.trash.count == 1 ? "item goes" : "items go") for good. This cannot be undone.",
+                                action: "Empty trash") { desk.emptyTrash() }
+        }
+        .buttonStyle(Press()).font(Face.sans(15)).foregroundStyle(Paper.coral).padding(.horizontal, 10)
       }
     } content: {
       if desk.trash.isEmpty {
@@ -349,26 +353,21 @@ struct TrashApp: View {
                 Text(kind(t) + " · deleted " + Clock.short(Clock.localDay(t.removedAt))).font(Face.sans(13)).foregroundStyle(Paper.muted)
               }
               Spacer()
-              Menu {
-                Button { desk.restore(t) } label: { Label("Put back", systemImage: "arrow.uturn.backward") }
-                Button(role: .destructive) { purging = t } label: { Label("Delete for good", systemImage: "trash") }
-              } label: {
+              Button { desk.restore(t) } label: {
                 Text("Put back").font(Face.sans(14)).foregroundStyle(Paper.title).padding(.horizontal, 14).frame(height: 36).overlay(Capsule().strokeBorder(Paper.border))
-              } primaryAction: { desk.restore(t) }
+              }
+              .buttonStyle(Press())
+              MoreButton(label: "More for " + t.name) {
+                [MenuEntry(title: "Delete for good", icon: "trash-2", destructive: true) {
+                  nav.confirm = Confirm(title: "Delete " + t.name + " for good?", message: "This one cannot be undone.", action: "Delete for good") { desk.purge(t) }
+                }]
+              }
             }
             .padding(.vertical, 12)
           }
         }
       }
     }
-    .alert("Delete " + (purging?.name ?? "") + " for good?", isPresented: Binding(get: { purging != nil }, set: { if !$0 { purging = nil } })) {
-      Button("Delete for good", role: .destructive) { if let t = purging { desk.purge(t) }; purging = nil }
-      Button("Keep it", role: .cancel) { purging = nil }
-    } message: { Text("This one cannot be undone.") }
-    .alert("Empty the trash?", isPresented: $emptying) {
-      Button("Empty trash", role: .destructive) { desk.emptyTrash() }
-      Button("Keep it", role: .cancel) {}
-    } message: { Text("\(desk.trash.count) \(desk.trash.count == 1 ? "item goes" : "items go") for good. This cannot be undone.") }
   }
 
   private func kind(_ t: TrashRow) -> String {

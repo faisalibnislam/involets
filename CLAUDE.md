@@ -168,7 +168,12 @@ Support, Settings (everything but Plan) and Trash. They read and write the desk'
 `desk:load` and `desk:save` exactly as the desk does (`ios/App/Desk/Desk.swift`: the same shadow and diff,
 the same mass-delete guard, a trash item before every delete, the desk's own shapes in trash payloads, the
 deleted and archived project lists in `desk:state`); the timer itself still goes through the Client below.
-A change to how the desk stores a record means the same change in `Desk.swift`. Unlike the Mac app
+A change to how the desk stores a record means the same change in `Desk.swift`. **No system glass in the apps:** iOS 26 draws its menus, date pickers, switches, alerts, press-and-hold
+menus and half-height sheets in Liquid Glass, which sits wrong beside our paper. The iOS app uses its own
+(`ios/App/Home/Paper.swift`: `PaperMenu`/`MoreButton`/`ChoiceField`, `.holdMenu`, `DateField`/`TimeField`,
+`PaperSwitch`, `PaperStepper`, `ConfirmCard` through `nav.confirm` or `.confirmCard`, `.paperSheet()` on every
+sheet); never a system `Menu`, `DatePicker`, `Toggle`, `contextMenu`, `alert` or toolbar button. Android gets the
+same rule when it is resumed. Unlike the Mac app
 they do not carry `background.js`: their widgets and lock-screen buttons run outside the app, where no web
 view can, so each has a native client (`ios/Shared/Client.swift`, `android/.../data/Client.kt`) that follows
 `background.js` rule for rule and calls the same endpoints. Change one, change all three. Outside the app: a

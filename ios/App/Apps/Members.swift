@@ -61,12 +61,10 @@ struct MemberPicker: View {
 
   var body: some View {
     if desk.inCompany, desk.people.count > 1 {
-      Menu {
-        Button { members.set("*", for: desk.space) } label: { pickLabel("All members", desk.member == "*") }
-        ForEach(desk.people) { p in
-          Button { members.set(p.id, for: desk.space) } label: { pickLabel(p.id == desk.me?.id ? p.name + " (you)" : p.name, desk.member == p.id) }
-        }
-      } label: {
+      PaperMenu(items: {
+        [MenuEntry(title: "All members", icon: "users", checked: desk.member == "*") { members.set("*", for: desk.space) }]
+          + desk.people.map { p in MenuEntry(title: p.id == desk.me?.id ? p.name + " (you)" : p.name, checked: desk.member == p.id) { members.set(p.id, for: desk.space) } }
+      }) {
         HStack(spacing: 6) {
           Glyph(name: "users", size: 15)
           Text(title).font(Face.sans(14)).lineLimit(1)

@@ -413,21 +413,7 @@ struct FormPicker<T: Hashable>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(label).font(Face.sans(13, .medium)).foregroundStyle(Paper.title)
-      Menu {
-        ForEach(options, id: \.0) { opt in
-          Button { value = opt.0 } label: { if value == opt.0 { Label(opt.1, systemImage: "checkmark") } else { Text(opt.1) } }
-        }
-      } label: {
-        HStack {
-          Text(options.first { $0.0 == value }?.1 ?? "Choose").font(Face.sans(16)).foregroundStyle(Paper.title).lineLimit(1)
-          Spacer()
-          Glyph(name: "chevron-down", size: 15, color: Paper.secondary)
-        }
-        .padding(.horizontal, 16).frame(minHeight: 46)
-        .background(Capsule().fill(Paper.sunken))
-      }
-      .disabled(disabled)
-      .opacity(disabled ? 0.6 : 1)
+      ChoiceField(options: options, value: $value, disabled: disabled)
     }
   }
 }
@@ -437,14 +423,16 @@ struct FormToggle: View {
   var detail: String? = nil
   @Binding var on: Bool
   var body: some View {
-    Toggle(isOn: $on) {
+    HStack(spacing: 14) {
       VStack(alignment: .leading, spacing: 2) {
         Text(label).font(Face.sans(15)).foregroundStyle(Paper.title)
         if let detail = detail { Text(detail).font(Face.sans(13)).foregroundStyle(Paper.muted) }
       }
+      Spacer(minLength: 8)
+      PaperSwitch(on: $on)
     }
-    .tint(Paper.title)
     .padding(.vertical, 10)
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -459,15 +447,21 @@ struct SheetHeader: View {
   var body: some View {
     HStack {
       /* a sheet with nothing to save is closed, not cancelled */
-      Button(onDone == nil ? "Close" : "Cancel", action: onCancel).font(Face.sans(15)).foregroundStyle(Paper.title)
-        .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
+      Button(action: onCancel) {
+        Text(onDone == nil ? "Close" : "Cancel").font(Face.sans(15)).foregroundStyle(Paper.title)
+          .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border)).contentShape(Capsule())
+      }
+      .buttonStyle(Press())
       Spacer()
       Text(title).font(Face.sans(17, .medium))
       Spacer()
       if let onDone = onDone {
-        Button(done, action: onDone).font(Face.sans(15, .medium)).foregroundStyle(.white)
-          .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted))
-          .disabled(!canDone)
+        Button(action: onDone) {
+          Text(done).font(Face.sans(15, .medium)).foregroundStyle(.white)
+            .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted)).contentShape(Capsule())
+        }
+        .buttonStyle(Press())
+        .disabled(!canDone)
       } else {
         Color.clear.frame(width: 76, height: 38)
       }

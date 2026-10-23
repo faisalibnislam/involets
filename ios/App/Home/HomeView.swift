@@ -104,12 +104,10 @@ struct SpaceMenu: View {
   @EnvironmentObject var desk: Desk
 
   var body: some View {
-    Menu {
-      Button { switchTo("") } label: { if desk.space.isEmpty { Label("Personal", systemImage: "checkmark") } else { Text("Personal") } }
-      ForEach(model.snapshot.teams) { t in
-        Button { switchTo(t.id) } label: { if desk.space == t.id { Label(t.name, systemImage: "checkmark") } else { Text(t.name) } }
-      }
-    } label: {
+    PaperMenu(items: {
+      [MenuEntry(title: "Personal", icon: "user", checked: desk.space.isEmpty) { switchTo("") }]
+        + model.snapshot.teams.map { t in MenuEntry(title: t.name, icon: "building-2", checked: desk.space == t.id) { switchTo(t.id) } }
+    }) {
       HStack(spacing: 8) {
         if desk.inCompany, let t = model.snapshot.teams.first(where: { $0.id == desk.space }) {
           Mark(name: t.name, logo: t.mark, size: 24, fill: Paper.accent)
@@ -149,19 +147,20 @@ struct AccountMenu: View {
   @Environment(\.openURL) private var openURL
 
   var body: some View {
-    Menu {
-      Section(desk.me?.email ?? model.snapshot.who?.email ?? "") {
-        Button { nav.open(.settings) } label: { Label("Settings", systemImage: "gearshape") }
-        Button { withAnimation { home.editing = true } } label: { Label("Edit home screen", systemImage: "square.grid.2x2") }
-        Button { openURL(model.siteURL) } label: { Label("Open Involets on the web", systemImage: "safari") }
-      }
-      Button(role: .destructive) { Task { await model.signOut() } } label: { Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
-      /* Deleting the account is never in a menu like this one: it lives at
-         the foot of Settings → Account and security (a rule, see CLAUDE.md) */
-      Section {
-        Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
-      }
-    } label: {
+    /* Deleting the account is never in a menu like this one: it lives at
+       the foot of Settings → Account and security (a rule, see CLAUDE.md) */
+    PaperMenu(items: {
+      [
+        .header(desk.me?.email ?? model.snapshot.who?.email ?? ""),
+        MenuEntry(title: "Settings", icon: "settings") { nav.open(.settings) },
+        MenuEntry(title: "Edit home screen", icon: "layout-grid") { withAnimation { home.editing = true } },
+        MenuEntry(title: "Open Involets on the web", icon: "globe") { openURL(model.siteURL) },
+        .line,
+        MenuEntry(title: "Sign out", icon: "log-out", destructive: true) { Task { await model.signOut() } },
+        .line,
+        .note("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")),
+      ]
+    }) {
       AvatarView(who: model.snapshot.who, size: 40).contentShape(Circle())
     }
     .accessibilityLabel("Account")
@@ -293,7 +292,7 @@ struct Cell<Content: View>: View {
       .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } },
                            including: home.editing || !slot.isWidget ? .subviews : .all)
       /* an app answers a press and hold with its menu, as the desk answers a right-click */
-      .menuWhen(!home.editing && !slot.isWidget) { if case .app(let a) = slot { AppMenu(app: a, inDock: false) } }
+      .holdMenu(enabled: !home.editing && !slot.isWidget) { if case .app(let a) = slot { return Menus.app(a, inDock: false, home, nav) }; return [] }
       /* the preview is drawn outside the view tree, so it is handed what
          the widget inside it reads */
       .dragWhen(home.editing, key: slot.key, shape: slot.isWidget ? AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) : AnyShape(Circle())) {
@@ -436,7 +435,7 @@ struct Dock: View {
         .rotationEffect(.degrees(home.editing ? (wobble ? 1.5 : -1.5) : 0))
         .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
         .onAppear { wobble = true }
-        .menuWhen(!home.editing) { AppMenu(app: app, inDock: true) }
+        .holdMenu(enabled: !home.editing) { Menus.app(app, inDock: true, home, nav) }
         .dragWhen(home.editing, key: Slot.app(app).key, shape: AnyShape(Circle())) { AppTile(app: app, size: size) }
         .dropDestination(for: String.self) { keys, _ in
           guard home.editing, let k = keys.first, case .app(let a)? = Slot(key: k) else { return false }
@@ -549,6 +548,7 @@ struct AddToHomeSheet: View {
     }
     .background(Paper.page)
     .presentationDetents([.medium, .large])
+    .paperSheet()
   }
 }
 
@@ -597,30 +597,3 @@ struct PageTurn: View {
    take it out (the desk's Keep in Dock and Remove from Dock), take it off
    the home screen, or start rearranging. Every choice is kept on the
    account with the rest of the arrangement. */
-struct AppMenu: View {
-  @EnvironmentObject var home: Home
-  @EnvironmentObject var nav: Nav
-  var app: AppKey
-  var inDock: Bool
-
-  var body: some View {
-    Button { nav.open(app) } label: { Label("Open " + app.title, systemImage: "arrow.up.forward.app") }
-    if home.layout.dock.contains(app) {
-      Button { withAnimation { home.removeFromDock(app) } } label: { Label("Remove from Dock", systemImage: "minus.circle") }
-    } else if home.layout.dock.count < HomeLayout.dockMax {
-      Button { withAnimation { home.keepInDock(app) } } label: { Label("Keep in Dock", systemImage: "plus.circle") }
-    }
-    if !inDock {
-      Button(role: .destructive) { withAnimation { home.remove(.app(app)) } } label: { Label("Remove from home screen", systemImage: "trash") }
-    }
-    Divider()
-    Button { withAnimation { home.editing = true } } label: { Label("Edit home screen", systemImage: "square.grid.2x2") }
-  }
-}
-
-extension View {
-  @ViewBuilder
-  func menuWhen<M: View>(_ on: Bool, @ViewBuilder menu: () -> M) -> some View {
-    if on { self.contextMenu { menu() } } else { self }
-  }
-}

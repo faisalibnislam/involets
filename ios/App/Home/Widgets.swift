@@ -246,6 +246,7 @@ struct BellSheet: View {
     }
     .background(Paper.page)
     .presentationDetents([.medium, .large])
+    .paperSheet()
     .task { await support.load() }
   }
 }

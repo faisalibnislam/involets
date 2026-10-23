@@ -318,12 +318,16 @@ private struct PeopleSection: View {
           }
           Spacer()
           if admin, p.role != "owner", p.id != desk.me?.id {
-            Menu {
+            MoreButton(label: "Actions for " + p.name) {
+              var items: [MenuEntry] = []
               if desk.team?.role == "owner" {
-                Button(p.role == "admin" ? "Make a member" : "Make an admin") { act("teams:setRole", ["user": p.id, "role": p.role == "admin" ? "member" : "admin"]) }
+                items.append(MenuEntry(title: p.role == "admin" ? "Make a member" : "Make an admin", icon: "users") {
+                  act("teams:setRole", ["user": p.id, "role": p.role == "admin" ? "member" : "admin"])
+                })
               }
-              Button("Remove from the company", role: .destructive) { act("teams:removeMember", ["user": p.id]) }
-            } label: { Glyph(name: "ellipsis", size: 18).frame(width: 40, height: 40) }
+              items.append(MenuEntry(title: "Remove from the company", icon: "circle-minus", destructive: true) { act("teams:removeMember", ["user": p.id]) })
+              return items
+            }
           }
         }
         .padding(.vertical, 10)
@@ -506,12 +510,17 @@ private struct TimeSection: View {
       VStack(alignment: .leading, spacing: 4) {
         FormToggle(label: "Remind me to track my time", detail: "A notice on weekdays if nothing is tracked by then.", on: $r.daily)
         if r.daily {
-          DatePicker("At", selection: $r.dailyAt, displayedComponents: .hourAndMinute).font(Face.sans(15)).padding(.bottom, 8)
+          HStack {
+            Text("At").font(Face.sans(15))
+            Spacer()
+            TimeField(date: $r.dailyAt)
+          }
+          .padding(.bottom, 8)
         }
         Hairline()
         FormToggle(label: "Tell me when a timer runs long", detail: "In case it was left on.", on: $r.longTimer)
         if r.longTimer {
-          Stepper("After \(r.longHours) \(r.longHours == 1 ? "hour" : "hours")", value: $r.longHours, in: 1...12).font(Face.sans(15)).padding(.bottom, 8)
+          PaperStepper(label: "After \(r.longHours) \(r.longHours == 1 ? "hour" : "hours")", value: $r.longHours, range: 1...12).padding(.bottom, 8)
         }
         Hairline()
         FormToggle(label: "Remind me before an invoice is due", detail: "Two days before, for every invoice sent and not yet paid.", on: $r.dueSoon)
@@ -618,6 +627,7 @@ private struct PayMethodSheet: View {
       }
     }
     .background(Paper.page)
+    .paperSheet()
   }
 
   private func binding(_ key: String, fallback: String = "") -> Binding<String> {
@@ -711,7 +721,7 @@ private struct AccountSection: View {
   @State private var busy = false
   @State private var done = false
   @State private var sessions: [[String: Any]] = []
-  @State private var confirmDelete = false
+  @EnvironmentObject var nav: Nav
 
   var body: some View {
     CardBox {
@@ -768,14 +778,11 @@ private struct AccountSection: View {
       VStack(alignment: .leading, spacing: 10) {
         Text("This removes everything in your account: projects, clients, time, invoices and settings. It is done in Settings → Account on your desk, which opens on the web.")
           .font(Face.sans(14)).foregroundStyle(Paper.secondary)
-        PillButton(title: "Delete your account…", style: .danger) { confirmDelete = true }
+        PillButton(title: "Delete your account…", style: .danger) {
+          nav.confirm = Confirm(title: "Delete your account?", message: "Your account is deleted in Settings → Account on your desk, which opens next.",
+                                action: "Continue on the site") { openURL(model.deleteAccountURL) }
+        }
       }
-    }
-    .alert("Delete your account?", isPresented: $confirmDelete) {
-      Button("Continue on the site", role: .destructive) { openURL(model.deleteAccountURL) }
-      Button("Cancel", role: .cancel) {}
-    } message: {
-      Text("Your account is deleted in Settings → Account on your desk, which opens next.")
     }
     Color.clear.frame(height: 0).task { await loadSessions() }
   }
