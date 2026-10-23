@@ -29,6 +29,8 @@ export const ICONS = [
   'house', 'bell', 'search', 'share', 'send', 'circle-check', 'undo-2', 'archive', 'file-text', 'download',
   'minus', 'chevrons-up-down', 'lock', 'image', 'paperclip', 'arrow-up', 'list-filter', 'rotate-ccw', 'users',
   'folder', 'receipt-text', 'circle-dollar-sign', 'arrow-right', 'layout-grid', 'triangle-alert', 'repeat',
+  /* the paper menus (Paper.swift) */
+  'settings', 'globe', 'archive-restore', 'circle-plus', 'circle-minus', 'arrow-up-right', 'copy', 'eye',
 ];
 
 /* The desk's app icons (FLAT in public/app/involets-icons.jsx): each app's

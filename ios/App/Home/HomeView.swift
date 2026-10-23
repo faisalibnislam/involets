@@ -104,12 +104,10 @@ struct SpaceMenu: View {
   @EnvironmentObject var desk: Desk
 
   var body: some View {
-    Menu {
-      Button { switchTo("") } label: { if desk.space.isEmpty { Label("Personal", systemImage: "checkmark") } else { Text("Personal") } }
-      ForEach(model.snapshot.teams) { t in
-        Button { switchTo(t.id) } label: { if desk.space == t.id { Label(t.name, systemImage: "checkmark") } else { Text(t.name) } }
-      }
-    } label: {
+    PaperMenu(items: {
+      [MenuEntry(title: "Personal", icon: "user", checked: desk.space.isEmpty) { switchTo("") }]
+        + model.snapshot.teams.map { t in MenuEntry(title: t.name, icon: "building-2", checked: desk.space == t.id) { switchTo(t.id) } }
+    }) {
       HStack(spacing: 8) {
         if desk.inCompany, let t = model.snapshot.teams.first(where: { $0.id == desk.space }) {
           Mark(name: t.name, logo: t.mark, size: 24, fill: Paper.accent)
@@ -147,30 +145,25 @@ struct AccountMenu: View {
   @EnvironmentObject var nav: Nav
   @EnvironmentObject var home: Home
   @Environment(\.openURL) private var openURL
-  @State private var confirmDelete = false
 
   var body: some View {
-    Menu {
-      Section(desk.me?.email ?? model.snapshot.who?.email ?? "") {
-        Button { nav.open(.settings) } label: { Label("Settings", systemImage: "gearshape") }
-        Button { withAnimation { home.editing = true } } label: { Label("Edit home screen", systemImage: "square.grid.2x2") }
-        Button { openURL(model.siteURL) } label: { Label("Open Involets on the web", systemImage: "safari") }
-      }
-      Button(role: .destructive) { Task { await model.signOut() } } label: { Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
-      Section {
-        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete account…", systemImage: "trash") }
-        Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
-      }
-    } label: {
+    /* Deleting the account is never in a menu like this one: it lives at
+       the foot of Settings → Account and security (a rule, see CLAUDE.md) */
+    PaperMenu(items: {
+      [
+        .header(desk.me?.email ?? model.snapshot.who?.email ?? ""),
+        MenuEntry(title: "Settings", icon: "settings") { nav.open(.settings) },
+        MenuEntry(title: "Edit home screen", icon: "layout-grid") { withAnimation { home.editing = true } },
+        MenuEntry(title: "Open Involets on the web", icon: "globe") { openURL(model.siteURL) },
+        .line,
+        MenuEntry(title: "Sign out", icon: "log-out", destructive: true) { Task { await model.signOut() } },
+        .line,
+        .note("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")),
+      ]
+    }) {
       AvatarView(who: model.snapshot.who, size: 40).contentShape(Circle())
     }
     .accessibilityLabel("Account")
-    .alert("Delete your account?", isPresented: $confirmDelete) {
-      Button("Continue on the site") { openURL(model.deleteAccountURL) }
-      Button("Cancel", role: .cancel) {}
-    } message: {
-      Text("Your account is deleted in Settings → Account on your desk, which opens next. It removes everything in it: projects, clients, time, invoices and settings.")
-    }
   }
 }
 
@@ -222,7 +215,7 @@ struct PageView: View {
             if let b = b { Cell(slot: .widget(b)) { WidgetView(kind: b) } } else { Color.clear.frame(maxWidth: .infinity) }
           }
         case .apps(let apps):
-          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 18) {
+          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: UIDeviceShim.isPad ? 34 : 26) {
             ForEach(apps, id: \.self) { a in Cell(slot: .app(a)) { AppIconButton(app: a) } }
           }
         }
@@ -299,13 +292,15 @@ struct Cell<Content: View>: View {
       .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } },
                            including: home.editing || !slot.isWidget ? .subviews : .all)
       /* an app answers a press and hold with its menu, as the desk answers a right-click */
-      .menuWhen(!home.editing && !slot.isWidget) { if case .app(let a) = slot { AppMenu(app: a, inDock: false) } }
+      .holdMenu(enabled: !home.editing && !slot.isWidget) { if case .app(let a) = slot { return Menus.app(a, inDock: false, home, nav) }; return [] }
       /* the preview is drawn outside the view tree, so it is handed what
          the widget inside it reads */
-      .dragWhen(home.editing, key: slot.key) {
-        content()
-          .frame(width: slot.isWidget ? 300 : 80)
-          .environmentObject(home).environmentObject(desk).environmentObject(model).environmentObject(nav)
+      .dragWhen(home.editing, key: slot.key, shape: slot.isWidget ? AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) : AnyShape(Circle())) {
+        Group {
+          /* an app is dragged as its round tile alone, a widget as itself */
+          if case .app(let a) = slot { AppTile(app: a, size: UIDeviceShim.isPad ? 76 : 64) } else { content().frame(width: 300) }
+        }
+        .environmentObject(home).environmentObject(desk).environmentObject(model).environmentObject(nav)
       }
       .dropDestination(for: String.self) { keys, _ in
         guard home.editing, let k = keys.first, let s = Slot(key: k) else { return false }
@@ -440,8 +435,8 @@ struct Dock: View {
         .rotationEffect(.degrees(home.editing ? (wobble ? 1.5 : -1.5) : 0))
         .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
         .onAppear { wobble = true }
-        .menuWhen(!home.editing) { AppMenu(app: app, inDock: true) }
-        .dragWhen(home.editing, key: Slot.app(app).key) { AppTile(app: app, size: size) }
+        .holdMenu(enabled: !home.editing) { Menus.app(app, inDock: true, home, nav) }
+        .dragWhen(home.editing, key: Slot.app(app).key, shape: AnyShape(Circle())) { AppTile(app: app, size: size) }
         .dropDestination(for: String.self) { keys, _ in
           guard home.editing, let k = keys.first, case .app(let a)? = Slot(key: k) else { return false }
           withAnimation { home.toDock(a, before: app) }
@@ -553,6 +548,7 @@ struct AddToHomeSheet: View {
     }
     .background(Paper.page)
     .presentationDetents([.medium, .large])
+    .paperSheet()
   }
 }
 
@@ -560,8 +556,12 @@ extension View {
   /* Dragging only while rearranging: otherwise a long press is what starts
      rearranging, and a drag would take it first. */
   @ViewBuilder
-  func dragWhen<P: View>(_ on: Bool, key: String, @ViewBuilder preview: () -> P) -> some View {
-    if on { self.draggable(key, preview: preview) } else { self }
+  /* `shape` is what is being dragged: without it iOS lifts the item on a
+     shaded rectangle the size of its whole cell. */
+  func dragWhen<P: View>(_ on: Bool, key: String, shape: AnyShape, @ViewBuilder preview: () -> P) -> some View {
+    if on {
+      self.draggable(key) { preview().contentShape(.dragPreview, shape).clipShape(shape) }
+    } else { self }
   }
 }
 
@@ -597,30 +597,3 @@ struct PageTurn: View {
    take it out (the desk's Keep in Dock and Remove from Dock), take it off
    the home screen, or start rearranging. Every choice is kept on the
    account with the rest of the arrangement. */
-struct AppMenu: View {
-  @EnvironmentObject var home: Home
-  @EnvironmentObject var nav: Nav
-  var app: AppKey
-  var inDock: Bool
-
-  var body: some View {
-    Button { nav.open(app) } label: { Label("Open " + app.title, systemImage: "arrow.up.forward.app") }
-    if home.layout.dock.contains(app) {
-      Button { withAnimation { home.removeFromDock(app) } } label: { Label("Remove from Dock", systemImage: "minus.circle") }
-    } else if home.layout.dock.count < HomeLayout.dockMax {
-      Button { withAnimation { home.keepInDock(app) } } label: { Label("Keep in Dock", systemImage: "plus.circle") }
-    }
-    if !inDock {
-      Button(role: .destructive) { withAnimation { home.remove(.app(app)) } } label: { Label("Remove from home screen", systemImage: "trash") }
-    }
-    Divider()
-    Button { withAnimation { home.editing = true } } label: { Label("Edit home screen", systemImage: "square.grid.2x2") }
-  }
-}
-
-extension View {
-  @ViewBuilder
-  func menuWhen<M: View>(_ on: Bool, @ViewBuilder menu: () -> M) -> some View {
-    if on { self.contextMenu { menu() } } else { self }
-  }
-}

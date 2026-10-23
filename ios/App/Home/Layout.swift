@@ -249,13 +249,16 @@ final class Nav: ObservableObject {
   @Published var confirm: Confirm?
 
   func open(_ app: AppKey, _ route: Route? = nil) {
-    guard Home.tapAllowed else { return }
+    guard Home.tapAllowed, !Hold.recent else { return }
     if self.app != app { path = [] }
     self.app = app
     if let r = route { path.append(r) }
   }
 
-  func go(_ r: Route) { path.append(r) }
+  func go(_ r: Route) {
+    guard !Hold.recent else { return }
+    path.append(r)
+  }
 
   func back() {
     if !path.isEmpty { path.removeLast() } else { home() }

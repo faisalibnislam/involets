@@ -104,6 +104,7 @@ private struct WeekGrid: View {
           ForEach(rows) { e in
             let p = model.shown.project(e.project)
             Button {
+              guard !Hold.recent else { return }
               model.sheet = AppModel.Draft(entryID: e.id, project: e.project, description: e.description, minutes: e.minutes, billable: e.billable, day: e.day)
             } label: {
               VStack(alignment: .leading, spacing: 2) {
@@ -118,13 +119,18 @@ private struct WeekGrid: View {
               .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Paper.hairline))
             }
             .buttonStyle(Press())
-            .contextMenu {
-              if e.running {
-                Button { model.stop() } label: { Label("Stop", systemImage: "stop.fill") }
-              } else if p?.tracksTime != false {
-                Button { model.start(e.project, description: e.description, entry: e.day == model.today ? e.id : nil) } label: { Label("Start again", systemImage: "play.fill") }
+            .holdMenu {
+              var items: [MenuEntry] = []
+              if e.running { items.append(MenuEntry(title: "Stop", icon: "square") { model.stop() }) }
+              else if p?.tracksTime != false {
+                items.append(MenuEntry(title: "Start again", icon: "play") { model.start(e.project, description: e.description, entry: e.day == model.today ? e.id : nil) })
               }
-              Button(role: .destructive) { model.delete(e) } label: { Label("Delete entry", systemImage: "trash") }
+              items.append(MenuEntry(title: "Edit entry", icon: "pencil") {
+                model.sheet = AppModel.Draft(entryID: e.id, project: e.project, description: e.description, minutes: e.minutes, billable: e.billable, day: e.day)
+              })
+              items.append(.line)
+              items.append(MenuEntry(title: "Delete entry", icon: "trash-2", destructive: true) { model.delete(e) })
+              return items
             }
           }
         }

@@ -9,7 +9,7 @@ struct AddTimeSheet: View {
   @State var draft: AppModel.Draft
   @State private var duration = ""
   @State private var date = Date()
-  @State private var confirmDelete = false
+  @State private var confirm: Confirm?
 
   init(draft: AppModel.Draft) {
     _draft = State(initialValue: draft)
@@ -22,26 +22,14 @@ struct AddTimeSheet: View {
   }
 
   var body: some View {
-    NavigationStack {
+    VStack(spacing: 0) {
+      SheetHeader(title: intent.sheetTitle, onCancel: { dismiss() }, onDone: nil)
       ScrollView {
         VStack(alignment: .leading, spacing: 18) {
           VStack(alignment: .leading, spacing: 6) {
             Text("Project").font(Face.sans(13, .medium))
-            Menu {
-              ForEach(model.snapshot.trackable) { p in
-                Button { draft.project = p.id } label: {
-                  Text(p.client.isEmpty ? p.name : p.name + " · " + p.client)
-                }
-              }
-            } label: {
-              HStack {
-                Text(projectTitle).font(Face.sans(16)).foregroundStyle(draft.project == nil ? Paper.muted : Paper.title).lineLimit(1)
-                Spacer()
-                Glyph(name: "chevron-down", size: 16, color: Paper.secondary)
-              }
-              .padding(.horizontal, 16).frame(minHeight: 46)
-              .background(Capsule().fill(Paper.sunken))
-            }
+            ChoiceField(options: model.snapshot.trackable.map { p in (Optional(p.id), p.client.isEmpty ? p.name : p.name + " · " + p.client) },
+                        value: $draft.project, placeholder: "Choose a project")
           }
 
           Field(label: "What are you working on?", text: $draft.description, placeholder: "Homepage copy")
@@ -51,11 +39,18 @@ struct AddTimeSheet: View {
             Text("Type 1:30, 90 or 1.5. Empty starts the clock now.").font(Face.sans(12)).foregroundStyle(Paper.muted)
           }
 
-          DatePicker("Day", selection: $date, in: ...Date(), displayedComponents: .date)
-            .font(Face.sans(15, .medium))
-            .onChange(of: date) { _, value in draft.day = Clock.localFormatter.string(from: value) }
+          HStack {
+            Text("Day").font(Face.sans(15, .medium))
+            Spacer()
+            DateField(date: $date, latest: Date())
+          }
+          .onChange(of: date) { _, value in draft.day = Clock.localFormatter.string(from: value) }
 
-          Toggle("Billable", isOn: $draft.billable).font(Face.sans(15, .medium)).tint(Paper.title)
+          HStack {
+            Text("Billable").font(Face.sans(15, .medium))
+            Spacer()
+            PaperSwitch(on: $draft.billable)
+          }
 
           PillButton(title: intent.primaryTitle, icon: intent == .start ? "play" : "check", style: .primary, full: true) {
             model.save(draft, minutes: parseMinutes(duration))
@@ -63,24 +58,23 @@ struct AddTimeSheet: View {
           .disabled(draft.project == nil)
 
           if draft.entryID != nil {
-            PillButton(title: "Delete entry", icon: "trash-2", style: .danger, full: true) { confirmDelete = true }
+            PillButton(title: "Delete entry", icon: "trash-2", style: .danger, full: true) {
+              confirm = Confirm(title: "Delete this entry?", message: "Its time leaves the day and every figure.", action: "Delete entry") {
+                if let id = draft.entryID, let entry = model.snapshot.entries.first(where: { $0.id == id }) ?? model.shown.entries.first(where: { $0.id == id }) {
+                  model.sheet = nil
+                  model.delete(entry)
+                }
+              }
+            }
           }
         }
         .padding(20)
       }
-      .navigationTitle(intent.sheetTitle)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-      .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
-        Button("Delete entry", role: .destructive) {
-          if let id = draft.entryID, let entry = model.snapshot.entries.first(where: { $0.id == id }) ?? model.shown.entries.first(where: { $0.id == id }) {
-            model.sheet = nil
-            model.delete(entry)
-          }
-        }
-      }
     }
+    .background(Paper.page)
+    .confirmCard($confirm)
     .presentationDetents([.large])
+    .paperSheet()
   }
 
   private var projectTitle: String {

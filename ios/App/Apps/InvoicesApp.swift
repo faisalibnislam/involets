@@ -95,11 +95,11 @@ struct InvoicesApp: View {
       Chips(options: [("all", "All"), ("draft", "Drafts"), ("sent", "Sent"), ("overdue", "Overdue"), ("paid", "Paid")]
               + (desk.clients.contains(where: \.isArchived) ? [("archived", "Archived")] : []), value: $filter)
       HStack(spacing: 10) {
-        Menu {
-          Button("All clients") { client = "all" }
-          ForEach(desk.clients.filter { filter == "archived" ? $0.isArchived : !$0.isArchived }) { c in Button(c.name) { client = c.id } }
-          Button("No client") { client = "none" }
-        } label: {
+        PaperMenu(items: {
+          [MenuEntry(title: "All clients", checked: client == "all") { client = "all" }]
+            + desk.clients.filter { filter == "archived" ? $0.isArchived : !$0.isArchived }.map { c in MenuEntry(title: c.name, checked: client == c.id) { client = c.id } }
+            + [MenuEntry(title: "No client", checked: client == "none") { client = "none" }]
+        }) {
           HStack(spacing: 6) {
             Text(client == "all" ? "All clients" : (client == "none" ? "No client" : desk.clientName(client))).font(Face.sans(14)).lineLimit(1)
             Glyph(name: "chevron-down", size: 13, color: Paper.secondary)
@@ -130,8 +130,8 @@ struct InvoicesApp: View {
           if i > 0 { Hairline() }
           InvoiceRowView(invoice: inv, selected: UIDeviceShim.isPad && (selected ?? list.first?.id) == inv.id)
             .contentShape(Rectangle())
-            .onTapGesture { onOpen(inv.id) }
-            .contextMenu { InvoiceMenu(invoice: inv) }
+            .onTapGesture { if !Hold.recent { onOpen(inv.id) } }
+            .holdMenu { Menus.invoice(inv, desk, nav) }
         }
       }
     }
@@ -173,43 +173,6 @@ struct InvoiceRowView: View {
   }
 }
 
-struct InvoiceMenu: View {
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var nav: Nav
-  var invoice: InvoiceRow
-
-  var body: some View {
-    let st = desk.status(invoice)
-    if invoice.status == "draft" {
-      Button { desk.markSent(invoice.id) } label: { Label("Mark as sent", systemImage: "paperplane") }
-    } else if st != "paid" {
-      Button { desk.unmarkSent(invoice.id) } label: { Label("Unmark sent", systemImage: "arrow.uturn.backward") }
-    }
-    if invoice.status == "paid" {
-      Button { desk.unmarkPaid(invoice.id) } label: { Label("Mark as unpaid", systemImage: "arrow.counterclockwise") }
-    } else {
-      Button { desk.markPaid(invoice.id) } label: { Label("Mark as paid", systemImage: "checkmark.circle") }
-    }
-    Divider()
-    Button {
-      nav.confirm = Confirm(title: "Roll back " + invoice.id + "?",
-                            message: "The time it billed goes back to unbilled and the project gets its value back, so the work can be invoiced again. The invoice moves to the trash.",
-                            action: "Roll back", danger: false) {
-        desk.rollback(invoice.id)
-        if nav.path.last == .invoice(invoice.id) { nav.back() }
-      }
-    } label: { Label("Roll back invoice", systemImage: "arrow.uturn.backward.circle") }
-    Button(role: .destructive) {
-      nav.confirm = Confirm(title: "Delete " + invoice.id + "?",
-                            message: "The document moves to the trash. The time it billed stays billed; roll it back instead to bill that time again.",
-                            action: "Delete invoice") {
-        desk.deleteInvoice(invoice.id)
-        if nav.path.last == .invoice(invoice.id) { nav.back() }
-      }
-    } label: { Label("Delete invoice", systemImage: "trash") }
-  }
-}
-
 /* An invoice's own page, on a phone. */
 struct InvoiceDetail: View {
   @EnvironmentObject var desk: Desk
@@ -247,13 +210,6 @@ struct InvoiceBody: View {
     let inv = desk.invoice(invoiceID) ?? InvoiceRow(id: invoiceID)
     let draft = inv.status == "draft"
     VStack(spacing: 0) {
-      if !inSplit {
-        AppHeader(title: inv.id) {
-          shareButton(inv)
-          Menu { InvoiceMenu(invoice: inv) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 40, height: 44).contentShape(Rectangle()) }
-        }
-        .padding(.horizontal, 12).padding(.top, UIDeviceShim.isPad ? 12 : 6).padding(.bottom, 8)
-      }
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
           if inSplit {
@@ -262,7 +218,7 @@ struct InvoiceBody: View {
               Badge.invoice(desk.status(inv))
               Spacer()
               shareButton(inv)
-              Menu { InvoiceMenu(invoice: inv) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 40, height: 44).contentShape(Rectangle()) }
+              MoreButton(label: "Invoice actions") { Menus.invoice(inv, desk, nav) }
             }
           }
           head(inv, draft)
@@ -274,6 +230,17 @@ struct InvoiceBody: View {
         .padding(inSplit ? 22 : 16)
         .frame(maxWidth: 760, alignment: .leading)
         .frame(maxWidth: .infinity)
+      }
+      /* scrolls under its header, as every screen does */
+      .safeAreaInset(edge: .top, spacing: 0) {
+        if !inSplit {
+          AppHeader(title: inv.id) {
+            shareButton(inv)
+            MoreButton(label: "Invoice actions") { Menus.invoice(inv, desk, nav) }
+          }
+          .padding(.horizontal, 12).padding(.top, UIDeviceShim.isPad ? 12 : 6).padding(.bottom, 14)
+          .background(Fade())
+        }
       }
     }
     .sheet(item: $editing) { line in
@@ -328,8 +295,7 @@ struct InvoiceBody: View {
     VStack(alignment: .leading, spacing: 2) {
       Text(label).font(Face.sans(13)).foregroundStyle(Paper.muted)
       if editable {
-        DatePicker(label, selection: Binding(get: { Clock.date(iso ?? "") ?? Date() }, set: { set(Clock.iso($0)) }), displayedComponents: .date)
-          .labelsHidden().environment(\.timeZone, TimeZone(identifier: "UTC")!)
+        DateField(date: Binding(get: { Clock.date(iso ?? "") ?? Date() }, set: { set(Clock.iso($0)) }), utc: true)
       } else {
         Text(Clock.long(iso)).font(Face.sans(15))
       }
@@ -413,15 +379,15 @@ struct InvoiceBody: View {
         }
         Spacer()
         if draft {
-          Menu {
-            ForEach(desk.people) { p in
-              Button(p.name) {
+          PaperMenu(items: {
+            desk.people.map { p in
+              MenuEntry(title: p.name, checked: inv.contact?.id == p.id) {
                 var x = inv
                 x.contact = InvoiceContact(id: p.id, name: p.name, title: p.title, email: p.email, phone: p.phone)
                 desk.saveInvoice(x)
               }
             }
-          } label: { Text("Change").font(Face.sans(14)).foregroundStyle(Paper.title).underline() }
+          }) { Text("Change").font(Face.sans(14)).foregroundStyle(Paper.title).underline() }
         }
       }
     }
@@ -495,6 +461,7 @@ struct LineSheet: View {
     }
     .background(Paper.page)
     .presentationDetents([.medium, .large])
+    .paperSheet()
     .onAppear {
       description = line.description; detail = line.detail
       hourly = line.quantity != nil || (line.description.isEmpty && line.amount == 0)
@@ -550,7 +517,7 @@ struct NewInvoiceSheet: View {
               HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                   Text("Issued").font(Face.sans(13, .medium))
-                  DatePicker("Issued", selection: $issued, displayedComponents: .date).labelsHidden()
+                  DateField(date: $issued)
                 }
                 FormPicker(label: "Payment terms", options: [(0, "On receipt"), (7, "7 days"), (14, "14 days"), (30, "30 days"), (60, "60 days")], value: $terms)
               }

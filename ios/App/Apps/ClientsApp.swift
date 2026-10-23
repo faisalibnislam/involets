@@ -36,7 +36,7 @@ struct ClientsApp: View {
         ForEach(list) { c in
           Button { nav.go(.client(c.id)) } label: { ClientCard(client: c) }
             .buttonStyle(Press())
-            .contextMenu { ClientMenu(client: c) }
+            .holdMenu { Menus.client(c, desk, nav) }
         }
         if show == "active", query.isEmpty {
           Button { nav.go(.noClient) } label: { NoClientCard() }.buttonStyle(Press())
@@ -201,22 +201,6 @@ struct Stat: View {
   }
 }
 
-struct ClientMenu: View {
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var nav: Nav
-  var client: ClientRow
-
-  var body: some View {
-    Button { nav.sheet = .editProject(nil, client: client.id) } label: { Label("New project", systemImage: "folder.badge.plus") }
-    Button { nav.sheet = .editClient(client.id) } label: { Label("Edit client", systemImage: "pencil") }
-    if client.isArchived {
-      Button { desk.setClientArchived(client.id, false) } label: { Label("Unarchive", systemImage: "tray.and.arrow.up") }
-    } else {
-      Button { desk.setClientArchived(client.id, true) } label: { Label("Archive", systemImage: "archivebox") }
-    }
-  }
-}
-
 struct ClientDetail: View {
   @EnvironmentObject var desk: Desk
   @EnvironmentObject var nav: Nav
@@ -226,8 +210,7 @@ struct ClientDetail: View {
     let c = desk.client(clientID)
     AppScreen(title: c?.name ?? "No client", refresh: { await desk.refresh() }) {
       if let c = c {
-        Menu { ClientMenu(client: c) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 44, height: 44).contentShape(Rectangle()) }
-          .accessibilityLabel("Client actions")
+        MoreButton(label: "Client actions") { Menus.client(c, desk, nav) }
       }
     } content: {
       if clientID != nil && c == nil {
@@ -299,7 +282,7 @@ struct ClientEditSheet: View {
   @State private var website = ""
   @State private var currency = ""
   @State private var photo: PhotosPickerItem?
-  @State private var confirmDelete = false
+  @State private var confirm: Confirm?
   @State private var ready = false
 
   var body: some View {
@@ -326,7 +309,16 @@ struct ClientEditSheet: View {
           FormArea(label: "Address", text: $c.address)
           FormPicker(label: "Currency", options: [("", "Your default (" + desk.business.code + ")")] + Currencies.common.map { ($0, $0) }, value: $currency)
           if clientID != nil {
-            PillButton(title: "Delete client", icon: "trash-2", style: .danger) { confirmDelete = true }
+            PillButton(title: "Delete client", icon: "trash-2", style: .danger) {
+              let n = desk.liveProjects.filter { $0.clientId == clientID }.count
+              confirm = Confirm(title: "Delete " + c.name + "?",
+                                message: n > 0 ? "Its \(n) \(n == 1 ? "project goes" : "projects go") to the trash too. You can put all of it back." : "It moves to the trash. You can put it back.",
+                                action: "Delete client") {
+                if let real = desk.client(clientID) { desk.deleteClient(real) }
+                dismiss()
+                if nav.path.last == .client(c.id) { nav.back() }
+              }
+            }
           }
         }
         .padding(18)
@@ -339,17 +331,7 @@ struct ClientEditSheet: View {
         if let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data) { c.logo = DataImage.square(img) }
       }
     }
-    .alert("Delete " + c.name + "?", isPresented: $confirmDelete) {
-      Button("Delete client", role: .destructive) {
-        if let real = desk.client(clientID) { desk.deleteClient(real) }
-        dismiss()
-        if nav.path.last == .client(c.id) { nav.back() }
-      }
-      Button("Keep it", role: .cancel) {}
-    } message: {
-      let n = desk.liveProjects.filter { $0.clientId == clientID }.count
-      Text(n > 0 ? "Its \(n) \(n == 1 ? "project goes" : "projects go") to the trash too. You can put all of it back." : "It moves to the trash. You can put it back.")
-    }
+    .confirmCard($confirm)
   }
 
   private func seed() {

@@ -7,6 +7,7 @@ import SwiftUI
 struct ProjectsApp: View {
   @EnvironmentObject var desk: Desk
   @EnvironmentObject var nav: Nav
+  @EnvironmentObject var model: AppModel
   @ObservedObject private var members = Members.shared
   @State private var query = ""
   @State private var show = "active"
@@ -40,7 +41,7 @@ struct ProjectsApp: View {
           ForEach(list) { p in
             Button { nav.go(.project(p.id)) } label: { ProjectCard(project: p) }
               .buttonStyle(Press())
-              .contextMenu { ProjectMenu(project: p) }
+              .holdMenu { Menus.project(p, desk, nav, model) }
           }
         }
       }
@@ -109,36 +110,6 @@ struct ProjectCard: View {
 }
 
 /* What a project offers, in its menu and on its page. */
-struct ProjectMenu: View {
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var nav: Nav
-  @EnvironmentObject var model: AppModel
-  var project: ProjectRow
-
-  var body: some View {
-    if project.tracksTime && !desk.isArchived(project) {
-      Button { model.start(project.id) } label: { Label("Start a timer", systemImage: "play.fill") }
-    }
-    if project.model != "recurring" {
-      Button { nav.sheet = .newInvoice(project: project.id) } label: { Label("New invoice", systemImage: "doc.text") }
-    }
-    Button { nav.sheet = .editProject(project.id) } label: { Label("Edit project", systemImage: "pencil") }
-    if desk.isArchived(project) {
-      Button { desk.setArchived(project, false) } label: { Label("Unarchive", systemImage: "tray.and.arrow.up") }
-    } else {
-      Button { desk.setArchived(project, true) } label: { Label("Archive", systemImage: "archivebox") }
-    }
-    Button(role: .destructive) {
-      nav.confirm = Confirm(title: "Delete " + project.name + "?",
-                            message: "It moves to the trash with its time entries and invoices, and leaves every figure until you put it back.",
-                            action: "Delete project") {
-        desk.deleteProject(project)
-        if nav.path.last == .project(project.id) { nav.back() }
-      }
-    } label: { Label("Delete project", systemImage: "trash") }
-  }
-}
-
 struct ProjectDetail: View {
   @EnvironmentObject var desk: Desk
   @EnvironmentObject var nav: Nav
@@ -148,8 +119,7 @@ struct ProjectDetail: View {
   var body: some View {
     if let p = desk.project(projectID) {
       AppScreen(title: p.name, refresh: { await desk.refresh() }) {
-        Menu { ProjectMenu(project: p) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 44, height: 44).contentShape(Rectangle()) }
-          .accessibilityLabel("Project actions")
+        MoreButton(label: "Project actions") { Menus.project(p, desk, nav, model) }
       } content: {
         header(p)
         figures(p)
@@ -244,10 +214,8 @@ struct ProjectDetail: View {
               Text(duration(e.minutes) + (e.running ? " ·" : "")).font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
             }
             .padding(.vertical, 12)
-            .contextMenu {
-              if !e.billed {
-                Button { desk.setBillable(e.id, !e.billable) } label: { Label(e.billable ? "Mark not billable" : "Mark billable", systemImage: "dollarsign.circle") }
-              }
+            .holdMenu(enabled: !e.billed) {
+              [MenuEntry(title: e.billable ? "Mark not billable" : "Mark billable", icon: "circle-dollar-sign") { desk.setBillable(e.id, !e.billable) }]
             }
           }
         }
@@ -367,7 +335,11 @@ struct ProjectEditSheet: View {
             FormField(label: "Amount each time (\(desk.business.code))", text: $amount, placeholder: "1,500", keyboard: .decimalPad)
             FormPicker(label: "Repeats", options: [("week", "Every week"), ("month", "Every month"), ("days", "Every so many days")], value: $every)
             if every == "days" { FormField(label: "Days", text: $days, keyboard: .numberPad) }
-            DatePicker("First invoice", selection: $start, displayedComponents: .date).font(Face.sans(15))
+            HStack {
+              Text("First invoice").font(Face.sans(15))
+              Spacer()
+              DateField(date: $start)
+            }
             FormField(label: "Line on the invoice", text: $line, placeholder: "Monthly retainer")
             Text("Recurring projects do not track time. Each period gets a draft invoice; nothing is ever sent to your client.")
               .font(Face.sans(13)).foregroundStyle(Paper.muted)

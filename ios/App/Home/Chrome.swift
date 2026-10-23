@@ -124,33 +124,50 @@ struct AppScreen<Content: View, Trailing: View>: View {
   @ViewBuilder var trailing: () -> Trailing
   @ViewBuilder var content: () -> Content
 
+  /* The page scrolls up UNDER the header rather than stopping at its foot,
+     where a hard edge cut cards in half. On a phone the page's own colour
+     fades in behind the floating pill, so what passes under it softens away;
+     on a tablet the window bar is solid and the page slides beneath it. */
   var body: some View {
-    VStack(spacing: 0) {
-      if UIDeviceShim.isPad {
-        WindowBar(title: title, trailing: trailing)
-      } else {
-        AppHeader(title: title, trailing: trailing)
-          /* room on every side for the pill's shadow: the navigation
-             container clips whatever is drawn past its edges */
-          .padding(.horizontal, 12)
-          .padding(.top, 6)
-          .padding(.bottom, 8)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 14) {
+        content()
       }
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          content()
-        }
-          .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
-          .padding(.top, UIDeviceShim.isPad ? 20 : 6)
-          .padding(.bottom, 28)
-          .frame(maxWidth: UIDeviceShim.isPad ? .infinity : 680, alignment: .leading)
-          .frame(maxWidth: .infinity)
-      }
-      .scrollDismissesKeyboard(.interactively)
-      .refreshable { if let refresh = refresh { await refresh() } }
+        .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
+        .padding(.top, UIDeviceShim.isPad ? 20 : 6)
+        .padding(.bottom, 28)
+        .frame(maxWidth: UIDeviceShim.isPad ? .infinity : 680, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
+    .scrollDismissesKeyboard(.interactively)
+    .refreshable { if let refresh = refresh { await refresh() } }
+    .safeAreaInset(edge: .top, spacing: 0) { header }
     .background(Paper.page)
     .toolbar(.hidden, for: .navigationBar)
+  }
+
+  @ViewBuilder private var header: some View {
+    if UIDeviceShim.isPad {
+      WindowBar(title: title, trailing: trailing)
+    } else {
+      AppHeader(title: title, trailing: trailing)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 14)
+        .background(Fade())
+    }
+  }
+}
+
+/* The page's colour behind the phone's header, solid at the top and gone
+   at the foot: what scrolls beneath fades out instead of being cut. */
+struct Fade: View {
+  var body: some View {
+    LinearGradient(stops: [.init(color: Paper.page, location: 0), .init(color: Paper.page, location: 0.62),
+                           .init(color: Paper.page.opacity(0), location: 1)],
+                   startPoint: .top, endPoint: .bottom)
+      .ignoresSafeArea(edges: .top)
+      .allowsHitTesting(false)
   }
 }
 
@@ -396,21 +413,7 @@ struct FormPicker<T: Hashable>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(label).font(Face.sans(13, .medium)).foregroundStyle(Paper.title)
-      Menu {
-        ForEach(options, id: \.0) { opt in
-          Button { value = opt.0 } label: { if value == opt.0 { Label(opt.1, systemImage: "checkmark") } else { Text(opt.1) } }
-        }
-      } label: {
-        HStack {
-          Text(options.first { $0.0 == value }?.1 ?? "Choose").font(Face.sans(16)).foregroundStyle(Paper.title).lineLimit(1)
-          Spacer()
-          Glyph(name: "chevron-down", size: 15, color: Paper.secondary)
-        }
-        .padding(.horizontal, 16).frame(minHeight: 46)
-        .background(Capsule().fill(Paper.sunken))
-      }
-      .disabled(disabled)
-      .opacity(disabled ? 0.6 : 1)
+      ChoiceField(options: options, value: $value, disabled: disabled)
     }
   }
 }
@@ -420,14 +423,16 @@ struct FormToggle: View {
   var detail: String? = nil
   @Binding var on: Bool
   var body: some View {
-    Toggle(isOn: $on) {
+    HStack(spacing: 14) {
       VStack(alignment: .leading, spacing: 2) {
         Text(label).font(Face.sans(15)).foregroundStyle(Paper.title)
         if let detail = detail { Text(detail).font(Face.sans(13)).foregroundStyle(Paper.muted) }
       }
+      Spacer(minLength: 8)
+      PaperSwitch(on: $on)
     }
-    .tint(Paper.title)
     .padding(.vertical, 10)
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -442,15 +447,21 @@ struct SheetHeader: View {
   var body: some View {
     HStack {
       /* a sheet with nothing to save is closed, not cancelled */
-      Button(onDone == nil ? "Close" : "Cancel", action: onCancel).font(Face.sans(15)).foregroundStyle(Paper.title)
-        .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
+      Button(action: onCancel) {
+        Text(onDone == nil ? "Close" : "Cancel").font(Face.sans(15)).foregroundStyle(Paper.title)
+          .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border)).contentShape(Capsule())
+      }
+      .buttonStyle(Press())
       Spacer()
       Text(title).font(Face.sans(17, .medium))
       Spacer()
       if let onDone = onDone {
-        Button(done, action: onDone).font(Face.sans(15, .medium)).foregroundStyle(.white)
-          .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted))
-          .disabled(!canDone)
+        Button(action: onDone) {
+          Text(done).font(Face.sans(15, .medium)).foregroundStyle(.white)
+            .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted)).contentShape(Capsule())
+        }
+        .buttonStyle(Press())
+        .disabled(!canDone)
       } else {
         Color.clear.frame(width: 76, height: 38)
       }

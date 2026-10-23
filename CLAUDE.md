@@ -168,7 +168,12 @@ Support, Settings (everything but Plan) and Trash. They read and write the desk'
 `desk:load` and `desk:save` exactly as the desk does (`ios/App/Desk/Desk.swift`: the same shadow and diff,
 the same mass-delete guard, a trash item before every delete, the desk's own shapes in trash payloads, the
 deleted and archived project lists in `desk:state`); the timer itself still goes through the Client below.
-A change to how the desk stores a record means the same change in `Desk.swift`. Unlike the Mac app
+A change to how the desk stores a record means the same change in `Desk.swift`. **No system glass in the apps:** iOS 26 draws its menus, date pickers, switches, alerts, press-and-hold
+menus and half-height sheets in Liquid Glass, which sits wrong beside our paper. The iOS app uses its own
+(`ios/App/Home/Paper.swift`: `PaperMenu`/`MoreButton`/`ChoiceField`, `.holdMenu`, `DateField`/`TimeField`,
+`PaperSwitch`, `PaperStepper`, `ConfirmCard` through `nav.confirm` or `.confirmCard`, `.paperSheet()` on every
+sheet); never a system `Menu`, `DatePicker`, `Toggle`, `contextMenu`, `alert` or toolbar button. Android gets the
+same rule when it is resumed. Unlike the Mac app
 they do not carry `background.js`: their widgets and lock-screen buttons run outside the app, where no web
 view can, so each has a native client (`ios/Shared/Client.swift`, `android/.../data/Client.kt`) that follows
 `background.js` rule for rule and calls the same endpoints. Change one, change all three. Outside the app: a
@@ -217,6 +222,11 @@ TestFlight and Play are asked for every time.
   you did not write.
 - **Dates** are formatted through the store helper (`shortDate`), not per screen.
 - Copy is sentence case, second person, present tense. No emoji anywhere.
+- **Deleting an account is never front and centre.** Not in an account or avatar menu, a menu bar, a
+  home screen or a dock, on any platform (desk, phone apps, Mac, extension). It lives at the foot of the
+  account settings page (Settings → Account; Account and security in the phone apps), last on the page,
+  behind a confirmation. The App Store's rule that an app which opens accounts can close them is met
+  there; it does not need the account menu.
 - **One arrow, everywhere.** No hand of any kind in Involets — not the pointing hand on a
   button, a link, a menu row, a tab or a dock tile, and not the grab hand on a title bar
   or a widget. Each document's override block sets `cursor: default !important`
