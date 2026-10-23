@@ -460,7 +460,8 @@ struct Dock: View {
     .padding(.horizontal, UIDeviceShim.isPad ? 14 : 8)
     .padding(.vertical, UIDeviceShim.isPad ? 8 : 10)
     .background(RoundedRectangle(cornerRadius: UIDeviceShim.isPad ? 26 : 30, style: .continuous)
-      .fill(.ultraThinMaterial.opacity(0)).background(RoundedRectangle(cornerRadius: UIDeviceShim.isPad ? 26 : 30, style: .continuous).fill(Color.white.opacity(0.82)))
+      /* solid white, as the desk's dock */
+      .fill(Paper.raised)
       .shadow(color: .black.opacity(0.14), radius: 12, y: 8))
     .frame(maxWidth: UIDeviceShim.isPad ? nil : .infinity)
   }
