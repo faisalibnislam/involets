@@ -44,8 +44,16 @@ struct AppHeader<Trailing: View>: View {
   var body: some View {
     HStack(spacing: 6) {
       if showHome {
-        Button { nav.home() } label: { Glyph(name: "house", size: 19).frame(width: 44, height: 44).contentShape(Rectangle()) }
-          .buttonStyle(Press()).accessibilityLabel("Home")
+        /* the desk window's close light: coral, a small x, top left */
+        Button { nav.home() } label: {
+          Glyph(name: "x", size: 11, color: Color.black.opacity(0.55))
+            .frame(width: 30, height: 21)
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color(hex: 0xED736B)))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.black.opacity(0.16)))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Press()).accessibilityLabel("Close")
         if !nav.path.isEmpty {
           Button { nav.back() } label: { Glyph(name: "chevron-left", size: 21).frame(width: 36, height: 44).contentShape(Rectangle()) }
             .buttonStyle(Press()).accessibilityLabel("Back")
@@ -68,6 +76,47 @@ extension AppHeader where Trailing == EmptyView {
   init(title: String) { self.title = title; self.trailing = { EmptyView() } }
 }
 
+/* The iPad window's own top, as the desk draws a window's title bar: the
+   close light and Back on the left, the app's name in the middle of the
+   window (whatever is beside it), and the page's own acts on the right. */
+struct WindowBar<Trailing: View>: View {
+  @EnvironmentObject var nav: Nav
+  var title: String
+  @ViewBuilder var trailing: () -> Trailing
+
+  var body: some View {
+    ZStack {
+      Text(title).font(Face.sans(17, .medium)).foregroundStyle(Paper.title).lineLimit(1)
+        .frame(maxWidth: 520)
+      HStack(spacing: 6) {
+        Button { nav.home() } label: {
+          Glyph(name: "x", size: 10, color: Color.black.opacity(0.55))
+            .frame(width: 28, height: 19)
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color(hex: 0xED736B)))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.black.opacity(0.16)))
+            .frame(width: 40, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Press()).accessibilityLabel("Close")
+        if !nav.path.isEmpty {
+          Button { nav.back() } label: { Glyph(name: "chevron-left", size: 19).frame(width: 34, height: 44).contentShape(Rectangle()) }
+            .buttonStyle(Press()).accessibilityLabel("Back")
+        }
+        Spacer()
+        HStack(spacing: 8) { trailing() }
+      }
+    }
+    .padding(.horizontal, 10)
+    .frame(height: 56)
+    .background(Paper.raised)
+    .overlay(alignment: .bottom) { Hairline() }
+  }
+}
+
+extension WindowBar where Trailing == EmptyView {
+  init(title: String) { self.title = title; self.trailing = { EmptyView() } }
+}
+
 /* A screen of an app: the header, then whatever scrolls under it. */
 struct AppScreen<Content: View, Trailing: View>: View {
   var title: String
@@ -77,14 +126,22 @@ struct AppScreen<Content: View, Trailing: View>: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      AppHeader(title: title, trailing: trailing)
-        .padding(.horizontal, UIDeviceShim.isPad ? 0 : 12)
-        .padding(.top, UIDeviceShim.isPad ? 0 : 6)
-        .padding(.bottom, 8)
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) { content() }
-          .padding(.horizontal, UIDeviceShim.isPad ? 4 : 16)
+      if UIDeviceShim.isPad {
+        WindowBar(title: title, trailing: trailing)
+      } else {
+        AppHeader(title: title, trailing: trailing)
+          /* room on every side for the pill's shadow: the navigation
+             container clips whatever is drawn past its edges */
+          .padding(.horizontal, 12)
           .padding(.top, 6)
+          .padding(.bottom, 8)
+      }
+      ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+          content()
+        }
+          .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
+          .padding(.top, UIDeviceShim.isPad ? 20 : 6)
           .padding(.bottom, 28)
           .frame(maxWidth: UIDeviceShim.isPad ? .infinity : 680, alignment: .leading)
           .frame(maxWidth: .infinity)

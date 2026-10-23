@@ -84,7 +84,8 @@ struct SettingsApp: View {
           }
         }
       }
-      Text("Plan and billing are on the web, at involets.com.").font(Face.sans(13)).foregroundStyle(Paper.muted).padding(.horizontal, 4)
+      Text("Plan and billing are on the web, at involets.com.").font(Face.sans(13)).foregroundStyle(Paper.muted)
+        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
       Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
         .font(Face.sans(13)).foregroundStyle(Paper.muted).frame(maxWidth: .infinity)
     }

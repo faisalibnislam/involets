@@ -62,6 +62,7 @@ struct Shell: View {
     if let app = nav.app {
       AppRoot(app: app)
         .background(Paper.page.ignoresSafeArea())
+        .edgeBack()
         .transition(.move(edge: .trailing))
     } else {
       HomeView()
@@ -73,9 +74,10 @@ struct Shell: View {
     VStack(spacing: 12) {
       if let app = nav.app {
         AppRoot(app: app)
-          .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 4)
+          .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
           .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.page).shadow(color: .black.opacity(0.18), radius: 18, y: 12))
           .padding(.horizontal, 14)
+          .edgeBack()
           .transition(.scale(scale: 0.96).combined(with: .opacity))
       } else {
         HomeView(showDock: false)
@@ -150,4 +152,46 @@ struct Trouble: View {
       }
     }
   }
+}
+
+/* Sliding in from the left edge goes back, as everywhere on iOS: a screen
+   back inside an app, home from an app's first screen. The navigation
+   stack's own swipe is gone with its bar, so this does both: it follows the
+   finger and lets go past a third of the way, or on a flick. */
+private struct EdgeBack: ViewModifier {
+  @EnvironmentObject var nav: Nav
+  @State private var dx: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    content
+      .offset(x: nav.path.isEmpty ? dx : dx * 0.35)
+      .overlay(alignment: .leading) {
+        Color.white.opacity(0.001)
+          .frame(width: 20)
+          .contentShape(Rectangle())
+          .gesture(
+            DragGesture(minimumDistance: 6, coordinateSpace: .global)
+              .onChanged { g in dx = max(0, g.translation.width) }
+              .onEnded { g in
+                let go = g.translation.width > 110 || g.predictedEndTranslation.width > 240
+                guard go else {
+                  withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { dx = 0 }
+                  return
+                }
+                if nav.path.isEmpty {
+                  withAnimation(.easeOut(duration: 0.18)) { dx = 700 }
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) { nav.home(); dx = 0 }
+                } else {
+                  withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) { dx = 0 }
+                  nav.back()
+                }
+              }
+          )
+          .accessibilityHidden(true)
+      }
+  }
+}
+
+extension View {
+  func edgeBack() -> some View { modifier(EdgeBack()) }
 }

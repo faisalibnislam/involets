@@ -16,10 +16,11 @@ struct InvoicesApp: View {
 
   var body: some View {
     if UIDeviceShim.isPad {
+      VStack(spacing: 0) {
+      WindowBar(title: "Invoices") {
+        PillButton(title: "New invoice", icon: "plus", style: .primary) { nav.sheet = .newInvoice(project: nil) }
+      }
       VStack(spacing: 14) {
-        AppHeader(title: "Invoices") {
-          PillButton(title: "New invoice", icon: "plus", style: .primary) { nav.sheet = .newInvoice(project: nil) }
-        }
         figures
         HStack(alignment: .top, spacing: 14) {
           VStack(alignment: .leading, spacing: 12) {
@@ -39,6 +40,8 @@ struct InvoicesApp: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.05), radius: 5, y: 2))
         }
+      }
+      .padding(.horizontal, 28).padding(.top, 18).padding(.bottom, 16)
       }
       .background(Paper.page)
       .toolbar(.hidden, for: .navigationBar)
@@ -249,7 +252,7 @@ struct InvoiceBody: View {
           shareButton(inv)
           Menu { InvoiceMenu(invoice: inv) } label: { Glyph(name: "ellipsis", size: 20).frame(width: 40, height: 44).contentShape(Rectangle()) }
         }
-        .padding(.horizontal, UIDeviceShim.isPad ? 0 : 12).padding(.top, 6).padding(.bottom, 8)
+        .padding(.horizontal, 12).padding(.top, UIDeviceShim.isPad ? 12 : 6).padding(.bottom, 8)
       }
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {

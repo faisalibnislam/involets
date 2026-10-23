@@ -46,6 +46,7 @@ struct TimerCard: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           Button {
+            guard Home.tapAllowed else { return }
             if model.isRunning { model.stop() } else { model.sheet = model.newDraft() }
           } label: {
             Glyph(name: model.isRunning ? "square" : "play", size: 20)
@@ -60,7 +61,7 @@ struct TimerCard: View {
         }
         Hairline().padding(.top, 16)
         HStack {
-          Button { model.sheet = model.newDraft() } label: {
+          Button { if Home.tapAllowed { model.sheet = model.newDraft() } } label: {
             HStack(spacing: 8) { Glyph(name: "plus", size: 18); Text("Add time").font(Face.sans(16)) }.frame(height: 48)
           }
           .buttonStyle(Press())
