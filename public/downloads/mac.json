@@ -1,9 +1,9 @@
 {
-  "version": "1.14.04",
+  "version": "1.14.05",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "2e1599e4da3d514a6ebbbffe4316e72caab3068b608a771c7a2ee6952e719643",
-  "size": 2136587,
-  "released": "2026-10-23",
-  "notes": "Involets 1.14.04. The same version as the desk and the phone apps; the menu bar menu shows it."
+  "sha256": "6cf4b5db0bbb016573e187c3b7cc6ddae740603cdfa25615bc6d62882d2d3cf7",
+  "size": 2149835,
+  "released": "2026-10-24",
+  "notes": "Involets 1.14.05. The same version as the desk and the phone apps; the menu bar menu shows it."
 }
