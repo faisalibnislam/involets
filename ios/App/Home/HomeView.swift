@@ -19,7 +19,7 @@ struct HomeView: View {
        to the top of the screen instead of stopping at a line below it. */
     VStack(spacing: 14) {
       pages
-      if home.layout.pages.count > 1 || home.editing { dots }
+      if home.shown.pages.count > 1 { dots }
       if showDock { Dock().padding(.horizontal, Self.margin) }
     }
     .overlay(alignment: .top) {
@@ -35,37 +35,41 @@ struct HomeView: View {
 
   static var margin: CGFloat { UIDeviceShim.isPad ? 28 : 16 }
 
+  /* Our own pager, not a TabView: it stands still while something is
+     lifted, and turns when the lifted thing is held at its side. */
   private var pages: some View {
-    TabView(selection: $home.page) {
-      ForEach(Array(home.layout.pages.enumerated()), id: \.offset) { index, page in
-        ScrollView(showsIndicators: false) {
-          PageView(index: index, slots: page)
-            .padding(.horizontal, Self.margin)
-            .padding(.top, barHeight + 22)
-            .padding(.bottom, 12)
-        }
-        .noEdgeGlass()
-        .tag(index)
-      }
-      if home.editing, !(home.layout.pages.last?.isEmpty ?? true) {
-        NewPageDrop().padding(.horizontal, Self.margin).tag(home.layout.pages.count)
-      }
-    }
-    .tabViewStyle(.page(indexDisplayMode: .never))
-    .overlay {
-      if home.editing {
-        HStack {
-          PageTurn(step: -1)
-          Spacer()
-          PageTurn(step: 1)
+    let shown = home.shown
+    return ScrollView(.horizontal, showsIndicators: false) {
+      LazyHStack(spacing: 0) {
+        ForEach(0..<shown.pages.count, id: \.self) { index in
+          ScrollView(showsIndicators: false) {
+            PageView(index: index, slots: shown.pages[index])
+              .padding(.horizontal, Self.margin)
+              .padding(.top, barHeight + 22)
+              .padding(.bottom, 12)
+          }
+          .scrollDisabled(home.dragging != nil)
+          .noEdgeGlass()
+          /* while rearranging, a tap on the wallpaper is Done */
+          .background {
+            if home.editing {
+              Color.white.opacity(0.001).onTapGesture { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { home.editing = false } }
+            }
+          }
+          .containerRelativeFrame(.horizontal)
+          .id(index)
         }
       }
+      .scrollTargetLayout()
     }
+    .scrollTargetBehavior(.paging)
+    .scrollPosition(id: Binding(get: { home.page }, set: { if let v = $0 { home.page = v } }))
+    .scrollDisabled(home.dragging != nil)
   }
 
   private var dots: some View {
     HStack(spacing: 8) {
-      ForEach(0..<home.layout.pages.count, id: \.self) { i in
+      ForEach(0..<home.shown.pages.count, id: \.self) { i in
         Circle().fill(Color.white.opacity(i == home.page ? 1 : 0.5)).frame(width: 8, height: 8)
           .onTapGesture { withAnimation { home.page = i } }
       }
@@ -200,121 +204,184 @@ struct EditBar: View {
 }
 
 /* One page: the greeting on the first, then widgets and apps in the order
-   the person put them. Apps fill a grid; two small widgets share a row. */
+   the person put them. Apps fill a grid; two small widgets share a row. One
+   layout holds them all, so anything that moves glides to its new place. */
 struct PageView: View {
   @EnvironmentObject var home: Home
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var model: AppModel
   var index: Int
   var slots: [Slot]
 
-  private var columns: Int { UIDeviceShim.isPad ? 6 : 4 }
-
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      if index == 0 { Greeting() }
-      ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-        switch row {
-        case .wide(let w):
-          Cell(slot: .widget(w)) { WidgetView(kind: w) }
-        case .pair(let a, let b):
-          HStack(alignment: .top, spacing: 12) {
-            Cell(slot: .widget(a)) { WidgetView(kind: a) }
-            if let b = b { Cell(slot: .widget(b)) { WidgetView(kind: b) } } else { Color.clear.frame(maxWidth: .infinity) }
-          }
-        case .apps(let apps):
-          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: UIDeviceShim.isPad ? 34 : 26) {
-            ForEach(apps, id: \.self) { a in Cell(slot: .app(a)) { AppIconButton(app: a) } }
+    PageGrid(columns: UIDeviceShim.isPad ? 6 : 4, rowSpacing: UIDeviceShim.isPad ? 34 : 26) {
+      if index == 0 { Greeting().layoutValue(key: Span.self, value: .full) }
+      ForEach(slots) { slot in
+        Cell(slot: slot) {
+          switch slot {
+          case .app(let a): AppIconButton(app: a)
+          case .widget(let w): WidgetView(kind: w)
           }
         }
-      }
-      if home.editing {
-        Color.clear.frame(height: 80).frame(maxWidth: .infinity)
-          .contentShape(Rectangle())
-          .dropDestination(for: String.self) { keys, _ in
-            guard let k = keys.first, let s = Slot(key: k) else { return false }
-            withAnimation { home.move(s, toPage: index) }
-            return true
-          }
+        .layoutValue(key: Span.self, value: Span.of(slot))
       }
     }
-  }
-
-  enum Row { case wide(WidgetKind), pair(WidgetKind, WidgetKind?), apps([AppKey]) }
-
-  private var rows: [Row] {
-    var out: [Row] = []
-    var apps: [AppKey] = []
-    var half: WidgetKind?
-    func flushApps() { if !apps.isEmpty { out.append(.apps(apps)); apps = [] } }
-    func flushHalf() { if let h = half { out.append(.pair(h, nil)); half = nil } }
-    for s in slots {
-      switch s {
-      case .app(let a):
-        flushHalf(); apps.append(a)
-      case .widget(let w):
-        flushApps()
-        if w.half {
-          if let h = half { out.append(.pair(h, w)); half = nil } else { half = w }
-        } else {
-          flushHalf(); out.append(.wide(w))
-        }
-      }
-    }
-    flushHalf(); flushApps()
-    return out
   }
 }
 
-/* A slot on a page: tappable as itself, and while editing it shakes,
-   carries a remove badge, drags and takes drops. */
+enum Span: LayoutValueKey {
+  case full, half, icon
+  static let defaultValue = Span.icon
+  static func of(_ s: Slot) -> Span {
+    if case .widget(let w) = s { return w.half ? .half : .full }
+    return .icon
+  }
+}
+
+/* Widgets across the page (two small ones side by side), apps in a grid
+   between them, in the order given. */
+struct PageGrid: Layout {
+  var columns: Int
+  var rowSpacing: CGFloat
+  var blockSpacing: CGFloat = 16
+  var columnSpacing: CGFloat = 6
+  var pairSpacing: CGFloat = 12
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let w = proposal.width ?? 360
+    return CGSize(width: w, height: frames(w, subviews).height)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let f = frames(bounds.width, subviews)
+    for (i, r) in f.rects.enumerated() {
+      subviews[i].place(at: CGPoint(x: bounds.minX + r.minX, y: bounds.minY + r.minY), proposal: ProposedViewSize(r.size))
+    }
+  }
+
+  private func frames(_ width: CGFloat, _ subviews: Subviews) -> (rects: [CGRect], height: CGFloat) {
+    let cell = (width - columnSpacing * CGFloat(columns - 1)) / CGFloat(columns)
+    let halfW = (width - pairSpacing) / 2
+    var rects = [CGRect](repeating: .zero, count: subviews.count)
+    var y: CGFloat = 0
+    var first = true
+    var last: Span?
+    var col = 0, rowH: CGFloat = 0
+    var openHalf: CGFloat?
+    func gap(_ g: CGFloat) { if !first { y += g }; first = false }
+    func closeIcons() { if col > 0 { y += rowH; col = 0; rowH = 0 } }
+    func closeHalf() { if let h = openHalf { y += h; openHalf = nil } }
+    func height(_ i: Int, _ w: CGFloat) -> CGFloat { subviews[i].sizeThatFits(ProposedViewSize(width: w, height: nil)).height }
+
+    for i in subviews.indices {
+      let span = subviews[i][Span.self]
+      switch span {
+      case .icon:
+        closeHalf()
+        if col == 0 { gap(last == .icon ? rowSpacing : blockSpacing) }
+        let h = height(i, cell)
+        rects[i] = CGRect(x: CGFloat(col) * (cell + columnSpacing), y: y, width: cell, height: h)
+        rowH = max(rowH, h)
+        col += 1
+        if col == columns { y += rowH; col = 0; rowH = 0 }
+      case .half:
+        closeIcons()
+        let h = height(i, halfW)
+        if let open = openHalf {
+          rects[i] = CGRect(x: halfW + pairSpacing, y: y, width: halfW, height: h)
+          y += max(open, h)
+          openHalf = nil
+        } else {
+          gap(blockSpacing)
+          rects[i] = CGRect(x: 0, y: y, width: halfW, height: h)
+          openHalf = h
+        }
+      case .full:
+        closeIcons(); closeHalf()
+        gap(blockSpacing)
+        let h = height(i, width)
+        rects[i] = CGRect(x: 0, y: y, width: width, height: h)
+        y += h
+      }
+      last = span
+    }
+    closeIcons(); closeHalf()
+    return (rects, y)
+  }
+}
+
+/* A slot on a page: tappable as itself; while rearranging it shakes and
+   carries a remove badge. A press and hold anywhere is the shell's
+   (HomeTouch, Drag.swift): the menu, then the lift. */
 struct Cell<Content: View>: View {
   @EnvironmentObject var home: Home
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var model: AppModel
-  @EnvironmentObject var nav: Nav
   var slot: Slot
   @ViewBuilder var content: () -> Content
-  @State private var wobble = false
 
   var body: some View {
     content()
       .allowsHitTesting(!home.editing)
-      /* while rearranging, this takes the touch: the button below must not
-         open the app, and the drag needs something to start from */
-      .overlay { if home.editing { Color.white.opacity(0.001).contentShape(Rectangle()) } }
       .overlay(alignment: .topLeading) {
-        if home.editing {
-          Button { withAnimation { home.remove(slot) } } label: {
-            Glyph(name: "minus", size: 12).frame(width: 24, height: 24)
-              .background(Circle().fill(.white).shadow(color: .black.opacity(0.2), radius: 3, y: 1))
-          }
-          .buttonStyle(Press())
-          .offset(x: -6, y: -6)
-          .accessibilityLabel("Remove from home")
+        if home.editing && home.dragging == nil {
+          RemoveBadge(label: "Remove from home") { withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { home.remove(slot) } }
+            .offset(x: slot.isWidget ? -8 : 2, y: -8)
+            .transition(.scale.combined(with: .opacity))
         }
       }
-      .rotationEffect(.degrees(home.editing ? (wobble ? 1.2 : -1.2) : 0))
-      .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
-      .onAppear { wobble = true }
-      .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in withAnimation { home.editing = true } },
-                           including: home.editing || !slot.isWidget ? .subviews : .all)
-      /* an app answers a press and hold with its menu, as the desk answers a right-click */
-      .holdMenu(enabled: !home.editing && !slot.isWidget) { if case .app(let a) = slot { return Menus.app(a, inDock: false, home, nav) }; return [] }
-      /* the preview is drawn outside the view tree, so it is handed what
-         the widget inside it reads */
-      .dragWhen(home.editing, key: slot.key, shape: slot.isWidget ? AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) : AnyShape(Circle())) {
-        Group {
-          /* an app is dragged as its round tile alone, a widget as itself */
-          if case .app(let a) = slot { AppTile(app: a, size: UIDeviceShim.isPad ? 76 : 64) } else { content().frame(width: 300) }
-        }
-        .environmentObject(home).environmentObject(desk).environmentObject(model).environmentObject(nav)
-      }
-      .dropDestination(for: String.self) { keys, _ in
-        guard home.editing, let k = keys.first, let s = Slot(key: k) else { return false }
-        withAnimation { home.move(s, before: slot) }
-        return true
-      }
+      .jiggle(home.editing && home.dragging != slot, strength: slot.isWidget ? 0.5 : 1.4)
+      /* the lifted one leaves its gap behind, riding on the drag layer */
+      .opacity(home.dragging == slot ? 0 : 1)
+      .iconFrame(slot.key)
+  }
+}
+
+struct RemoveBadge: View {
+  var label: String
+  var action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      Glyph(name: "minus", size: 12).frame(width: 24, height: 24)
+        .background(Circle().fill(.white).shadow(color: .black.opacity(0.22), radius: 3, y: 1))
+        .frame(width: 40, height: 40)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(Press())
+    .padding(-8)
+    .accessibilityLabel(label)
+  }
+}
+
+/* The shake while rearranging, each one a little out of step with the
+   next, as on the iPhone. */
+private struct Jiggle: ViewModifier {
+  var on: Bool
+  var strength: Double
+  @State private var phase = Double.random(in: 0...1)
+  @State private var tilt = false
+
+  func body(content: Content) -> some View {
+    content
+      .rotationEffect(.degrees(on ? (tilt ? strength : -strength) : 0))
+      .offset(y: on ? (tilt ? 0.4 : -0.4) : 0)
+      .onAppear { if on { start() } }
+      .onChange(of: on) { _, now in if now { start() } else { withAnimation(.easeOut(duration: 0.15)) { tilt = false } } }
+  }
+
+  private func start() {
+    tilt = false
+    withAnimation(.easeInOut(duration: 0.13 + phase * 0.03).repeatForever(autoreverses: true).delay(phase * 0.12)) { tilt = true }
+  }
+}
+
+extension View {
+  func jiggle(_ on: Bool, strength: Double = 1.4) -> some View { modifier(Jiggle(on: on, strength: strength)) }
+}
+
+/* An app's tile pressed: it sinks a little, as the iPhone's do. */
+struct IconPress: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .scaleEffect(configuration.isPressed ? 0.9 : 1)
+      .brightness(configuration.isPressed ? -0.06 : 0)
+      .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
   }
 }
 
@@ -332,6 +399,7 @@ struct AppIconButton: View {
         AppTile(app: app, size: size)
           .shadow(color: .black.opacity(0.12), radius: 5, y: 4)
           .overlay(alignment: .topTrailing) { badge }
+          .iconFrame(IconFrames.tile(app))
         if label {
           Text(app.title).font(Face.sans(13)).foregroundStyle(Paper.title).lineLimit(1)
             .padding(.horizontal, 9).padding(.vertical, 3)
@@ -341,8 +409,9 @@ struct AppIconButton: View {
       .frame(maxWidth: .infinity)
       .contentShape(Rectangle())
     }
-    .buttonStyle(Press())
+    .buttonStyle(IconPress())
     .accessibilityLabel(app.title)
+    .accessibilityIdentifier("icon-" + app.rawValue)
   }
 
   @ViewBuilder private var badge: some View {
@@ -380,40 +449,21 @@ struct Greeting: View {
   }
 }
 
-/* The last page while rearranging: drop here for a new page. */
-struct NewPageDrop: View {
-  @EnvironmentObject var home: Home
-  var body: some View {
-    VStack(spacing: 10) {
-      Glyph(name: "plus", size: 22, color: .white)
-      Text("Drop here for a new page").font(Face.sans(15)).foregroundStyle(.white)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 2, dash: [8, 6])))
-    .padding(.vertical, 20)
-    .dropDestination(for: String.self) { keys, _ in
-      guard let k = keys.first, let s = Slot(key: k) else { return false }
-      withAnimation { home.move(s, toPage: home.layout.pages.count) }
-      return true
-    }
-  }
-}
-
 /* The dock: the apps the person keeps closest, on every page. On a tablet
    it stays at the foot while an app is open, like the Mac's. */
 struct Dock: View {
   @EnvironmentObject var home: Home
   @EnvironmentObject var nav: Nav
-  @State private var wobble = false
 
   private var size: CGFloat { UIDeviceShim.isPad ? 50 : 54 }
 
   var body: some View {
     HStack(spacing: UIDeviceShim.isPad ? 12 : 0) {
-      ForEach(home.layout.dock) { app in
+      ForEach(home.shown.dock) { app in
         Button { nav.open(app) } label: {
           VStack(spacing: 4) {
             AppTile(app: app, size: size)
+              .iconFrame(IconFrames.dock(app))
             /* the app's name under it, on the phone and the tablet alike
                (the desk's dock on the web stays as it is) */
             Text(app.title).font(Face.sans(11)).foregroundStyle(Paper.title).lineLimit(1).minimumScaleFactor(0.8)
@@ -424,52 +474,32 @@ struct Dock: View {
           .frame(maxWidth: UIDeviceShim.isPad ? nil : .infinity)
           .contentShape(Rectangle())
         }
-        .buttonStyle(Press())
-        .allowsHitTesting(!home.editing)
-        /* while rearranging, this takes the touch: the button below must not
-           open the app, and the drag needs something to start from */
-          .overlay { if home.editing { Color.white.opacity(0.001).contentShape(Rectangle()) } }
-        .overlay(alignment: .topLeading) {
-          if home.editing {
-            Button { withAnimation { home.removeFromDock(app) } } label: {
-              Glyph(name: "minus", size: 12).frame(width: 24, height: 24)
-                .background(Circle().fill(.white).shadow(color: .black.opacity(0.2), radius: 3, y: 1))
-            }
-            .buttonStyle(Press())
-            .offset(x: UIDeviceShim.isPad ? -6 : 4, y: -6)
-            .accessibilityLabel("Take " + app.title + " out of the dock")
-          }
-        }
-        .rotationEffect(.degrees(home.editing ? (wobble ? 1.5 : -1.5) : 0))
-        .animation(home.editing ? .easeInOut(duration: 0.13).repeatForever(autoreverses: true) : .default, value: wobble)
-        .onAppear { wobble = true }
-        .holdMenu(enabled: !home.editing) { Menus.app(app, inDock: true, home, nav) }
-        .dragWhen(home.editing, key: Slot.app(app).key, shape: AnyShape(Circle())) { AppTile(app: app, size: size) }
-        .dropDestination(for: String.self) { keys, _ in
-          guard home.editing, let k = keys.first, case .app(let a)? = Slot(key: k) else { return false }
-          withAnimation { home.toDock(a, before: app) }
-          return true
-        }
+        .buttonStyle(IconPress())
         .accessibilityLabel(app.title)
-      }
-      if home.editing && home.layout.dock.count < HomeLayout.dockMax {
-        RoundedRectangle(cornerRadius: size / 2).strokeBorder(Paper.border, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-          .frame(width: size, height: size)
-          .frame(maxWidth: UIDeviceShim.isPad ? nil : .infinity)
-          .dropDestination(for: String.self) { keys, _ in
-            guard let k = keys.first, case .app(let a)? = Slot(key: k) else { return false }
-            withAnimation { home.toDock(a) }
-            return true
+        .accessibilityIdentifier("dock-" + app.rawValue)
+        .allowsHitTesting(!home.editing)
+        .overlay(alignment: .topLeading) {
+          if home.editing && home.dragging == nil {
+            RemoveBadge(label: "Take " + app.title + " out of the dock") {
+              withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { home.removeFromDock(app) }
+            }
+            .offset(x: UIDeviceShim.isPad ? -4 : 6, y: -6)
+            .transition(.scale.combined(with: .opacity))
           }
+        }
+        .jiggle(home.editing && home.dragging != .app(app), strength: 1.6)
+        .opacity(home.dragging == .app(app) ? 0 : 1)
       }
     }
     .padding(.horizontal, UIDeviceShim.isPad ? 14 : 8)
     .padding(.vertical, UIDeviceShim.isPad ? 8 : 10)
+    .frame(minWidth: UIDeviceShim.isPad ? 120 : nil, minHeight: UIDeviceShim.isPad ? 0 : 84)
     .background(RoundedRectangle(cornerRadius: UIDeviceShim.isPad ? 26 : 30, style: .continuous)
       /* solid white, as the desk's dock */
       .fill(Paper.raised)
       .shadow(color: .black.opacity(0.14), radius: 12, y: 8))
     .frame(maxWidth: UIDeviceShim.isPad ? nil : .infinity)
+    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { IconFrames.dock = $0 }
   }
 }
 
@@ -557,47 +587,6 @@ struct AddToHomeSheet: View {
     .background(Paper.page)
     .presentationDetents([.medium, .large])
     .paperSheet()
-  }
-}
-
-extension View {
-  /* Dragging only while rearranging: otherwise a long press is what starts
-     rearranging, and a drag would take it first. */
-  @ViewBuilder
-  /* `shape` is what is being dragged: without it iOS lifts the item on a
-     shaded rectangle the size of its whole cell. */
-  func dragWhen<P: View>(_ on: Bool, key: String, shape: AnyShape, @ViewBuilder preview: () -> P) -> some View {
-    if on {
-      self.draggable(key) { preview().contentShape(.dragPreview, shape).clipShape(shape) }
-    } else { self }
-  }
-}
-
-/* A strip at the side of the pages while rearranging: hold something you are
-   dragging over it and the page turns, as on the iPhone's own home screen. */
-struct PageTurn: View {
-  @EnvironmentObject var home: Home
-  var step: Int
-  @State private var over = false
-
-  var body: some View {
-    Color.white.opacity(over ? 0.18 : 0.001)
-      .frame(width: 26)
-      .dropDestination(for: String.self) { keys, _ in
-        guard let k = keys.first, let s = Slot(key: k) else { return false }
-        withAnimation { home.move(s, toPage: max(0, home.page)) }
-        return true
-      } isTargeted: { on in
-        over = on
-        guard on else { return }
-        Task {
-          try? await Task.sleep(nanoseconds: 550_000_000)
-          guard over else { return }
-          let next = home.page + step
-          let last = home.layout.pages.count - (home.layout.pages.last?.isEmpty ?? true ? 1 : 0)
-          if next >= 0 && next <= last { withAnimation { home.page = next } }
-        }
-      }
   }
 }
 

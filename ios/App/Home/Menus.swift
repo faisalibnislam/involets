@@ -68,7 +68,8 @@ enum Menus {
     var out: [MenuEntry] = [MenuEntry(title: "Open " + app.title, icon: "arrow-up-right") { nav.open(app) }]
     if home.layout.dock.contains(app) {
       out.append(MenuEntry(title: "Remove from Dock", icon: "circle-minus") { withAnimation { home.removeFromDock(app) } })
-    } else if home.layout.dock.count < HomeLayout.dockMax {
+    } else {
+      /* a full dock gives up its last app to the home screen */
       out.append(MenuEntry(title: "Keep in Dock", icon: "circle-plus") { withAnimation { home.keepInDock(app) } })
     }
     if !inDock {
