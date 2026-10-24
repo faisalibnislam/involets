@@ -12,11 +12,18 @@ struct Shell: View {
   @EnvironmentObject var home: Home
   @EnvironmentObject var nav: Nav
   @Environment(\.scenePhase) private var scenePhase
+  /* where an app is laid out, and what it covers when open (Zoom.swift) */
+  @State private var appFrame: CGRect = .zero
+  @State private var screenFrame: CGRect = .zero
 
   var body: some View {
     ZStack {
       Wallpaper()
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { screenFrame = $0 }
       if UIDeviceShim.isPad { pad } else { phone }
+      /* what is lifted while rearranging rides over everything */
+      DragLayer()
+      TouchHost()
     }
     .floatingLayer()
     .overlay(alignment: .top) { Trouble() }
@@ -57,34 +64,66 @@ struct Shell: View {
     .onChange(of: desk.invoices) { _, _ in Reminders.plan(desk) }
   }
 
-  @ViewBuilder private var phone: some View {
-    if let app = nav.app {
-      AppRoot(app: app)
-        .background(Paper.page.ignoresSafeArea())
-        .edgeBack()
-        .transition(.move(edge: .trailing))
-    } else {
+  /* The home screen stays underneath, stepping back a little while an app
+     is open, and the app zooms out of its icon over it. */
+  private var phone: some View {
+    ZStack {
       HomeView()
-        .transition(.opacity)
-    }
-  }
-
-  private var pad: some View {
-    VStack(spacing: 12) {
+        .scaleEffect(nav.app == nil ? 1 : 0.94)
+        .opacity(nav.app == nil ? 1 : 0)
+        .allowsHitTesting(nav.app == nil)
       if let app = nav.app {
         AppRoot(app: app)
-          .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-          .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.page).shadow(color: .black.opacity(0.18), radius: 18, y: 12))
-          .padding(.horizontal, 14)
+          .background(Paper.page.ignoresSafeArea())
           .edgeBack()
-          .transition(.scale(scale: 0.96).combined(with: .opacity))
-      } else {
+          .transition(Zoom.transition(app: app, origin: nav.origin, view: appFrame, screen: screenFrame, corner: 0))
+          .zIndex(1)
+      }
+    }
+    .background { Color.clear.onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { appFrame = $0 } }
+  }
+
+  /* On a tablet the app is a window down to the dock, zooming out of the
+     icon tapped (in the dock or on the page). */
+  private var pad: some View {
+    VStack(spacing: 12) {
+      ZStack {
         HomeView(showDock: false)
+          .scaleEffect(nav.app == nil ? 1 : 0.96)
+          .opacity(nav.app == nil ? 1 : 0)
+          .allowsHitTesting(nav.app == nil)
+        if let app = nav.app {
+          AppRoot(app: app)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.page).shadow(color: .black.opacity(0.18), radius: 18, y: 12))
+            .padding(.horizontal, 14)
+            .edgeBack()
+            .transition(Zoom.transition(app: app, origin: nav.origin, view: appFrame, screen: appFrame, corner: 18))
+            .zIndex(1)
+        }
+      }
+      .background {
+        Color.clear.padding(.horizontal, 14)
+          .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { appFrame = $0 }
       }
       Dock()
         .padding(.bottom, 6)
+        .zIndex(2)
     }
-    .animation(.easeOut(duration: 0.2), value: nav.app)
+  }
+}
+
+/* The press-and-hold recogniser for rearranging, with what it needs. */
+private struct TouchHost: View {
+  @EnvironmentObject var home: Home
+  @EnvironmentObject var nav: Nav
+  @Environment(\.floater) private var floater
+
+  var body: some View {
+    HomeTouch(home: home, nav: nav, floater: floater)
+      .frame(width: 0, height: 0)
+      .allowsHitTesting(false)
+      .onChange(of: home.editing) { _, _ in }
   }
 }
 
@@ -163,7 +202,10 @@ private struct EdgeBack: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .offset(x: nav.path.isEmpty ? dx : dx * 0.35)
+      /* from an app's first screen it shrinks toward home as it follows the
+         finger, then zooms back into its icon */
+      .scaleEffect(nav.path.isEmpty ? 1 - min(dx, 400) / 400 * 0.18 : 1)
+      .offset(x: nav.path.isEmpty ? dx * 0.6 : dx * 0.35)
       .overlay(alignment: .leading) {
         Color.white.opacity(0.001)
           .frame(width: 20)
@@ -178,8 +220,8 @@ private struct EdgeBack: ViewModifier {
                   return
                 }
                 if nav.path.isEmpty {
-                  withAnimation(.easeOut(duration: 0.18)) { dx = 700 }
-                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) { nav.home(); dx = 0 }
+                  nav.home()
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { withAnimation(Zoom.close) { dx = 0 } }
                 } else {
                   withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) { dx = 0 }
                   nav.back()

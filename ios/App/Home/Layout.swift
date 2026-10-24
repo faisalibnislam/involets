@@ -121,6 +121,12 @@ final class Home: ObservableObject {
   static var startedAt = Date.distantPast
   static var tapAllowed: Bool { !rearranging && Date().timeIntervalSince(startedAt) > 0.8 }
   @Published var page = 0
+  /* While something is lifted: the arrangement as it would be if it were
+     let go now, drawn instead of `layout` so the rest move out of its way;
+     and which slot is lifted, drawn as a gap. */
+  @Published var live: HomeLayout?
+  @Published var dragging: Slot?
+  var shown: HomeLayout { live ?? layout }
 
   private var push: Task<Void, Never>?
   private let kind = UIDeviceShim.isPad ? "tablet" : "phone"
@@ -217,13 +223,15 @@ final class Home: ObservableObject {
 
   func toDock(_ app: AppKey, before target: AppKey? = nil) {
     change { l in
+      /* where it was, so an app a full dock gives up can take its place */
+      var was: (Int, Int)?
+      for p in l.pages.indices { if let i = l.pages[p].firstIndex(of: .app(app)) { was = (p, i); break } }
       for i in l.pages.indices { l.pages[i].removeAll { $0 == .app(app) } }
       l.dock.removeAll { $0 == app }
       if let t = target, let at = l.dock.firstIndex(of: t) { l.dock.insert(app, at: at) } else { l.dock.append(app) }
-      /* a full dock gives up its last app (never the one just put there) to the last page */
       if l.dock.count > HomeLayout.dockMax, let out = l.dock.last(where: { $0 != app }) {
         l.dock.removeAll { $0 == out }
-        l.pages[l.pages.count - 1].append(.app(out))
+        if let (p, i) = was { l.pages[p].insert(.app(out), at: min(i, l.pages[p].count)) } else { l.pages[l.pages.count - 1].append(.app(out)) }
       }
     }
   }
@@ -248,11 +256,25 @@ final class Nav: ObservableObject {
   /* a question before an act, as the desk's confirm dialog asks it */
   @Published var confirm: Confirm?
 
+  /* Where the open app zooms out of and back into: its icon, when it is on
+     screen (Zoom.swift). */
+  @Published var origin: CGRect?
+
   func open(_ app: AppKey, _ route: Route? = nil) {
     guard Home.tapAllowed, !Hold.recent else { return }
     if self.app != app { path = [] }
-    self.app = app
     if let r = route { path.append(r) }
+    guard self.app != app else { return }
+    origin = Nav.icon(app)
+    withAnimation(Zoom.open) { self.app = app }
+  }
+
+  @MainActor static func icon(_ app: AppKey) -> CGRect? {
+    let screen = UIScreen.main.bounds
+    for key in [IconFrames.dock(app), IconFrames.tile(app)] {
+      if let f = IconFrames.map[key], f.width > 10, screen.contains(CGPoint(x: f.midX, y: f.midY)) { return f }
+    }
+    return nil
   }
 
   func go(_ r: Route) {
@@ -265,8 +287,13 @@ final class Nav: ObservableObject {
   }
 
   func home() {
-    app = nil
-    path = []
+    guard let open = app else { path = []; return }
+    /* where its icon is now: published first, so the closing zoom reads it */
+    origin = Nav.icon(open)
+    DispatchQueue.main.async {
+      withAnimation(Zoom.close) { self.app = nil }
+      self.path = []
+    }
   }
 }
 

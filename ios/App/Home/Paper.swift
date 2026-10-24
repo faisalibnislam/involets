@@ -216,7 +216,7 @@ extension MenuCard {
 }
 
 @MainActor
-private func openMenu(_ floater: Floater?, _ items: [MenuEntry], from frame: CGRect, matchWidth: Bool = false) {
+func openMenu(_ floater: Floater?, _ items: [MenuEntry], from frame: CGRect, matchWidth: Bool = false) {
   guard let floater = floater, !items.isEmpty else { return }
   floater.show(MenuCard(items: items, close: { floater.close() }), from: frame,
                size: CGSize(width: matchWidth ? 260 : 290, height: MenuCard.height(items)), matchWidth: matchWidth)

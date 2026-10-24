@@ -79,6 +79,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     dependencies:
       - target: InvoletsWidgets
+    scheme:
+      testTargets: [InvoletsUITests]
     postBuildScripts:
       - name: The site's fonts and avatars
         script: '"$SRCROOT/scripts/resources.sh"'
@@ -115,3 +117,19 @@ targets:
       - name: The site's fonts
         script: '"$SRCROOT/scripts/resources.sh"'
         basedOnDependencyAnalysis: false
+
+  # Drives the home screen in a simulator: press and hold, drag, drop, open
+  # an app. `xcodebuild test -scheme Involets -destination …` runs it; a
+  # signed-out simulator needs CONNECT_CODE (a "Connect a phone" code).
+  InvoletsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: Involets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets.uitests
+        TEST_TARGET_NAME: Involets
+        GENERATE_INFOPLIST_FILE: YES
