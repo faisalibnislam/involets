@@ -750,8 +750,8 @@ function OwnerFace({ owner, size }) {
   const people = db().people || [];
   if (!db().team || !owner) return null;
   const p = people.filter((m) => m.id === owner)[0];
-  /* a light white ring, so the face lifts off the folder's tint behind it */
-  return p ? <span title={'Owner: ' + p.name} style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 1.5px var(--p-white)' }}><Face person={p} size={size || 22} /></span> : null;
+  /* a thin white ring at half strength, so the face lifts off the folder's tint behind it */
+  return p ? <span title={'Owner: ' + p.name} style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 1px color-mix(in srgb, var(--p-white) 50%, transparent)' }}><Face person={p} size={size || 22} /></span> : null;
 }
 
 /* Who tracked an entry, in a team's space. */
@@ -842,7 +842,7 @@ function InvoicePersonFace({ invoice, size }) {
   const name = who.person.name || who.person.email || '';
   return (
     <span title={(who.stored ? 'Contact person: ' : 'Project owner: ') + name}
-      style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 1.5px var(--p-white)' }}>
+      style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 1px color-mix(in srgb, var(--p-white) 50%, transparent)' }}>
       <Face person={who.person} size={size || 22} />
     </span>
   );
