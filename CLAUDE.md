@@ -488,7 +488,8 @@ to its longest-standing admin or member; a team with nobody else in it goes with
 
 **Billing is Stripe's.** `api/billing.js` (`?action=checkout` and `?action=portal`) sends the person to Stripe's own
 pages; its `?action=webhook` checks Stripe's signature and hands subscription events to
-`billing:apply` (idempotent on the event id). It needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
+`billing:apply` (idempotent on the event id, and an event older than the last one applied to that person is
+ignored: `users.planEventAt`, from Stripe's `created`). It needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
 in the Production environment, and a Stripe webhook at
 `https://www.involets.com/api/billing?action=webhook` for `checkout.session.completed` and
 `customer.subscription.*`. Without the key every billing endpoint answers 503 `billing-off` and the

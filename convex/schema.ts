@@ -79,6 +79,9 @@ export default defineSchema({
     planStatus: v.optional(v.string()),
     planRenewsAt: v.optional(v.number()),
     planSince: v.optional(v.number()),
+    /* when Stripe made the last subscription event applied (seconds), so
+       one delivered late cannot undo a newer one (billing:apply) */
+    planEventAt: v.optional(v.number()),
     planGiftedBy: v.optional(v.string()),
     stripeCustomerId: v.optional(v.string()),
     stripeSubscriptionId: v.optional(v.string()),

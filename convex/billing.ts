@@ -43,6 +43,8 @@ export const apply = internalMutation({
     status: v.optional(v.string()),
     interval: v.optional(v.string()),
     periodEnd: v.optional(v.number()),
+    /* when Stripe made the event, in seconds (its `created`) */
+    at: v.optional(v.number()),
   },
   handler: async (ctx, a) => {
     const seen = await ctx.db.query("billingEvents").withIndex("by_event", (q) => q.eq("eventId", a.eventId)).first();
@@ -58,8 +60,14 @@ export const apply = internalMutation({
     }
     await ctx.db.insert("billingEvents", { eventId: a.eventId, type: a.type, at: Date.now() });
     if (!user) return { applied: false, reason: "no-user" };
+    /* Stripe does not promise order. A "canceled" sent before an "active"
+       but delivered after it (a retry, say) would end a plan that is
+       paid for; an older event than the last one applied is recorded and
+       ignored. Events from the same second are applied in arrival order. */
+    if (a.at && user.planEventAt && a.at < user.planEventAt) return { applied: false, reason: "stale" };
 
     const patch: Partial<Doc<"users">> = {};
+    if (a.at) patch.planEventAt = a.at;
     if (a.customer) patch.stripeCustomerId = a.customer;
     if (a.subscription) patch.stripeSubscriptionId = a.subscription;
     const status = a.status ?? "";
