@@ -690,6 +690,10 @@ html.on-site [style*="cursor: pointer"], html.on-site [style*="cursor: grab"] { 
    one that has to agree. */
 [data-project-card] span[style*="width: 62%"] { width: 90% !important; }
 [data-project-card] div[style*="62%"] { max-width: 90% !important; }
+/* With the owner's face at the tab's end (ProjectCard's tabEnd) the div is
+   given a width as well as a max-width, and that width has to follow the
+   shape too, or the face sits at 62% in the middle of a 90% tab. */
+[data-project-card] div[style*="width: 62%"] { width: 90% !important; }
 
 [data-project-card] div[style*="62%"] span[style*="--fs-body-lg"] { font-size: 15px !important; letter-spacing: -.008em; }
 
