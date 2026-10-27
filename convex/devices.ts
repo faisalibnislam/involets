@@ -15,7 +15,7 @@
  */
 import { v } from "convex/values";
 import { mutation, internalMutation } from "./_generated/server";
-import { requireTrusted, sha256, randomToken } from "./lib/access";
+import { requireTrusted, requireOwnSignIn, sha256, randomToken } from "./lib/access";
 import { SESSION_TOTAL_MS } from "./auth";
 
 const CODE_LIFE_MS = 5 * 60 * 1000;
@@ -28,6 +28,7 @@ export const mint = mutation({
   args: { kind: v.union(v.literal("mac"), v.literal("extension"), v.literal("phone")) },
   handler: async (ctx, { kind }) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     const code = randomToken(32);
     await ctx.db.insert("deviceCodes", {
       codeHash: await sha256(code),
@@ -83,6 +84,7 @@ export const spend = internalMutation({
       countryCode: deskMeta?.countryCode,
       verified: true,
       aal2: false,
+      connected: row.kind,
       createdAt: now,
       lastSeen: now,
     });

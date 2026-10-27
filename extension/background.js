@@ -366,13 +366,20 @@ async function timer(type, body) {
    that origin — can reach this. The Mac app hands the same message over
    from its involets:// scheme. */
 chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
-  if (!msg || msg.type !== 'involets:device' || !msg.code || !msg.convexUrl) { reply({ ok: false }); return false; }
+  if (!msg || msg.type !== 'involets:device' || !msg.code) { reply({ ok: false }); return false; }
   /* Belt and braces: the manifest already restricts the origin, and this
      refuses anything that slipped past a future manifest edit. */
   if (!sender || !sender.url || !ORIGINS.some(function (o) { return sender.url.indexOf(o + '/') === 0; })) { reply({ ok: false }); return false; }
 
   (async () => {
-    const where = { convexUrl: String(msg.convexUrl), apiBase: msg.apiBase || SITE };
+    /* Where to spend the code is the site's own answer (/api/config), as
+       for signing in with a password, never the message's: the page may
+       send convexUrl and apiBase, but a script injected into it could name
+       a server of its own, and the tokens would be kept for that server. */
+    let cfg;
+    try { cfg = await siteConfig(); } catch (e) { cfg = null; }
+    if (!cfg) { reply({ ok: false, error: 'Involets could not be reached. Try again.' }); return; }
+    const where = { convexUrl: cfg.convexUrl, apiBase: SITE };
     let value;
     try {
       value = await convex(where, 'action', 'auth:signIn', {

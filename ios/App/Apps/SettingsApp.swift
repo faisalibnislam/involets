@@ -735,6 +735,7 @@ private struct AccountSection: View {
   @EnvironmentObject var desk: Desk
   @EnvironmentObject var model: AppModel
   @Environment(\.openURL) private var openURL
+  @State private var current = ""
   @State private var password = ""
   @State private var code = ""
   @State private var needsCode = false
@@ -755,6 +756,14 @@ private struct AccountSection: View {
     SectionTitle(text: (desk.me?.hasPassword ?? true) ? "Change your password" : "Set a password")
     CardBox {
       VStack(alignment: .leading, spacing: 12) {
+        /* asked by the server on every account that has a password (account.ts) */
+        if desk.me?.hasPassword ?? true {
+          VStack(alignment: .leading, spacing: 6) {
+            Text("Current password").font(Face.sans(13, .medium))
+            SecureField("Your password now", text: $current).textContentType(.password).font(Face.sans(16))
+              .padding(.horizontal, 16).frame(minHeight: 46).background(Capsule().fill(Paper.sunken))
+          }
+        }
         VStack(alignment: .leading, spacing: 6) {
           Text("New password").font(Face.sans(13, .medium))
           SecureField("At least 8 characters", text: $password).textContentType(.newPassword).font(Face.sans(16))
@@ -764,7 +773,7 @@ private struct AccountSection: View {
           FormField(label: "Code from your authenticator", text: $code, keyboard: .numberPad)
         }
         PillButton(title: done ? "Saved" : "Save the password", style: .primary, busy: busy) { change() }
-          .disabled(password.count < 8)
+          .disabled(password.count < 8 || ((desk.me?.hasPassword ?? true) && current.isEmpty))
       }
     }
     if !sessions.isEmpty {
@@ -836,8 +845,12 @@ private struct AccountSection: View {
         if let err = await Client.shared.verify2fa(code) { desk.trouble = err; return }
       }
       do {
-        _ = try await Client.shared.call("mutation", "account:changePassword", ["password": password])
-        password = ""; code = ""; needsCode = false; done = true
+        var args: [String: Any] = ["password": password]
+        if !current.isEmpty { args["current"] = current }
+        let r = try await Client.shared.call("mutation", "account:changePassword", args) as? [String: Any]
+        /* a wrong current password is answered, not thrown, so the server can count it */
+        if let err = r?["error"] as? String { desk.trouble = err; return }
+        current = ""; password = ""; code = ""; needsCode = false; done = true
         await desk.loadAccount()
       } catch let e as APIError where e.code == "stepup" {
         needsCode = true

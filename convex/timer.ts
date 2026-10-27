@@ -30,12 +30,12 @@ type Space = { userId: Id<"users">; user: Doc<"users">; teamId?: Id<"teams"> };
    ended is refused, as desk:save refuses it. */
 async function spaceOf(ctx: QueryCtx | MutationCtx, team: string | undefined, write = false): Promise<Space> {
   if (!team) {
-    const { userId, user } = await requireTrusted(ctx);
+    const { userId, user } = await requireTrusted(ctx, { timer: true });
     return { userId, user };
   }
   const teamId = ctx.db.normalizeId("teams", team);
   if (!teamId) throw new ConvexError({ code: "not-found", message: "That company no longer exists." });
-  const m = await requireMember(ctx, teamId);
+  const m = await requireMember(ctx, teamId, undefined, { timer: true });
   if (write && !(await teamActive(ctx, m.team))) {
     throw new ConvexError({ code: "team-inactive", message: "This company's plan has ended, so its space is read-only." });
   }
@@ -101,7 +101,7 @@ function shape(e: Doc<"entries">, now: number) {
 export const running = query({
   args: {},
   handler: async (ctx) => {
-    const { userId } = await requireTrusted(ctx);
+    const { userId } = await requireTrusted(ctx, { timer: true });
     const e = await runningOf(ctx, userId);
     return { running: e ? shape(e, Date.now()) : null };
   },
@@ -183,7 +183,7 @@ async function bank(ctx: MutationCtx, userId: Id<"users">, at: string | undefine
 export const stop = mutation({
   args: { at: v.optional(v.string()) },
   handler: async (ctx, { at }) => {
-    const { userId } = await requireTrusted(ctx);
+    const { userId } = await requireTrusted(ctx, { timer: true });
     const done = await bank(ctx, userId, at);
     return { running: null, stopped: done ? { id: done.id, minutes: done.minutes } : null };
   },
@@ -194,7 +194,7 @@ export const stop = mutation({
 export const trim = mutation({
   args: { until: v.optional(v.string()) },
   handler: async (ctx, { until }) => {
-    const { userId } = await requireTrusted(ctx);
+    const { userId } = await requireTrusted(ctx, { timer: true });
     const done = await bank(ctx, userId, until);
     return {
       running: null,

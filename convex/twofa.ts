@@ -15,8 +15,9 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireUser, requireTrusted, sha256, sawCountry, type Caller } from "./lib/access";
+import { requireUser, requireTrusted, requireOwnSignIn, isStaff, sha256, sawCountry, type Caller } from "./lib/access";
 import { newSecret, matchStep, otpauthUri } from "./lib/totp";
+import { endOtherSessions } from "./sessions";
 
 const TRUST_MS = 30 * 24 * 60 * 60 * 1000;
 /* Wrong codes allowed in a row before the factor rests for LOCK_MS. Three
@@ -130,6 +131,7 @@ export const enroll = mutation({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     if ((await verifiedFactor(ctx, who.userId)) && !(await passedCode(ctx, who))) {
       throw new ConvexError({ code: "stepup", message: "Enter a code from your authenticator first." });
     }
@@ -157,6 +159,7 @@ export const confirm = mutation({
   args: { factorId: v.id("mfaFactors"), code: v.string() },
   handler: async (ctx, { factorId, code }) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     const f = await ctx.db.get(factorId);
     if (!f || f.userId !== who.userId || f.status !== "unverified") {
       throw new ConvexError("Start setting it up again.");
@@ -169,6 +172,12 @@ export const confirm = mutation({
     await ctx.db.patch(factorId, { status: "verified", verifiedAt: now, lastStep: step });
     await ctx.db.patch(who.userId, { twofaOn: true, twofaSince: now, twofaResetAt: undefined });
     await markPassed(ctx, who);
+    /* Every session made before this was trusted because the account had
+       no authenticator, and that trust is sticky (sessions.register keeps
+       `verified`). Turning two-factor on is often the answer to "somebody
+       else is in my account", so the other sessions end here, the Mac app's
+       and the extension's included; they connect again from this desk. */
+    await endOtherSessions(ctx, who);
     return { codes: await replaceCodes(ctx, who.userId) };
   },
 });
@@ -235,6 +244,7 @@ export const newRecoveryCodes = mutation({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     if (!(await verifiedFactor(ctx, who.userId))) throw new ConvexError("Two-factor is not on.");
     if (!(await passedCode(ctx, who))) {
       throw new ConvexError({ code: "stepup", message: "Enter a code from your authenticator first." });
@@ -247,8 +257,14 @@ export const disable = mutation({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     if (!(await passedCode(ctx, who))) {
       throw new ConvexError({ code: "stepup", message: "Enter a code from your authenticator first." });
+    }
+    /* The console is given only with two-factor on (admin.setRole) and
+       refused without it (requireStaff); staff keep it on. */
+    if (isStaff(who.user)) {
+      throw new ConvexError({ code: "forbidden", message: "Staff keep two-factor on. Ask an owner to take you off the console first." });
     }
     const factors = await ctx.db.query("mfaFactors").withIndex("by_user", (q) => q.eq("userId", who.userId)).collect();
     for (const f of factors) await ctx.db.delete(f._id);
