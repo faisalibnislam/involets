@@ -117,7 +117,6 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
   function snapshot() {
     return {
       v: 2,
-      seq: n,
       projectsAll: IV.projectsAll,
       entries: IV.entries,
       clients: IV.clients,
@@ -189,14 +188,10 @@ window.IVS.Loader = window.IVS.Loader || (() => null);
     if (Array.isArray(d.invoices)) IV.invoices = d.invoices;
     if (Array.isArray(d.trash)) IV.trash = d.trash;
     if (Array.isArray(d.days) && d.days.length) IV.days = d.days;
-    /* the counter has to clear every id already in use, or a new project
-       takes the id of a saved one and the two become the same record */
-    var high = Number(d.seq) || 100;
-    [].concat(IV.projectsAll, IV.entries, IV.clients).forEach(function (r) {
-      var m = r && typeof r.id === 'string' ? r.id.match(/(\d+)$/) : null;
-      if (m) high = Math.max(high, parseInt(m[1], 10));
-    });
-    n = high;
+    /* No id counter to restore: uid() mints from the clock. The counter's
+       last two uses -- `seq: n` in snapshot() and `n = high` here -- outlived
+       it, and on a desk with nothing saved yet `n` was never assigned, so
+       every save threw and the first one never happened. */
   }
 
   /* ---------- lookups ---------- */
