@@ -469,6 +469,12 @@ and Billed.
 **Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).
 
+**Uploaded pictures are checked where they are stored** (`convex/lib/uploads.ts`, `picture`): a photo
+(PNG, JPEG or WebP, 200 KB of data URL), a client logo or company picture (the same types, 120 KB), a
+support attachment (those and GIF, 360 KB; anything else keeps its name and loses its picture) and the
+invoice logo (those and SVG, which the brand page offers on purpose, 950 KB; the page itself asks for
+500 KB). Never an address on another server. A new kind of upload gets its own line there.
+
 **Who pays.** The plan is on the person (`users.plan`, `planSource` "stripe" or "gift"); holding it
 lets them own several teams, all covered by the one plan. The ceiling is 30 (`OWN_MAX` in
 `convex/teams.ts`) and is never shown: the desk simply stops offering another team. A given plan shows

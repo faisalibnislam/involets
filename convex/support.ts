@@ -17,6 +17,7 @@ import type { Doc } from "./_generated/dataModel";
 import { requireTrusted, requireSection, actsAsStaff, randomToken, type Caller } from "./lib/access";
 import { queueMail } from "./mail";
 import { spend, LIMITS } from "./lib/limits";
+import { picture } from "./lib/uploads";
 
 const STAFF_NAME = "Involets support";
 type Who = { name?: string; email?: string };
@@ -83,10 +84,10 @@ function cleanFiles(list: unknown): { name: string; size: number; type: string; 
   if (!Array.isArray(list)) return [];
   return list.slice(0, 4).map((f) => {
     const x = (f ?? {}) as { name?: unknown; size?: unknown; type?: unknown; src?: unknown };
-    const src = typeof x.src === "string" && /^data:image\/(png|jpeg|gif|webp);base64,/.test(x.src) ? x.src : undefined;
+    const src = picture("attachment", x.src) ? x.src : undefined;
     return {
       name: String(x.name ?? "file").slice(0, 200),
-      size: Number(x.size) || 0,
+      size: Math.max(0, Math.min(Number(x.size) || 0, 1e9)),
       type: String(x.type ?? "").slice(0, 100),
       ...(src ? { src } : {}),
     };

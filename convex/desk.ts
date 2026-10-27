@@ -30,6 +30,7 @@ import { requireTrusted } from "./lib/access";
 import { requireMember, teamActive, membership } from "./teams";
 import { schedulesFor } from "./recurring";
 import { contactOf } from "./lib/contact";
+import { picture } from "./lib/uploads";
 
 const clientRow = v.object({
   id: v.string(),
@@ -248,7 +249,7 @@ async function upsert<T extends Owned>(
   const team = scope.teamId ? { teamId: scope.teamId } : {};
   /* a client's logo is a picture the desk cut (IVTEAM.squareImage), never
      an address: teammates who open the client would fetch it */
-  if (table === "clients" && typeof data.logo === "string" && data.logo && !/^data:image\/(png|jpeg|webp);base64,/.test(data.logo)) {
+  if (table === "clients" && typeof data.logo === "string" && data.logo && !picture("square", data.logo)) {
     delete (data as Record<string, unknown>).logo;
   }
   /* a team project's owner must be somebody in the team: the field decides
@@ -401,6 +402,9 @@ export const save = mutation({
             .filter((q) => q.eq(q.field("teamId"), undefined))
             .first();
       const owner = found ? found.userId : scope.userId;
+      /* the invoice logo, as convex/lib/uploads.ts allows it, or none */
+      const brand = business.brand as { logoFile?: unknown } | undefined;
+      if (brand && brand.logoFile && !picture("logo", brand.logoFile)) business = { ...business, brand: { ...brand, logo: "none", logoName: "", logoFile: "" } };
       let next: typeof business = business;
       if (scope.teamId && found) {
         const { _id, _creationTime, userId: _u, teamId: _t, updatedAt: _w, ...was } = found;

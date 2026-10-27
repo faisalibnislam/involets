@@ -23,6 +23,7 @@ import type * as lib_contact from "../lib/contact.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_mail from "../lib/mail.js";
 import type * as lib_totp from "../lib/totp.js";
+import type * as lib_uploads from "../lib/uploads.js";
 import type * as limits from "../limits.js";
 import type * as mail from "../mail.js";
 import type * as migrate from "../migrate.js";
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   "lib/limits": typeof lib_limits;
   "lib/mail": typeof lib_mail;
   "lib/totp": typeof lib_totp;
+  "lib/uploads": typeof lib_uploads;
   limits: typeof limits;
   mail: typeof mail;
   migrate: typeof migrate;

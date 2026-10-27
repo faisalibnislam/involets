@@ -61,7 +61,7 @@ const FEATURES = {
       { q: 'Does Involets send the invoice to my client?', a: '<p>No. You download the PDF and send it yourself, then mark the invoice as sent. That way it comes from your address, in your words.</p>' },
       { q: 'Can Involets make recurring invoices?', a: '<p>Yes. Make a recurring project with an amount and a schedule, weekly, monthly or every few days, and Involets drafts each invoice on the first day of its period. It stays a draft until you review it and send it yourself, and you are told by email and on the desk when one is ready.</p>' },
       { q: 'Can one invoice cover several projects?', a: '<p>No. An invoice bills one project, so your client can see exactly what it is for. Make one invoice per project.</p>' },
-      { q: 'Can I put my logo on invoices?', a: '<p>Yes. The Brand app takes a PNG, JPEG, SVG or WebP logo up to 1 MB, an ink colour and a heading and body typeface, and shows a live preview of the invoice as you change them.</p>' },
+      { q: 'Can I put my logo on invoices?', a: '<p>Yes. The Brand app takes a PNG, JPEG, SVG or WebP logo up to 500 KB, an ink colour and a heading and body typeface, and shows a live preview of the invoice as you change them.</p>' },
     ],
   },
 

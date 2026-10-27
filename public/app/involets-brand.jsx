@@ -197,7 +197,7 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
                         if (!f) return;
                         /* a mark on an invoice is small, so a size cap keeps the
                            document light rather than embedding a photograph */
-                        if (f.size > 1024 * 1024) { onToast({ tone: 'warning', message: 'Keep the logo under 1MB' }); return; }
+                        if (f.size > 500 * 1024) { onToast({ tone: 'warning', message: 'Keep the logo under 500 KB' }); return; }
                         const r = new FileReader();
                         r.onload = () => {
                           onChange(Object.assign({}, b, { mode: 'custom', logo: 'uploaded', logoName: f.name, logoFile: String(r.result) }));
