@@ -308,9 +308,13 @@ export default defineSchema({
     row: v.any(),
     removedAt: v.number(),
     by: v.id("users"),
+    /* "replaced": the version before an overwrite, not a removal
+       (convex/lib/graveyard.ts) */
+    kind: v.optional(v.literal("replaced")),
   })
     .index("by_removed", ["removedAt"])
     .index("by_user", ["userId"])
+    .index("by_row", ["userId", "table", "rowId", "removedAt"])
     .index("by_team", ["teamId"]),
 
   /* The trash, with what each item holds — a project's entries and

@@ -33,6 +33,7 @@ import { requireTrusted } from "./lib/access";
 import { requireMember, teamActive, membership } from "./teams";
 import { queueMail } from "./mail";
 import { contactOf } from "./lib/contact";
+import { bury } from "./lib/graveyard";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DAY = 864e5;
@@ -495,7 +496,10 @@ export const remove = mutation({
   handler: async (ctx, { team, project }) => {
     const scope = await scopeOf(ctx, team, true);
     const s = await scheduleOf(ctx, scope, project);
-    if (s) await ctx.db.delete(s._id);
+    if (s) {
+      await bury(ctx, "schedules", project, s as never, scope.userId);
+      await ctx.db.delete(s._id);
+    }
     return { ok: true };
   },
 });

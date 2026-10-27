@@ -31,6 +31,7 @@ import { requireMember, teamActive, membership } from "./teams";
 import { schedulesFor } from "./recurring";
 import { contactOf } from "./lib/contact";
 import { picture } from "./lib/uploads";
+import { bury, keepBefore } from "./lib/graveyard";
 
 const clientRow = v.object({
   id: v.string(),
@@ -271,6 +272,8 @@ async function upsert<T extends Owned>(
     }
   }
   if (found) {
+    /* the version it had, kept 30 days (convex/lib/graveyard.ts) */
+    await keepBefore(ctx, table, row.id, found as never, scope.userId);
     /* a teammate editing a row does not take its authorship */
     const author = scope.teamId ? (found as { userId: Id<"users"> }).userId : scope.userId;
     await ctx.db.replace(found._id, { ...data, userId: author, ...team, createdAt: (found as { createdAt?: number }).createdAt } as never);
@@ -284,12 +287,7 @@ async function upsert<T extends Owned>(
 async function remove(ctx: MutationCtx, table: Owned, scope: Scope, id: string, by: Id<"users">) {
   const found = await find(ctx, table, scope, id);
   if (!found) return;
-  const { _id, _creationTime, ...row } = found as Record<string, unknown> & { _id: Id<any>; _creationTime: number };
-  await ctx.db.insert("graveyard", {
-    userId: (found as { userId: Id<"users"> }).userId,
-    ...(scope.teamId ? { teamId: scope.teamId } : {}),
-    table, rowId: id, row, removedAt: Date.now(), by,
-  });
+  await bury(ctx, table, id, found as never, by);
   await ctx.db.delete(found._id);
 }
 

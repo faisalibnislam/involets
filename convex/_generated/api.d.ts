@@ -20,6 +20,7 @@ import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_apple from "../lib/apple.js";
 import type * as lib_contact from "../lib/contact.js";
+import type * as lib_graveyard from "../lib/graveyard.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_mail from "../lib/mail.js";
 import type * as lib_totp from "../lib/totp.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   "lib/access": typeof lib_access;
   "lib/apple": typeof lib_apple;
   "lib/contact": typeof lib_contact;
+  "lib/graveyard": typeof lib_graveyard;
   "lib/limits": typeof lib_limits;
   "lib/mail": typeof lib_mail;
   "lib/totp": typeof lib_totp;

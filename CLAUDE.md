@@ -90,6 +90,10 @@ project, invoice and entry this way or similar, with nothing in the trash. Three
 - Every row `desk:save` removes is copied whole to `graveyard` first (who, which table, when) and kept 30 days
   (`desk:clearGraveyard`, daily). To restore: `npx convex data graveyard --prod --format jsonl`, take the `row`
   of each wanted document, and `npx convex import --table <table> --append` them back.
+- Since October 2026 the graveyard also keeps the version a row had before an overwrite (`kind:
+  "replaced"`, at most one per row every ten minutes), entries deleted through the extension and the Mac
+  app, and removed recurring schedules (`convex/lib/graveyard.ts`, `bury` and `keepBefore`). A new path
+  that deletes or replaces a person's record goes through one of those two.
 
 Never test by emptying the live store in a signed-in tab: the desk autosaves it.
 
