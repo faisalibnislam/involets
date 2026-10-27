@@ -6597,8 +6597,9 @@ function ProjectCard({
   /* a recurring project (Involets): { chip, next, billed, state } draws the
      schedule in place of the hours and the value left */
   recurring,
-  /* something small at the right end of the tab (Involets: the project
-     owner's face in a company's space); the tab then runs its full width */
+  /* something small at the card's far right, level with the tab and in line
+     with the menu below it (Involets: the project owner's face in a
+     company's space) */
   tabEnd,
   tint = 'sky',
   model = 'hourly',
@@ -6702,17 +6703,13 @@ function ProjectCard({
       zIndex: 1,
       display: 'flex',
       alignItems: 'center',
-      gap: 8,
       height: TAB_H,
       maxWidth: TAB_W,
-      width: tabEnd ? TAB_W : undefined,
       paddingLeft: 16,
-      paddingRight: tabEnd ? 8 : 20
+      paddingRight: 20
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      flex: tabEnd ? '1 1 auto' : undefined,
-      minWidth: 0,
       fontFamily: 'var(--font-serif)',
       fontSize: 'var(--fs-body-lg)',
       fontWeight: 'var(--fw-medium)',
@@ -6722,12 +6719,17 @@ function ProjectCard({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, name), tabEnd ? /*#__PURE__*/React.createElement("span", {
+  }, name)), tabEnd ? /*#__PURE__*/React.createElement("span", {
     style: {
-      display: 'inline-flex',
-      flex: '0 0 auto'
+      position: 'absolute',
+      zIndex: 1,
+      top: 0,
+      right: 16,
+      height: TAB_H,
+      display: 'flex',
+      alignItems: 'center'
     }
-  }, tabEnd) : null), /*#__PURE__*/React.createElement("div", {
+  }, tabEnd) : null, /*#__PURE__*/React.createElement("div", {
     style: {
       position: 'relative',
       zIndex: 1,
