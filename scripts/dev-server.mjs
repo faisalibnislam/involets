@@ -9,7 +9,7 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR } from './build-app.mjs';
+import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR, LIBS, libFile } from './build-app.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -88,6 +88,25 @@ async function body(req) {
   try { return JSON.parse(req.rawBody); } catch { return {}; }
 }
 
+/* The Content Security Policy every page gets in production (vercel.json),
+   so what it would block shows here too. Its Convex addresses are
+   production's; the local deployment's are added. Read per request, so an
+   edit to vercel.json is the next page's policy. */
+async function pageHeaders() {
+  try {
+    const all = JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8')).headers.find((h) => h.source === '/(.*)').headers;
+    const csp = all.find((h) => h.key === 'Content-Security-Policy-Report-Only');
+    if (!csp) return {};
+    let value = csp.value;
+    if (process.env.CONVEX_URL) {
+      const cloud = new URL(process.env.CONVEX_URL);
+      const extra = [cloud.origin, (cloud.protocol === 'https:' ? 'wss://' : 'ws://') + cloud.host, process.env.CONVEX_SITE_URL || ''].join(' ');
+      value = value.replace('connect-src ', 'connect-src ' + extra + ' ');
+    }
+    return { 'Content-Security-Policy-Report-Only': value };
+  } catch { return {}; }
+}
+
 const handle = async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   let pathname;
@@ -124,6 +143,9 @@ const handle = async (req, res) => {
     }
     return;
   }
+
+  /* vercel.json's rewrite: the CSP reports go to the config endpoint */
+  if (pathname === '/api/csp-report') { pathname = '/api/config'; url.searchParams.set('report', 'csp'); }
 
   if (pathname.startsWith('/api/')) {
     /* Endpoints are names, never paths. The path was decoded first and
@@ -178,9 +200,9 @@ const handle = async (req, res) => {
   /* React and the design system's icons, from node_modules, as build-app.mjs
      copies them. */
   const vendor = /^\/app\/vendor\/([\w.-]+)$/.exec(pathname);
-  if (vendor && VENDOR[vendor[1]]) {
+  if (vendor && (VENDOR[vendor[1]] || LIBS[vendor[1]])) {
     res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
-    res.end(await readFile(VENDOR[vendor[1]]));
+    res.end(await readFile(VENDOR[vendor[1]] || await libFile(vendor[1])));
     return;
   }
   if (pathname.startsWith(LUCIDE_PATH) && /^[\w-]+\.svg$/.test(pathname.slice(LUCIDE_PATH.length))) {
@@ -199,7 +221,7 @@ const handle = async (req, res) => {
 
   try {
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', ...(file.endsWith('.html') ? await pageHeaders() : {}) });
     res.end(data);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain' });

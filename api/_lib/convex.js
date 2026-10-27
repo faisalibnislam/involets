@@ -7,15 +7,20 @@
  *   endpoint uses only this; the server holds nothing that could read
  *   another person's desk on their behalf.
  *
- *   asServer() — the deployment's key, for the three internal jobs a browser
- *   must never be able to do for itself: recording the country Vercel's edge
- *   read for a sign-in (a browser could name any country), filing an emailed
- *   reply after its signature has been checked, and filing a message from
- *   the support page for somebody who is not signed in (rate-limited there).
+ *   asServer() — for the four internal jobs a browser must never be able to
+ *   do for itself: recording the country Vercel's edge read for a sign-in (a
+ *   browser could name any country), applying a Stripe event and filing an
+ *   emailed reply after their signatures have been checked, and filing a
+ *   message from the support page for somebody who is not signed in
+ *   (rate-limited there). It holds SERVER_SECRET, which opens those four and
+ *   nothing else (convex/server.ts). Without it — this Mac, with the local
+ *   deployment's admin key, or production before the secret was set — it
+ *   falls back to the deployment's key, which opens everything.
  */
 import { ConvexHttpClient } from 'convex/browser';
 
 const URL = process.env.CONVEX_URL;
+const SECRET = process.env.SERVER_SECRET;
 const KEY = process.env.CONVEX_DEPLOY_KEY || process.env.CONVEX_ADMIN_KEY;
 
 export function bearer(req) {
@@ -40,7 +45,12 @@ export function asCaller(req) {
 }
 
 export function asServer() {
-  if (!URL || !KEY) return null;
+  if (!URL) return null;
+  if (SECRET) {
+    const c = new ConvexHttpClient(URL);
+    return { mutation: (fn, args) => c.mutation('server:call', { secret: SECRET, fn, args }) };
+  }
+  if (!KEY) return null;
   const c = new ConvexHttpClient(URL);
   c.setAdminAuth(KEY);
   return c;

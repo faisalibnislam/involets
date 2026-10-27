@@ -23,8 +23,8 @@ window.IVPDF = window.IVPDF || {};
   if (window.IVPDF.__loaded) return;
   window.IVPDF.__loaded = true;
 
-  var CDN = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-  var FONTKIT = 'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js';
+  var CDN = '/app/vendor/pdf-lib-1.17.1.min.js';
+  var FONTKIT = '/app/vendor/fontkit-1.1.1.umd.min.js';
   var DS = '/_ds/involet-design-system-8d248931-c2e9-49d0-b437-b8acca6e310d/assets/fonts/';
 
   /* Points. A4 is the default because the desk's own Page size control is. */

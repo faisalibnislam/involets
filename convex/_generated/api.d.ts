@@ -25,6 +25,7 @@ import type * as lib_totp from "../lib/totp.js";
 import type * as mail from "../mail.js";
 import type * as migrate from "../migrate.js";
 import type * as recurring from "../recurring.js";
+import type * as server from "../server.js";
 import type * as sessions from "../sessions.js";
 import type * as support from "../support.js";
 import type * as teams from "../teams.js";
@@ -56,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   mail: typeof mail;
   migrate: typeof migrate;
   recurring: typeof recurring;
+  server: typeof server;
   sessions: typeof sessions;
   support: typeof support;
   teams: typeof teams;

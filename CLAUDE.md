@@ -75,7 +75,7 @@ behind it:
 | `convex/support.ts`, `convex/mail.ts`, `convex/admin.ts` | Tickets, the outbox (sent by the server, never a free relay), the staff console. |
 | `convex/teams.ts`, `convex/billing.ts` | Companies: membership, invitations, roles, the 30-person limit; and the Company plan as Stripe reports it (see "Companies and the Company plan"). |
 | `convex/migrate.ts`, `scripts/move-from-supabase.mjs` | The one-off move, idempotent on Supabase's ids. |
-| `api/_lib/convex.js` | The endpoints under `/api` call Convex with the CALLER's token; only recording a sign-in's country and filing an emailed reply use the deployment key. |
+| `api/_lib/convex.js` | The endpoints under `/api` call Convex with the CALLER's token; only four server jobs (a sign-in's country, a Stripe event, an emailed reply, a signed-out support message) go through `server:call` with `SERVER_SECRET`, which opens those four and nothing else (`convex/server.ts`). The deploy key is not in Vercel: GitHub deploys `convex/` (`.github/workflows/convex.yml`, secret `CONVEX_DEPLOY_KEY`). |
 
 **The save guard (October 2026).** `desk:save` is the desk's store minus what the server last sent it, so a
 store that empties by mistake would remove everything. On 4 October 2026 a production account lost every
@@ -115,7 +115,19 @@ you still edit the `.jsx` and open a new tab. `public/app/dist/` is not committe
 a new `.jsx` in `public/app` and an `x-import` naming `./app/dist/<name>.js`. The same script puts
 React (`app/vendor/`, checked against the integrity hashes in `support.js`) and the design system's
 Lucide icons (`app/lucide/<version>/`, which `_ds_bundle.js` asks for) beside them, so nothing on
-the desk's first paint comes from unpkg; the dev server serves both straight from `node_modules`.
+the desk's first paint comes from unpkg; the dev server serves both straight from `node_modules`. Since
+October 2026 the Convex client, `qrcode-generator`, `pdf-lib` and fontkit are there too (`LIBS`, exact
+versions in `package.json` and in the file names, which the build checks); only the invoice PDF's
+Fontsource faces still come from jsDelivr.
+
+**A Content Security Policy, report-only for now (October 2026).** `vercel.json` sends
+`Content-Security-Policy-Report-Only` on every page, and browsers post what it would block to
+`/api/csp-report` (rewritten to `api/config.js?report=csp`, so it costs no function), one `[csp]` line each
+in Vercel's runtime logs; `scripts/dev-server.mjs` sends the same policy locally. A new outside address
+the desk talks to (a script, a font host, an API) goes into that policy in the same change. It allows
+`'unsafe-eval'` because `support.js` compiles templates with `new Function`, and inline scripts because
+every page has them. Once the logs are clean, rename the header to `Content-Security-Policy`. HSTS is
+explicit there too.
 
 **`public/support.js` (the DC runtime) carries local patches,** each marked "Involets patch": the
 helmet manager no longer runs the helmet's scripts a second time, and React is loaded from
@@ -783,9 +795,11 @@ body; use the CLI.
 everything, which reads as a missing deploy. Webhooks must target `www.involets.com` — the
 Resend inbound one is `https://www.involets.com/api/mail/inbound`.
 
-**The schema ships with the functions.** `convex/` is deployed by the production build
-(`scripts/vercel-build.mjs` runs `npx convex deploy` when `CONVEX_DEPLOY_KEY` is set, which is on
-Production only), so a schema change and the code that needs it land together. Convex refuses a
+**The schema ships with the functions, beside the site.** `convex/` is deployed by GitHub on every merge
+to `main` that touches it (`.github/workflows/convex.yml`, with the `CONVEX_DEPLOY_KEY` Actions secret),
+since October 2026; before that the Vercel build did it, and still does while Vercel holds the key
+(`scripts/vercel-build.mjs`), which it should not. The site and the functions now go out side by side,
+not one after the other, so a desk change must not need a function that is not deployed yet. Convex refuses a
 schema the existing documents do not satisfy: add a field as optional, backfill it, then tighten
 it — in that order, in separate deploys. Locally, `npx convex dev` (or `CONVEX_AGENT_MODE=anonymous
 npx convex dev` without an account) runs a deployment on this Mac; `scripts/dev-server.mjs` picks
