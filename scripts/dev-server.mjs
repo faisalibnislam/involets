@@ -88,6 +88,25 @@ async function body(req) {
   try { return JSON.parse(req.rawBody); } catch { return {}; }
 }
 
+/* The Content Security Policy every page gets in production (vercel.json),
+   so what it would block shows here too. Its Convex addresses are
+   production's; the local deployment's are added. Read per request, so an
+   edit to vercel.json is the next page's policy. */
+async function pageHeaders() {
+  try {
+    const all = JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8')).headers.find((h) => h.source === '/(.*)').headers;
+    const csp = all.find((h) => h.key === 'Content-Security-Policy-Report-Only');
+    if (!csp) return {};
+    let value = csp.value;
+    if (process.env.CONVEX_URL) {
+      const cloud = new URL(process.env.CONVEX_URL);
+      const extra = [cloud.origin, (cloud.protocol === 'https:' ? 'wss://' : 'ws://') + cloud.host, process.env.CONVEX_SITE_URL || ''].join(' ');
+      value = value.replace('connect-src ', 'connect-src ' + extra + ' ');
+    }
+    return { 'Content-Security-Policy-Report-Only': value };
+  } catch { return {}; }
+}
+
 const handle = async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   let pathname;
@@ -124,6 +143,9 @@ const handle = async (req, res) => {
     }
     return;
   }
+
+  /* vercel.json's rewrite: the CSP reports go to the config endpoint */
+  if (pathname === '/api/csp-report') { pathname = '/api/config'; url.searchParams.set('report', 'csp'); }
 
   if (pathname.startsWith('/api/')) {
     /* Endpoints are names, never paths. The path was decoded first and
@@ -199,7 +221,7 @@ const handle = async (req, res) => {
 
   try {
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', ...(file.endsWith('.html') ? await pageHeaders() : {}) });
     res.end(data);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain' });

@@ -120,6 +120,15 @@ October 2026 the Convex client, `qrcode-generator`, `pdf-lib` and fontkit are th
 versions in `package.json` and in the file names, which the build checks); only the invoice PDF's
 Fontsource faces still come from jsDelivr.
 
+**A Content Security Policy, report-only for now (October 2026).** `vercel.json` sends
+`Content-Security-Policy-Report-Only` on every page, and browsers post what it would block to
+`/api/csp-report` (rewritten to `api/config.js?report=csp`, so it costs no function), one `[csp]` line each
+in Vercel's runtime logs; `scripts/dev-server.mjs` sends the same policy locally. A new outside address
+the desk talks to (a script, a font host, an API) goes into that policy in the same change. It allows
+`'unsafe-eval'` because `support.js` compiles templates with `new Function`, and inline scripts because
+every page has them. Once the logs are clean, rename the header to `Content-Security-Policy`. HSTS is
+explicit there too.
+
 **`public/support.js` (the DC runtime) carries local patches,** each marked "Involets patch": the
 helmet manager no longer runs the helmet's scripts a second time, and React is loaded from
 `app/vendor/`. Keep them if the runtime is ever replaced.
