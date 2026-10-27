@@ -2104,6 +2104,8 @@ const currencyOptions = CURRENCIES.map((c) => ({ value: c.code, label: c.code + 
    trigger, a raised panel, tabular metadata and — past ten options — a filter. */
 function PickerField({ id, label, hint, error, value, onChange, options, placeholder, searchable, disabled, panelWidth, size }) {
   const [open, setOpen] = React.useState(false);
+  /* the row under the pointer, shaded in the accent as the desk's menus are */
+  const [hot, setHot] = React.useState(null);
   const [q, setQ] = React.useState('');
   const [focus, setFocus] = React.useState(false);
   const ref = React.useRef(null);
@@ -2237,11 +2239,18 @@ function PickerField({ id, label, hint, error, value, onChange, options, placeho
                   type="button"
                   role="option"
                   aria-selected={o.value === value}
-                  onClick={() => { if (onChange) onChange(o.value); setOpen(false); setQ(''); }}
+                  onClick={() => { if (onChange) onChange(o.value); setOpen(false); setQ(''); setHot(null); }}
+                  onMouseEnter={() => setHot(o.value)}
+                  onMouseLeave={() => setHot((h) => (h === o.value ? null : h))}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 32, padding: '5px 10px',
                     border: 'none', borderRadius: 'var(--radius-xs)',
-                    background: o.value === value ? 'var(--surface-sunken)' : 'transparent',
+                    /* the accent is the pale blue, so 16% of it (the menus'
+                       amount) barely showed on the white panel */
+                    background: hot === o.value
+                      ? 'color-mix(in oklab, var(--accent) 55%, transparent)'
+                      : o.value === value ? 'var(--surface-sunken)' : 'transparent',
+                    transition: 'background var(--dur-fast) var(--ease-standard)',
                     color: 'var(--text-body)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-table)',
                     textAlign: 'left', cursor: 'pointer',
                   }}

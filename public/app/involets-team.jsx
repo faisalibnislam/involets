@@ -750,7 +750,8 @@ function OwnerFace({ owner, size }) {
   const people = db().people || [];
   if (!db().team || !owner) return null;
   const p = people.filter((m) => m.id === owner)[0];
-  return p ? <span title={'Owner: ' + p.name} style={{ display: 'inline-flex' }}><Face person={p} size={size || 22} /></span> : null;
+  /* a light white ring, so the face lifts off the folder's tint behind it */
+  return p ? <span title={'Owner: ' + p.name} style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 1.5px var(--p-white)' }}><Face person={p} size={size || 22} /></span> : null;
 }
 
 /* Who tracked an entry, in a team's space. */
