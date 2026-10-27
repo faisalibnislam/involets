@@ -445,6 +445,24 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.involets.com/guides/invoice-payment-terms</loc>
+    <lastmod>2026-10-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.involets.com/guides/how-to-follow-up-on-an-unpaid-invoice</loc>
+    <lastmod>2026-10-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.involets.com/guides/hourly-vs-fixed-price</loc>
+    <lastmod>2026-10-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.involets.com/privacy</loc>
     <lastmod>2026-10-27</lastmod>
     <changefreq>yearly</changefreq>
