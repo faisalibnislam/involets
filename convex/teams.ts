@@ -22,6 +22,7 @@ import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTrusted, requireUser, isTrusted } from "./lib/access";
 import { queueMail } from "./mail";
+import { spend, LIMITS } from "./lib/limits";
 
 export const TEAM_MAX = 30;
 /* How many teams one person may own (October 2026: several, under one Team
@@ -229,6 +230,7 @@ export const invite = mutation({
     }
     const to = clean(email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || to.length > 200) throw new ConvexError("That does not look like an email address.");
+    await spend(ctx, `invite:${userId}`, LIMITS.invite, "That is a lot of invitations in one hour. Try again a little later.");
     const { members, pending } = await seats(ctx, teamId);
     if (members.length + pending.length >= TEAM_MAX) {
       throw new ConvexError({ code: "team-full", message: `A company can have up to ${TEAM_MAX} people.` });

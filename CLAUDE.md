@@ -596,6 +596,12 @@ own account cannot be deleted there.
 address typed back, then `account:deleteAccount` ends every sign-in at once and `account:purge`
 removes the rest in batches, the user row last. The console's permanent owner cannot be deleted.
 
+**Hourly limits** (October 2026, `convex/lib/limits.ts`): 5 sign-up or confirmation codes and 5
+reset codes per address, 20 invitations, 10 support tickets and 30 `mail:send` emails per person, each a
+`counters` row named for what, who and which hour (`spend`), refused with code `rate`; the counts of past
+hours are cleared daily (`limits:clear`). Sign-in attempts per connection are not counted here: Convex
+never sees the address, so that limit belongs in Vercel's firewall.
+
 **The support page files real tickets.** `/support` posts to `api/support.js`: signed in (the
 desk's token rides along) the ticket is opened as you; signed out it goes through
 `support:openPublic`, never joined to an account, three an hour per address and five per

@@ -14,4 +14,7 @@ crons.hourly("recurring invoices", { minuteUTC: 7 }, internal.recurring.run);
 /* The graveyard keeps removed rows for 30 days (convex/desk.ts, remove). */
 crons.daily("clear the graveyard", { hourUTC: 3, minuteUTC: 17 }, internal.desk.clearGraveyard);
 
+/* The hourly limits' counts of hours more than a day gone (convex/limits.ts). */
+crons.daily("clear old limit counts", { hourUTC: 3, minuteUTC: 41 }, internal.limits.clear, {});
+
 export default crons;

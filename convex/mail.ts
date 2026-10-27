@@ -15,6 +15,8 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { requireUser, isTrusted, actsAsStaff } from "./lib/access";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { LIMITS } from "./lib/limits";
 import { render, plain } from "../api/_lib/email.js";
 
 const KINDS = ["ticket", "reply", "security", "notice"] as const;
@@ -158,6 +160,8 @@ export const send = action({
     if (!(await ctx.runQuery(internal.mail.allowed, { to, ref: a.ref }))) {
       throw new ConvexError({ code: "forbidden", message: "You can only send to your own address" });
     }
+    const sender = await getAuthUserId(ctx);
+    await ctx.runMutation(internal.limits.spend, { name: `mail:${sender}`, limit: LIMITS.mail });
     const id: Id<"mailLog"> = await ctx.runMutation(internal.mail.record, {
       to, name: a.name ?? "", subject: a.subject.trim(), kind: k as (typeof KINDS)[number],
       lines: (a.lines ?? []).slice(0, 20).map(String), action: sanitiseAction(a.action), ref: a.ref,

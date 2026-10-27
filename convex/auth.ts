@@ -45,6 +45,7 @@ import type { Id } from "./_generated/dataModel";
 import bcrypt from "bcryptjs";
 import { internal } from "./_generated/api";
 import { sendMail } from "./lib/mail";
+import { LIMITS } from "./lib/limits";
 import { AUTH_MAIL } from "../api/_lib/auth-mail.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -66,7 +67,13 @@ function byEmail(kind: "verify" | "reset") {
     async generateVerificationToken() {
       return code();
     },
-    async sendVerificationRequest({ identifier: email, token }) {
+    async sendVerificationRequest({ identifier: email, token }, ctx) {
+      /* five codes an hour per address, so the form cannot be used to fill
+         somebody's inbox (convex/lib/limits.ts) */
+      await ctx.runMutation(internal.limits.spend, {
+        name: `auth-${kind}:${String(email).toLowerCase()}`, limit: LIMITS[kind === "verify" ? "auth-verify" : "auth-reset"],
+        message: "That is a lot of codes in one hour. Try again a little later.",
+      });
       const { subject, lines } = AUTH_MAIL[kind];
       /* The local log line keeps its old wording — the tests read it. */
       if (!process.env.RESEND_API_KEY && /^http:\/\/(127\.0\.0\.1|localhost)/.test(process.env.CONVEX_CLOUD_URL || "")) {
