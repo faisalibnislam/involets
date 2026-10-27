@@ -14,6 +14,12 @@ import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR } from './build-app.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT || 4321);
+const API = path.join(ROOT, 'api');
+/* This machine only. It used to answer on every interface, so anybody on the
+   same network could reach a server that runs code from disk on request.
+   Both loopbacks, because `localhost` may be either and CLAUDE.md tests on
+   127.0.0.1 as well. HOST=0.0.0.0 opens it to a phone on the LAN, knowingly. */
+const HOSTS = process.env.HOST ? [process.env.HOST] : ['127.0.0.1', '::1'];
 
 /* THE LOCAL CONVEX DEPLOYMENT, when there is one. `npx convex dev` writes
    its URL to .env.local and keeps its admin key in .convex/local; the
@@ -82,9 +88,11 @@ async function body(req) {
   try { return JSON.parse(req.rawBody); } catch { return {}; }
 }
 
-const server = http.createServer(async (req, res) => {
+const handle = async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
-  let pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  /* A malformed escape threw here, outside any try, and took the server down. */
+  try { pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end('Bad request'); return; }
 
   /* Web Analytics is the platform's, not this server's: the script is served
      from /_vercel and posts back to it. Locally there is nothing behind that
@@ -118,7 +126,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname.startsWith('/api/')) {
+    /* Endpoints are names, never paths. The path was decoded first and
+       joined after, so /api/..%2f..%2fanything imported, and ran, any .js
+       file on the disk. Vercel does not route _-prefixed files either. */
+    if (!/^\/api(\/[A-Za-z0-9-][\w-]*)+\/?$/.test(pathname)) {
+      res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'No such endpoint' }));
+      return;
+    }
     const file = path.join(ROOT, `${pathname.replace(/\/$/, '')}.js`);
+    if (!file.startsWith(API + path.sep)) { res.writeHead(403).end('No'); return; }
     try {
       await stat(file);
       const mod = await import(`${pathToFileURL(file).href}?t=${Date.now()}`);
@@ -179,7 +195,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   const file = path.join(PUBLIC, pathname);
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403).end('No'); return; }
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403).end('No'); return; }
 
   try {
     const data = await readFile(file);
@@ -189,6 +205,11 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'content-type': 'text/plain' });
     res.end('Not found');
   }
-});
+};
 
-server.listen(PORT, () => console.log(`Involets on http://localhost:${PORT}`));
+HOSTS.forEach((host, i) => {
+  const server = http.createServer(handle);
+  /* a machine without IPv6 still serves on 127.0.0.1 */
+  server.on('error', (e) => { if (i === 0 || e.code !== 'EADDRNOTAVAIL') throw e; });
+  server.listen(PORT, host, () => { if (i === 0) console.log(`Involets on http://localhost:${PORT}`); });
+});
