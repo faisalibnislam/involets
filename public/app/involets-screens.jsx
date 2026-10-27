@@ -1578,6 +1578,8 @@ function PinnableCard({ p, running, timerProject, onOpenProject, onOpenInNewWind
         currency={window.IV.business.currency}
         logo={(window.IV.clientById && window.IV.clientById(p.clientId) || {}).logo || undefined}
         recurring={p.model === 'recurring' && window.IV.recurringCard ? window.IV.recurringCard(p) : undefined}
+        /* in a company's space, whose project it is, at the end of the tab */
+        tabEnd={window.IVTEAM && window.IVTEAM.OwnerFace && window.IVTEAM.OwnerFace({ owner: p.owner, size: 22 }) || undefined}
         running={!!running && p.id === timerProject}
         onOpen={() => { if (lp.fired()) return; onOpenProject(p); }}
         onEdit={() => {}}

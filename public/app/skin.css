@@ -518,9 +518,47 @@ nav[aria-label="Admin sections"] {
   --mount-amber: var(--f-amber); --ink-amber: var(--p-black);
   --paper-cream: var(--p-grey-1); --edge-cream: var(--p-grey-2);
   --mount-cream: color-mix(in srgb, var(--p-black) 26%, var(--p-grey-2)); --ink-cream: var(--p-black);
-  --paper-ink: var(--p-grey-1); --edge-ink: color-mix(in srgb, var(--p-black) 20%, var(--p-white));
+  /* a darker grey than Grey, so the two can be told apart; still light enough for black words */
+  --paper-ink: color-mix(in srgb, var(--p-black) 9%, var(--p-white)); --edge-ink: color-mix(in srgb, var(--p-black) 26%, var(--p-white));
   --mount-ink: var(--p-black); --ink-ink: var(--p-black);
-  /* older ids, onto the nearest of the ten; coral stays red, it is the danger colour */
+  /* Eleven more hues (27 October 2026): reds, pinks, purples, orange, teal and
+     brown, so a desk with many projects can tell them apart. Light ones are
+     painted like Light green (the colour is the tab), the rest like Green. The
+     red is warmer than --p-red, so a red folder never reads as overdue. */
+  --f-lagoon: #4FC9BE;
+  --f-apricot: #FFCBA4;
+  --f-tangerine: #FF9A3C;
+  --f-tomato: #FF6F61;
+  --f-blush: #FFC6D9;
+  --f-pink: #FF7AB2;
+  --f-berry: #C2407F;
+  --f-lilac: #D8CBF5;
+  --f-violet: #9D7CEB;
+  --f-grape: #6C4CB8;
+  --f-cocoa: #A47551;
+  --paper-lagoon: color-mix(in srgb, var(--f-lagoon) 18%, var(--p-white)); --edge-lagoon: color-mix(in srgb, var(--f-lagoon) 40%, var(--p-white));
+  --mount-lagoon: var(--f-lagoon); --ink-lagoon: var(--p-black);
+  --paper-apricot: color-mix(in srgb, var(--f-apricot) 45%, var(--p-white)); --edge-apricot: var(--f-apricot);
+  --mount-apricot: color-mix(in srgb, var(--f-apricot) 50%, var(--f-tangerine)); --ink-apricot: var(--p-black);
+  --paper-tangerine: color-mix(in srgb, var(--f-tangerine) 18%, var(--p-white)); --edge-tangerine: color-mix(in srgb, var(--f-tangerine) 40%, var(--p-white));
+  --mount-tangerine: var(--f-tangerine); --ink-tangerine: var(--p-black);
+  --paper-tomato: color-mix(in srgb, var(--f-tomato) 18%, var(--p-white)); --edge-tomato: color-mix(in srgb, var(--f-tomato) 40%, var(--p-white));
+  --mount-tomato: var(--f-tomato); --ink-tomato: var(--p-black);
+  --paper-blush: color-mix(in srgb, var(--f-blush) 45%, var(--p-white)); --edge-blush: var(--f-blush);
+  --mount-blush: color-mix(in srgb, var(--f-blush) 50%, var(--f-pink)); --ink-blush: var(--p-black);
+  --paper-pink: color-mix(in srgb, var(--f-pink) 18%, var(--p-white)); --edge-pink: color-mix(in srgb, var(--f-pink) 40%, var(--p-white));
+  --mount-pink: var(--f-pink); --ink-pink: var(--p-black);
+  --paper-berry: color-mix(in srgb, var(--f-berry) 18%, var(--p-white)); --edge-berry: color-mix(in srgb, var(--f-berry) 40%, var(--p-white));
+  --mount-berry: var(--f-berry); --ink-berry: var(--p-black);
+  --paper-lilac: color-mix(in srgb, var(--f-lilac) 45%, var(--p-white)); --edge-lilac: var(--f-lilac);
+  --mount-lilac: color-mix(in srgb, var(--f-lilac) 50%, var(--f-violet)); --ink-lilac: var(--p-black);
+  --paper-violet: color-mix(in srgb, var(--f-violet) 18%, var(--p-white)); --edge-violet: color-mix(in srgb, var(--f-violet) 40%, var(--p-white));
+  --mount-violet: var(--f-violet); --ink-violet: var(--p-black);
+  --paper-grape: color-mix(in srgb, var(--f-grape) 18%, var(--p-white)); --edge-grape: color-mix(in srgb, var(--f-grape) 40%, var(--p-white));
+  --mount-grape: var(--f-grape); --ink-grape: var(--p-black);
+  --paper-cocoa: color-mix(in srgb, var(--f-cocoa) 18%, var(--p-white)); --edge-cocoa: color-mix(in srgb, var(--f-cocoa) 40%, var(--p-white));
+  --mount-cocoa: var(--f-cocoa); --ink-cocoa: var(--p-black);
+  /* older ids, onto the nearest of the first ten; coral stays red, it is the danger colour */
   --paper-peach: var(--paper-amber); --edge-peach: var(--edge-amber); --mount-peach: var(--mount-amber); --ink-peach: var(--ink-amber);
   --paper-clay: var(--paper-amber); --edge-clay: var(--edge-amber); --mount-clay: var(--mount-amber); --ink-clay: var(--ink-amber);
   --paper-rose: var(--paper-butter); --edge-rose: var(--edge-butter); --mount-rose: var(--mount-butter); --ink-rose: var(--ink-butter);

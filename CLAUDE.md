@@ -311,8 +311,13 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
 - **Icons.** `FLAT` in `involets-icons.jsx`: one design for every app (a tile from twelve `FC`
   colours, a Phosphor duotone glyph in white, black on yellow). The site draws the same table
   inline through `site/icons.mjs`.
-- **Project colours** are the nine in `IVC.FOLDER_COLOURS` (Deep blue went with the one-blue
-  rule and resolves to Blue); older ids resolve through `FOLDER_ALIAS` as projects load.
+- **Project colours** are the twenty in `IVC.FOLDER_COLOURS` (October 2026: the nine palette ones
+  and, at the owner's request, teal, peach, orange, red, two pinks, berry, three purples and brown —
+  an exception to the eight-colour palette, for folders only). Each is painted only as its light
+  `--paper-`/`--edge-` tokens in `skin.css`, where black words clear 11:1, and the picker draws each
+  swatch from those same tokens, never the full-strength `hex`. The folder red is warmer than
+  `--p-red`. Deep blue went with the one-blue rule and resolves to Blue; older ids resolve through
+  `FOLDER_ALIAS` as projects load.
 - The wallpaper is one photograph, **Involets Bliss** (id `bliss-mls-1`, the files' name, which
   saved desks carry), in `app/wallpapers`, served in cuts from its 11520px original: 6K for desktops,
   4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`), listed in `WALLPAPERS`

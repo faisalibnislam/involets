@@ -340,12 +340,22 @@ function BarMenu({ label, children, align, panelWidth, active, onOpenChange, ren
    phone that can make a project needs the same list to offer. One list, in
    a file both read, rather than a second one that would start identical and
    not stay that way. */
+/* Twenty since 27 October 2026, in hue order so the picker reads as two
+   rows of ten: the nine above, and eleven more hues the palette did not have
+   (teal, peach, orange, red, two pinks, berry, three purples, brown), asked
+   for by the owner so a full desk can tell its projects apart. Their tokens
+   are in skin.css with the rest. */
 const FOLDER_COLOURS = [
   { id: 'sky', label: 'Sky', hex: '#CDECF9' }, { id: 'lavender', label: 'Blue', hex: '#B0E1F5' },
-  { id: 'mint', label: 'Light green', hex: '#B0EDD0' },
+  { id: 'lagoon', label: 'Teal', hex: '#4FC9BE' }, { id: 'mint', label: 'Light green', hex: '#B0EDD0' },
   { id: 'sage', label: 'Green', hex: '#1DCB78' }, { id: 'moss', label: 'Deep green', hex: '#148E54' },
   { id: 'butter', label: 'Yellow', hex: '#FDCA41' }, { id: 'amber', label: 'Deep yellow', hex: '#CAA234' },
-  { id: 'cream', label: 'Grey', hex: '#DDE1E3' }, { id: 'ink', label: 'Black', hex: '#000000' },
+  { id: 'apricot', label: 'Peach', hex: '#FFCBA4' }, { id: 'tangerine', label: 'Orange', hex: '#FF9A3C' },
+  { id: 'tomato', label: 'Red', hex: '#FF6F61' }, { id: 'blush', label: 'Light pink', hex: '#FFC6D9' },
+  { id: 'pink', label: 'Pink', hex: '#FF7AB2' }, { id: 'berry', label: 'Berry', hex: '#C2407F' },
+  { id: 'lilac', label: 'Lilac', hex: '#D8CBF5' }, { id: 'violet', label: 'Purple', hex: '#9D7CEB' },
+  { id: 'grape', label: 'Deep purple', hex: '#6C4CB8' }, { id: 'cocoa', label: 'Brown', hex: '#A47551' },
+  { id: 'cream', label: 'Grey', hex: '#DDE1E3' }, { id: 'ink', label: 'Dark grey', hex: '#000000' },
 ];
 const FOLDER_ALIAS = {
   peach: 'amber', coral: 'amber', clay: 'amber', rose: 'butter',

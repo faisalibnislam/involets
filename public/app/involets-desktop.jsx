@@ -4068,7 +4068,7 @@ function Desk(props) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <Input id="np-name" label="Project name" placeholder="Manuscript edit" value={draft.name} onChange={(e) => setDraft(Object.assign({}, draft, { name: e.target.value }))} />
             {inTeam && window.IVTEAM && window.IVTEAM.OwnerSelect ? (
-              <window.IVTEAM.OwnerSelect id="np-owner" value={draft.owner || myMemberId()} onChange={(v) => setDraft(Object.assign({}, draft, { owner: v }))} />
+              <window.IVTEAM.OwnerSelect id="np-owner" existing={!!editing} value={draft.owner || myMemberId()} onChange={(v) => setDraft(Object.assign({}, draft, { owner: v }))} />
             ) : null}
             <Combobox id="np-client" label="Client" value={draft.client} onChange={(v) => setDraft(Object.assign({}, draft, { client: v }))} allowCreate onCreate={(v) => { setNewProject(false); openClientModal({ mode: 'new', prefillName: v, returnTo: 'project' }); }}
               options={allClients.map((c) => {
@@ -4093,13 +4093,20 @@ function Desk(props) {
                       title={c.label}
                       onClick={() => setDraft(Object.assign({}, draft, { tint: c.id }))}
                       style={{
+                        position: 'relative', overflow: 'hidden',
                         width: '100%', aspectRatio: '1', padding: 0, borderRadius: 'var(--radius-sm)',
-                        background: c.hex, cursor: 'pointer',
+                        /* The folder as the card draws it (ProjectCard): the
+                           body's paper with the tab's edge across the top
+                           left. It showed c.hex, the full-strength colour,
+                           which no folder is painted in. */
+                        background: 'var(--paper-' + c.id + ')', cursor: 'pointer',
                         border: '2px solid ' + (on ? 'var(--text-title)' : 'transparent'),
-                        boxShadow: on ? 'var(--shadow-sm)' : 'inset 0 0 0 1px rgb(0 0 0 / .06)',
+                        boxShadow: on ? 'var(--shadow-sm)' : 'inset 0 0 0 1px rgb(0 0 0 / .08)',
                         transition: 'var(--t-tactile)',
                       }}
-                    />
+                    >
+                      <span aria-hidden="true" style={{ position: 'absolute', top: 0, left: 0, width: '62%', height: '34%', background: 'var(--edge-' + c.id + ')', borderBottomRightRadius: 3 }} />
+                    </button>
                   );
                 })}
               </div>
