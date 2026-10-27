@@ -222,7 +222,7 @@ export const load = query({
 });
 
 /* Where a save lands: the caller's own rows, or a team's. */
-type Scope = { userId: Id<"users">; teamId?: Id<"teams"> };
+type Scope = { userId: Id<"users">; teamId?: Id<"teams">; role?: string };
 
 async function find<T extends Owned>(ctx: MutationCtx, table: T, scope: Scope, id: string) {
   if (scope.teamId) {
@@ -254,10 +254,19 @@ async function upsert<T extends Owned>(
   /* a team project's owner must be somebody in the team: the field decides
      who may move the project out and whose details a recurring invoice
      prints, so an id from anywhere else keeps the owner it had */
-  if (scope.teamId && table === "projects" && typeof data.owner === "string" && data.owner) {
-    const ownerId = ctx.db.normalizeId("users", data.owner);
-    if (!ownerId || !(await membership(ctx, scope.teamId, ownerId))) {
-      (data as Record<string, unknown>).owner = (found as { owner?: string } | null)?.owner;
+  if (scope.teamId && table === "projects") {
+    const had = (found as { owner?: string } | null)?.owner;
+    /* And once the project exists, only the company's owner or an admin
+       changes it. The owner may take the project out of the company with
+       every teammate's entries and invoices (teams.moveProject), so a
+       member who could name themselves owner could walk off with it. */
+    if (found && scope.role === "member") {
+      (data as Record<string, unknown>).owner = had;
+    } else if (typeof data.owner === "string" && data.owner) {
+      const ownerId = ctx.db.normalizeId("users", data.owner);
+      if (!ownerId || !(await membership(ctx, scope.teamId, ownerId))) {
+        (data as Record<string, unknown>).owner = had;
+      }
     }
   }
   if (found) {
@@ -367,7 +376,7 @@ export const save = mutation({
       if (!(await teamActive(ctx, team))) {
         throw new ConvexError({ code: "team-inactive", message: "This company's plan has ended, so its space is read-only until its owner renews it." });
       }
-      scope = { userId, teamId };
+      scope = { userId, teamId, role: member.role };
       role = member.role;
     } else {
       const { userId } = await requireTrusted(ctx);
