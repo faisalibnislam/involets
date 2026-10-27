@@ -864,7 +864,7 @@ function article(a) {
         headline: a.title,
         description: a.summary,
         url: SITE + route,
-        inLanguage: 'en-GB',
+        inLanguage: 'en-US',
         publisher: { '@id': SITE + '/#org' },
         about: { '@id': SITE + '/#app' },
       }],

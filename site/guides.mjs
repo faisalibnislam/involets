@@ -250,7 +250,7 @@ ${closing()}`;
       route, title: g.seo, description: g.description, type: 'article', modified: UPDATED,
       ld: [crumbsLd(trail), {
         '@type': 'Article', headline: g.title, description: g.description, url: SITE + route,
-        datePublished: UPDATED, dateModified: UPDATED, inLanguage: 'en-GB',
+        datePublished: UPDATED, dateModified: UPDATED, inLanguage: 'en-US',
         author: { '@id': SITE + '/#org' }, publisher: { '@id': SITE + '/#org' },
       }],
       body,

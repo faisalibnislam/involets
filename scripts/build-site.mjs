@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PAGES } from '../site/pages.mjs';
+import { llmsTxt } from '../site/llms.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -61,4 +62,5 @@ for (const p of PAGES) {
   n += 1;
   console.log('  ' + p.route.padEnd(36) + p.file);
 }
-console.log(`\n  ${n} pages, site.css (${Math.round(css.length / 1024)} KB), site.js`);
+fs.writeFileSync(path.join(PUBLIC, 'llms.txt'), llmsTxt(PAGES));
+console.log(`\n  ${n} pages, llms.txt, site.css (${Math.round(css.length / 1024)} KB), site.js`);

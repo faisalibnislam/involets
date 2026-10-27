@@ -73,7 +73,7 @@ function block(page) {
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
     '<meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small companies">',
-    '<meta property="og:locale" content="en_GB">',
+    '<meta property="og:locale" content="en_US">',
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${esc(page.title)}">`,
     `<meta name="twitter:description" content="${esc(page.description)}">`,
@@ -129,8 +129,16 @@ for (const page of PAGES) {
    a disallowed page is one a crawler never reads, so it never sees the
    noindex either, and a link to it from anywhere puts the bare address in
    the results. Their noindex does the work instead. */
+/* The AI crawlers are named as well as covered by *, so nobody reading
+   this file (or a crawler that only reads its own group) has to guess that
+   they are welcome: being read by them is how Involets gets mentioned in
+   ChatGPT, Claude, Perplexity and Google's AI answers. */
+const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'CCBot'];
 fs.writeFileSync(path.join(PUBLIC, 'robots.txt'),
   'User-agent: *\n'
+  + 'Allow: /\n'
+  + '\n'
+  + AI_BOTS.map((b) => 'User-agent: ' + b + '\n').join('')
   + 'Allow: /\n'
   + '\n'
   + 'Sitemap: ' + SITE + '/sitemap.xml\n');

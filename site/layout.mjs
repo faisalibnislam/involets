@@ -60,8 +60,21 @@ export const APP_LD = {
   '@id': 'https://www.involets.com/#app',
   name: 'Involets',
   applicationCategory: 'BusinessApplication',
-  operatingSystem: 'Web browser',
+  applicationSubCategory: 'Invoicing and time tracking',
+  operatingSystem: 'Web browser, macOS, Chrome',
   url: 'https://www.involets.com/',
+  description: 'A free invoicing app and time tracker for freelancers and small businesses: track hours, bill hourly, fixed-price and recurring projects, and download branded PDF invoices in any currency.',
+  publisher: { '@id': 'https://www.involets.com/#org' },
+  featureList: [
+    'Invoices from tracked hours or fixed prices',
+    'Branded PDF invoices in any currency',
+    'Recurring invoices',
+    'Time tracker with timesheet',
+    'Chrome extension and Mac menu bar timer',
+    'Reports with effective hourly rate',
+    'Shared company spaces for up to 30 people',
+    'Two-factor sign-in and CSV export',
+  ],
   offers: [
     { '@type': 'Offer', name: 'Personal', price: '0', priceCurrency: 'USD', description: 'Free for personal use, with every feature.' },
     {
@@ -204,13 +217,13 @@ export function page({ route, title, description, body, ld = [], preloadShot, ty
   const url = SITE + (route === '/' ? '/' : route);
   const hasApp = ld.some((n) => n && n['@id'] === APP_LD['@id']);
   const graph = [
-    { '@type': 'Organization', '@id': SITE + '/#org', name: 'Involets', url: SITE + '/', logo: SITE + '/icons/icon-512.png', email: 'support@involets.com' },
-    { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'Involets', inLanguage: 'en-GB', publisher: { '@id': SITE + '/#org' } },
+    { '@type': 'Organization', '@id': SITE + '/#org', name: 'Involets', url: SITE + '/', logo: SITE + '/icons/icon-512.png', email: 'support@involets.com', sameAs: [CHROME_STORE] },
+    { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'Involets', inLanguage: 'en-US', publisher: { '@id': SITE + '/#org' } },
     ...(hasApp ? [] : [APP_LD]),
     ...ld,
   ];
   return `<!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -229,7 +242,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small companies">
-<meta property="og:locale" content="en_GB">
+<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
