@@ -15,7 +15,7 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireUser, requireTrusted, isStaff, sha256, sawCountry, type Caller } from "./lib/access";
+import { requireUser, requireTrusted, requireOwnSignIn, isStaff, sha256, sawCountry, type Caller } from "./lib/access";
 import { newSecret, matchStep, otpauthUri } from "./lib/totp";
 import { endOtherSessions } from "./sessions";
 
@@ -131,6 +131,7 @@ export const enroll = mutation({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     if ((await verifiedFactor(ctx, who.userId)) && !(await passedCode(ctx, who))) {
       throw new ConvexError({ code: "stepup", message: "Enter a code from your authenticator first." });
     }
@@ -158,6 +159,7 @@ export const confirm = mutation({
   args: { factorId: v.id("mfaFactors"), code: v.string() },
   handler: async (ctx, { factorId, code }) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     const f = await ctx.db.get(factorId);
     if (!f || f.userId !== who.userId || f.status !== "unverified") {
       throw new ConvexError("Start setting it up again.");
@@ -242,6 +244,7 @@ export const newRecoveryCodes = mutation({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     if (!(await verifiedFactor(ctx, who.userId))) throw new ConvexError("Two-factor is not on.");
     if (!(await passedCode(ctx, who))) {
       throw new ConvexError({ code: "stepup", message: "Enter a code from your authenticator first." });
@@ -254,6 +257,7 @@ export const disable = mutation({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
+    await requireOwnSignIn(ctx, who);
     if (!(await passedCode(ctx, who))) {
       throw new ConvexError({ code: "stepup", message: "Enter a code from your authenticator first." });
     }

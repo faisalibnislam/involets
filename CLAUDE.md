@@ -524,7 +524,14 @@ cannot be undone by the person they are done to: a new password, a new email add
 deleting the account (`requireStepUp` in `convex/account.ts`). A new password or address also needs the
 current password on any account that has one (`checkCurrent`, five wrong an hour), ends every other
 sign-in (`endOtherSessions` in `convex/sessions.ts`) and is told to the old address by the server;
-turning two-factor on ends every other sign-in too. `IV2FA.useGate()` is kept for its
+turning two-factor on ends every other sign-in too.
+
+**Connected devices are not full sign-ins** (October 2026). A session made from a desk's one-time code
+carries `sessionMeta.connected` (set only by `devices.spend`, never by `sessions.register`). The Mac
+app's and the extension's answer only functions that pass `{ timer: true }` to `requireTrusted` (all of
+`convex/timer.ts`); a connected phone keeps the desk. No connected session may change the password,
+address or two-factor, connect more devices or delete the account (`requireOwnSignIn`). A new
+first-render call from the Mac app or the extension must pass `{ timer: true }` or it is refused. `IV2FA.useGate()` is kept for its
 callers' shape and no longer asks anything. Recovery codes are ten single-use strings; the console
 can see whether 2FA is on, never the secret.
 

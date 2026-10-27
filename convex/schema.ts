@@ -528,6 +528,11 @@ export default defineSchema({
     countryCode: v.optional(v.string()),
     verified: v.boolean(),
     aal2: v.boolean(),
+    /* Set only by devices.spend, never by sessions.register (which a client
+       calls and whose `kind` it chooses): what this session was connected
+       as with a code from a desk — "mac", "extension" or "phone". See
+       requireTrusted and requireOwnSignIn in lib/access.ts. */
+    connected: v.optional(v.string()),
     createdAt: v.number(),
     lastSeen: v.number(),
   })

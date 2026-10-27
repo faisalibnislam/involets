@@ -9,6 +9,8 @@ struct InvoletsApp: App {
   @StateObject private var home = Home()
   @StateObject private var nav = Nav()
   @Environment(\.scenePhase) private var scenePhase
+  /* a connect link that came from outside the app, waiting for a yes */
+  @State private var linkConfirm: Confirm?
 
   init() { Face.register() }
 
@@ -33,8 +35,21 @@ struct InvoletsApp: App {
             }
             return
           }
+          /* involets://connect?code=… from outside the app: a link anybody can
+             send signs this phone in to whichever account made the code, so
+             it is asked about first. Scanning the QR inside the app is the
+             person's own act and is not. */
+          if url.host == "connect" {
+            linkConfirm = Confirm(
+              title: "Connect this phone?",
+              message: "Only continue if you just showed this code on your own desk, in Settings → Time tracking. A link from anybody else signs this phone in to their account, not yours.",
+              action: "Connect", danger: false
+            ) { Task { if let error = await model.open(url) { model.trouble = error } } }
+            return
+          }
           Task { if let error = await model.open(url) { model.trouble = error } }
         }
+        .confirmCard($linkConfirm)
         .onChange(of: scenePhase) { _, phase in
           if phase == .active, model.phase == .ready { Task { await model.refresh() } }
         }

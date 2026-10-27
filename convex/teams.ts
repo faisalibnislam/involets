@@ -60,8 +60,8 @@ export async function membership(ctx: Ctx, teamId: Id<"teams">, userId: Id<"user
 }
 
 /* The caller, in this team, or a refusal. */
-export async function requireMember(ctx: Ctx, teamId: Id<"teams">, roles?: readonly string[]) {
-  const who = await requireTrusted(ctx);
+export async function requireMember(ctx: Ctx, teamId: Id<"teams">, roles?: readonly string[], opts?: { timer?: boolean }) {
+  const who = await requireTrusted(ctx, opts);
   const team = await ctx.db.get(teamId);
   if (!team) throw new ConvexError({ code: "not-found", message: "That company no longer exists." });
   const member = await membership(ctx, teamId, who.userId);

@@ -64,13 +64,50 @@ export async function requireUser(ctx: Ctx): Promise<Caller> {
   return who;
 }
 
+/* WHAT A CONNECTED DEVICE MAY DO (October 2026).
+ *
+ * A session made from a desk's one-time code (devices.spend) used to be a
+ * full sign-in, trusted because the desk was, while the connect page told
+ * the person it gave "access to your timer. Nothing else." So a code shared
+ * by mistake, or a QR photographed over a shoulder, opened every invoice
+ * and client and, on an account without two-factor, the password too.
+ *
+ * The Mac app and the extension are the timer, and their sessions are held
+ * to it: only functions that pass { timer: true } (convex/timer.ts) answer
+ * them. A phone connected the same way runs the desk's apps, so it keeps
+ * the desk, but none of a connected device's sessions may change how the
+ * account is signed in to (requireOwnSignIn). Sessions connected before
+ * this carry no `connected` mark and keep what they had until they connect
+ * again. */
+const TIMER_ONLY = ["mac", "extension"];
+
+async function connectedAs(ctx: Ctx, who: Caller): Promise<string | undefined> {
+  const meta = await ctx.db
+    .query("sessionMeta")
+    .withIndex("by_session", (q) => q.eq("sessionId", who.sessionId))
+    .first();
+  return meta?.connected;
+}
+
 /* Everything that touches the account's work goes through this. */
-export async function requireTrusted(ctx: Ctx): Promise<Caller> {
+export async function requireTrusted(ctx: Ctx, opts?: { timer?: boolean }): Promise<Caller> {
   const who = await requireUser(ctx);
+  if (!opts?.timer && TIMER_ONLY.includes((await connectedAs(ctx, who)) ?? "")) {
+    throw new ConvexError({ code: "timer-only", message: "This device is connected for the timer only. Open your desk for the rest." });
+  }
   if (!(await isTrusted(ctx, who))) {
     throw new ConvexError({ code: "needs2fa", message: "Enter a code from your authenticator first." });
   }
   return who;
+}
+
+/* Changing how the account is signed in to — its password, its address,
+   two-factor, connecting more devices, deleting it — is for a session
+   somebody signed in to, never one a device was connected with. */
+export async function requireOwnSignIn(ctx: Ctx, who: Caller): Promise<void> {
+  if (await connectedAs(ctx, who)) {
+    throw new ConvexError({ code: "connected", message: "Do this from your desk, or from a device you signed in to yourself." });
+  }
 }
 
 export function isStaff(user: Doc<"users">): boolean {

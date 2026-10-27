@@ -19,7 +19,7 @@ import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import bcrypt from "bcryptjs";
-import { requireTrusted, hasMfa, sha256, type Caller } from "./lib/access";
+import { requireTrusted, requireOwnSignIn, hasMfa, sha256, type Caller } from "./lib/access";
 import { sendMail } from "./lib/mail";
 import { endOtherSessions } from "./sessions";
 import { queueMail } from "./mail";
@@ -66,6 +66,7 @@ async function tellOwner(ctx: MutationCtx, who: Caller, to: string, subject: str
 }
 
 async function requireStepUp(ctx: MutationCtx, who: Caller) {
+  await requireOwnSignIn(ctx, who);
   if (!(await hasMfa(ctx, who.userId))) return;
   const meta = await ctx.db
     .query("sessionMeta")
