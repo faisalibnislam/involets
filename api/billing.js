@@ -140,8 +140,11 @@ async function webhook(req, res, raw) {
       const sub = await stripe('GET', `subscriptions/${o.subscription}`);
       f = facts(sub);
       f.userId = o.client_reference_id || f.userId;
+      /* fetched just now, so its facts are as of now, not as of the event */
+      f.at = Math.floor(Date.now() / 1000);
     } else if (/^customer\.subscription\.(created|updated|deleted|paused|resumed)$/.test(event.type) && o) {
       f = facts(o);
+      f.at = Number(event.created) || undefined;
     }
     if (!f) return send(res, 200, { ignored: event.type });
     const out = await server.mutation('billing:apply', {

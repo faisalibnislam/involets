@@ -22,6 +22,8 @@ import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTrusted, requireUser, isTrusted } from "./lib/access";
 import { queueMail } from "./mail";
+import { spend, LIMITS } from "./lib/limits";
+import { picture } from "./lib/uploads";
 
 export const TEAM_MAX = 30;
 /* How many teams one person may own (October 2026: several, under one Team
@@ -210,8 +212,7 @@ export const setMark = mutation({
   handler: async (ctx, { team: teamId, mark }) => {
     await requireMember(ctx, teamId, ["owner", "admin"]);
     if (mark !== undefined) {
-      if (!/^data:image\/(png|jpeg|webp);base64,/.test(mark)) throw new ConvexError("That picture could not be read. Try a PNG or JPEG.");
-      if (mark.length > 120000) throw new ConvexError("That picture is too large. Try a smaller one.");
+      if (!picture("square", mark)) throw new ConvexError("That picture could not be read, or is too large. Try a smaller PNG or JPEG.");
     }
     await ctx.db.patch(teamId, { mark });
   },
@@ -229,6 +230,7 @@ export const invite = mutation({
     }
     const to = clean(email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || to.length > 200) throw new ConvexError("That does not look like an email address.");
+    await spend(ctx, `invite:${userId}`, LIMITS.invite, "That is a lot of invitations in one hour. Try again a little later.");
     const { members, pending } = await seats(ctx, teamId);
     if (members.length + pending.length >= TEAM_MAX) {
       throw new ConvexError({ code: "team-full", message: `A company can have up to ${TEAM_MAX} people.` });

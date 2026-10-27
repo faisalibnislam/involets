@@ -16,6 +16,8 @@ import type { MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { requireTrusted, requireSection, actsAsStaff, randomToken, type Caller } from "./lib/access";
 import { queueMail } from "./mail";
+import { spend, LIMITS } from "./lib/limits";
+import { picture } from "./lib/uploads";
 
 const STAFF_NAME = "Involets support";
 type Who = { name?: string; email?: string };
@@ -82,10 +84,10 @@ function cleanFiles(list: unknown): { name: string; size: number; type: string; 
   if (!Array.isArray(list)) return [];
   return list.slice(0, 4).map((f) => {
     const x = (f ?? {}) as { name?: unknown; size?: unknown; type?: unknown; src?: unknown };
-    const src = typeof x.src === "string" && /^data:image\/(png|jpeg|gif|webp);base64,/.test(x.src) ? x.src : undefined;
+    const src = picture("attachment", x.src) ? x.src : undefined;
     return {
       name: String(x.name ?? "file").slice(0, 200),
-      size: Number(x.size) || 0,
+      size: Math.max(0, Math.min(Number(x.size) || 0, 1e9)),
       type: String(x.type ?? "").slice(0, 100),
       ...(src ? { src } : {}),
     };
@@ -101,7 +103,9 @@ export const open = mutation({
   handler: async (ctx, a) => {
     const me = await requireTrusted(ctx);
     /* A person opens tickets as themselves; staff may open one for someone. */
-    const who: Who = a.who && (await actsAsStaff(ctx, me, "support")) ? a.who : { name: me.user.name ?? "", email: me.user.email ?? "" };
+    const forSomeone = !!a.who && (await actsAsStaff(ctx, me, "support"));
+    const who: Who = forSomeone ? a.who : { name: me.user.name ?? "", email: me.user.email ?? "" };
+    if (!forSomeone) await spend(ctx, `ticket:${me.userId}`, LIMITS.ticket, BUSY);
     const id = await nextTicketId(ctx);
     const now = Date.now();
     const subject = (a.subject ?? "").trim() || "A question about Involets";
@@ -271,15 +275,7 @@ export const ingestInbound = internalMutation({
 const PUBLIC_PER_EMAIL = 3;
 const PUBLIC_PER_ORIGIN = 5;
 
-async function spend(ctx: MutationCtx, name: string, limit: number) {
-  const c = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", name)).first();
-  const value = (c?.value ?? 0) + 1;
-  if (value > limit) {
-    throw new ConvexError({ code: "rate", message: "That is a lot of messages in one hour. Try again a little later." });
-  }
-  if (c) await ctx.db.patch(c._id, { value });
-  else await ctx.db.insert("counters", { name, value });
-}
+const BUSY = "That is a lot of messages in one hour. Try again a little later.";
 
 export const openPublic = internalMutation({
   args: {
@@ -296,9 +292,8 @@ export const openPublic = internalMutation({
     const body = a.body.trim().slice(0, 8000);
     if (!body) throw new ConvexError({ code: "empty", message: "Say what happened, and we will take it from there." });
 
-    const hour = Math.floor(Date.now() / 3600000);
-    await spend(ctx, `public-mail:${email}:${hour}`, PUBLIC_PER_EMAIL);
-    if (a.origin) await spend(ctx, `public-origin:${a.origin}:${hour}`, PUBLIC_PER_ORIGIN);
+    await spend(ctx, `public-mail:${email}`, PUBLIC_PER_EMAIL, BUSY);
+    if (a.origin) await spend(ctx, `public-origin:${a.origin}`, PUBLIC_PER_ORIGIN, BUSY);
 
     const name = (a.name ?? "").trim().slice(0, 120) || email.split("@")[0];
     const id = await nextTicketId(ctx);

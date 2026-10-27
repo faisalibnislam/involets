@@ -364,7 +364,7 @@ export const ARTICLES = [
     body: `
 <p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its logo, colours and type are under ${path('Settings', 'Branding')} and its details under ${path('Settings', 'Company')}.</p>
 <ul>
-  <li><strong>Logo</strong>: PNG, JPEG, SVG or WebP, up to 1 MB.</li>
+  <li><strong>Logo</strong>: PNG, JPEG, SVG or WebP, up to 500 KB.</li>
   <li><strong>Ink colour</strong>: one of seven, or any colour by its hex code.</li>
   <li><strong>Heading typeface</strong>: Recoleta, Playfair Display, Lora, Spectral, Libre Baskerville, DM Serif Display, Instrument Serif or Bricolage Grotesque.</li>
   <li><strong>Body typeface</strong>: Public Sans, Work Sans, Manrope, Karla, Source Sans 3, IBM Plex Sans or Figtree.</li>

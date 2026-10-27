@@ -23,6 +23,7 @@ import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTrusted } from "./lib/access";
 import { requireMember, teamActive } from "./teams";
+import { bury, keepBefore } from "./lib/graveyard";
 
 type Space = { userId: Id<"users">; user: Doc<"users">; teamId?: Id<"teams"> };
 
@@ -233,6 +234,7 @@ export const saveEntry = mutation({
       if (a.project) patch.projectId = a.project;
       if (a.day && ISO.test(a.day)) { patch.day = a.day; patch.entryDate = a.day; }
       if (e.running) patch.startedAt = now;
+      await keepBefore(ctx, "entries", e.id, e as never, s.userId);
       await ctx.db.patch(e._id, patch);
       const after = { ...e, ...patch } as Doc<"entries">;
       return { entry: { id: after.id, project: after.projectId ?? null, description, minutes, billable, day: after.entryDate ?? after.day, running: after.running } };
@@ -252,7 +254,10 @@ export const deleteEntry = mutation({
   handler: async (ctx, { id, team }) => {
     const s = await spaceOf(ctx, team, true);
     const e = await entryIn(ctx, s, id);
-    if (e) await ctx.db.delete(e._id);
+    if (e) {
+      await bury(ctx, "entries", e.id, e as never, s.userId);
+      await ctx.db.delete(e._id);
+    }
     return { deleted: id };
   },
 });

@@ -90,6 +90,10 @@ project, invoice and entry this way or similar, with nothing in the trash. Three
 - Every row `desk:save` removes is copied whole to `graveyard` first (who, which table, when) and kept 30 days
   (`desk:clearGraveyard`, daily). To restore: `npx convex data graveyard --prod --format jsonl`, take the `row`
   of each wanted document, and `npx convex import --table <table> --append` them back.
+- Since October 2026 the graveyard also keeps the version a row had before an overwrite (`kind:
+  "replaced"`, at most one per row every ten minutes), entries deleted through the extension and the Mac
+  app, and removed recurring schedules (`convex/lib/graveyard.ts`, `bury` and `keepBefore`). A new path
+  that deletes or replaces a person's record goes through one of those two.
 
 Never test by emptying the live store in a signed-in tab: the desk autosaves it.
 
@@ -469,6 +473,12 @@ and Billed.
 **Client logos** are `clients.logo`: a square data URL cut to 128px (`IVTEAM.squareImage`), set in the
 client dialog, drawn by the design system's `ClientCard` (`logo`) and `Avatar` (`src`).
 
+**Uploaded pictures are checked where they are stored** (`convex/lib/uploads.ts`, `picture`): a photo
+(PNG, JPEG or WebP, 200 KB of data URL), a client logo or company picture (the same types, 120 KB), a
+support attachment (those and GIF, 360 KB; anything else keeps its name and loses its picture) and the
+invoice logo (those and SVG, which the brand page offers on purpose, 950 KB; the page itself asks for
+500 KB). Never an address on another server. A new kind of upload gets its own line there.
+
 **Who pays.** The plan is on the person (`users.plan`, `planSource` "stripe" or "gift"); holding it
 lets them own several teams, all covered by the one plan. The ceiling is 30 (`OWN_MAX` in
 `convex/teams.ts`) and is never shown: the desk simply stops offering another team. A given plan shows
@@ -478,7 +488,8 @@ to its longest-standing admin or member; a team with nobody else in it goes with
 
 **Billing is Stripe's.** `api/billing.js` (`?action=checkout` and `?action=portal`) sends the person to Stripe's own
 pages; its `?action=webhook` checks Stripe's signature and hands subscription events to
-`billing:apply` (idempotent on the event id). It needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
+`billing:apply` (idempotent on the event id, and an event older than the last one applied to that person is
+ignored: `users.planEventAt`, from Stripe's `created`). It needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
 in the Production environment, and a Stripe webhook at
 `https://www.involets.com/api/billing?action=webhook` for `checkout.session.completed` and
 `customer.subscription.*`. Without the key every billing endpoint answers 503 `billing-off` and the
@@ -595,6 +606,12 @@ own account cannot be deleted there.
 **Deleting an account is real.** Settings → Account → Delete (`IV2FA.DeleteAccount`) asks for the
 address typed back, then `account:deleteAccount` ends every sign-in at once and `account:purge`
 removes the rest in batches, the user row last. The console's permanent owner cannot be deleted.
+
+**Hourly limits** (October 2026, `convex/lib/limits.ts`): 5 sign-up or confirmation codes and 5
+reset codes per address, 20 invitations, 10 support tickets and 30 `mail:send` emails per person, each a
+`counters` row named for what, who and which hour (`spend`), refused with code `rate`; the counts of past
+hours are cleared daily (`limits:clear`). Sign-in attempts per connection are not counted here: Convex
+never sees the address, so that limit belongs in Vercel's firewall.
 
 **The support page files real tickets.** `/support` posts to `api/support.js`: signed in (the
 desk's token rides along) the ticket is opened as you; signed out it goes through

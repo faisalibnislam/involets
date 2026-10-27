@@ -439,6 +439,27 @@ function SupportScreen({ user, onOpen, embedded }) {
    The queue, and one thread at a time. Everything a support person can change
    about a ticket sits in the rail beside the conversation, so answering and
    filing are the same screen. */
+/* A ticket is written by whoever opened it — its messages, its attachments,
+   its context — so the console draws those parts inside this: one ticket
+   that cannot be drawn says so in its own place, and the queue and every
+   other ticket stay usable. Keyed by the ticket, so the next one starts
+   fresh. */
+class TicketBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e) { try { console.warn('[support] a ticket part could not be drawn', this.props.what, e && e.message); } catch (x) {} }
+  render() {
+    if (this.state.failed) {
+      return (
+        <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
+          {this.props.what === 'row' ? this.props.label + ' could not be shown.' : 'This part of the ticket could not be shown.'}
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function ConsoleSupport({ role, onAudit, onToast }) {
   const SUP = useSupport();
   const [openId, setOpenId] = React.useState(null);
@@ -478,7 +499,7 @@ function ConsoleSupport({ role, onAudit, onToast }) {
 
         <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 18 }}>
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-            <Bubbles ticket={ticket} side="staff" />
+            <TicketBoundary key={ticket.id} what="thread"><Bubbles ticket={ticket} side="staff" /></TicketBoundary>
             {ticket.status === 'closed' ? (
               <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, paddingTop: 12, borderTop: '1px solid var(--border-hairline)', flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 200, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>Closed. Reopening puts it back in the queue and tells them.</span>
@@ -519,7 +540,7 @@ function ConsoleSupport({ role, onAudit, onToast }) {
               </div>
             </Card>
 
-            <ContextCard ticket={ticket} />
+            <TicketBoundary key={ticket.id} what="context"><ContextCard ticket={ticket} /></TicketBoundary>
 
             <Card padding="md">
               <div style={Object.assign({}, label, { marginBottom: 10 })}>Internal notes</div>
@@ -579,7 +600,7 @@ function ConsoleSupport({ role, onAudit, onToast }) {
           <EmptyState icon="life-buoy" title="Nothing here" body="No ticket matches that filter." />
         ) : (
           <Card padding="none" style={{ overflow: 'hidden' }}>
-            {list.map((t, i) => <TicketRow key={t.id} ticket={t} side="staff" first={i === 0} onOpen={setOpenId} />)}
+            {list.map((t, i) => <TicketBoundary key={t.id} what="row" label={String(t.id)}><TicketRow ticket={t} side="staff" first={i === 0} onOpen={setOpenId} /></TicketBoundary>)}
           </Card>
         )}
       </div>

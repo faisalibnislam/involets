@@ -10,6 +10,7 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import { caller, hasMfa, isTrusted, isStaff, requireTrusted } from "./lib/access";
 import { planOf } from "./teams";
+import { picture } from "./lib/uploads";
 
 export const me = query({
   args: {},
@@ -90,8 +91,8 @@ export const update = mutation({
     if (a.avatar !== undefined) patch.avatar = a.avatar ?? undefined;
     if (a.avatarPhoto !== undefined) {
       const p = a.avatarPhoto;
-      if (p !== null && (!p.startsWith("data:image/") || p.length > 200000)) {
-        throw new ConvexError("That picture is too large. Choose a smaller one.");
+      if (p !== null && !picture("avatar", p)) {
+        throw new ConvexError("That picture is too large, or not a PNG, JPEG or WebP. Choose another.");
       }
       patch.avatarPhoto = p ?? undefined;
     }

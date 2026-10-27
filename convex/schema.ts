@@ -79,6 +79,9 @@ export default defineSchema({
     planStatus: v.optional(v.string()),
     planRenewsAt: v.optional(v.number()),
     planSince: v.optional(v.number()),
+    /* when Stripe made the last subscription event applied (seconds), so
+       one delivered late cannot undo a newer one (billing:apply) */
+    planEventAt: v.optional(v.number()),
     planGiftedBy: v.optional(v.string()),
     stripeCustomerId: v.optional(v.string()),
     stripeSubscriptionId: v.optional(v.string()),
@@ -308,9 +311,13 @@ export default defineSchema({
     row: v.any(),
     removedAt: v.number(),
     by: v.id("users"),
+    /* "replaced": the version before an overwrite, not a removal
+       (convex/lib/graveyard.ts) */
+    kind: v.optional(v.literal("replaced")),
   })
     .index("by_removed", ["removedAt"])
     .index("by_user", ["userId"])
+    .index("by_row", ["userId", "table", "rowId", "removedAt"])
     .index("by_team", ["teamId"]),
 
   /* The trash, with what each item holds — a project's entries and
