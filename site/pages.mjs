@@ -10,11 +10,13 @@ import { comparePages } from './compare.mjs';
 import { toolPages } from './tools.mjs';
 import { guidePages } from './guides.mjs';
 import { legalPages } from './legal.mjs';
+import { invoicingApp } from './landing.mjs';
 
 const SHARED = ['site/layout.mjs'];
 
 export const PAGES = [
   { ...home(), changefreq: 'weekly', priority: '1.0', sources: [...SHARED, 'site/home.mjs', 'site/plans.mjs'] },
+  { ...invoicingApp(), changefreq: 'monthly', priority: '0.9', sources: [...SHARED, 'site/landing.mjs'] },
   ...featurePages().map((p) => ({ ...p, changefreq: 'monthly', priority: p.route === '/features' ? '0.9' : '0.8', sources: [...SHARED, 'site/features.mjs'] })),
   { ...pricing(), changefreq: 'monthly', priority: '0.9', sources: [...SHARED, 'site/pricing.mjs', 'site/plans.mjs'] },
   ...useCasePages().map((p) => ({ ...p, changefreq: 'monthly', priority: '0.7', sources: [...SHARED, 'site/usecases.mjs'] })),

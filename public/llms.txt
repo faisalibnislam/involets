@@ -13,6 +13,7 @@ Key facts:
 ## Product
 
 - [Free invoicing app and time tracker for freelancers](https://www.involets.com/): A free invoicing app and time tracker for freelancers and small businesses. Track hours, make branded PDF invoices in any currency. $6 a month for companies.
+- [Free invoicing app for freelancers and small businesses](https://www.involets.com/invoicing-app): A free invoicing app: invoices from tracked hours, fixed prices and retainers, in any currency, as a branded PDF. No client limit; $6 a month for a team of up to 30.
 - [Features: time tracking, invoicing and reports](https://www.involets.com/features): Everything in Involets: a timer and timesheet, invoices from tracked hours, projects, reports, shared company spaces and two-factor sign-in.
 - [Free time tracker for freelancers](https://www.involets.com/features/time-tracking): Track hours with a one-click timer or type them in afterwards. See every day, week and month, mark time billable, and bill it on an invoice. Free.
 - [Free invoice software for freelancers](https://www.involets.com/features/invoicing): Free invoice software: make invoices from tracked hours or a fixed price, add your tax and download a branded PDF. Numbering, due dates and overdue handled.
