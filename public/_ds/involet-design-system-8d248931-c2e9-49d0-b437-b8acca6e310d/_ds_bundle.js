@@ -4775,6 +4775,9 @@ function InvoiceRow({
   /* the client's logo (Involets: clients.logo), drawn in place of the initials */
   logo,
   project,
+  /* a small face after the client (Involets: in a company's space, who the
+     invoice is for); the row makes room for it before going compact */
+  person,
   status = 'draft',
   issued,
   due,
@@ -4816,7 +4819,7 @@ function InvoiceRow({
 
   /* An explicit `compact` still wins; otherwise the row is compact until it
      has measured itself and found room for the full six columns. */
-  const isCompact = compact !== undefined ? compact : selfW === null || selfW < FULL_MIN;
+  const isCompact = compact !== undefined ? compact : selfW === null || selfW < FULL_MIN + (person ? 36 : 0);
   return /*#__PURE__*/React.createElement("div", _extends({
     ref: selfRef,
     onMouseEnter: () => setHover(true),
@@ -4881,7 +4884,12 @@ function InvoiceRow({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, project) : null)), /*#__PURE__*/React.createElement("span", {
+  }, project) : null)), person ? /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'inline-flex',
+      flex: '0 0 auto'
+    }
+  }, person) : null, /*#__PURE__*/React.createElement("span", {
     style: {
       flex: '0 0 auto',
       width: isCompact ? 112 : 126
