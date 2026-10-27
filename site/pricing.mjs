@@ -54,7 +54,7 @@ export function pricing() {
   <div class="wrap">
     <div class="cards three">
       <a class="card card-link" href="/features/companies"><span class="icon-tile tint-sky">${icon('building-2')}</span><h3>How companies work</h3><p>The shared space, company details, owners on projects, roles and invitations.</p></a>
-      <a class="card card-link" href="/help/plans-and-pricing"><span class="icon-tile tint-sage">${icon('life-buoy')}</span><h3>Plans and billing help</h3><p>Starting, changing and cancelling the Company plan.</p></a>
+      <a class="card card-link" href="/help/plans-and-pricing"><span class="icon-tile tint-sage">${icon('life-buoy')}</span><h3>Plans and billing help</h3><p>Starting, changing and canceling the Company plan.</p></a>
       <a class="card card-link" href="/features"><span class="icon-tile tint-butter">${icon('layout-grid')}</span><h3>Everything in Involets</h3><p>Time tracking, invoicing, reports and the desk.</p></a>
     </div>
   </div>
@@ -69,8 +69,10 @@ export function pricing() {
       </div>
       <div class="btn-row" style="margin-top:0">
         <a class="btn btn-primary" href="/compare/harvest">Involets vs Harvest ${arrow()}</a>
+        <a class="btn btn-paper" href="/compare/freshbooks">vs FreshBooks</a>
         <a class="btn btn-paper" href="/compare/toggl">vs Toggl Track</a>
         <a class="btn btn-paper" href="/compare/clockify">vs Clockify</a>
+        <a class="btn btn-paper" href="/compare">All comparisons</a>
       </div>
     </div>
   </div>

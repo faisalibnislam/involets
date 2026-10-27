@@ -60,8 +60,21 @@ export const APP_LD = {
   '@id': 'https://www.involets.com/#app',
   name: 'Involets',
   applicationCategory: 'BusinessApplication',
-  operatingSystem: 'Web browser',
+  applicationSubCategory: 'Invoicing and time tracking',
+  operatingSystem: 'Web browser, macOS, Chrome',
   url: 'https://www.involets.com/',
+  description: 'A free invoicing app and time tracker for freelancers and small businesses: track hours, bill hourly, fixed-price and recurring projects, and download branded PDF invoices in any currency.',
+  publisher: { '@id': 'https://www.involets.com/#org' },
+  featureList: [
+    'Invoices from tracked hours or fixed prices',
+    'Branded PDF invoices in any currency',
+    'Recurring invoices',
+    'Time tracker with timesheet',
+    'Chrome extension and Mac menu bar timer',
+    'Reports with effective hourly rate',
+    'Shared company spaces for up to 30 people',
+    'Two-factor sign-in and CSV export',
+  ],
   offers: [
     { '@type': 'Offer', name: 'Personal', price: '0', priceCurrency: 'USD', description: 'Free for personal use, with every feature.' },
     {
@@ -93,14 +106,19 @@ export const FOR_NAV = [
    most often weighed against, so it is first everywhere these are listed. */
 export const COMPARE_NAV = [
   { slug: 'harvest', name: 'Harvest' },
+  { slug: 'freshbooks', name: 'FreshBooks' },
   { slug: 'toggl', name: 'Toggl Track' },
   { slug: 'clockify', name: 'Clockify' },
+  { slug: 'wave', name: 'Wave' },
+  { slug: 'invoice-ninja', name: 'Invoice Ninja' },
+  { slug: 'zoho-invoice', name: 'Zoho Invoice' },
+  { slug: 'bonsai', name: 'Bonsai' },
 ];
 
 /* The feature pages, in the order the menu and the footer list them. The
    page bodies live in features.mjs; this is only what the chrome needs. */
 export const FEATURE_NAV = [
-  { slug: 'time-tracking', name: 'Time tracking', blurb: 'A timer, a timesheet and every week totalled', icon: 'timer', tint: 'sage' },
+  { slug: 'time-tracking', name: 'Time tracking', blurb: 'A timer, a timesheet and every week totaled', icon: 'timer', tint: 'sage' },
   { slug: 'invoicing', name: 'Invoicing', blurb: 'Tracked hours into a PDF your client can pay', icon: 'file-text', tint: 'peach' },
   { slug: 'clients-and-projects', name: 'Clients and projects', blurb: 'Rates, fixed prices and who owes what', icon: 'folder-open', tint: 'sky' },
   { slug: 'reports', name: 'Reports', blurb: 'Billed, unbilled and your real hourly rate', icon: 'chart-column', tint: 'coral' },
@@ -163,7 +181,7 @@ function nav(route) {
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
             <a href="/mac">Mac app</a>
-            <a href="/help">Help centre</a>
+            <a href="/help">Help center</a>
             <a href="${SIGNIN}" data-auth="signin">Log in</a>
             <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start free</a>
           </div>
@@ -187,7 +205,7 @@ function footer() {
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
         <p class="footer-blurb">Time tracking and invoicing for freelancers and small companies. Free for personal use; the Company plan is $6 a month, not per person.</p>
-      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
+      </div>${col('Product', [['/features', 'All features'], ['/invoicing-app', 'Invoicing app'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.slice(0, 3).map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name]), ['/compare', 'All comparisons']])}${col('Help', [['/help', 'Help center'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version ${VERSION}</span>
@@ -204,13 +222,13 @@ export function page({ route, title, description, body, ld = [], preloadShot, ty
   const url = SITE + (route === '/' ? '/' : route);
   const hasApp = ld.some((n) => n && n['@id'] === APP_LD['@id']);
   const graph = [
-    { '@type': 'Organization', '@id': SITE + '/#org', name: 'Involets', url: SITE + '/', logo: SITE + '/icons/icon-512.png', email: 'support@involets.com' },
-    { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'Involets', inLanguage: 'en-GB', publisher: { '@id': SITE + '/#org' } },
+    { '@type': 'Organization', '@id': SITE + '/#org', name: 'Involets', url: SITE + '/', logo: SITE + '/icons/icon-512.png', email: 'support@involets.com', sameAs: [CHROME_STORE] },
+    { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'Involets', inLanguage: 'en-US', publisher: { '@id': SITE + '/#org' } },
     ...(hasApp ? [] : [APP_LD]),
     ...ld,
   ];
   return `<!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -229,7 +247,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Involets: time tracking and invoicing for freelancers and small companies">
-<meta property="og:locale" content="en_GB">
+<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">

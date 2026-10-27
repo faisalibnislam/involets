@@ -189,7 +189,7 @@ export const ARTICLES = [
   {
     slug: 'create-a-project', topic: 'projects',
     title: 'Create a project',
-    summary: 'Hourly or fixed price, a client, a colour, and what each choice means for invoices.',
+    summary: 'Hourly or fixed price, a client, a color, and what each choice means for invoices.',
     keywords: 'new project create hourly fixed price rate value client colour folder',
     body: `
 <ol>
@@ -359,7 +359,7 @@ export const ARTICLES = [
   {
     slug: 'brand-your-invoices', topic: 'invoices',
     title: 'Put your brand on your invoices',
-    summary: 'Add your logo, pick an ink colour and choose typefaces in Settings, Branding.',
+    summary: 'Add your logo, pick an ink color and choose typefaces in Settings, Branding.',
     keywords: 'brand logo font typeface colour color design invoice look custom',
     body: `
 <p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its logo, colours and type are under ${path('Settings', 'Branding')} and its details under ${path('Settings', 'Company')}.</p>
@@ -760,7 +760,7 @@ function searchBox(placeholder) {
   return `
 <div class="search" role="search">
   ${icon('search')}
-  <input type="search" placeholder="${esc(placeholder)}" aria-label="Search the help centre" data-help-search autocomplete="off">
+  <input type="search" placeholder="${esc(placeholder)}" aria-label="Search the help center" data-help-search autocomplete="off">
 </div>
 <ul class="search-results" data-help-results aria-live="polite"></ul>
 ${searchIndex()}`;
@@ -768,7 +768,7 @@ ${searchIndex()}`;
 
 function index() {
   const route = '/help';
-  const trail = [['/', 'Home'], [route, 'Help centre']];
+  const trail = [['/', 'Home'], [route, 'Help center']];
   const popular = ['getting-started', 'create-an-invoice', 'start-and-stop-the-timer', 'plans-and-pricing', 'start-a-company', 'use-the-mac-app'].map(articleBySlug);
   const body = `
 <header class="page-head center">
@@ -803,7 +803,7 @@ function index() {
     file: 'help.html',
     html: page({
       route,
-      title: 'Help centre: time tracking, invoicing and companies · Involets',
+      title: 'Help center: time tracking, invoicing and companies · Involets',
       description: 'Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the Chrome extension and two-factor.',
       ld: [crumbsLd(trail)],
       body,
@@ -814,7 +814,7 @@ function index() {
 function article(a) {
   const t = TOPICS.find((x) => x.id === a.topic);
   const route = '/help/' + a.slug;
-  const trail = [['/', 'Home'], ['/help', 'Help centre'], [route, a.title]];
+  const trail = [['/', 'Home'], ['/help', 'Help center'], [route, a.title]];
   const siblings = ARTICLES.filter((x) => x.topic === a.topic && x.slug !== a.slug);
   const i = ARTICLES.indexOf(a);
   const next = ARTICLES[(i + 1) % ARTICLES.length];
@@ -834,7 +834,7 @@ function article(a) {
     <div class="article-grid">
       <nav class="toc" aria-label="Help topics">
         <div class="group"><p class="toc-h">${esc(t.name)}</p><ul>${ARTICLES.filter((x) => x.topic === a.topic).map((x) => `<li><a href="/help/${x.slug}"${x.slug === a.slug ? ' aria-current="page"' : ''}>${esc(x.title)}</a></li>`).join('')}</ul></div>
-        <div class="group others"><p class="toc-h">Other topics</p><ul>${TOPICS.filter((tp) => tp.id !== a.topic).map((tp) => `<li><a href="/help/${ARTICLES.find((x) => x.topic === tp.id).slug}">${esc(tp.name)}</a></li>`).join('')}<li><a href="/help">All of the help centre</a></li></ul></div>
+        <div class="group others"><p class="toc-h">Other topics</p><ul>${TOPICS.filter((tp) => tp.id !== a.topic).map((tp) => `<li><a href="/help/${ARTICLES.find((x) => x.topic === tp.id).slug}">${esc(tp.name)}</a></li>`).join('')}<li><a href="/help">All of the help center</a></li></ul></div>
       </nav>
       <article>
         <div class="prose">${a.body}</div>
@@ -857,14 +857,14 @@ function article(a) {
     html: page({
       route,
       title: `${a.seoTitle || a.title} · Involets help`,
-      description: a.meta || (a.summary.length < 110 ? `${a.summary} Step-by-step help from the Involets help centre.` : a.summary),
+      description: a.meta || (a.summary.length < 110 ? `${a.summary} Step-by-step help from the Involets help center.` : a.summary),
       type: 'article',
       ld: [crumbsLd(trail), {
         '@type': 'TechArticle',
         headline: a.title,
         description: a.summary,
         url: SITE + route,
-        inLanguage: 'en-GB',
+        inLanguage: 'en-US',
         publisher: { '@id': SITE + '/#org' },
         about: { '@id': SITE + '/#app' },
       }],

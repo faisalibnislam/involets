@@ -35,8 +35,8 @@ const FEATURES = {
   },
 
   invoicing: {
-    title: 'Free invoicing software for freelancers · Involets',
-    description: 'Make invoices from tracked hours or a fixed price, add your tax and download a branded PDF. Numbering, due dates and overdue invoices are handled.',
+    title: 'Free invoice software for freelancers · Involets',
+    description: 'Free invoice software: make invoices from tracked hours or a fixed price, add your tax and download a branded PDF. Numbering, due dates and overdue handled.',
     h1: 'Free invoicing for freelancers, made from the hours you tracked',
     lede: 'Pick a project, tick the hours you want to bill and review. Involets numbers the invoice, dates it, works out the tax and gives you a PDF to send.',
     shot: ['invoices', 'The Invoices window with outstanding, overdue and paid totals and a list of invoices'],
@@ -47,7 +47,7 @@ const FEATURES = {
       ['percent', 'Your tax', 'Name it VAT, GST or sales tax, set the rate once in Settings, and add it to an invoice with one switch.'],
       ['hash', 'Numbers that never repeat', 'Your own prefix and a running number. A number is never used twice, even after an invoice is deleted.'],
       ['calendar-clock', 'Due dates and overdue', 'Payment terms of on receipt, 14 days or 30 days set the due date. Once a sent invoice passes it, it shows as overdue with the days late.'],
-      ['file-down', 'A PDF with your brand', 'A vector PDF with the fonts built in, your logo, your ink colour and your choice of 15 typefaces.'],
+      ['file-down', 'A PDF with your brand', 'A vector PDF with the fonts built in, your logo, your ink color and your choice of 15 typefaces.'],
       ['landmark', 'How to pay you', 'Bank transfer, PayPal, Wise, Stripe, Payoneer or your own instructions, printed near the bottom of every invoice.'],
       ['undo-2', 'Every step can be undone', 'Unmark an invoice as sent, mark a paid one unpaid, or roll it back so its hours can be billed again.'],
     ],
@@ -61,7 +61,7 @@ const FEATURES = {
       { q: 'Does Involets send the invoice to my client?', a: '<p>No. You download the PDF and send it yourself, then mark the invoice as sent. That way it comes from your address, in your words.</p>' },
       { q: 'Can Involets make recurring invoices?', a: '<p>Yes. Make a recurring project with an amount and a schedule, weekly, monthly or every few days, and Involets drafts each invoice on the first day of its period. It stays a draft until you review it and send it yourself, and you are told by email and on the desk when one is ready.</p>' },
       { q: 'Can one invoice cover several projects?', a: '<p>No. An invoice bills one project, so your client can see exactly what it is for. Make one invoice per project.</p>' },
-      { q: 'Can I put my logo on invoices?', a: '<p>Yes. The Brand app takes a PNG, JPEG, SVG or WebP logo up to 500 KB, an ink colour and a heading and body typeface, and shows a live preview of the invoice as you change them.</p>' },
+      { q: 'Can I put my logo on invoices?', a: '<p>Yes. The Brand app takes a PNG, JPEG, SVG or WebP logo up to 500 KB, an ink color and a heading and body typeface, and shows a live preview of the invoice as you change them.</p>' },
     ],
   },
 
@@ -74,7 +74,7 @@ const FEATURES = {
     blocks: [
       ['clock', 'Hourly projects', 'Set a rate. Tracked billable time is worth that rate, and the project shows how much of it is still unbilled.'],
       ['circle-dollar-sign', 'Fixed-price projects', 'Set a total value and invoice it in as many parts as you like. The project shows what is left to bill.'],
-      ['folder-open', 'Folders in twenty colours', 'See projects as folders or as a table, grouped by client, and filter them by unbilled, partly billed or fully billed.'],
+      ['folder-open', 'Folders in twenty colors', 'See projects as folders or as a table, grouped by client, and filter them by unbilled, partly billed or fully billed.'],
       ['building-2', 'Client details', 'A contact person, an email address and a billing address, kept with the client and used on its invoices.'],
       ['archive', 'Archive', 'Move finished projects out of the way. Their time and invoices stay, and you can restore them whenever you like.'],
       ['trash-2', 'A Trash that gives things back', 'A deleted project takes its time and invoices with it to the Trash. Put it back and everything returns together.'],
@@ -298,7 +298,7 @@ function featurePage(slug) {
       </div>
       <div>${f.shot2 ? `<div class="feature-art tint-${nav.tint} grain">${mockShot(f.shot2[0], f.shot2[1], 560)}</div>` : `
         <div class="card" style="padding:var(--space-7)">
-          <span class="eyebrow">In the help centre</span>
+          <span class="eyebrow">In the help center</span>
           <ul class="topic" style="list-style:none;margin-top:var(--space-4)">${helpCards.map((a) => `<li><a href="/help/${a.slug}" style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--border-hairline);color:var(--text-body)">${esc(a.title)} ${icon('chevron-right', 'style="width:15px;height:15px;flex:0 0 auto;color:var(--text-faint)"')}</a></li>`).join('')}</ul>
         </div>`}</div>
     </div>
@@ -308,7 +308,7 @@ function featurePage(slug) {
   const help = f.shot2 ? `
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">In the help centre</span><h2 class="h3">How to do it</h2></div>
+    <div class="section-head"><span class="eyebrow">In the help center</span><h2 class="h3">How to do it</h2></div>
     <div class="cards">
       ${helpCards.map((a) => `<a class="card" href="/help/${a.slug}"><span class="eyebrow">${esc(a.topicName)}</span><h3 style="margin-top:8px">${esc(a.title)}</h3><p>${esc(a.summary)}</p><span class="go">Read it ${arrow()}</span></a>`).join('\n      ')}
     </div>
@@ -364,7 +364,7 @@ ${closing()}`;
 const EVERYTHING = [
   ['time-tracking', ['One-click timer, one running at a time', 'Resume an entry, or start it fresh today', 'Add time by hand as 1:30, 1h 30m or 1.5', 'Day, week and month timesheet views', 'Filter the timesheet by project', 'Billable and non-billable time', 'Optional rounding to 15 minutes', 'Timer widget on the desk', 'Chrome extension timer', 'Mac menu bar app']],
   ['invoicing', ['Invoices from tracked entries, one line each', 'Fixed-price invoices in parts', 'Your tax name and rate', 'Your own number prefix, never reused', 'Payment terms and due dates', 'Overdue invoices flagged by themselves', 'Draft, sent and paid, each undoable', 'Roll back an invoice to unbill its hours', 'Vector PDF with your logo and typefaces', 'Six kinds of payment instructions']],
-  ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colours', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
+  ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colors', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
   ['reports', ['Billed, unbilled, tracked and effective rate', '30 days, 6 months, a year or custom dates', 'Billing by month', 'A table of every project', 'Overview of today, this week and what is outstanding']],
   ['companies', ['A shared space for up to 30 people', 'More than one company on one plan', 'Invite by email; joining is free', 'Owner, admin and member roles', 'An owner on every project', 'Who tracked which time', 'The company\'s own details on its invoices', 'Its own branding, payment methods and numbering', 'Your personal space kept separate', 'One price: $6 a month or $60 a year']],
   ['desktop', ['Draggable, resizable windows', 'A dock you can reorder', 'Widgets', '⌘K search', 'A photo wallpaper', 'Sixteen avatars, or your photo', 'Keyboard shortcuts', 'A phone layout of tiles']],

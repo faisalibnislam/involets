@@ -686,7 +686,7 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 
 ## The marketing site
 
-`/`, `/features/*`, `/pricing`, `/for/*`, `/compare/*`, `/guides/*`, `/tools/*`, `/help/*`, `/privacy`, `/terms`, `/support`, `/extension` and the 404 page are plain HTML, generated —
+`/`, `/features/*`, `/pricing`, `/invoicing-app`, `/for/*`, `/compare`, `/compare/*`, `/guides/*`, `/tools/*`, `/help/*`, `/privacy`, `/terms`, `/support`, `/extension` and the 404 page are plain HTML, generated —
 **edit `site/`, never the files in `public/`**:
 
 | File | What it holds |
@@ -695,7 +695,9 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 | `site/home.mjs`, `site/features.mjs`, `site/pricing.mjs`, `site/help.mjs` | The pages. `help.mjs` holds every help article. |
 | `site/plans.mjs` | The two plans drawn once — `planCards()` and the comparison `compareTable()` — for the home page and `/pricing`. |
 | `site/usecases.mjs` | `/for/*`: one page per audience (freelancers, agencies, consultants, designers, developers, writers, translators), from `FOR_NAV` in `layout.mjs`. |
-| `site/compare.mjs` | `/compare/harvest`, `/compare/toggl`, `/compare/clockify`. Harvest is the main competitor and is listed first everywhere. Every competitor price carries the date it was checked (`CHECKED`); re-check and update both together. Each page says what the other product does that Involets does not. |
+| `site/compare.mjs` | `/compare` (every app in one table) and `/compare/<app>` for Harvest, FreshBooks, Toggl Track, Clockify, Wave, Invoice Ninja, Zoho Invoice and Bonsai (`COMPARE_NAV`). Harvest is the main competitor and is listed first everywhere. Every competitor price carries the date it was checked (`CHECKED`, or a product's own `checked`); re-check and update both together, and the hub's `HUB` figures with them. Each page says what the other product does that Involets does not. |
+| `site/landing.mjs` | `/invoicing-app`: the page for "free invoicing app" searches, with a plain table of what Involets does and does not do. |
+| `site/llms.mjs` | `/llms.txt`, written by `build-site.mjs` from every page's own title and description; only its summary is written by hand. |
 | `site/guides.mjs` | `/guides` and its articles: general advice first, then a short "How Involets does it" section. |
 | `site/tools.mjs` | `/tools/hourly-rate-calculator`: the desk's Rate Calculator sum on a public page (`site.js`, `[data-rate-calc]`). |
 | `site/legal.mjs` | `/privacy`, `/terms`, `/support` (the form posts to `/api/support`, `site.js` `[data-support]`), `/extension`, `/mac` (the Mac app's download) and `404.html`. |

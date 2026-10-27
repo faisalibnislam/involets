@@ -1,48 +1,114 @@
 # Involets
 
-> Time tracking and invoicing for freelancers and small companies: a timer and timesheet, hourly and fixed-price projects, invoices made from tracked hours and downloaded as PDF, reports, recurring invoices, and shared company spaces. It runs in the browser and is drawn as a desktop of windows, a dock and widgets. Personal use is free with every feature and no card; the Company plan is $6 a month or $60 a year for every company a person runs, each with up to 30 people, not per seat.
+> Involets is a free invoicing app and time tracker for freelancers and small businesses. Track hours with a timer or a timesheet, bill hourly, fixed-price and recurring projects, and download branded PDF invoices in any currency, with tax, numbering, due dates and overdue tracking. Reports show billed, unbilled and your effective hourly rate. Personal use is free with every feature and no card; the Company plan is $6 a month or $60 a year for every company a person runs, each with up to 30 people, not per seat.
 
-Involets is built for people who bill by the hour or by the project, alone or in a small company. It does not email invoices to clients or take payments: you download the PDF, send it yourself and mark it sent and paid. A Chrome extension puts the timer in the browser toolbar (on the Chrome Web Store: https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma), and a Mac app puts it in the menu bar.
+Key facts:
 
-## Plans
-
-- [Pricing](https://www.involets.com/pricing): Personal is free; the Company plan is $6 a month or $60 a year, up to 30 people in each company, with a feature-by-feature comparison
-- [Companies](https://www.involets.com/features/companies): a shared space for a company's clients, projects, time and invoices, with its own details, branding and payment methods on its invoices, project owners, and owner, admin and member roles
-- [Personal and Company plans](https://www.involets.com/help/plans-and-pricing)
+- Price: Personal is free with no limit on clients, projects or invoices. Company is $6 a month or $60 a year, one price for up to 30 people, not per user.
+- Where it runs: in the browser (drawn as a desktop of windows, a dock and widgets, and laid out for phones), a Chrome extension (https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma) and a Mac menu bar app.
+- What it does not do: it does not email invoices to clients or take card payments. You download the PDF, send it yourself, and the client pays you directly by the method printed on the invoice (bank transfer, PayPal, Wise, or a Stripe or Payoneer link). It has no integrations with accounting software yet, and no importer from other tools.
+- Good alternative to: Harvest, Toggl Track, Clockify, FreshBooks, Wave, Invoice Ninja, Zoho Invoice and Bonsai, for people who want time tracking and invoicing together without a per-seat price.
+- Support: support@involets.com.
 
 ## Product
 
-- [Home](https://www.involets.com/): what Involets is, with the live desk running on sample data
-- [All features](https://www.involets.com/features)
-- [Time tracking](https://www.involets.com/features/time-tracking): one timer at a time, manual entries, day, week and month views, billable time, optional 15-minute rounding
-- [Invoicing](https://www.involets.com/features/invoicing): invoices from tracked entries or fixed prices, tax, numbering, due dates, overdue tracking, roll back, branded PDF, payment instructions
-- [Clients and projects](https://www.involets.com/features/clients-and-projects): hourly and fixed-price projects, archive, trash
-- [Reports](https://www.involets.com/features/reports): billed, unbilled, tracked and effective rate over any range
-- [The desk](https://www.involets.com/features/desktop): windows, dock, widgets, wallpapers, search
-- [App Store](https://www.involets.com/features/app-store): thirty add-on apps, included in both plans
-- [Security and privacy](https://www.involets.com/features/security): two-factor sign-in, devices, CSV export
-- [Mac app](https://www.involets.com/mac)
-- [Chrome extension](https://www.involets.com/extension)
+- [Free invoicing app and time tracker for freelancers](https://www.involets.com/): A free invoicing app and time tracker for freelancers and small businesses. Track hours, make branded PDF invoices in any currency. $6 a month for companies.
+- [Free invoicing app for freelancers and small businesses](https://www.involets.com/invoicing-app): A free invoicing app: invoices from tracked hours, fixed prices and retainers, in any currency, as a branded PDF. No client limit; $6 a month for a team of up to 30.
+- [Features: time tracking, invoicing and reports](https://www.involets.com/features): Everything in Involets: a timer and timesheet, invoices from tracked hours, projects, reports, shared company spaces and two-factor sign-in.
+- [Free time tracker for freelancers](https://www.involets.com/features/time-tracking): Track hours with a one-click timer or type them in afterwards. See every day, week and month, mark time billable, and bill it on an invoice. Free.
+- [Free invoice software for freelancers](https://www.involets.com/features/invoicing): Free invoice software: make invoices from tracked hours or a fixed price, add your tax and download a branded PDF. Numbering, due dates and overdue handled.
+- [Client and project tracking for freelancers](https://www.involets.com/features/clients-and-projects): Every client and project in one place: hourly rates or fixed prices, billed and unbilled, archive and trash. Free project tracking for freelancers.
+- [Freelance income and time reports](https://www.involets.com/features/reports): See what you billed, what is unbilled, the hours you tracked and your effective hourly rate, for any dates. Free income and time reports.
+- [Company time tracking and invoicing for small businesses](https://www.involets.com/features/companies): A shared space for up to 30 people to track time, run projects and invoice together, with the company's own details, branding and payment methods on every invoice. $6 a month, not per person.
+- [A desktop for your freelance business](https://www.involets.com/features/desktop): Involets is drawn as a desktop: windows you drag and keep side by side, a dock, widgets and ⌘K search. Time tracking and invoicing in your browser.
+- [Free add-on apps for freelancers](https://www.involets.com/features/app-store): Thirty apps for the Involets desk, all included: expenses, rate calculator, mileage log, payment reminders, tax set-aside, focus timer and more.
+- [Security and privacy](https://www.involets.com/features/security): Two-factor sign-in with recovery codes, every signed-in device listed, verified email changes and CSV export. How Involets protects your data.
+- [Time tracker Chrome extension, free](https://www.involets.com/extension): The Involets timer in your Chrome toolbar: start and stop it from any tab with Alt+Shift+T, and see today’s total. Free; works in Chrome, Edge and Brave.
+- [Time tracker for the Mac menu bar, free](https://www.involets.com/mac): The Involets timer in your Mac menu bar: the running time beside your clock, today’s entries a click away, and Option+Shift+T from any app. Free; Apple silicon and Intel.
+
+## Pricing
+
+- [Pricing: free for you, $6 a month for your company](https://www.involets.com/pricing): Involets is free for personal use, with every feature. The Company plan is $6 a month or $60 a year, with up to 30 people in each company, not per seat.
+
+## Comparisons
+
+- [Invoicing apps compared: Harvest, FreshBooks, Wave](https://www.involets.com/compare): Involets beside Harvest, Toggl Track, Clockify, FreshBooks, Wave, Invoice Ninja, Zoho Invoice and Bonsai: free plans, time tracking and what ten people pay.
+- [Harvest alternative: one price for the whole company](https://www.involets.com/compare/harvest): Involets vs Harvest: time tracking and invoicing for freelancers and small companies. Free for one person with no project limit, and $6 a month for up to 30 people.
+- [FreshBooks alternative with a free plan](https://www.involets.com/compare/freshbooks): Involets vs FreshBooks: invoicing and time tracking free for one person, and $6 a month for up to 30 people instead of a plan plus $11 for each team member.
+- [Toggl Track alternative with invoicing included](https://www.involets.com/compare/toggl): Involets vs Toggl Track: a timer that turns into branded PDF invoices, free for one person, and $6 a month for up to 30 people instead of a price per user.
+- [Clockify alternative with free invoicing](https://www.involets.com/compare/clockify): Involets vs Clockify: free time tracking with invoicing included, and $6 a month for up to 30 people instead of a price per seat for invoices.
+- [Wave alternative with time tracking built in](https://www.involets.com/compare/wave): Involets vs Wave: both are free for invoicing. Involets adds a timer, a timesheet and invoices made from tracked hours; Wave adds accounting and online payments.
+- [Invoice Ninja alternative with no client limit](https://www.involets.com/compare/invoice-ninja): Involets vs Invoice Ninja: free invoicing and time tracking with no client limit, and $6 a month for a company of up to 30 people.
+- [Zoho Invoice alternative for freelancers](https://www.involets.com/compare/zoho-invoice): Involets vs Zoho Invoice: both are free. Involets puts a timer and timesheet first and has a company plan for up to 30 people; Zoho Invoice adds payments and a client portal.
+- [Bonsai alternative: free invoicing and time tracking](https://www.involets.com/compare/bonsai): Involets vs Bonsai: time tracking and invoicing free for one person, and $6 a month for up to 30 people instead of a price per user.
 
 ## Who it is for
 
-- [Freelancers](https://www.involets.com/for/freelancers)
-- [Small agencies and studios](https://www.involets.com/for/agencies)
-- [Consultants](https://www.involets.com/for/consultants)
+- [Free time tracking and invoicing for freelancers](https://www.involets.com/for/freelancers): Track your hours, bill them on branded PDF invoices and see what you really earn per hour. Free for freelancers, with no card and no limits.
+- [Time tracking and invoicing for small agencies](https://www.involets.com/for/agencies): A shared company space for small agencies: track time together, give every project an owner and invoice from everyone’s hours on the studio’s own letterhead. $6 a month for up to 30.
+- [Time tracking and invoicing for consultants](https://www.involets.com/for/consultants): Track billable hours across clients, bill hourly or fixed fees, and send branded PDF invoices with your tax and terms. Free for independent consultants.
+- [Time tracking and invoicing for designers](https://www.involets.com/for/designers): Track design hours and revision rounds, bill fixed-price projects in parts, and send invoices with your own logo and typefaces. Free for freelance designers.
+- [Time tracking and invoicing for developers](https://www.involets.com/for/developers): A keyboard-friendly timer in your Chrome toolbar and Mac menu bar, invoices from tracked hours, and the real rate behind fixed bids. Free for developers.
+- [Time tracking and invoicing for writers](https://www.involets.com/for/writers): Track writing and editing time per client, bill by the hour or a fixed fee per piece, and send branded PDF invoices. Free for freelance writers and editors.
+- [Time tracking and invoicing for translators](https://www.involets.com/for/translators): Track translation and proofreading time per client, bill hourly or a fixed price per job, and invoice in your client’s currency. Free for freelance translators.
+
+## Guides and tools
+
+- [Freelance hourly rate calculator (free)](https://www.involets.com/tools/hourly-rate-calculator): Work out the hourly rate you need from the income you want, your business costs and the hours you can really bill. Free, no sign-up.
+- [Guides: invoicing, rates and billable hours](https://www.involets.com/guides): Practical guides for freelancers: how to invoice, payment terms, chasing late invoices, hourly or fixed price, billable hours and the rate you need.
+- [How to invoice as a freelancer, step by step](https://www.involets.com/guides/how-to-invoice-as-a-freelancer): What a freelance invoice must include, how to number it, when to send it and how to chase it, with a worked example. Plain advice, no jargon.
+- [How to track billable hours accurately](https://www.involets.com/guides/how-to-track-billable-hours): A practical routine for tracking billable hours: what to time, how to name entries, when to check them, and how to turn them into an invoice without guessing.
+- [Billable vs non-billable hours, explained](https://www.involets.com/guides/billable-vs-non-billable-hours): What counts as billable time, what does not, the gray areas to agree with clients, and how your billable share decides the rate you need to charge.
+- [Rounding time for billing: 6 and 15 minute rules](https://www.involets.com/guides/rounding-time-for-billing): How billing increments work, what 6-minute and 15-minute rounding cost over a week, minimum charges, and how to set a rounding rule clients accept.
+- [Effective hourly rate: what you really earn](https://www.involets.com/guides/effective-hourly-rate): Your effective hourly rate is what you billed divided by the hours you worked. How to work it out, why fixed-price work hides it, and how to raise it.
+- [Invoice payment terms: Net 30, due on receipt and more](https://www.involets.com/guides/invoice-payment-terms): What Net 30, Net 15 and due on receipt mean, which payment terms to choose as a freelancer, how to word them on an invoice, and how to get paid sooner.
+- [How to follow up on an unpaid invoice, with templates](https://www.involets.com/guides/how-to-follow-up-on-an-unpaid-invoice): When to chase a late invoice, what to say at each stage, three short email templates, and what to do when a client still does not pay. Polite, firm and specific.
+- [Hourly vs fixed price: how freelancers should charge](https://www.involets.com/guides/hourly-vs-fixed-price): When to charge by the hour and when to quote a fixed price, the risks of each, how to price a fixed bid from your tracked hours, and when a retainer fits better.
 
 ## Help
 
-- [Help centre](https://www.involets.com/help)
-- [Create your account and send your first invoice](https://www.involets.com/help/getting-started)
-- [Start and stop the timer](https://www.involets.com/help/start-and-stop-the-timer)
-- [Create an invoice](https://www.involets.com/help/create-an-invoice)
-- [Start a company](https://www.involets.com/help/start-a-company)
-- [Your company's details](https://www.involets.com/help/company-details)
-- [Invite people to your company](https://www.involets.com/help/invite-people-to-your-company)
-- [Change or cancel the Company plan](https://www.involets.com/help/manage-or-cancel-your-company-plan)
-- [Export your data](https://www.involets.com/help/export-your-data)
+- [Help center: time tracking, invoicing and companies](https://www.involets.com/help): Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the Chrome extension and two-factor.
+- [Get started: account to first invoice](https://www.involets.com/help/getting-started): Sign up, confirm your email, and go from an empty desk to an invoice in three steps. Step-by-step help from the Involets help center.
+- [Find your way around the desk](https://www.involets.com/help/find-your-way-around-the-desk): The menu bar, the dock, windows, widgets, search and the keyboard shortcuts. Step-by-step help from the Involets help center.
+- [Get help from a person](https://www.involets.com/help/contact-support): Open a ticket from the Support app on your desk and follow the reply by email. Step-by-step help from the Involets help center.
+- [Start and stop the timer](https://www.involets.com/help/start-and-stop-the-timer): Where the timer lives, what happens when you start a second one, and how resuming works. Step-by-step help from the Involets help center.
+- [Add time you did not time](https://www.involets.com/help/add-time-by-hand): Type in hours after the fact, in whichever format you think in. Step-by-step help from the Involets help center.
+- [Edit or delete a time entry](https://www.involets.com/help/edit-or-delete-time): Change an entry from its menu in the Timesheet, or from the week grid. Step-by-step help from the Involets help center.
+- [Billable time and rounding](https://www.involets.com/help/billable-time-and-rounding): Choose what new entries start as, and whether the timer rounds to 15 minutes. Step-by-step help from the Involets help center.
+- [Read the timesheet: day, week and month](https://www.involets.com/help/timesheet-views): Three ways to look at your hours, and how to move between weeks and months. Step-by-step help from the Involets help center.
+- [Create a project](https://www.involets.com/help/create-a-project): Hourly or fixed price, a client, a color, and what each choice means for invoices. Step-by-step help from the Involets help center.
+- [Add a client](https://www.involets.com/help/add-a-client): The details a client needs, and where they appear on your invoices. Step-by-step help from the Involets help center.
+- [Archive, delete and restore](https://www.involets.com/help/archive-delete-and-restore): Put finished work away, and get back something you deleted by mistake. Step-by-step help from the Involets help center.
+- [Set up recurring invoices](https://www.involets.com/help/recurring-invoices): Make a recurring project in Involets: a set amount every week, month or few days, with each invoice drafted on the first day of its period for you to review and send.
+- [Create an invoice](https://www.involets.com/help/create-an-invoice): Bill tracked hours or part of a fixed price, add tax, and review. Step-by-step help from the Involets help center.
+- [Invoice numbers, due dates and tax](https://www.involets.com/help/invoice-numbers-and-due-dates): Set your number prefix, the next number, payment terms, tax and footer. Step-by-step help from the Involets help center.
+- [Send an invoice and mark it paid](https://www.involets.com/help/send-an-invoice-and-get-paid): Download the PDF, send it yourself, and keep its status up to date. Step-by-step help from the Involets help center.
+- [Roll back or delete an invoice](https://www.involets.com/help/roll-back-an-invoice): Undo the billing so the hours can be invoiced again, or remove just the document. Step-by-step help from the Involets help center.
+- [Tell clients how to pay you](https://www.involets.com/help/payment-details): Add bank details, PayPal, Wise, Stripe, Payoneer or your own instructions. Step-by-step help from the Involets help center.
+- [Put your brand on your invoices](https://www.involets.com/help/brand-your-invoices): Add your logo, pick an ink color and choose typefaces in Settings, Branding. Step-by-step help from the Involets help center.
+- [What the reports show](https://www.involets.com/help/reports-explained): Billed, unbilled, tracked, effective rate, and the charts underneath. Step-by-step help from the Involets help center.
+- [Export your data](https://www.involets.com/help/export-your-data): Download your time, invoices, projects and clients as CSV files. Step-by-step help from the Involets help center.
+- [Personal and Company plans](https://www.involets.com/help/plans-and-pricing): Personal is free with every feature. The Company plan is $6 a month or $60 a year for every company you run, up to 30 people in each, not per person. What each plan includes and how billing works.
+- [Start a company in Involets](https://www.involets.com/help/start-a-company): Take the Company plan from Settings, Plan, in your personal space, then create a company: a shared space with its own details, branding and invoice numbering.
+- [Your company’s details, branding and payment methods](https://www.involets.com/help/company-details): Each Involets company has its own name, picture, address, contact, tax ID and registration number, printed on its invoices, plus its own branding, payment methods and numbering.
+- [Invite people to your company](https://www.involets.com/help/invite-people-to-your-company): Send an invitation by email, see who has not answered yet, and cancel one. Step-by-step help from the Involets help center.
+- [Join a company you were invited to](https://www.involets.com/help/join-a-company): Accept an invitation from the space menu, free. Step-by-step help from the Involets help center.
+- [Switch between personal and company spaces](https://www.involets.com/help/switch-between-spaces): Move between your personal space and a company’s from the menu bar, and see what changes: which clients, projects, time, invoices and settings you are looking at.
+- [Company roles: owner, admin and member](https://www.involets.com/help/company-roles): Owner, admin and member: who can invite people, remove them, change roles and edit the details of an Involets company, and what every member can do.
+- [Give a project an owner](https://www.involets.com/help/give-a-project-an-owner): Choose the company member a project belongs to, and see who tracked the time. Step-by-step help from the Involets help center.
+- [Change or cancel the Company plan](https://www.involets.com/help/manage-or-cancel-your-company-plan): Switch between monthly and yearly, update your card, see receipts, or cancel. Step-by-step help from the Involets help center.
+- [Leave a company, or remove someone from it](https://www.involets.com/help/leave-or-remove-company-members): Leave a company yourself, or remove someone from yours: what happens to the time, projects and invoices they wrote, and who is allowed to remove whom.
+- [Install apps from the App Store](https://www.involets.com/help/install-apps): Find, install, open and remove the add-on apps and their widgets. Step-by-step help from the Involets help center.
+- [Install and use the Chrome extension](https://www.involets.com/help/use-the-chrome-extension): Put the timer in your toolbar, connect it to your desk, and start it with a shortcut. Step-by-step help from the Involets help center.
+- [Install and use the Mac app](https://www.involets.com/help/use-the-mac-app): Install the Involets Mac app, connect it to your desk without a password, and use the timer from your menu bar: start, stop, add time and see the week.
+- [Turn on two-factor sign-in](https://www.involets.com/help/turn-on-two-factor): Use an authenticator app, keep your recovery codes, and know when a code is asked for. Step-by-step help from the Involets help center.
+- [See your devices and sign them out](https://www.involets.com/help/devices-and-signing-out): See every browser, Chrome extension and Mac app signed in to your Involets account, roughly where each one is, and sign any of them out from Settings.
+- [Change your email address or password](https://www.involets.com/help/change-your-email-or-password): Both are in Settings, and a new email address is confirmed with a code. Step-by-step help from the Involets help center.
+- [Delete your account](https://www.involets.com/help/delete-your-account): Delete your Involets account from Settings: what is removed, why we ask you to type your address, and why to export your data first. It cannot be undone.
+- [Reset a forgotten password](https://www.involets.com/help/reset-your-password): Forgot your Involets password? Ask for an 8-digit code by email on the sign-in screen, type it in, and choose a new password. It takes about a minute.
+- [Support: ask a person, get an answer](https://www.involets.com/support): Help with Involets: open a ticket that a person answers, usually within a working day, or read the answers to the questions people ask most.
 
 ## Legal
 
-- [Privacy policy](https://www.involets.com/privacy)
-- [Terms of service](https://www.involets.com/terms)
+- [Privacy policy: what Involets keeps and why](https://www.involets.com/privacy): What Involets stores, why it stores it, and how to export or delete it. No advertising, no trackers following you around, nothing sold on.
+- [Terms of service](https://www.involets.com/terms): The terms you agree to by using Involets: free for personal use, the Company plan at $6 a month, not per person, and your data is yours.

@@ -131,7 +131,7 @@ function support() {
         <div class="cards" style="grid-template-columns:1fr">
           <div class="card"><span class="icon-tile tint-sky">${icon('life-buoy')}</span><h2 class="card-h">From your desk</h2><p>Open Support on your desk to see every ticket and its replies.</p></div>
           <div class="card"><span class="icon-tile tint-sage">${icon('mail')}</span><h2 class="card-h">By email</h2><p>Write to <a href="mailto:support@involets.com">support@involets.com</a>, or reply to any email we send you and it goes into the same ticket.</p></div>
-          <div class="card"><span class="icon-tile tint-butter">${icon('book-open')}</span><h2 class="card-h">The help centre</h2><p>Step-by-step answers for every part of the desk. <a href="/help">Search the help centre</a>.</p></div>
+          <div class="card"><span class="icon-tile tint-butter">${icon('book-open')}</span><h2 class="card-h">The help center</h2><p>Step-by-step answers for every part of the desk. <a href="/help">Search the help center</a>.</p></div>
         </div>
       </div>
     </div>
@@ -349,7 +349,7 @@ function notFound() {
 <section class="section-tight" style="padding-top:0">
   <div class="wrap">
     <div class="cards four">
-      ${[['/features', 'Features', 'Everything Involets does'], ['/pricing', 'Pricing', 'Free, or $6 a month for your company'], ['/help', 'Help centre', 'Step-by-step answers'], ['/support', 'Support', 'Ask a person']].map(([h, t, d]) => `<a class="card" href="${h}"><h2 class="card-h">${t}</h2><p>${d}</p><span class="go">Go ${arrow()}</span></a>`).join('\n      ')}
+      ${[['/features', 'Features', 'Everything Involets does'], ['/pricing', 'Pricing', 'Free, or $6 a month for your company'], ['/help', 'Help center', 'Step-by-step answers'], ['/support', 'Support', 'Ask a person']].map(([h, t, d]) => `<a class="card" href="${h}"><h2 class="card-h">${t}</h2><p>${d}</p><span class="go">Go ${arrow()}</span></a>`).join('\n      ')}
     </div>
   </div>
 </section>`;

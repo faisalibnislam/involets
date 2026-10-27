@@ -263,6 +263,9 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* Compact, so the live desk below starts well above the fold. */
 .hero-copy .display { font-size: clamp(2.1rem, 4.2vw, 3.25rem); }
+/* The words people search for, inside the h1 so it names what Involets is,
+   drawn as the eyebrow above the headline. */
+.hero-copy .hero-kicker { display: flex; justify-content: center; margin-bottom: var(--space-4); font-family: var(--font-sans); }
 .hero .demo { margin-top: var(--space-8); }
 /* Under the demo: the line that says what it is, and the two ways in. */
 .hero-after { text-align: center; margin-top: var(--space-8); }
