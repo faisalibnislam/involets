@@ -1,10 +1,10 @@
 /* What a Vercel build runs (package.json's vercel-build).
  *
- * With CONVEX_DEPLOY_KEY in the environment — production only, like every
- * other variable here — the Convex functions in convex/ are deployed first,
- * so the site and the functions it calls go out together. Without it (a
- * preview build) that step is skipped, and the preview has no backend, as
- * it never did.
+ * The Convex functions in convex/ are deployed by GitHub now
+ * (.github/workflows/convex.yml), so the deploy key need not be in Vercel's
+ * environment, where the live API could read it. While it still is, this
+ * build deploys them too, first, as it always did; once it is removed from
+ * Vercel that step is skipped, as it always was for a preview.
  *
  * Then the desk's modules, compiled ahead of time (scripts/build-app.mjs), and
  * the extension zip, as before. */

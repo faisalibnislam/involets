@@ -1,0 +1,51 @@
+# Deploys convex/ to the production deployment on every merge to main that
+# touches it.
+#
+# This was a step of the Vercel build until October 2026, which meant the
+# deploy key sat in Vercel's environment, and Vercel hands every variable to
+# the live API as well as to the build: a leak there was a leak of the whole
+# backend. The key is now a GitHub secret (Settings → Secrets and variables →
+# Actions → CONVEX_DEPLOY_KEY), read by this job only, and the API holds the
+# narrow SERVER_SECRET instead (convex/server.ts).
+#
+# The site and the functions now deploy side by side rather than one after
+# the other. A change that needs new functions before the desk can use them
+# still lands safely if the schema step is done first (CLAUDE.md, Shipping:
+# add a field as optional, then use it).
+
+name: Convex
+
+on:
+  push:
+    branches: [main]
+    paths: ['convex/**', 'package.json', 'package-lock.json', '.github/workflows/convex.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, in the order they were merged.
+concurrency:
+  group: convex-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy the functions and the schema
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Deploy
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::warning::No CONVEX_DEPLOY_KEY secret yet; the Vercel build still deploys convex/ while Vercel holds the key."
+            exit 0
+          fi
+          npx convex deploy --yes
