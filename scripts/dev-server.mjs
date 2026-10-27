@@ -9,7 +9,7 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR } from './build-app.mjs';
+import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR, LIBS, libFile } from './build-app.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -178,9 +178,9 @@ const handle = async (req, res) => {
   /* React and the design system's icons, from node_modules, as build-app.mjs
      copies them. */
   const vendor = /^\/app\/vendor\/([\w.-]+)$/.exec(pathname);
-  if (vendor && VENDOR[vendor[1]]) {
+  if (vendor && (VENDOR[vendor[1]] || LIBS[vendor[1]])) {
     res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
-    res.end(await readFile(VENDOR[vendor[1]]));
+    res.end(await readFile(VENDOR[vendor[1]] || await libFile(vendor[1])));
     return;
   }
   if (pathname.startsWith(LUCIDE_PATH) && /^[\w-]+\.svg$/.test(pathname.slice(LUCIDE_PATH.length))) {

@@ -47,6 +47,26 @@ export const VENDOR = {
   'react-dom-18.3.1.production.min.js': path.join(ROOT, 'node_modules/react-dom/umd/react-dom.production.min.js'),
 };
 
+/* The other libraries the pages load, at /app/vendor/ too: the Convex
+   client (the desk and connect.html), the authenticator's QR generator, and
+   pdf-lib with fontkit for the invoice PDF. They came from jsDelivr until
+   October 2026, unchecked, so a change there was code running on the desk.
+   Each name carries the version the pages ask for; the installed package must
+   be that version, or the build fails rather than serving a different one. */
+export const LIBS = {
+  'convex-1.46.0.browser.bundle.js': ['convex', 'dist/browser.bundle.js'],
+  'qrcode-generator-1.4.4.js': ['qrcode-generator', 'qrcode.js'],
+  'pdf-lib-1.17.1.min.js': ['pdf-lib', 'dist/pdf-lib.min.js'],
+  'fontkit-1.1.1.umd.min.js': ['@pdf-lib/fontkit', 'dist/fontkit.umd.min.js'],
+};
+export async function libFile(name) {
+  const [pkg, file] = LIBS[name];
+  const dir = path.join(ROOT, 'node_modules', pkg);
+  const version = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8')).version;
+  if (!name.includes('-' + version + '.')) throw new Error(name + ' is asked for, but ' + pkg + ' ' + version + ' is installed');
+  return path.join(dir, file);
+}
+
 export async function compileJsx(src, file, { minify = true } = {}) {
   const out = await transform(src, {
     loader: 'jsx',
@@ -96,7 +116,8 @@ async function main() {
     if (sri !== m[1]) throw new Error(name + ' in node_modules does not match the integrity support.js pins');
     await writeFile(path.join(APP, 'vendor', name), bytes);
   }
-  console.log(`${Object.keys(VENDOR).length} vendor files copied to public/app/vendor`);
+  for (const name of Object.keys(LIBS)) await copyFile(await libFile(name), path.join(APP, 'vendor', name));
+  console.log(`${Object.keys(VENDOR).length + Object.keys(LIBS).length} vendor files copied to public/app/vendor`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

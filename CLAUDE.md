@@ -115,7 +115,10 @@ you still edit the `.jsx` and open a new tab. `public/app/dist/` is not committe
 a new `.jsx` in `public/app` and an `x-import` naming `./app/dist/<name>.js`. The same script puts
 React (`app/vendor/`, checked against the integrity hashes in `support.js`) and the design system's
 Lucide icons (`app/lucide/<version>/`, which `_ds_bundle.js` asks for) beside them, so nothing on
-the desk's first paint comes from unpkg; the dev server serves both straight from `node_modules`.
+the desk's first paint comes from unpkg; the dev server serves both straight from `node_modules`. Since
+October 2026 the Convex client, `qrcode-generator`, `pdf-lib` and fontkit are there too (`LIBS`, exact
+versions in `package.json` and in the file names, which the build checks); only the invoice PDF's
+Fontsource faces still come from jsDelivr.
 
 **`public/support.js` (the DC runtime) carries local patches,** each marked "Involets patch": the
 helmet manager no longer runs the helmet's scripts a second time, and React is loaded from
