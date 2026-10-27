@@ -1,0 +1,35 @@
+# Known vulnerabilities in what the site and the API run. Every package here is
+# a `dependency` that ships (package.json says why), so all of them are
+# checked. High and critical fail the check; moderate and low are printed.
+#
+# Weekly as well as on every change, because an advisory can be published
+# against a package nobody has touched.
+
+name: Audit
+
+on:
+  push:
+    branches: [main]
+    paths: ['package.json', 'package-lock.json', '.github/workflows/audit.yml']
+  pull_request:
+    paths: ['package.json', 'package-lock.json', '.github/workflows/audit.yml']
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: No high or critical advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Everything, for the record
+        run: npm audit || true
+      - name: High and critical fail
+        run: npm audit --audit-level=high
