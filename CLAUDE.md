@@ -521,7 +521,10 @@ wrong codes rest the factor for fifteen minutes; `twofa:verify` answers a wrong 
 `{ ok: false, error }` rather than throwing, because a throw would roll the count back. A code
 is asked at sign-in only when it looks unusual (`convex/sessions.ts`), and before the acts that
 cannot be undone by the person they are done to: a new password, a new email address, and
-deleting the account (`requireStepUp` in `convex/account.ts`). `IV2FA.useGate()` is kept for its
+deleting the account (`requireStepUp` in `convex/account.ts`). A new password or address also needs the
+current password on any account that has one (`checkCurrent`, five wrong an hour), ends every other
+sign-in (`endOtherSessions` in `convex/sessions.ts`) and is told to the old address by the server;
+turning two-factor on ends every other sign-in too. `IV2FA.useGate()` is kept for its
 callers' shape and no longer asks anything. Recovery codes are ten single-use strings; the console
 can see whether 2FA is on, never the secret.
 

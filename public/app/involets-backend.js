@@ -1564,12 +1564,15 @@ window.IVDB = window.IVDB || {};
        Google may not, and Settings then offers to set one. */
     hasPassword: function () { return !me || me.has_password !== false; },
 
-    /* On a 2FA account, only from a session that has passed a code. Sets a
-       password where the account has none (convex/account.ts). */
-    changePassword: async function (password) {
+    /* On a 2FA account, only from a session that has passed a code; on any
+       account with a password, only with the current one. Sets a password
+       where the account has none (convex/account.ts). A wrong current
+       password is answered, not thrown, so the server can count it. */
+    changePassword: async function (password, current) {
       await ready;
       try {
-        var r = await client.mutation('account:changePassword', { password: password });
+        var r = await client.mutation('account:changePassword', current ? { password: password, current: String(current) } : { password: password });
+        if (r && r.error) return { error: r.error };
         if (me) me.has_password = true;
         bump();
         return { ok: true, created: !!(r && r.created) };
@@ -1580,14 +1583,14 @@ window.IVDB = window.IVDB || {};
 
     /* A code goes to the NEW address, and nothing changes until it comes
        back: confirmEmail spends it. */
-    changeEmail: async function (next) {
+    changeEmail: async function (next, current) {
       await ready;
       var want = norm(next);
       if (!client || !session) return { error: 'You are not signed in.' };
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(want)) return { error: 'That does not look like an email address.' };
       if (want === norm(window.IVDB.auth.email())) return { error: 'That is already your address.' };
       try {
-        var r = await client.action('account:requestEmailChange', { newEmail: want });
+        var r = await client.action('account:requestEmailChange', current ? { newEmail: want, current: String(current) } : { newEmail: want });
         return { sent: r.sent, needsCode: true };
       } catch (e) {
         return codeOf(e) === 'stepup' ? { error: 'stepup' } : { error: said(e, 'That could not be changed.') };

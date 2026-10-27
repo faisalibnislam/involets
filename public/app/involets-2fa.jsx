@@ -629,6 +629,7 @@ function Sessions({ onToast }) {
    and change nothing. With 2FA on it asks for a code first; the API refuses
    otherwise. */
 function PasswordForm({ onToast }) {
+  const [current, setCurrent] = React.useState('');
   const [pw, setPw] = React.useState('');
   const [again, setAgain] = React.useState('');
   const [err, setErr] = React.useState('');
@@ -639,15 +640,17 @@ function PasswordForm({ onToast }) {
   const none = !!(A && A.hasPassword && !A.hasPassword());
 
   const save = () => {
+    if (!none && !current) { setErr('Enter your current password'); return; }
     if (pw.length < 8) { setErr('Eight characters at least'); return; }
     if (pw !== again) { setErr('The two do not match'); return; }
     up.request(none ? 'A password' : 'A new password', () => {
       setBusy(true);
-      AUTH().changePassword(pw).then((r) => {
+      AUTH().changePassword(pw, none ? undefined : current).then((r) => {
         setBusy(false);
         if (r.error) { setErr(r.error === 'stepup' ? 'Enter a code from your app first' : r.error); return; }
-        setPw(''); setAgain(''); setErr('');
-        onToast && onToast({ tone: 'success', message: r.created ? 'Password set. You can sign in with your email too.' : 'Password updated' });
+        setCurrent(''); setPw(''); setAgain(''); setErr('');
+        /* the server ends every other sign-in with the change */
+        onToast && onToast({ tone: 'success', message: r.created ? 'Password set. You can sign in with your email too.' : 'Password updated. Your other devices are signed out.' });
       });
     });
   };
@@ -659,6 +662,11 @@ function PasswordForm({ onToast }) {
           You sign in with Google. Set a password to sign in with your email address too.
         </p>
       ) : null}
+      {none ? null : (
+        <div style={{ maxWidth: 320, marginBottom: 16 }}>
+          <Input id="s-pw-current" type="password" autoComplete="current-password" label="Current password" value={current} onChange={(e) => { setCurrent(e.target.value); setErr(''); }} />
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
         <Input id="s-pw-new" type="password" autoComplete="new-password" label={none ? 'Password' : 'New password'} hint="At least 8 characters" value={pw} error={err || undefined} onChange={(e) => { setPw(e.target.value); setErr(''); }} />
         <Input id="s-pw-conf" type="password" autoComplete="new-password" label={none ? 'Repeat password' : 'Repeat new password'} value={again} onChange={(e) => { setAgain(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />

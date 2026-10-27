@@ -4475,12 +4475,21 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                       them, the screen named an address that cannot sign in. */}
                   <Input id="s-acc-email" label="Email address" defaultValue={signInEmail} />
                 </div>
+                {/* Asked by the server before a code is sent (account.ts);
+                    an account that signs in only with Google has none. */}
+                {window.IVDB && window.IVDB.auth && window.IVDB.auth.hasPassword && window.IVDB.auth.hasPassword() ? (
+                  <div style={{ flex: '1 1 200px' }}>
+                    <Input id="s-acc-email-pw" type="password" autoComplete="current-password" label="Current password" />
+                  </div>
+                ) : null}
                 <Button
                   variant="secondary"
                   size="md"
                   onClick={async () => {
                     const field = document.getElementById('s-acc-email');
                     const want = field ? String(field.value || '').trim() : '';
+                    const pwField = document.getElementById('s-acc-email-pw');
+                    const current = pwField ? String(pwField.value || '') : '';
                     const auth = window.IVDB && window.IVDB.auth;
                     if (!auth || !auth.changeEmail) {
                       /* No backend: this desk has no login to change. */
@@ -4495,7 +4504,11 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                       setEmailStep({ run: () => { if (btn && btn.click) btn.click(); } });
                       return;
                     }
-                    const r = await auth.changeEmail(want);
+                    if (pwField && !current) {
+                      onToast({ tone: 'critical', message: 'Enter your current password to change your address' });
+                      return;
+                    }
+                    const r = await auth.changeEmail(want, current);
                     if (r && r.error) {
                       if (field) field.value = signInEmail;
                       onToast({ tone: 'critical', message: r.error });
@@ -4535,8 +4548,10 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                       }
                       const field = document.getElementById('s-acc-email');
                       if (field) field.value = r.email;
+                      const pwField = document.getElementById('s-acc-email-pw');
+                      if (pwField) pwField.value = '';
                       setEmailCode(null);
-                      onToast({ tone: 'success', message: 'You sign in as ' + r.email + ' now' });
+                      onToast({ tone: 'success', message: 'You sign in as ' + r.email + ' now. Your other devices are signed out.' });
                     }}
                   >Confirm</Button>
                   <Button variant="ghost" size="md" onClick={() => setEmailCode(null)}>Cancel</Button>

@@ -3,7 +3,11 @@
  * Both are acts that cannot be taken back by the person they are done to,
  * so on an account with two-factor they need a session that has passed a
  * code — the rule api/session.js ?action=password kept, because Auth's own
- * update did not ask.
+ * update did not ask. And on every account with a password, they need the
+ * current one (October 2026): without it, anybody holding a session — a
+ * borrowed laptop, a stolen token — could set a password of their own and
+ * keep the account for good. Either change then ends every other sign-in and
+ * tells the person by email, from here, not from the desk that asked.
  *
  * The email moves only once a code sent to the NEW address comes back,
  * which is what Supabase's link did: a typo, or an address somebody else
@@ -17,12 +21,49 @@ import { internal } from "./_generated/api";
 import bcrypt from "bcryptjs";
 import { requireTrusted, hasMfa, sha256, type Caller } from "./lib/access";
 import { sendMail } from "./lib/mail";
+import { endOtherSessions } from "./sessions";
+import { queueMail } from "./mail";
 import { AUTH_MAIL } from "../api/_lib/auth-mail.js";
 
 const CHANGE_LIFE_MS = 60 * 60 * 1000;
 /* Codes sent to new addresses, per account per hour: each one is a message
    to an address the requester typed, so it is not left unlimited. */
 const CHANGES_PER_HOUR = 5;
+/* Wrong current passwords, per account per hour. A session is already
+   signed in, but the password is what this check protects, so guessing it
+   from a held session is not left open either. */
+const WRONG_CURRENT_PER_HOUR = 5;
+
+/* The current password, where the account has one. Null when it is right
+   or there is none to ask for (an account that came in with Google sets its
+   first password here); otherwise what to say. A wrong one is COUNTED and
+   answered, not thrown, so the caller must commit the count: a throw would
+   roll it back and the limit never arrive. A missing one is thrown, which
+   is also what a phone app too old to send it hears. */
+async function checkCurrent(ctx: MutationCtx, who: Caller, current: string | undefined): Promise<string | null> {
+  const account = await ctx.db
+    .query("authAccounts")
+    .withIndex("userIdAndProvider", (q) => q.eq("userId", who.userId).eq("provider", "password"))
+    .first();
+  if (!account) return null;
+  if (!current) throw new ConvexError({ code: "current", message: "Enter your current password." });
+  const name = `wrong-current:${who.userId}:${Math.floor(Date.now() / 3600000)}`;
+  const wrong = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", name)).first();
+  if ((wrong?.value ?? 0) >= WRONG_CURRENT_PER_HOUR) {
+    return "Too many wrong passwords. Try again in an hour, or reset it from the sign-in screen.";
+  }
+  if (account.secret && bcrypt.compareSync(current, account.secret)) return null;
+  if (wrong) await ctx.db.patch(wrong._id, { value: wrong.value + 1 });
+  else await ctx.db.insert("counters", { name, value: 1 });
+  return "That is not your current password.";
+}
+
+/* Told by the server, to the address the account had: an attacker's desk
+   would simply not send it. */
+async function tellOwner(ctx: MutationCtx, who: Caller, to: string, subject: string, lines: string[]) {
+  if (!to) return;
+  await queueMail(ctx, { to: to.toLowerCase(), name: who.user.name ?? "", kind: "security", subject, lines });
+}
 
 async function requireStepUp(ctx: MutationCtx, who: Caller) {
   if (!(await hasMfa(ctx, who.userId))) return;
@@ -34,11 +75,14 @@ async function requireStepUp(ctx: MutationCtx, who: Caller) {
 }
 
 export const changePassword = mutation({
-  args: { password: v.string() },
-  handler: async (ctx, { password }) => {
+  args: { password: v.string(), current: v.optional(v.string()) },
+  handler: async (ctx, { password, current }) => {
     const who = await requireTrusted(ctx);
     if (password.length < 8) throw new ConvexError("Use at least 8 characters.");
     await requireStepUp(ctx, who);
+    const wrong = await checkCurrent(ctx, who, current);
+    if (wrong) return { ok: false, error: wrong };
+    const ended = await endOtherSessions(ctx, who);
     const account = await ctx.db
       .query("authAccounts")
       .withIndex("userIdAndProvider", (q) => q.eq("userId", who.userId).eq("provider", "password"))
@@ -47,6 +91,10 @@ export const changePassword = mutation({
     const secret = bcrypt.hashSync(password, 10);
     if (account) {
       await ctx.db.patch(account._id, { secret });
+      await tellOwner(ctx, who, who.user.email ?? "", "Your password was changed", [
+        "The password for your Involets account was just changed" + (ended ? ", and every other device was signed out." : "."),
+        "If this was not you, reset your password from the sign-in screen now and write to support.",
+      ]);
       return { ok: true };
     }
     /* An account that came in with Google has no password yet: this makes
@@ -60,6 +108,10 @@ export const changePassword = mutation({
       .first();
     if (taken) throw new ConvexError("Another account already signs in with this address.");
     await ctx.db.insert("authAccounts", { userId: who.userId, provider: "password", providerAccountId: email, secret, emailVerified: email });
+    await tellOwner(ctx, who, email, "A password was added to your account", [
+      "Your Involets account can now be signed in to with your email address and a password, as well as with Google.",
+      "If this was not you, reset the password from the sign-in screen now and write to support.",
+    ]);
     return { ok: true, created: true };
   },
 });
@@ -72,10 +124,12 @@ function eightDigits(): string {
 
 /* Checks and records the change, as the caller. */
 export const stageEmailChange = internalMutation({
-  args: { newEmail: v.string(), codeHash: v.string() },
-  handler: async (ctx, { newEmail, codeHash }) => {
+  args: { newEmail: v.string(), codeHash: v.string(), current: v.optional(v.string()) },
+  handler: async (ctx, { newEmail, codeHash, current }): Promise<{ name: string; email: string } | { error: string }> => {
     const who = await requireTrusted(ctx);
     await requireStepUp(ctx, who);
+    const wrong = await checkCurrent(ctx, who, current);
+    if (wrong) return { error: wrong };
     const want = newEmail.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(want)) throw new ConvexError("That does not look like an email address.");
     if (want === (who.user.email ?? "").toLowerCase()) throw new ConvexError("That is already your address.");
@@ -98,13 +152,16 @@ export const stageEmailChange = internalMutation({
 /* An action, because sending mail reaches the network. The code is made
    here, only its hash is stored, and it goes to the new address. */
 export const requestEmailChange = action({
-  args: { newEmail: v.string() },
-  handler: async (ctx, { newEmail }): Promise<{ sent: string }> => {
+  args: { newEmail: v.string(), current: v.optional(v.string()) },
+  handler: async (ctx, { newEmail, current }): Promise<{ sent: string }> => {
     const code = eightDigits();
-    const staged: { name: string; email: string } = await ctx.runMutation(internal.account.stageEmailChange, {
+    const staged: { name: string; email: string } | { error: string } = await ctx.runMutation(internal.account.stageEmailChange, {
       newEmail,
       codeHash: await sha256(code),
+      current,
     });
+    /* thrown here, after the mutation has kept its count of wrong ones */
+    if ("error" in staged) throw new ConvexError({ code: "current", message: staged.error });
     await sendMail({
       to: staged.email,
       name: staged.name,
@@ -150,6 +207,11 @@ export const confirmEmailChange = mutation({
       await ctx.db.patch(biz._id, { email: pending.newEmail, updatedAt: now });
     }
     await ctx.db.delete(pending._id);
+    const ended = await endOtherSessions(ctx, who);
+    await tellOwner(ctx, who, who.user.email ?? "", "Your sign-in address was changed", [
+      `Your Involets account now signs in as ${pending.newEmail}` + (ended ? ", and every other device was signed out." : "."),
+      "If this was not you, write to support from this address straight away.",
+    ]);
     return { email: pending.newEmail };
   },
 });

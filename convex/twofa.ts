@@ -17,6 +17,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireUser, requireTrusted, isStaff, sha256, sawCountry, type Caller } from "./lib/access";
 import { newSecret, matchStep, otpauthUri } from "./lib/totp";
+import { endOtherSessions } from "./sessions";
 
 const TRUST_MS = 30 * 24 * 60 * 60 * 1000;
 /* Wrong codes allowed in a row before the factor rests for LOCK_MS. Three
@@ -169,6 +170,12 @@ export const confirm = mutation({
     await ctx.db.patch(factorId, { status: "verified", verifiedAt: now, lastStep: step });
     await ctx.db.patch(who.userId, { twofaOn: true, twofaSince: now, twofaResetAt: undefined });
     await markPassed(ctx, who);
+    /* Every session made before this was trusted because the account had
+       no authenticator, and that trust is sticky (sessions.register keeps
+       `verified`). Turning two-factor on is often the answer to "somebody
+       else is in my account", so the other sessions end here, the Mac app's
+       and the extension's included; they connect again from this desk. */
+    await endOtherSessions(ctx, who);
     return { codes: await replaceCodes(ctx, who.userId) };
   },
 });

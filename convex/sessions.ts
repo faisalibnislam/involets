@@ -14,7 +14,7 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { caller, hasMfa, requireTrusted, sawCountry } from "./lib/access";
+import { caller, hasMfa, requireTrusted, sawCountry, type Caller } from "./lib/access";
 
 const COUNTRY_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -134,7 +134,7 @@ export const mine = query({
 /* A session ended here is gone on its next request: every public function
    checks that its session still exists (lib/access.ts), and its refresh
    tokens go with it, so it cannot get another. */
-async function endSession(ctx: MutationCtx, sessionId: Id<"authSessions">) {
+export async function endSession(ctx: MutationCtx, sessionId: Id<"authSessions">) {
   const tokens = await ctx.db
     .query("authRefreshTokens")
     .withIndex("sessionId", (q) => q.eq("sessionId", sessionId))
@@ -143,6 +143,23 @@ async function endSession(ctx: MutationCtx, sessionId: Id<"authSessions">) {
   const meta = await ctx.db.query("sessionMeta").withIndex("by_session", (q) => q.eq("sessionId", sessionId)).collect();
   for (const m of meta) await ctx.db.delete(m._id);
   await ctx.db.delete(sessionId);
+}
+
+/* Every sign-in of this account but the one asking: after a new password,
+   a new address or two-factor turned on, a session somebody else may hold
+   must not outlive the change that was made to shut them out. */
+export async function endOtherSessions(ctx: MutationCtx, who: Caller): Promise<number> {
+  const sessions = await ctx.db
+    .query("authSessions")
+    .withIndex("userId", (q) => q.eq("userId", who.userId))
+    .collect();
+  let n = 0;
+  for (const s of sessions) {
+    if (s._id === who.sessionId) continue;
+    await endSession(ctx, s._id);
+    n += 1;
+  }
+  return n;
 }
 
 export const end = mutation({
@@ -161,16 +178,6 @@ export const endOthers = mutation({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
-    const sessions = await ctx.db
-      .query("authSessions")
-      .withIndex("userId", (q) => q.eq("userId", who.userId))
-      .collect();
-    let n = 0;
-    for (const s of sessions) {
-      if (s._id === who.sessionId) continue;
-      await endSession(ctx, s._id);
-      n += 1;
-    }
-    return { ended: n };
+    return { ended: await endOtherSessions(ctx, who) };
   },
 });
