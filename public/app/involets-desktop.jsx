@@ -169,23 +169,32 @@ const folders = () => (window.IVC && window.IVC.FOLDER_COLOURS) || [];
 const folderHex = (id) => (window.IVC && window.IVC.folderHex ? window.IVC.folderHex(id) : '#B0E1F5');
 const randomFolder = () => (window.IVC && window.IVC.randomFolder ? window.IVC.randomFolder() : 'sky');
 
-/* The wallpapers are photographs, in app/wallpapers. Today there is one,
-   Involets Bliss (its id is still the file's name, which saved desks carry).
-   Adding another is a file there, a line here, and its picture in app.html's
-   power-on screen. `ground` is the colour behind the photo while it loads,
-   taken from the photo's own sky. A new desk, or one saved with a wallpaper
-   that is no longer offered (Meadow, Hills and Blue hills went in October
-   2026), gets the default. */
+/* The wallpapers are photographs, in app/wallpapers. Involets Bliss is the
+   default (its id is still the file's name, which saved desks carry); the
+   other four came in October 2026 as 6K WebP and are served as they came on
+   a desktop, with a 4K WebP cut for tablets and phones. Adding another is
+   its cuts there, a line here, and its line in app.html's power-on script
+   (PAPERS). `ground` is the colour behind the photo while it loads, taken
+   from the photo itself; `edges` are the colours Safari paints its bars
+   with on a phone (see .iv-edge in app.html), measured from the 4K cut at
+   390x844. A new desk, or one saved with a wallpaper that is no longer
+   offered (Meadow, Hills and Blue hills went in October 2026), gets the
+   default. */
+const wallCuts = (id) => ({ desk: 'app/wallpapers/' + id + '-6k.webp', small: 'app/wallpapers/' + id + '-4k.webp', thumb: 'app/wallpapers/' + id + '-thumb.jpg' });
 const WALLPAPERS = [
   { id: 'bliss-mls-1', label: 'Involets Bliss', src: 'app/wallpapers/bliss-mls-1-6k.jpg', ground: 'linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)', isDefault: true,
-    cuts: { desk: 'app/wallpapers/bliss-mls-1-6k.jpg', small: 'app/wallpapers/bliss-mls-1-4k.jpg', thumb: 'app/wallpapers/bliss-mls-1-thumb.jpg' }, avif: true },
+    cuts: { desk: 'app/wallpapers/bliss-mls-1-6k.jpg', small: 'app/wallpapers/bliss-mls-1-4k.jpg', thumb: 'app/wallpapers/bliss-mls-1-thumb.jpg' }, avif: true, edges: { top: '#50BCF6', foot: '#73A539' } },
+  { id: 'dreamy-hills', label: 'Dreamy hills', src: wallCuts('dreamy-hills').desk, cuts: wallCuts('dreamy-hills'), ground: 'linear-gradient(180deg, #43BBFD 0%, #64BCB4 70%, #2A9C95 100%)', edges: { top: '#3AB9FE', foot: '#1588BF' } },
+  { id: 'misty-mountains', label: 'Misty mountains', src: wallCuts('misty-mountains').desk, cuts: wallCuts('misty-mountains'), ground: 'linear-gradient(180deg, #4CB5FE 0%, #99D1EF 70%, #ADD5F8 100%)', edges: { top: '#49B3FE', foot: '#CAE1F7' } },
+  { id: 'serene-hills', label: 'Serene hills', src: wallCuts('serene-hills').desk, cuts: wallCuts('serene-hills'), ground: 'linear-gradient(180deg, #36AFFD 0%, #88BE64 70%, #599210 100%)', edges: { top: '#37AEFD', foot: '#5F9613' } },
+  { id: 'sunny-hills', label: 'Sunny hills', src: wallCuts('sunny-hills').desk, cuts: wallCuts('sunny-hills'), ground: 'linear-gradient(180deg, #26A8FE 0%, #619E3C 70%, #75A411 100%)', edges: { top: '#27A7FE', foot: '#82AF11' } },
 ];
 const DEFAULT_WALL = WALLPAPERS.filter((w) => w.isDefault)[0] || WALLPAPERS[0];
 
 /* The photo is anchored to the foot of the desk so the hills stay in view at
    any window shape. The same layers render the desktop and the chooser's
    thumbnails, so a preview cannot drift. */
-/* A wallpaper with `cuts` comes in sizes made from its original: 6K (6144px)
+/* A wallpaper with `cuts` comes in sizes made from its original: 6K (about 6144px)
    for a desktop, 4K for a tablet or phone, and a small one for a preview
    (the chooser's tiles, the console). Whether this is a desktop is a fact
    about the screen, read once. */
@@ -2114,6 +2123,14 @@ function Desk(props) {
   /* the dock only ever shows what this account may open */
   const dockShown = dock.filter((id) => STAFF_ONLY.indexOf(id) === -1 || !!staffRole);
   const wall = WALLPAPERS.filter((w) => w.id === paper)[0] || DEFAULT_WALL;
+  /* The phone's page behind the desk and Safari's two bars follow the
+     wallpaper: app.html reads these three off the root (.iv-edge). */
+  React.useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--iv-wall-phone', wallImage({ ...wall, cuts: { ...wall.cuts, desk: wall.cuts.small } }));
+    root.setProperty('--iv-edge-top', wall.edges.top);
+    root.setProperty('--iv-edge-foot', wall.edges.foot);
+  }, [wall.id]);
 
   /* Notifications: the four things that would actually make a freelancer act,
      each one opening the record it is about. */

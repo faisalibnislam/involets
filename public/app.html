@@ -268,15 +268,29 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
      so the hand-over is one picture continuing, not two cut together. */
   var inDemo = /[?&]demo(=|&|$)/.test(location.search);
   if (inDemo || /[?&]store(=|&|$)/.test(location.search)) document.documentElement.classList.add('on-site');
+  /* the power-on screen shows the wallpaper the desk will open on, signed
+     in or not. Bliss is already the screen's own picture; another one saved
+     on this browser (involet.desktop.v7, `paper`) replaces it, with the cut
+     and the ground the desk uses (WALLPAPERS in involets-desktop.jsx) */
+  var PAPERS = {
+    'dreamy-hills': '#43BBFD 0%, #64BCB4 70%, #2A9C95 100%',
+    'misty-mountains': '#4CB5FE 0%, #99D1EF 70%, #ADD5F8 100%',
+    'serene-hills': '#36AFFD 0%, #88BE64 70%, #599210 100%',
+    'sunny-hills': '#26A8FE 0%, #619E3C 70%, #75A411 100%'
+  };
+  var paper = '';
+  try { paper = (JSON.parse(localStorage.getItem('involet.desktop.v7') || 'null') || {}).paper || ''; } catch (e) {}
+  var paperWall = !inDemo && PAPERS[paper] && first.querySelector('.wall');
+  if (paperWall) {
+    var big = window.matchMedia && window.matchMedia('(pointer: fine) and (min-width: 1024px)').matches;
+    paperWall.style.backgroundImage = 'url("app/wallpapers/' + paper + (big ? '-6k' : '-4k') + '.webp"), linear-gradient(180deg, ' + PAPERS[paper] + ')';
+  }
   if (signedIn || inDemo) {
     if (inDemo) {
       first.classList.add('is-demo');
       var demoWall = first.querySelector('.wall');
       if (demoWall) demoWall.style.backgroundImage = 'url("app/wallpapers/bliss-mls-1-4k.jpg"), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)';
     }
-    /* the power-on screen shows the wallpaper the desk will open on: there
-       is only Involets Bliss (involets-desktop.jsx, WALLPAPERS), which is
-       already the screen's own picture */
     run(first, ENTRY);
   } else {
     first.classList.add('is-out');
@@ -1516,18 +1530,21 @@ section > div > header { position: relative; z-index: 20; }
    wallpaper, so nothing shows. With an app open the screen is paper, and
    so are both strips. Behind them the page is the wallpaper too, for the
    moments Safari does draw past the desk (overscroll, the toolbar
-   collapsing). */
+   collapsing). Those colours and that picture are Bliss's; once the desk is
+   up it sets --iv-wall-phone, --iv-edge-top and --iv-edge-foot from the
+   wallpaper chosen (WALLPAPERS in involets-desktop.jsx, its `edges`). */
 .iv-edge { display: none; }
 @media (max-width: 560px) {
   html {
     background: url("app/wallpapers/bliss-mls-1-4k.jpg") center bottom / cover no-repeat, linear-gradient(180deg, #50BCF6 0%, #8FD0F5 70%, #73A539 100%);
     background-image: image-set(url("app/wallpapers/bliss-mls-1-4k.avif") type("image/avif"), url("app/wallpapers/bliss-mls-1-4k.jpg") type("image/jpeg")), linear-gradient(180deg, #50BCF6 0%, #8FD0F5 70%, #73A539 100%);
-    background-color: #50BCF6;
+    background-color: var(--iv-edge-top, #50BCF6);
   }
+  html[style*="--iv-wall-phone"] { background-image: var(--iv-wall-phone); }
   body { background: transparent; }
   .iv-edge { display: block; position: fixed; left: 0; right: 0; z-index: 2147482000; pointer-events: none; }
-  .iv-edge-top { top: 0; height: max(1px, env(safe-area-inset-top, 0px)); background: #50BCF6; }
-  .iv-edge-foot { bottom: 0; height: 1px; background: #73A539; }
+  .iv-edge-top { top: 0; height: max(1px, env(safe-area-inset-top, 0px)); background: var(--iv-edge-top, #50BCF6); }
+  .iv-edge-foot { bottom: 0; height: 1px; background: var(--iv-edge-foot, #73A539); }
   html:has([data-phone-app-view]) .iv-edge-top,
   html:has([data-phone-app-view]) .iv-edge-foot { background: var(--bg-page); }
   html:has([data-phone-app-view]) { background-color: var(--bg-page); }

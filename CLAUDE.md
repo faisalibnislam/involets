@@ -318,14 +318,19 @@ by `scripts/build-site.mjs`). Change the look there, not per document.
   swatch from those same tokens, never the full-strength `hex`. The folder red is warmer than
   `--p-red`. Deep blue went with the one-blue rule and resolves to Blue; older ids resolve through
   `FOLDER_ALIAS` as projects load.
-- The wallpaper is one photograph, **Involets Bliss** (id `bliss-mls-1`, the files' name, which
+- The default wallpaper is one photograph, **Involets Bliss** (id `bliss-mls-1`, the files' name, which
   saved desks carry), in `app/wallpapers`, served in cuts from its 11520px original: 6K for desktops,
   4K for tablets and phones, and 1280px for previews (`cuts` and `wallSrc`), listed in `WALLPAPERS`
   in `involets-desktop.jsx`. The 6K and 4K cuts also exist as AVIF (`sips -s format avif`, about a
   third of the bytes), offered with the JPEG through `image-set()` (`wallImage`, and the power-on
-  and phone backgrounds in `app.html`); a re-cut needs both. Meadow, Hills and Blue hills were removed in October 2026; a desk saved
-  with one opens on the default. The power-on screen in `app.html` starts on the same picture. The
-  interface's colours do not follow the wallpaper.
+  and phone backgrounds in `app.html`); a re-cut needs both. Four more came in October 2026 (Dreamy
+  hills, Misty mountains, Serene hills, Sunny hills): their 6K WebP is the file as delivered, never
+  re-encoded, with a 4K WebP (`cwebp -q 92`) for tablets and phones and a 1280px JPEG preview. Each
+  wallpaper carries `ground` and the phone's `edges`, measured from its 4K cut; the desk hands them
+  to `app.html` as `--iv-wall-phone`, `--iv-edge-top` and `--iv-edge-foot`, and the power-on script
+  (`PAPERS`) opens on the one saved in `involet.desktop.v7`. Meadow, Hills and Blue hills were removed
+  in October 2026; a desk saved with one opens on the default. The interface's colours do not follow
+  the wallpaper.
 - **The power-on screen** (`#iv-boot` in `app.html`) is plain HTML, CSS and a small script in the
   page, so it is the first paint, before any module compiles. It always plays in full: ten steps,
   each lit only once the module it names has arrived and at least 320ms after the last. It is
@@ -347,8 +352,8 @@ and the menus that open from it hang below it (`[data-phone-bar]` in `app.html`)
 and no widgets**: the dock sat under Safari's floating toolbar, and an app's widget floated over every
 screen; the App Store does not mention widgets there either. Safari 26 fills its status bar and toolbar with
 one solid colour sampled from a fixed element at that edge, so `app.html` keeps two invisible strips there
-(`.iv-edge`) in the wallpaper's own edge colours, sky `#50BCF6` and grass `#73A539`, paper when an app is
-open. Re-measure both if the wallpaper changes. Because the screens are the desk's own, the phone has
+(`.iv-edge`) in the chosen wallpaper's own edge colours (its `edges`; Bliss's sky `#50BCF6` and grass
+`#73A539` until the desk is up), paper when an app is open. Re-measure them if a wallpaper changes. Because the screens are the desk's own, the phone has
 every feature the desk has. Screens adapt with `window.usePhone()` (`involets-screens.jsx`): `ScreenHeader`
 drops the title and back button the phone header already shows (`keepBack` keeps a back that header does
 not know, as in the App Store), Settings becomes a list that opens one section at a time, the App Store's
