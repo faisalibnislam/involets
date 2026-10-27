@@ -156,6 +156,14 @@ how to test an update locally.
 
 ## The phone apps
 
+**Paused, all of them (27 October 2026).** The iPhone and iPad app and the Android app are on hold until the
+owner picks them up again. Until then: no work in `ios/` or `android/` unless asked for by name, no builds,
+no TestFlight or Play uploads, and a release ships the desk, the Mac app and the extension only.
+`scripts/version.mjs` still writes the number into both projects so they are in step when work resumes.
+Changes to the desk's records or to `background.js` are not mirrored into `Desk.swift` or the native
+`Client`s meanwhile: note each one in the commit message, so resuming starts with a list of what to carry over.
+The rest of this section describes the apps as they stood when paused.
+
 `ios/` (SwiftUI, iPhone and iPad, iOS 17+) and `android/` (Kotlin and Compose, Android 8+), both
 `com.airlystudio.involets`. Android is the timer and nothing the Chrome extension does not do (paused,
 October 2026). **Since 1.14.00 the iPhone and iPad app is the desk's phone home, native**: the wallpaper,
@@ -731,7 +739,8 @@ build numbers are the time of the build and only go up.
 **Releases, not pushes.** Desk changes deploy as they are ready without a new number. When the
 owner calls a release, the number goes up once and all five platforms ship with it together: the
 desk deploys, the Mac download is rebuilt, the extension is packaged for the owner to upload, and
-the iPhone and Android builds go to TestFlight and Play (asking before each upload).
+the iPhone and Android builds go to TestFlight and Play (asking before each upload). While the phone
+apps are paused (see "The phone apps"), it is three: the desk, the Mac app and the extension.
 
 **Batch changes; push only when asked.** Every push builds a Vercel preview and every merge to
 `main` builds production, and the account is on the free plan's 100-deployments-a-day limit.
