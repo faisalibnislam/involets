@@ -40,7 +40,7 @@ import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials"
 import { createAccount } from "@convex-dev/auth/server";
 import { verifyAppleIdentity } from "./lib/apple";
 import Google from "@auth/core/providers/google";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, ActionCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import bcrypt from "bcryptjs";
 import { internal } from "./_generated/api";
@@ -67,9 +67,12 @@ function byEmail(kind: "verify" | "reset") {
     async generateVerificationToken() {
       return code();
     },
-    async sendVerificationRequest({ identifier: email, token }, ctx) {
+    /* Convex Auth passes its action context second; @auth/core's type does
+       not say so, hence optional here. */
+    async sendVerificationRequest({ identifier: email, token }: { identifier: string; token: string }, ctx?: ActionCtx) {
       /* five codes an hour per address, so the form cannot be used to fill
          somebody's inbox (convex/lib/limits.ts) */
+      if (!ctx) throw new Error("sign-in codes need the action context to count them");
       await ctx.runMutation(internal.limits.spend, {
         name: `auth-${kind}:${String(email).toLowerCase()}`, limit: LIMITS[kind === "verify" ? "auth-verify" : "auth-reset"],
         message: "That is a lot of codes in one hour. Try again a little later.",
