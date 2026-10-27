@@ -810,6 +810,62 @@ function contactFor(projectId) {
   const owner = proj && proj.owner && people.some((x) => x.id === proj.owner) ? proj.owner : '';
   return contactById(owner || myId()) || (people[0] ? contactById(people[0].id) : null);
 }
+/* WHO AN INVOICE IS FOR, INSIDE THE COMPANY: its contact person, the copy it
+   keeps. An invoice made before invoices named one has none stored, and
+   shows its project's owner instead (the default every new invoice takes),
+   for display only: nothing is written to it, so a sent invoice and its PDF
+   stay as they went. Null outside a company, or with nobody to show. */
+function invoicePerson(inv) {
+  if (!db().team || !inv) return null;
+  const people = db().people || [];
+  if (inv.contact && inv.contact.id) {
+    const p = people.filter((x) => x.id === inv.contact.id)[0];
+    return { person: p || { id: inv.contact.id, name: inv.contact.name, email: inv.contact.email }, stored: true };
+  }
+  const IV = window.IV || {};
+  let pid = inv.projectId;
+  if (!pid) {
+    /* by name only when exactly one project has it, as the store does */
+    const named = (IV.projectsAll || IV.projects || []).filter((x) => x.name === inv.project);
+    pid = named.length === 1 ? named[0].id : '';
+  }
+  const proj = pid ? (IV.projectsAll || IV.projects || []).filter((x) => x.id === pid)[0] : null;
+  const p = proj && proj.owner ? people.filter((x) => x.id === proj.owner)[0] : null;
+  return p ? { person: p, stored: false } : null;
+}
+
+/* That person as a face, for the invoice row: ringed in white like the
+   owner on a folder, the name on hover. */
+function InvoicePersonFace({ invoice, size }) {
+  const who = invoicePerson(invoice);
+  if (!who) return null;
+  const name = who.person.name || who.person.email || '';
+  return (
+    <span title={(who.stored ? 'Contact person: ' : 'Project owner: ') + name}
+      style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 1.5px var(--p-white)' }}>
+      <Face person={who.person} size={size || 22} />
+    </span>
+  );
+}
+
+/* A project changing hands takes its drafts with it: every draft still
+   naming the old owner names the new one. A draft where somebody else was
+   picked on purpose, and every invoice already sent, keep theirs. */
+function draftsFollowOwner(projectId, from, to) {
+  const IV = window.IV || {};
+  if (!db().team || !projectId || !to || from === to || !IV.setInvoiceContact) return 0;
+  const c = contactById(to);
+  if (!c) return 0;
+  let n = 0;
+  (IV.invoices || []).forEach((inv) => {
+    if (inv.status !== 'draft' || inv.projectId !== projectId) return;
+    if (!inv.contact || inv.contact.id !== from) return;
+    IV.setInvoiceContact(inv.id, c);
+    n += 1;
+  });
+  return n;
+}
+
 /* The two lines a contact prints: "Name · Designation" and "email · phone". */
 function contactLines(c) {
   if (!c) return [];
@@ -1049,7 +1105,7 @@ function MemberEmpty({ what, icon }) {
 }
 
 Object.assign(window.IVTEAM, {
-  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, DeleteCompany, ContactPicker, contactFor, contactById, contactLines, OwnerSelect, OwnerBadge, OwnerFace, AuthorFace, InactiveNote, Face,
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, DeleteCompany, ContactPicker, contactFor, contactById, contactLines, invoicePerson, InvoicePersonFace, draftsFollowOwner, OwnerSelect, OwnerBadge, OwnerFace, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
   useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,

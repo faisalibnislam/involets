@@ -696,7 +696,8 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
                 <SectionHead title="Needs attention" action={<Link variant="standalone" iconRight="arrow-right" onClick={() => onView('invoices')}>All invoices</Link>} />
                 <Card padding="none" style={{ overflow: 'hidden', marginBottom: 26 }}>
                   {needsAttention.map((i) => (
-                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status}
+                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined}
+                  person={window.IVTEAM && window.IVTEAM.InvoicePersonFace ? window.IVTEAM.InvoicePersonFace({ invoice: i }) || undefined : undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status}
                       daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total}
                       onOpen={() => onOpenInvoice(i)} />
                   ))}
@@ -2262,7 +2263,8 @@ function ProjectDetailBody({ project, onEditProject, onDuplicate, onMove, onAssi
               invoices.length ? (
                 <Card padding="none" style={{ overflow: 'hidden' }}>
                   {invoices.map((i) => (
-                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />
+                    <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined}
+                  person={window.IVTEAM && window.IVTEAM.InvoicePersonFace ? window.IVTEAM.InvoicePersonFace({ invoice: i }) || undefined : undefined} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />
                   ))}
                 </Card>
               ) : (
@@ -2585,7 +2587,8 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
             ) : tab === 'invoices' ? (
               invoices.length ? (
                 <Card padding="none" style={{ overflow: 'hidden' }}>
-                  {invoices.map((i) => <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />)}
+                  {invoices.map((i) => <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined}
+                  person={window.IVTEAM && window.IVTEAM.InvoicePersonFace ? window.IVTEAM.InvoicePersonFace({ invoice: i }) || undefined : undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status} daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} amount={i.total} onOpen={() => onOpenInvoice(i)} />)}
                 </Card>
               ) : <EmptyState icon="file-text" tint="sky" title="No invoices yet" />
             ) : (
@@ -2783,7 +2786,8 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
                 onPointerDown={(e) => { if (e.button === 1) e.preventDefault(); }}
                 style={{ position: 'relative', display: 'block' }}
               >
-                      <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status}
+                      <InvoiceRow key={i.id} number={i.id} client={i.client} logo={(window.IV.clientById && window.IV.clientById(i.clientId) || {}).logo || undefined}
+                  person={window.IVTEAM && window.IVTEAM.InvoicePersonFace ? window.IVTEAM.InvoicePersonFace({ invoice: i }) || undefined : undefined} project={window.IV.invoiceProjectLine ? window.IV.invoiceProjectLine(i) : i.project} status={i.status}
                 daysOverdue={i.daysOverdue} dueInDays={i.dueInDays} issued={i.issued} due={i.due} amount={i.total}
                 onOpen={() => onOpenInvoice(i)} onMarkPaid={() => onMarkPaid && onMarkPaid(i)}
                 onDelete={() => onDelete && onDelete(i)} />
@@ -3445,10 +3449,27 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
             <Card padding="md">
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-label-sm)', letterSpacing: 'var(--ls-label-sm)', textTransform: 'uppercase', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)', marginBottom: 10 }}>Contact person</div>
               {/* changeable while it is a draft; once sent it says what the client was sent */}
-              <window.IVTEAM.ContactPicker id="pv-contact" value={inv.contact || null}
-                readOnly={inv.status !== 'draft'}
-                onChange={(c) => { if (IV.setInvoiceContact) IV.setInvoiceContact(inv.id, c); }}
-                hint={inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : (!inv.contact ? 'Nobody is named yet. Pick who the client should ask.' : null)} />
+              {(() => {
+                /* An invoice with no contact stored (made before invoices
+                   named one) shows its project's owner, for display only:
+                   nothing is written to it, and only a stored contact prints. */
+                const T = window.IVTEAM;
+                const who = !inv.contact && T.invoicePerson ? T.invoicePerson(inv) : null;
+                const shown = inv.contact || (who && T.contactById ? T.contactById(who.person.id) : null);
+                const hint = inv.contact
+                  ? (inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : null)
+                  : shown
+                    ? (inv.status !== 'draft'
+                      ? 'The project\u2019s owner. This invoice was made before invoices named a contact person, so none prints on it.'
+                      : 'The project\u2019s owner, until you pick someone. It prints once picked.')
+                    : (inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : 'Nobody is named yet. Pick who the client should ask.');
+                return (
+                  <T.ContactPicker id="pv-contact" value={shown || null}
+                    readOnly={inv.status !== 'draft'}
+                    onChange={(c) => { if (IV.setInvoiceContact) IV.setInvoiceContact(inv.id, c); }}
+                    hint={hint} />
+                );
+              })()}
             </Card>
           ) : null}
 

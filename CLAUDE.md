@@ -392,7 +392,10 @@ in the desk state as before. **A company invoice names its own contact person** 
 person card on New invoice (`IVTEAM.ContactPicker`, default `IVTEAM.contactFor` = the project's owner, else you) and
 changeable from the invoice's page while it is a draft (`IV.setInvoiceContact`). The invoice keeps a copy (`invoices.contact`:
 id, name, title, email, phone), from that person's personal space (`convex/lib/contact.ts`, also used by recurring drafts
-and by `desk.load`'s people). A company's Company tab has no Contact person or Designation fields; the personal space keeps
+and by `desk.load`'s people). Every invoice row shows that person's face (`IVTEAM.InvoicePersonFace`, `InvoiceRow`'s
+`person`); an invoice with none stored shows its project's owner there and on its page, for display only (`invoicePerson`:
+nothing is written, and only a stored contact prints). A project changing hands takes its drafts that named the old owner
+(`draftsFollowOwner`); sent invoices and drafts naming someone else keep theirs. A company's Company tab has no Contact person or Designation fields; the personal space keeps
 its own. The person's own name and occupation are never a company's: the backend
 puts the personal ones on `IV.business` in a company's space and never sends them as the company's, and
 the desk's `biz` state is the personal space's only.

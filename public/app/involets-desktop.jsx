@@ -4049,7 +4049,11 @@ function Desk(props) {
                      project is the person's who made it until they pick */
                   owner: inTeam ? (draft.owner || myMemberId()) : undefined,
                 };
+                /* read before the save: updateProject changes `was` in place */
+                const wasOwner = was ? was.owner : undefined;
                 const saved = editing ? IV.updateProject(editing, patch) : IV.addProject(patch);
+                /* its drafts still naming the old owner name the new one */
+                if (was && inTeam && window.IVTEAM && window.IVTEAM.draftsFollowOwner) window.IVTEAM.draftsFollowOwner(was.id, wasOwner, patch.owner);
                 setNewProject(false);
                 setEditing(null);
                 const name = draft.name || 'Project';
