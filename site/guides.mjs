@@ -48,7 +48,7 @@ const GUIDES = [
 <p>The rules differ by country: some require particular wording, a tax number, or tax shown in a set way. Check what applies where you work. This guide is general advice, not tax advice.</p>
 
 <h2>Number invoices so they never collide</h2>
-<p>Give every invoice a number one higher than the last. A short prefix helps when you search your email later: INV-0142, or a year, 2026-0142. Never reuse a number, even for an invoice you cancelled. If an invoice was wrong, issue a corrected one under a new number and keep the old one on file.</p>
+<p>Give every invoice a number one higher than the last. A short prefix helps when you search your email later: INV-0142, or a year, 2026-0142. Never reuse a number, even for an invoice you canceled. If an invoice was wrong, issue a corrected one under a new number and keep the old one on file.</p>
 
 <h2>Turn your hours into lines</h2>
 <p>If you bill by the hour, the invoice should let the client check the time. A line per task, with its date and hours, answers most questions before they are asked. “Homepage copy, 3 Oct, 2.5h at $60” is easier to approve than “Website work, 40h”.</p>
@@ -65,7 +65,7 @@ const GUIDES = [
 
 <h2>How Involets does it</h2>
 <p>In Involets you tick the unbilled hours on a project and each becomes a line at the project’s rate, with its date. Your tax, payment terms, invoice numbering and payment details are filled in, and you download a PDF with your logo. Once you have sent it from your own email you mark it sent; Involets then watches the due date and flags the invoice when it is overdue. A wrong invoice can be rolled back, which returns its hours to unbilled so you can make a corrected one. Involets does not email invoices or take payments: the invoice comes from you, and the money goes straight to you.</p>
-<p>See <a href="/features/invoicing">Invoicing</a>, or the help centre’s <a href="/help/create-an-invoice">Create an invoice</a> and <a href="/help/invoice-numbers-and-due-dates">Invoice numbers and due dates</a>.</p>`,
+<p>See <a href="/features/invoicing">Invoicing</a>, or the help center’s <a href="/help/create-an-invoice">Create an invoice</a> and <a href="/help/invoice-numbers-and-due-dates">Invoice numbers and due dates</a>.</p>`,
   },
   {
     slug: 'how-to-track-billable-hours',
@@ -85,7 +85,7 @@ const GUIDES = [
 <p>A running timer is more accurate than any estimate made later. Start it when you open the task and stop it when you stop, including when you stop for lunch. If you forgot, add the time by hand as soon as you notice, on the day it happened, while you still remember it.</p>
 
 <h2>One entry per task, named for the client</h2>
-<p>Write a short note the client would recognise: “Homepage copy rewrite” rather than “writing”. A day of short, named entries is easy to check and easy to bill. One eight-hour entry called “client work” is neither.</p>
+<p>Write a short note the client would recognize: “Homepage copy rewrite” rather than “writing”. A day of short, named entries is easy to check and easy to bill. One eight-hour entry called “client work” is neither.</p>
 
 <h2>Mark each entry billable or not</h2>
 <p>Track the non-billable time too, and mark it. It is the only way to know how much of your week is client work, which is what your rate depends on. The <a href="/tools/hourly-rate-calculator">hourly rate calculator</a> shows how much that share moves the number.</p>
@@ -107,7 +107,7 @@ const GUIDES = [
     slug: 'billable-vs-non-billable-hours',
     title: 'Billable and non-billable hours',
     seo: 'Billable vs non-billable hours, explained · Involets',
-    description: 'What counts as billable time, what does not, the grey areas to agree with clients, and how your billable share decides the rate you need to charge.',
+    description: 'What counts as billable time, what does not, the gray areas to agree with clients, and how your billable share decides the rate you need to charge.',
     summary: 'What counts, what does not, and why the share between them decides your rate.',
     icon: 'circle-dollar-sign',
     tint: 'butter',
@@ -130,7 +130,7 @@ const GUIDES = [
   <li>Fixing your own mistakes.</li>
 </ul>
 
-<h2>The grey areas</h2>
+<h2>The gray areas</h2>
 <p>Travel, onboarding calls, revision rounds beyond the agreed number, and time spent waiting on a client’s feedback are where disagreements start. None has a single right answer. Decide each one with the client before the project starts, and put it in the agreement.</p>
 
 <h2>Why the non-billable hours matter</h2>
@@ -162,7 +162,7 @@ const GUIDES = [
 </ul>
 
 <h2>Up, or to the nearest</h2>
-<p>Rounding up always bills the full step: 16 minutes becomes 30 with 15-minute steps. Rounding to the nearest step bills 16 minutes as 15 and 23 minutes as 30. Rounding up favours you; rounding to the nearest evens out over many entries.</p>
+<p>Rounding up always bills the full step: 16 minutes becomes 30 with 15-minute steps. Rounding to the nearest step bills 16 minutes as 15 and 23 minutes as 30. Rounding up favors you; rounding to the nearest evens out over many entries.</p>
 
 <h2>What it adds up to</h2>
 <p>Rounding up matters most when you have many short entries. Say a week has 20 short tasks averaging 7 minutes. To the minute that is 140 minutes. Rounded up to 15 minutes it is 300 minutes, so the client pays for an extra 2 hours and 40 minutes. At $60 an hour that is $160 a week. Over the same week, a few long entries barely change at all.</p>

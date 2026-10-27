@@ -32,7 +32,7 @@ const PAGES = {
     links: [['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/reports', 'Reports'], ['/help/getting-started', 'Getting started']],
     faq: [
       { q: 'Is Involets free for freelancers?', a: '<p>Yes. The Personal plan is free, with every feature: unlimited projects, clients and invoices, reports, the Chrome extension and all thirty App Store apps. You never enter a card.</p>' },
-      { q: 'Can I put my own logo on invoices?', a: '<p>Yes. Your logo, colours and typeface go on every PDF. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
+      { q: 'Can I put my own logo on invoices?', a: '<p>Yes. Your logo, colors and typeface go on every PDF. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
       { q: 'Does Involets send my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent. That keeps the invoice coming from you.</p>' },
     ],
   },
@@ -97,7 +97,7 @@ const PAGES = {
     lede: 'Price projects from the hours they really took, bill a deposit and the rest on delivery, and send invoices that look like your own work. Free for one person.',
     plan: 'personal',
     points: [
-      ['palette', 'Invoices in your own type', 'Your logo, an ink colour and a choice of heading and body typefaces on every PDF. The invoice is the last thing a client sees from you.'],
+      ['palette', 'Invoices in your own type', 'Your logo, an ink color and a choice of heading and body typefaces on every PDF. The invoice is the last thing a client sees from you.'],
       ['folder-open', 'Fixed prices, billed in parts', 'Make a project fixed price and invoice it in parts: a deposit, a milestone, the balance. The project shows what is left to bill.'],
       ['timer', 'Revision rounds on the clock', 'Track each round as its own entry, so you can see when a project went past the rounds you quoted and bill the extra.'],
       ['chart-column', 'Learn what projects really take', 'Reports show the hours behind every fixed price, so the next quote starts from your own history.'],
@@ -109,7 +109,7 @@ const PAGES = {
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/help/brand-your-invoices', 'Brand your invoices'], ['/features/clients-and-projects', 'Clients and projects'], ['/guides/effective-hourly-rate', 'Your effective hourly rate']],
     faq: [
-      { q: 'Can I use my own fonts on invoices?', a: '<p>You choose from a set of heading and body typefaces, add your logo and pick an ink colour, and every PDF follows. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
+      { q: 'Can I use my own fonts on invoices?', a: '<p>You choose from a set of heading and body typefaces, add your logo and pick an ink color, and every PDF follows. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
       { q: 'How do I bill a deposit?', a: '<p>Make the project fixed price, then invoice the deposit as the first part. Later invoices bill the rest, and the project keeps track of what is left.</p>' },
       { q: 'Is it free for freelance designers?', a: '<p>Yes. Personal is free with every feature and no card. The Company plan is for studios, at $6 a month for up to 30 people.</p>' },
     ],

@@ -113,7 +113,7 @@ export const COMPARE_NAV = [
 /* The feature pages, in the order the menu and the footer list them. The
    page bodies live in features.mjs; this is only what the chrome needs. */
 export const FEATURE_NAV = [
-  { slug: 'time-tracking', name: 'Time tracking', blurb: 'A timer, a timesheet and every week totalled', icon: 'timer', tint: 'sage' },
+  { slug: 'time-tracking', name: 'Time tracking', blurb: 'A timer, a timesheet and every week totaled', icon: 'timer', tint: 'sage' },
   { slug: 'invoicing', name: 'Invoicing', blurb: 'Tracked hours into a PDF your client can pay', icon: 'file-text', tint: 'peach' },
   { slug: 'clients-and-projects', name: 'Clients and projects', blurb: 'Rates, fixed prices and who owes what', icon: 'folder-open', tint: 'sky' },
   { slug: 'reports', name: 'Reports', blurb: 'Billed, unbilled and your real hourly rate', icon: 'chart-column', tint: 'coral' },
@@ -176,7 +176,7 @@ function nav(route) {
             <a href="/pricing">Pricing</a>
             <a href="/extension">Chrome extension</a>
             <a href="/mac">Mac app</a>
-            <a href="/help">Help centre</a>
+            <a href="/help">Help center</a>
             <a href="${SIGNIN}" data-auth="signin">Log in</a>
             <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start free</a>
           </div>
@@ -200,7 +200,7 @@ function footer() {
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
         <p class="footer-blurb">Time tracking and invoicing for freelancers and small companies. Free for personal use; the Company plan is $6 a month, not per person.</p>
-      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help centre'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
+      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help center'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version ${VERSION}</span>

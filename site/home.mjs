@@ -28,7 +28,7 @@ export function home() {
   <div class="hero-clouds" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
-      <h1 class="display">Your time, turned into <span class="rotate" aria-hidden="true"><span><i data-w="invoices"></i><i data-w="reports"></i><i data-w="profits"></i><i data-w="invoices"></i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
+      <h1 class="display"><span class="eyebrow hero-kicker">Free invoicing app and time tracker</span>Your time, turned into <span class="rotate" aria-hidden="true"><span><i data-w="invoices"></i><i data-w="reports"></i><i data-w="profits"></i><i data-w="invoices"></i></span></span><span class="sr-only">invoices, reports and profits</span></h1>
     </div>
 
     <div class="demo" id="demo">
@@ -52,7 +52,7 @@ export function home() {
     </div>
 
     <div class="hero-after">
-      <p class="lede">Involets simplifies time tracking and invoicing for freelancers and small businesses. Track hours, manage fixed-price projects and recurring billing, and create invoices in any currency.</p>
+      <p class="lede">Involets is a free invoicing app and time tracker for freelancers and small businesses. Track hours, manage fixed-price projects and recurring billing, and create invoices in any currency.</p>
       <div class="btn-row"><a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a><a class="btn btn-paper btn-lg" href="#how">See how it works</a></div>
     </div>
 
@@ -223,7 +223,7 @@ export function home() {
           <span class="icon-tile tint-sky">${icon('message-circle')}</span>
           <b>Still have a question?</b>
           <p>A person answers support tickets, usually within a working day.</p>
-          <div class="btn-row"><a class="btn btn-primary" href="/help/contact-support">Ask us ${arrow()}</a><a class="btn btn-paper" href="/help">Help centre</a></div>
+          <div class="btn-row"><a class="btn btn-primary" href="/help/contact-support">Ask us ${arrow()}</a><a class="btn btn-paper" href="/help">Help center</a></div>
         </div>
       </div>
       ${faq(HOME_FAQ)}
@@ -235,8 +235,8 @@ ${closing({ secondary: false })}
 
   return { route: '/', file: 'index.html', html: page({
     route: '/',
-    title: 'Free time tracking and invoicing for freelancers · Involets',
-    description: 'Free time tracking and invoicing for freelancers, and a $6 a month Company plan for up to 30 people. Track hours, make PDF invoices, see what you earned.',
+    title: 'Free invoicing app and time tracker for freelancers · Involets',
+    description: 'A free invoicing app and time tracker for freelancers and small businesses. Track hours, make branded PDF invoices in any currency. $6 a month for companies.',
     ld: [
       {
         ...APP_LD,
