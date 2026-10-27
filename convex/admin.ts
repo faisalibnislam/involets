@@ -14,10 +14,23 @@ import { query, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { shutAccess } from "./account";
 import type { Id } from "./_generated/dataModel";
-import { requireStaff, requireUser, isStaff, hasMfa } from "./lib/access";
+import { requireStaff, requireSection, requireUser, isStaff, hasMfa, type Caller } from "./lib/access";
+import type { MutationCtx } from "./_generated/server";
 
 const OWNER = ["owner"] as const;
 const ROLE_ORDER: Record<string, number> = { owner: 0, admin: 1, support: 2 };
+const ADMINS = ["owner", "admin"] as const;
+
+/* A line in the audit log, written by the server in the same transaction as
+   the change, so the record and the change cannot part. The console used to
+   write these lines itself, after the fact, and a console that skipped one
+   left no trace. */
+async function logged(ctx: MutationCtx, who: Caller, icon: string, what: string, target?: string) {
+  await ctx.db.insert("auditLog", {
+    at: Date.now(), actor: who.user.name || who.user.email || "", actorRole: who.user.role ?? "admin",
+    icon, what, target,
+  });
+}
 
 export const staffList = query({
   args: {},
@@ -40,7 +53,7 @@ export const staffList = query({
 export const findAccount = query({
   args: { email: v.string() },
   handler: async (ctx, { email }) => {
-    await requireStaff(ctx, OWNER);
+    await requireSection(ctx, "administrative", OWNER);
     const u = await ctx.db
       .query("users")
       .withIndex("email", (q) => q.eq("email", email.trim().toLowerCase()))
@@ -52,25 +65,32 @@ export const findAccount = query({
 export const setRole = mutation({
   args: { id: v.id("users"), role: v.union(v.literal("user"), v.literal("support"), v.literal("admin"), v.literal("owner")) },
   handler: async (ctx, { id, role }) => {
-    await requireStaff(ctx, OWNER);
+    const who = await requireSection(ctx, "administrative", OWNER);
     const u = await ctx.db.get(id);
     if (!u) throw new ConvexError("no such account");
     if (u.rootOwner) throw new ConvexError("the permanent owner cannot be changed");
     if (role !== "user" && !(await hasMfa(ctx, id))) {
       throw new ConvexError(`Two-factor is not on for ${u.email}. They need to turn it on in Settings before they can be given the console.`);
     }
+    if ((u.role ?? "user") === role) return;
     await ctx.db.patch(id, { role });
+    const name = u.name || u.email || "an account";
+    await logged(ctx, who, "shield", role === "user" ? `${name} removed from the console` : `${name} is now ${role}`, String(id));
   },
 });
 
 export const setSections = mutation({
   args: { id: v.id("users"), sections: v.union(v.array(v.string()), v.null()) },
   handler: async (ctx, { id, sections }) => {
-    await requireStaff(ctx, OWNER);
+    const who = await requireSection(ctx, "administrative", OWNER);
     const u = await ctx.db.get(id);
     if (!u) throw new ConvexError("no such account");
     if (u.rootOwner) throw new ConvexError("the permanent owner sees every section");
     await ctx.db.patch(id, { sections: sections ?? undefined });
+    const name = u.name || u.email || "an account";
+    await logged(ctx, who, "shield",
+      sections && sections.length ? `Sections changed for ${name}: ${sections.join(", ")}` : `Sections for ${name} back to the ${u.role ?? "role"} default`,
+      String(id));
   },
 });
 
@@ -79,7 +99,7 @@ export const setSections = mutation({
 export const userList = query({
   args: {},
   handler: async (ctx) => {
-    await requireStaff(ctx);
+    await requireSection(ctx, "users");
     const users = await ctx.db.query("users").collect();
     const rows = [];
     for (const u of users) {
@@ -127,7 +147,7 @@ export const setFlag = mutation({
     }),
   },
   handler: async (ctx, { key, patch }) => {
-    const who = await requireStaff(ctx);
+    const who = await requireSection(ctx, "flags", ADMINS);
     if (patch.pct !== undefined && (patch.pct < 0 || patch.pct > 100)) throw new ConvexError("A percentage is 0 to 100.");
     const f = await ctx.db.query("featureFlags").withIndex("by_key", (q) => q.eq("key", key)).first();
     const stamp = { updatedAt: Date.now(), updatedBy: who.user.email ?? "" };
@@ -136,6 +156,8 @@ export const setFlag = mutation({
       key, label: patch.label ?? key, description: patch.description ?? "",
       state: patch.state ?? "off", pct: patch.pct ?? 0, ...stamp,
     });
+    const said = [patch.state, patch.pct !== undefined ? patch.pct + "%" : undefined].filter(Boolean).join(", ");
+    await logged(ctx, who, "toggle-right", `Feature flag ${key}${said ? " set to " + said : " edited"}`, key);
   },
 });
 
@@ -157,19 +179,32 @@ export const announcements = query({
 export const postAnnouncement = mutation({
   args: { title: v.string(), body: v.optional(v.string()), audience: v.optional(v.string()), live: v.optional(v.boolean()) },
   handler: async (ctx, a) => {
-    const who = await requireStaff(ctx);
-    return await ctx.db.insert("announcements", {
+    const who = await requireSection(ctx, "announce");
+    const live = a.live ?? true;
+    if (live && !(ADMINS as readonly string[]).includes(who.user.role ?? "")) {
+      throw new ConvexError({ code: "forbidden", message: "Publishing is for owners and admins. Save it as a draft instead." });
+    }
+    const id = await ctx.db.insert("announcements", {
       title: a.title, body: a.body ?? "", audience: a.audience ?? "Everyone",
-      postedAt: Date.now(), postedBy: who.user.name || who.user.email || "", live: a.live ?? true,
+      postedAt: Date.now(), postedBy: who.user.name || who.user.email || "", live,
     });
+    await logged(ctx, who, "megaphone", `${live ? "Published" : "Drafted"} \u201c${a.title}\u201d to ${(a.audience ?? "Everyone").toLowerCase()}`, "announcement");
+    return id;
   },
 });
 
 export const setAnnouncement = mutation({
   args: { id: v.id("announcements"), live: v.optional(v.boolean()), title: v.optional(v.string()), body: v.optional(v.string()) },
   handler: async (ctx, { id, ...patch }) => {
-    await requireStaff(ctx);
+    const who = await requireSection(ctx, "announce");
+    const was = await ctx.db.get(id);
+    if (!was) throw new ConvexError("That announcement is gone.");
+    if ((was.live || patch.live) && !(ADMINS as readonly string[]).includes(who.user.role ?? "")) {
+      throw new ConvexError({ code: "forbidden", message: "Only owners and admins change what is live." });
+    }
     await ctx.db.patch(id, patch);
+    const what = patch.live === true && !was.live ? "Put live" : patch.live === false && was.live ? "Took down" : "Edited";
+    await logged(ctx, who, "megaphone", `${what} \u201c${patch.title ?? was.title}\u201d`, "announcement");
   },
 });
 
@@ -178,7 +213,7 @@ export const setAnnouncement = mutation({
 export const audit = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
-    await requireStaff(ctx);
+    await requireSection(ctx, "audit");
     const rows = await ctx.db.query("auditLog").withIndex("by_at").order("desc").take(Math.min(limit ?? 200, 1000));
     return rows.map(({ _creationTime, ...r }) => r);
   },
@@ -203,7 +238,7 @@ export const recordAudit = mutation({
 export const setPlan = mutation({
   args: { id: v.id("users"), plan: v.union(v.literal("team"), v.literal("personal")) },
   handler: async (ctx, { id, plan }) => {
-    const who = await requireStaff(ctx, ["owner", "admin"]);
+    const who = await requireSection(ctx, "users", ADMINS);
     const u = await ctx.db.get(id);
     if (!u) throw new ConvexError("No such account");
     const name = u.name || u.email || "an account";
@@ -240,10 +275,15 @@ export const setPlan = mutation({
 export const deleteUser = mutation({
   args: { id: v.id("users"), confirm: v.string() },
   handler: async (ctx, { id, confirm }) => {
-    const who = await requireStaff(ctx, ["owner", "admin"]);
+    const who = await requireSection(ctx, "users", ADMINS);
     const u = await ctx.db.get(id);
     if (!u) throw new ConvexError("That account is already gone.");
     if (u.rootOwner) throw new ConvexError("The console's permanent owner cannot be deleted.");
+    /* An admin may not remove an owner: an admin cannot make or unmake
+       owners (setRole is owner-only), and deleting one would do both. */
+    if (u.role === "owner" && who.user.role !== "owner") {
+      throw new ConvexError({ code: "forbidden", message: "Only an owner can delete an owner's account." });
+    }
     if (id === who.userId) throw new ConvexError("Delete your own account from Settings → Account.");
     const email = (u.email ?? "").toLowerCase();
     if (!email || confirm.trim().toLowerCase() !== email) {

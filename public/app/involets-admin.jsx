@@ -1102,7 +1102,7 @@ function Administrative({ role, viewer, onToast, onAudit, onViewAs }) {
     if (!a || !a.setStaffRole) return;
     try {
       await a.setStaffRole(id, next);
-      if (onAudit) onAudit({ icon: 'shield', what: name + (next === 'user' ? ' removed from the console' : ' is now ' + next), target: id });
+      if (onAudit) onAudit({ icon: 'shield', what: name + (next === 'user' ? ' removed from the console' : ' is now ' + next), target: id, server: true });
       if (onToast) onToast({ tone: 'success', message: next === 'user' ? name + ' no longer has the console' : name + ' is now ' + next });
       setFound(null);
       setEmail('');
@@ -1117,7 +1117,7 @@ function Administrative({ role, viewer, onToast, onAudit, onViewAs }) {
     if (!a || !a.setStaffSections) return;
     try {
       await a.setStaffSections(person.id, ids.length ? ids : null);
-      if (onAudit) onAudit({ icon: 'shield', what: 'Sections changed for ' + person.name, target: person.id });
+      if (onAudit) onAudit({ icon: 'shield', what: 'Sections changed for ' + person.name, target: person.id, server: true });
       refresh();
     } catch (err) {
       if (onToast) onToast({ tone: 'danger', message: err.message });
@@ -1370,7 +1370,7 @@ function Flags({ role, flags, onFlag, onAudit }) {
                   id={'fl-' + f.id}
                   size="sm"
                   value={f.state}
-                  onChange={(e) => { onFlag(f.id, e.target.value); onAudit({ icon: 'toggle-right', what: f.name + ' → ' + e.target.value, target: f.id }); }}
+                  onChange={(e) => { onFlag(f.id, e.target.value); onAudit({ icon: 'toggle-right', what: f.name + ' → ' + e.target.value, target: f.id, server: true }); }}
                   options={[{ value: 'off', label: 'Off' }, { value: 'partial', label: 'Gradual' }, { value: 'on', label: 'Everyone' }]}
                 />
               </span>
@@ -1403,7 +1403,7 @@ function Announce({ role, items, onPost, onAudit }) {
           </Field>
           <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
             {can(role, 'announce_publish') ? (
-              <Button size="md" iconLeft="megaphone" disabled={!title.trim()} onClick={() => { onPost({ title: title.trim(), body: body.trim(), who: who, state: 'live' }); onAudit({ icon: 'megaphone', what: 'Published “' + title.trim() + '” to ' + who.toLowerCase(), target: 'announcement' }); setTitle(''); setBody(''); }}>Publish</Button>
+              <Button size="md" iconLeft="megaphone" disabled={!title.trim()} onClick={() => { onPost({ title: title.trim(), body: body.trim(), who: who, state: 'live' }); onAudit({ icon: 'megaphone', what: 'Published “' + title.trim() + '” to ' + who.toLowerCase(), target: 'announcement', server: true }); setTitle(''); setBody(''); }}>Publish</Button>
             ) : null}
             <Button size="md" variant="secondary" disabled={!title.trim()} onClick={() => { onPost({ title: title.trim(), body: body.trim(), who: who, state: 'draft' }); setTitle(''); setBody(''); }}>Save as draft</Button>
             {can(role, 'announce_publish') ? null : <OnlyAdmin what="Publishing" />}
@@ -1763,6 +1763,15 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
      it stored. The name on the line is whoever is signed in; it used to be
      "Dana Ijeoma" whoever you were. */
   const log = (e) => {
+    /* `server` marks a change the server writes to the log itself, in the
+       same transaction (roles, sections, flags, announcements): only the
+       toast is ours. The log is read back now, and again by the flag and
+       announcement handlers once their change has landed. */
+    if (e.server && ONLINE()) {
+      reloadAudit();
+      if (onToast) onToast({ tone: 'neutral', message: e.what });
+      return;
+    }
     if (ONLINE() && window.IVDB.auth.recordAudit) {
       window.IVDB.auth.recordAudit(e).then(reloadAudit);
     } else {
@@ -1801,13 +1810,14 @@ function AdminScreen({ role: roleProp, onRole, onToast, tab: tabProp, onTab }) {
       setFlags((p) => p.map((f) => (f.id === id ? Object.assign({}, f, { state: st, pct: pct }) : f)));
       if (ONLINE() && window.IVDB.auth.setFlag) {
         window.IVDB.auth.setFlag(id, { state: st, pct: pct })
+          .then(reloadAudit)
           .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'The flag was not saved: ' + err.message }); });
       }
     }} onAudit={log} />;
     if (tab === 'announce') return <Announce role={role} items={posts} onPost={(a) => {
       if (ONLINE() && window.IVDB.auth.postAnnouncement) {
         window.IVDB.auth.postAnnouncement(a)
-          .then(() => window.IVDB.auth.announcements())
+          .then(() => { reloadAudit(); return window.IVDB.auth.announcements(); })
           .then(setPosts)
           .catch((err) => { if (onToast) onToast({ tone: 'danger', message: 'Not posted: ' + err.message }); });
         return;

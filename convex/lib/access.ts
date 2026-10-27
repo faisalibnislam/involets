@@ -82,7 +82,57 @@ export async function requireStaff(ctx: Ctx, roles: readonly string[] = STAFF): 
   if (!roles.includes(who.user.role ?? "user")) {
     throw new ConvexError({ code: "forbidden", message: "That is for staff." });
   }
+  /* A console role is given only with two-factor on (admin.setRole), and it
+     has to stay on. isTrusted treats an account with no authenticator as
+     trusted, so staff who turned theirs off, or spent a recovery code, used
+     to reach every customer's account on a password alone. */
+  if (!(await hasMfa(ctx, who.userId))) {
+    throw new ConvexError({ code: "needs2fa-on", message: "Turn on two-factor in Settings → Account to use the console." });
+  }
   return who;
+}
+
+/* THE CONSOLE'S SECTIONS, AND WHO OPENS WHICH.
+ *
+ * The same table as SECTIONS and ROLE_SECTIONS in public/app/involets-admin.jsx;
+ * change both together. The console drew only the sections a person may
+ * open, but every function behind them checked the role alone, so a support
+ * account could call what the rail hid from it. A person's own list
+ * (users.sections, set by an owner) replaces the role's; the permanent owner
+ * opens everything. */
+export const SECTIONS = [
+  "overview", "users", "support", "apps", "wallpapers", "currencies",
+  "flags", "announce", "emails", "audit", "administrative",
+] as const;
+const ROLE_SECTIONS: Record<string, readonly string[]> = {
+  owner: SECTIONS,
+  admin: SECTIONS.filter((s) => s !== "administrative"),
+  support: ["overview", "users", "support", "audit"],
+  staff: ["overview", "users", "support", "audit"],
+};
+
+export function staffSections(user: Doc<"users">): readonly string[] {
+  if (user.rootOwner) return SECTIONS;
+  const own = user.sections;
+  if (own && own.length) return SECTIONS.filter((s) => own.includes(s));
+  return ROLE_SECTIONS[user.role ?? ""] ?? [];
+}
+
+/* requireStaff, and the section the function belongs to. */
+export async function requireSection(ctx: Ctx, section: string, roles: readonly string[] = STAFF): Promise<Caller> {
+  const who = await requireStaff(ctx, roles);
+  if (!staffSections(who.user).includes(section)) {
+    throw new ConvexError({ code: "forbidden", message: "That part of the console is not open to you." });
+  }
+  return who;
+}
+
+/* Whether a caller who is already trusted acts as staff in a section: for
+   the functions that serve both sides, like support, where a staff role
+   alone used to be enough to read every ticket. */
+export async function actsAsStaff(ctx: Ctx, who: Caller, section: string): Promise<boolean> {
+  if (!isStaff(who.user) || !staffSections(who.user).includes(section)) return false;
+  return hasMfa(ctx, who.userId);
 }
 
 /* SHA-256, hex. For codes that are kept only as hashes. */

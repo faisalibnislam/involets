@@ -14,7 +14,7 @@ import { query, mutation, action, internalQuery, internalMutation, internalActio
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { requireUser, requireStaff, isStaff, isTrusted } from "./lib/access";
+import { requireUser, isTrusted, actsAsStaff } from "./lib/access";
 import { render, plain } from "../api/_lib/email.js";
 
 const KINDS = ["ticket", "reply", "security", "notice"] as const;
@@ -133,7 +133,9 @@ export const allowed = internalQuery({
   handler: async (ctx, { to, ref }) => {
     const who = await requireUser(ctx);
     if (to === (who.user.email ?? "").toLowerCase()) return true;
-    if (isStaff(who.user) && ref) {
+    /* staff writing to a ticket's requester: a session that has passed its
+       code, on an account that still has two-factor and the Support queue */
+    if (ref && (await isTrusted(ctx, who)) && (await actsAsStaff(ctx, who, "support"))) {
       const t = await ctx.db.query("supportTickets").withIndex("by_ticket", (q) => q.eq("id", ref)).first();
       return String((t?.who as { email?: string } | undefined)?.email ?? "").toLowerCase() === to;
     }
@@ -168,12 +170,15 @@ export const send = action({
 
 /* The person's inbox preview (Support → Emails), or, for staff, the outbox:
    every customer's mail, so only for a staff session that has passed its
-   code. A session still waiting for one sees an empty inbox. */
+   code, on an account with two-factor on and the Email or Support section.
+   Anyone else asking for everything gets their own inbox, as before; a
+   session still waiting for a code sees an empty one. */
 export const list = query({
   args: { all: v.optional(v.boolean()) },
-  handler: async (ctx, { all }) => {
-    const who = all ? await requireStaff(ctx) : await requireUser(ctx);
-    if (!all && !(await isTrusted(ctx, who))) return [];
+  handler: async (ctx, { all: asked }) => {
+    const who = await requireUser(ctx);
+    if (!(await isTrusted(ctx, who))) return [];
+    const all = !!asked && ((await actsAsStaff(ctx, who, "emails")) || (await actsAsStaff(ctx, who, "support")));
     const rows = all
       ? await ctx.db.query("mailLog").order("desc").take(500)
       : await ctx.db.query("mailLog").withIndex("by_user", (q) => q.eq("userId", who.userId)).order("desc").take(500);

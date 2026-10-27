@@ -14,7 +14,7 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { requireTrusted, requireStaff, isStaff, randomToken, type Caller } from "./lib/access";
+import { requireTrusted, requireSection, actsAsStaff, randomToken, type Caller } from "./lib/access";
 import { queueMail } from "./mail";
 
 const STAFF_NAME = "Involets support";
@@ -24,10 +24,12 @@ async function ticketOf(ctx: MutationCtx, id: string) {
   return ctx.db.query("supportTickets").withIndex("by_ticket", (q) => q.eq("id", id)).first();
 }
 
-/* A ticket this caller may touch, or a refusal. */
+/* A ticket this caller may touch, or a refusal. Staff here means a staff
+   role with two-factor on and the Support queue among its sections
+   (actsAsStaff); the role alone used to open every ticket. */
 async function visible(ctx: MutationCtx, who: Caller, id: string): Promise<Doc<"supportTickets">> {
   const t = await ticketOf(ctx, id);
-  if (!t || (!isStaff(who.user) && t.userId !== who.userId)) {
+  if (!t || (t.userId !== who.userId && !(await actsAsStaff(ctx, who, "support")))) {
     throw new ConvexError({ code: "not-found", message: "No such ticket" });
   }
   return t;
@@ -48,7 +50,7 @@ export const list = query({
   args: {},
   handler: async (ctx) => {
     const who = await requireTrusted(ctx);
-    const staff = isStaff(who.user);
+    const staff = await actsAsStaff(ctx, who, "support");
     const tickets = staff
       ? await ctx.db.query("supportTickets").collect()
       : await ctx.db.query("supportTickets").withIndex("by_user", (q) => q.eq("userId", who.userId)).collect();
@@ -99,7 +101,7 @@ export const open = mutation({
   handler: async (ctx, a) => {
     const me = await requireTrusted(ctx);
     /* A person opens tickets as themselves; staff may open one for someone. */
-    const who: Who = isStaff(me.user) && a.who ? a.who : { name: me.user.name ?? "", email: me.user.email ?? "" };
+    const who: Who = a.who && (await actsAsStaff(ctx, me, "support")) ? a.who : { name: me.user.name ?? "", email: me.user.email ?? "" };
     const id = await nextTicketId(ctx);
     const now = Date.now();
     const subject = (a.subject ?? "").trim() || "A question about Involets";
@@ -135,7 +137,7 @@ export const reply = mutation({
     const me = await requireTrusted(ctx);
     const t = await visible(ctx, me, a.id);
     /* Only staff speak for Involets. */
-    if (a.side === "staff" && !isStaff(me.user)) throw new ConvexError({ code: "forbidden", message: "That is for staff." });
+    if (a.side === "staff" && !(await actsAsStaff(ctx, me, "support"))) throw new ConvexError({ code: "forbidden", message: "That is for staff." });
     const text = (a.body ?? "").trim();
     const files = cleanFiles(a.attachments);
     if (!text && !files.length) return { id: t.id };
@@ -169,7 +171,7 @@ export const setStatus = mutation({
     const t = await visible(ctx, me, id);
     await ctx.db.patch(t._id, { status, updatedAt: Date.now() });
     const who = t.who as Who;
-    if (status === "closed" && isStaff(me.user) && who.email) {
+    if (status === "closed" && who.email && (await actsAsStaff(ctx, me, "support"))) {
       await queueMail(ctx, {
         to: who.email.toLowerCase(), name: who.name ?? "", kind: "ticket", ref: t.id,
         subject: "Ticket closed · " + t.id,
@@ -183,7 +185,7 @@ export const setStatus = mutation({
 export const setPriority = mutation({
   args: { id: v.string(), priority: v.union(v.literal("low"), v.literal("normal"), v.literal("high")) },
   handler: async (ctx, { id, priority }) => {
-    await requireStaff(ctx);
+    await requireSection(ctx, "support");
     const t = await ticketOf(ctx, id);
     if (t) await ctx.db.patch(t._id, { priority });
   },
@@ -192,7 +194,7 @@ export const setPriority = mutation({
 export const assign = mutation({
   args: { id: v.string(), assignee: v.union(v.string(), v.null()) },
   handler: async (ctx, { id, assignee }) => {
-    await requireStaff(ctx);
+    await requireSection(ctx, "support");
     const t = await ticketOf(ctx, id);
     if (t) await ctx.db.patch(t._id, { assignee: assignee ?? undefined });
   },
@@ -203,7 +205,7 @@ export const markRead = mutation({
   handler: async (ctx, { id, side }) => {
     const me = await requireTrusted(ctx);
     const t = await visible(ctx, me, id);
-    if (side === "staff" && !isStaff(me.user)) return;
+    if (side === "staff" && !(await actsAsStaff(ctx, me, "support"))) return;
     await ctx.db.patch(t._id, side === "staff" ? { readStaff: Date.now() } : { readUser: Date.now() });
   },
 });
@@ -211,7 +213,7 @@ export const markRead = mutation({
 export const addNote = mutation({
   args: { id: v.string(), body: v.string(), author: v.optional(v.string()) },
   handler: async (ctx, { id, body, author }) => {
-    const me = await requireStaff(ctx);
+    const me = await requireSection(ctx, "support");
     const t = await ticketOf(ctx, id);
     if (!t || !body.trim()) return;
     await ctx.db.insert("supportNotes", {

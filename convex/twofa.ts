@@ -15,7 +15,7 @@ import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireUser, requireTrusted, sha256, sawCountry, type Caller } from "./lib/access";
+import { requireUser, requireTrusted, isStaff, sha256, sawCountry, type Caller } from "./lib/access";
 import { newSecret, matchStep, otpauthUri } from "./lib/totp";
 
 const TRUST_MS = 30 * 24 * 60 * 60 * 1000;
@@ -249,6 +249,11 @@ export const disable = mutation({
     const who = await requireTrusted(ctx);
     if (!(await passedCode(ctx, who))) {
       throw new ConvexError({ code: "stepup", message: "Enter a code from your authenticator first." });
+    }
+    /* The console is given only with two-factor on (admin.setRole) and
+       refused without it (requireStaff); staff keep it on. */
+    if (isStaff(who.user)) {
+      throw new ConvexError({ code: "forbidden", message: "Staff keep two-factor on. Ask an owner to take you off the console first." });
     }
     const factors = await ctx.db.query("mfaFactors").withIndex("by_user", (q) => q.eq("userId", who.userId)).collect();
     for (const f of factors) await ctx.db.delete(f._id);
