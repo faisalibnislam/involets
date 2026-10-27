@@ -730,6 +730,15 @@ function OwnerBadge({ owner, size }) {
   );
 }
 
+/* A project's owner as a face alone, for the tab of the project's folder.
+   Nothing outside a company, or for a project nobody owns. */
+function OwnerFace({ owner, size }) {
+  const people = db().people || [];
+  if (!db().team || !owner) return null;
+  const p = people.filter((m) => m.id === owner)[0];
+  return p ? <span title={'Owner: ' + p.name} style={{ display: 'inline-flex' }}><Face person={p} size={size || 22} /></span> : null;
+}
+
 /* Who tracked an entry, in a team's space. */
 function AuthorFace({ by, size }) {
   const people = db().people || [];
@@ -1025,7 +1034,7 @@ function MemberEmpty({ what, icon }) {
 }
 
 Object.assign(window.IVTEAM, {
-  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, DeleteCompany, ContactPicker, contactFor, contactById, contactLines, OwnerSelect, OwnerBadge, AuthorFace, InactiveNote, Face,
+  useTeams, useMembers, spaceItems, SpaceLabel, SpaceMenu, PlanSettings, CompanyHead, CompanyPeople, CompanyExtras, CompanyList, LeaveCompany, DeleteCompany, ContactPicker, contactFor, contactById, contactLines, OwnerSelect, OwnerBadge, OwnerFace, AuthorFace, InactiveNote, Face,
   TeamMark, moveTargets, MoveProjectDialog, squareImage,
   useMember, MemberPicker, MemberEmpty, memberScope, currentMember, setMember,
   PRICE, MAX,

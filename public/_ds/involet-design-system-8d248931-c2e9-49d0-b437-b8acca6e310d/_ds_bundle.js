@@ -6597,6 +6597,9 @@ function ProjectCard({
   /* a recurring project (Involets): { chip, next, billed, state } draws the
      schedule in place of the hours and the value left */
   recurring,
+  /* something small at the right end of the tab (Involets: the project
+     owner's face in a company's space); the tab then runs its full width */
+  tabEnd,
   tint = 'sky',
   model = 'hourly',
   rate,
@@ -6699,13 +6702,17 @@ function ProjectCard({
       zIndex: 1,
       display: 'flex',
       alignItems: 'center',
+      gap: 8,
       height: TAB_H,
       maxWidth: TAB_W,
+      width: tabEnd ? TAB_W : undefined,
       paddingLeft: 16,
-      paddingRight: 20
+      paddingRight: tabEnd ? 8 : 20
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
+      flex: tabEnd ? '1 1 auto' : undefined,
+      minWidth: 0,
       fontFamily: 'var(--font-serif)',
       fontSize: 'var(--fs-body-lg)',
       fontWeight: 'var(--fw-medium)',
@@ -6715,7 +6722,12 @@ function ProjectCard({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, name)), /*#__PURE__*/React.createElement("div", {
+  }, name), tabEnd ? /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'inline-flex',
+      flex: '0 0 auto'
+    }
+  }, tabEnd) : null), /*#__PURE__*/React.createElement("div", {
     style: {
       position: 'relative',
       zIndex: 1,
