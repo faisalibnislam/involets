@@ -4068,7 +4068,7 @@ function Desk(props) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <Input id="np-name" label="Project name" placeholder="Manuscript edit" value={draft.name} onChange={(e) => setDraft(Object.assign({}, draft, { name: e.target.value }))} />
             {inTeam && window.IVTEAM && window.IVTEAM.OwnerSelect ? (
-              <window.IVTEAM.OwnerSelect id="np-owner" value={draft.owner || myMemberId()} onChange={(v) => setDraft(Object.assign({}, draft, { owner: v }))} />
+              <window.IVTEAM.OwnerSelect id="np-owner" existing={!!editing} value={draft.owner || myMemberId()} onChange={(v) => setDraft(Object.assign({}, draft, { owner: v }))} />
             ) : null}
             <Combobox id="np-client" label="Client" value={draft.client} onChange={(v) => setDraft(Object.assign({}, draft, { client: v }))} allowCreate onCreate={(v) => { setNewProject(false); openClientModal({ mode: 'new', prefillName: v, returnTo: 'project' }); }}
               options={allClients.map((c) => {

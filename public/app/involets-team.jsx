@@ -706,13 +706,27 @@ function CompanyList({ onToast, onPlan }) {
 
 /* -------------------------------------------------------- project owner */
 
-function OwnerSelect({ id, value, onChange, label }) {
+function OwnerSelect({ id, value, onChange, label, existing }) {
+  const C = window.IVC;
   const people = db().people || [];
-  if (!people.length) return null;
+  if (!people.length || !C || !C.PickerField) return null;
+  const me = myId();
+  /* The desk's own picker, a face beside each name, as the contact and
+     member pickers are; it was the browser's select. On a project that
+     exists, a member sees the owner but cannot change it: desk.save keeps
+     the stored owner for them, so a choice here would not be saved. */
+  const locked = !!existing && (db().team && db().team.role) === 'member';
   return (
-    <Select id={id} label={label || 'Owner'} value={value || ''} onChange={(e) => onChange(e.target.value)}
-      hint="The member this project belongs to. Everyone in the company can still track time on it."
-      options={people.map((p) => ({ value: p.id, label: p.name }))} />
+    <C.PickerField id={id} label={label || 'Owner'} value={value || ''} onChange={onChange} disabled={locked}
+      hint={locked
+        ? 'Only the company\u2019s owner or an admin can change who owns a project.'
+        : 'The member this project belongs to. Everyone in the company can still track time on it.'}
+      options={people.map((p) => ({
+        value: p.id,
+        label: p.name + (p.id === me ? ' (you)' : ''),
+        meta: ROLE_LABEL[p.role] || '',
+        lead: <Face person={p} size={20} />,
+      }))} />
   );
 }
 
