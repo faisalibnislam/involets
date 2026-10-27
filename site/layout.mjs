@@ -106,8 +106,13 @@ export const FOR_NAV = [
    most often weighed against, so it is first everywhere these are listed. */
 export const COMPARE_NAV = [
   { slug: 'harvest', name: 'Harvest' },
+  { slug: 'freshbooks', name: 'FreshBooks' },
   { slug: 'toggl', name: 'Toggl Track' },
   { slug: 'clockify', name: 'Clockify' },
+  { slug: 'wave', name: 'Wave' },
+  { slug: 'invoice-ninja', name: 'Invoice Ninja' },
+  { slug: 'zoho-invoice', name: 'Zoho Invoice' },
+  { slug: 'bonsai', name: 'Bonsai' },
 ];
 
 /* The feature pages, in the order the menu and the footer list them. The
@@ -200,7 +205,7 @@ function footer() {
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
         <p class="footer-blurb">Time tracking and invoicing for freelancers and small companies. Free for personal use; the Company plan is $6 a month, not per person.</p>
-      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name])])}${col('Help', [['/help', 'Help center'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
+      </div>${col('Product', [['/features', 'All features'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.slice(0, 3).map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name]), ['/compare', 'All comparisons']])}${col('Help', [['/help', 'Help center'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version ${VERSION}</span>

@@ -31,9 +31,15 @@ Key facts:
 
 ## Comparisons
 
+- [Invoicing apps compared: Harvest, FreshBooks, Wave](https://www.involets.com/compare): Involets beside Harvest, Toggl Track, Clockify, FreshBooks, Wave, Invoice Ninja, Zoho Invoice and Bonsai: free plans, time tracking and what ten people pay.
 - [Harvest alternative: one price for the whole company](https://www.involets.com/compare/harvest): Involets vs Harvest: time tracking and invoicing for freelancers and small companies. Free for one person with no project limit, and $6 a month for up to 30 people.
+- [FreshBooks alternative with a free plan](https://www.involets.com/compare/freshbooks): Involets vs FreshBooks: invoicing and time tracking free for one person, and $6 a month for up to 30 people instead of a plan plus $11 for each team member.
 - [Toggl Track alternative with invoicing included](https://www.involets.com/compare/toggl): Involets vs Toggl Track: a timer that turns into branded PDF invoices, free for one person, and $6 a month for up to 30 people instead of a price per user.
 - [Clockify alternative with free invoicing](https://www.involets.com/compare/clockify): Involets vs Clockify: free time tracking with invoicing included, and $6 a month for up to 30 people instead of a price per seat for invoices.
+- [Wave alternative with time tracking built in](https://www.involets.com/compare/wave): Involets vs Wave: both are free for invoicing. Involets adds a timer, a timesheet and invoices made from tracked hours; Wave adds accounting and online payments.
+- [Invoice Ninja alternative with no client limit](https://www.involets.com/compare/invoice-ninja): Involets vs Invoice Ninja: free invoicing and time tracking with no client limit, and $6 a month for a company of up to 30 people.
+- [Zoho Invoice alternative for freelancers](https://www.involets.com/compare/zoho-invoice): Involets vs Zoho Invoice: both are free. Involets puts a timer and timesheet first and has a company plan for up to 30 people; Zoho Invoice adds payments and a client portal.
+- [Bonsai alternative: free invoicing and time tracking](https://www.involets.com/compare/bonsai): Involets vs Bonsai: time tracking and invoicing free for one person, and $6 a month for up to 30 people instead of a price per user.
 
 ## Who it is for
 

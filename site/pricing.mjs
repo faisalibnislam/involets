@@ -69,8 +69,10 @@ export function pricing() {
       </div>
       <div class="btn-row" style="margin-top:0">
         <a class="btn btn-primary" href="/compare/harvest">Involets vs Harvest ${arrow()}</a>
+        <a class="btn btn-paper" href="/compare/freshbooks">vs FreshBooks</a>
         <a class="btn btn-paper" href="/compare/toggl">vs Toggl Track</a>
         <a class="btn btn-paper" href="/compare/clockify">vs Clockify</a>
+        <a class="btn btn-paper" href="/compare">All comparisons</a>
       </div>
     </div>
   </div>
