@@ -1,9 +1,9 @@
 {
-  "version": "1.14.06",
+  "version": "1.14.07",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "b10078dd0a14ea9466f39e6e6ab03f177f11b49546ff964e807c853ec5098731",
-  "size": 2149747,
+  "sha256": "c331f729c90461d0ef61fa51cf7639e8ac1724929e5e876c971d7344b2364fb4",
+  "size": 3180065,
   "released": "2026-10-28",
-  "notes": "Involets 1.14.06. Connecting the app from the desk now asks involets.com where to sign in, never the page that sent the code."
+  "notes": "Involets 1.14.07. Updates now come through Sparkle, signed and checked before they install, and the app is notarized by Apple, so it opens on any Mac without a warning."
 }
