@@ -1,4 +1,4 @@
 {
   "minimum": "1.1.0",
-  "notes": "Involets 1.14.06. Connecting the app from the desk now asks involets.com where to sign in, never the page that sent the code."
+  "notes": "Involets 1.14.07. Updates now come through Sparkle, signed and checked before they install, and the app is notarized by Apple, so it opens on any Mac without a warning."
 }

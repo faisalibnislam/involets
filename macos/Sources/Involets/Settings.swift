@@ -225,7 +225,7 @@ struct SettingsView: View {
         RowDivider()
         SwitchRow(
           title: "Install updates automatically",
-          detail: "Updates download, install and reopen Involets on their own. Off, Involets asks you first.",
+          detail: "Updates download on their own and are in place the next time Involets opens. Off, Involets asks you first.",
           isOn: Binding(get: { Updater.shared.autoInstall }, set: { Updater.shared.autoInstall = $0; model.objectWillChange.send() })
         )
       }
@@ -326,7 +326,7 @@ private struct UpdatesRow: View {
       }
       Spacer(minLength: 8)
       if updater.hasUpdate {
-        PillButton(title: updater.busy ? "Updating…" : "Update", style: .primary, enabled: !updater.busy) {
+        PillButton(title: "Update", style: .primary) {
           updater.confirmAndInstall()
         }
       } else {

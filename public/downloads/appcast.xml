@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Involets for Mac</title>
+    <link>https://www.involets.com/mac</link>
+    <language>en</language>
+    <item>
+      <title>Involets 1.14.07</title>
+      <pubDate>Wed, 28 Oct 2026 12:00:00 GMT</pubDate>
+      <sparkle:version>1.14.07</sparkle:version>
+      <sparkle:shortVersionString>1.14.07</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:criticalUpdate sparkle:version="1.1.0"></sparkle:criticalUpdate>
+      <description><![CDATA[<p>Involets 1.14.07. Updates now come through Sparkle, signed and checked before they install, and the app is notarized by Apple, so it opens on any Mac without a warning.</p>]]></description>
+      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="BjSRmwb2I5hVJKKACjs8pzU/wOBau2ygNIhmIvs/TSE6g4EIHfd1p8Zyr5kVQJXkI3gBeRg+jQgSUsVSGG3+Dw==" length="3180065" type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>

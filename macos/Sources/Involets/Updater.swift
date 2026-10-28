@@ -1,33 +1,33 @@
 import AppKit
-import CryptoKit
 import Foundation
+import Sparkle
 
 /* UPDATES, FROM THE WEBSITE.
  *
- * The site publishes one small file, /downloads/mac.json, beside the disk
- * image it describes (written by macos/release.mjs when build.sh --dmg runs):
+ * Sparkle installs them (October 2026, 1.14.07). It reads the appcast,
+ * /downloads/appcast.xml, which macos/release.mjs writes beside the disk image
+ * with the image's EdDSA signature (the private key is in the releasing Mac's
+ * Keychain, the public one is SUPublicEDKey in Info.plist), so a changed file
+ * on the website alone cannot install anything. Sparkle draws its own window:
+ * what is new, Install, Skip, Remind me later.
+ *
+ * This file still reads /downloads/mac.json, the one small file the site has
+ * published since 1.2:
  *
  *   { "version": "1.2.0", "minimum": "1.1.0", "url": "/downloads/Involets.dmg",
  *     "sha256": "…", "size": 1960000, "released": "2026-10-04", "notes": "…" }
  *
- * `version` is the newest app. `minimum` is the oldest one the website still
- * works with: the desk and its API move, and a Mac app from before a change it
- * depends on can stop working without anything on the Mac having changed. An
- * app below the minimum says so in the panel, in an alert, and in the menu
- * bar, and keeps saying so until it is updated.
+ * for two reasons. Apps from before Sparkle install from it (their own
+ * updater, which checked the checksum and copied the app over itself), so it
+ * must stay published. And `minimum` is the oldest app the website still works
+ * with: an app below it says so in the panel, in an alert and in the menu bar
+ * until it is updated, and Sparkle is told the same through the appcast's
+ * criticalUpdate. The panel's strip and Settings show what mac.json says;
+ * every Install goes to Sparkle.
  *
- * Nothing is installed without the person's say-so. Checking is automatic
- * unless switched off; installing asks, every time, unless "Install updates
- * automatically" has been turned on in Settings, which is the standing yes.
- *
- * Installing is the ordinary Mac thing, done for you: the image is
- * downloaded, its checksum compared with the one the site published, mounted,
- * the app in it checked to be this app at that version, copied over this one,
- * and Involets started again. URLSession does not quarantine what it
- * downloads, so the new copy opens without a second confirmation. Where the
- * app cannot replace itself (run from the disk image, or from a folder this
- * account cannot write to), the image is opened instead so it can be dragged
- * across by hand.
+ * Checking is automatic unless switched off. Installing on its own is on by
+ * default (SUAutomaticallyUpdate): Sparkle downloads quietly and the new
+ * version is in place the next time Involets starts. Off, Sparkle asks.
  */
 @MainActor
 final class Updater: ObservableObject {
@@ -35,10 +35,15 @@ final class Updater: ObservableObject {
 
   /* The site's file. A different one can be named for testing with
      `defaults write com.involets.menubar update.feed <url>`, which is how an
-     update is tried against a local copy of the site before it is published. */
+     update is tried against a local copy of the site before it is published;
+     Sparkle then reads appcast.xml beside it. */
   nonisolated static var feed: URL {
     if let s = UserDefaults.standard.string(forKey: "update.feed"), let u = URL(string: s) { return u }
     return URL(string: "https://www.involets.com/downloads/mac.json")!
+  }
+
+  nonisolated static var appcast: URL {
+    URL(string: "appcast.xml", relativeTo: feed)!.absoluteURL
   }
 
   struct Release: Decodable, Equatable {
@@ -49,10 +54,6 @@ final class Updater: ObservableObject {
     var size: Int?
     var released: String?
     var notes: String?
-
-    /* relative to the feed it came from, so a test feed downloads from the
-       same place */
-    var downloadURL: URL { URL(string: url, relativeTo: Updater.feed)?.absoluteURL ?? Site.url }
   }
 
   enum Phase: Equatable {
@@ -60,8 +61,6 @@ final class Updater: ObservableObject {
     case checking
     case upToDate
     case available
-    case downloading(Double)
-    case installing
     case failed(String)
   }
 
@@ -78,18 +77,29 @@ final class Updater: ObservableObject {
   /* Set for a diagnostic run, which must never stop on an alert. */
   var quiet = false
 
+  /* Started in start(), never in a diagnostic run: Sparkle would look on its
+     own and could put a window up. */
+  private let feedDelegate = FeedDelegate()
+  private lazy var sparkle = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: feedDelegate, userDriverDelegate: nil)
+
   nonisolated static var current: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
   }
 
   var autoCheck: Bool {
     get { UserDefaults.standard.object(forKey: "update.autoCheck") as? Bool ?? true }
-    set { UserDefaults.standard.set(newValue, forKey: "update.autoCheck"); objectWillChange.send(); schedule() }
+    set {
+      UserDefaults.standard.set(newValue, forKey: "update.autoCheck")
+      sparkle.updater.automaticallyChecksForUpdates = newValue
+      objectWillChange.send(); schedule()
+    }
   }
 
+  /* Sparkle's own setting, so its window's "Automatically download and
+     install updates in the future" and this switch are the same thing. */
   var autoInstall: Bool {
-    get { UserDefaults.standard.object(forKey: "update.autoInstall") as? Bool ?? false }
-    set { UserDefaults.standard.set(newValue, forKey: "update.autoInstall"); objectWillChange.send() }
+    get { sparkle.updater.automaticallyDownloadsUpdates }
+    set { sparkle.updater.automaticallyDownloadsUpdates = newValue; objectWillChange.send() }
   }
 
   var hasUpdate: Bool {
@@ -111,6 +121,8 @@ final class Updater: ObservableObject {
 
   /* Shortly after launch, and every six hours while it runs. */
   func start() {
+    sparkle.updater.automaticallyChecksForUpdates = autoCheck
+    sparkle.startUpdater()
     schedule()
     DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
       guard let self = self else { return }
@@ -138,10 +150,7 @@ final class Updater: ObservableObject {
   }
 
   func check(manual: Bool) {
-    switch phase {
-    case .checking, .downloading, .installing: return
-    default: break
-    }
+    if phase == .checking { return }
     phase = .checking
     var request = URLRequest(url: Self.feed, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
     request.setValue("Involets/" + Self.current, forHTTPHeaderField: "User-Agent")
@@ -160,9 +169,7 @@ final class Updater: ObservableObject {
         if self.required != wasRequired { self.onRequiredChanged?(self.required) }
         if self.hasUpdate {
           self.phase = .available
-          if self.autoInstall {
-            self.install()
-          } else if self.required && !self.quiet && self.alerted != release.version {
+          if self.required && !self.quiet && self.alerted != release.version {
             self.alerted = release.version
             self.askRequired()
           }
@@ -196,147 +203,14 @@ final class Updater: ObservableObject {
     if alert.runModal() == .alertFirstButtonReturn { install() }
   }
 
-  /* The ordinary case: asked for, so asked once more with what it is. */
-  func confirmAndInstall() {
-    guard let release = latest else { return }
-    let alert = NSAlert()
-    alert.messageText = "Update Involets to \(release.version)?"
-    var text = "Involets will download the update, install it and open again. It takes a few seconds, and a running timer keeps running."
-    if let notes = release.notes, !notes.isEmpty { text = notes + "\n\n" + text }
-    alert.informativeText = text
-    alert.addButton(withTitle: "Install and restart")
-    alert.addButton(withTitle: "Not now")
-    NSApp.activate(ignoringOtherApps: true)
-    if alert.runModal() == .alertFirstButtonReturn { install() }
-  }
-
-  /* ------------------------------------------------------------ installing */
-
-  private var download: URLSessionDownloadTask?
-  private var progress: NSKeyValueObservation?
+  /* Asked for, from the strip, Settings or the app menu: Sparkle's window,
+     which says what is new and asks once more. */
+  func confirmAndInstall() { install() }
 
   func install() {
-    guard let release = latest, hasUpdate else { return }
-    switch phase {
-    case .downloading, .installing: return
-    default: break
-    }
-    phase = .downloading(0)
-    let task = URLSession.shared.downloadTask(with: release.downloadURL) { file, response, error in
-      /* The temporary file is gone when this returns, so it is moved first. */
-      var kept: URL?
-      if let file = file {
-        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("Involets-\(release.version)-\(UUID().uuidString).dmg")
-        if (try? FileManager.default.moveItem(at: file, to: dest)) != nil { kept = dest }
-      }
-      let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-      Task { @MainActor in
-        self.progress = nil
-        guard let dmg = kept, (200..<300).contains(status) else {
-          self.phase = .failed(error == nil ? "The update could not be downloaded." : "Involets could not reach the website.")
-          return
-        }
-        self.phase = .installing
-        let result = await Self.apply(dmg: dmg, release: release)
-        switch result {
-        case .installed(let app):
-          try? FileManager.default.removeItem(at: dmg)
-          Self.relaunch(app)
-        case .openInstead(let reason):
-          /* the image already downloaded, opened for a drag by hand */
-          self.phase = .failed(reason)
-          NSWorkspace.shared.open(dmg)
-        case .failed(let reason):
-          try? FileManager.default.removeItem(at: dmg)
-          self.phase = .failed(reason)
-        }
-      }
-    }
-    progress = task.progress.observe(\.fractionCompleted) { p, _ in
-      let f = p.fractionCompleted
-      Task { @MainActor in if case .downloading = self.phase { self.phase = .downloading(f) } }
-    }
-    download = task
-    task.resume()
-  }
-
-  enum Outcome { case installed(URL), openInstead(String), failed(String) }
-
-  /* Off the main thread: hashing, mounting and copying take a moment. */
-  nonisolated static func apply(dmg: URL, release: Release) async -> Outcome {
-    if let want = release.sha256?.lowercased(), !want.isEmpty {
-      guard let data = try? Data(contentsOf: dmg) else { return .failed("The update could not be read.") }
-      let got = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-      guard got == want else { return .failed("The update did not match what the website published, so it was not installed.") }
-    }
-
-    let here = Bundle.main.bundleURL
-    let parent = here.deletingLastPathComponent()
-    /* Run from the disk image, or from where macOS put it to keep it apart
-       (App Translocation): there is no "here" to replace. */
-    if here.path.contains("/AppTranslocation/") || here.path.hasPrefix("/Volumes/") {
-      return .openInstead("Move Involets into your Applications folder first. The update is opening so you can drag it across.")
-    }
-    guard FileManager.default.isWritableFile(atPath: parent.path) else {
-      return .openInstead("Involets cannot replace itself in \(parent.path). The update is opening so you can drag it across.")
-    }
-
-    let mount = FileManager.default.temporaryDirectory.appendingPathComponent("involets-update-\(UUID().uuidString)")
-    try? FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
-    guard run("/usr/bin/hdiutil", ["attach", dmg.path, "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.path]) else {
-      return .failed("The update could not be opened.")
-    }
-    defer {
-      _ = run("/usr/bin/hdiutil", ["detach", mount.path, "-force"])
-      try? FileManager.default.removeItem(at: mount)
-    }
-
-    let found = mount.appendingPathComponent("Involets.app")
-    let info = NSDictionary(contentsOf: found.appendingPathComponent("Contents/Info.plist"))
-    guard
-      info?["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
-      let version = info?["CFBundleShortVersionString"] as? String,
-      compare(version, current) > 0
-    else { return .failed("The update was not the Involets it should have been, so it was not installed.") }
-
-    /* Copied beside this one first, then swapped in, so a failure halfway
-       leaves the app that was working. */
-    let staged = parent.appendingPathComponent(".Involets-\(version).app")
-    try? FileManager.default.removeItem(at: staged)
-    guard run("/usr/bin/ditto", [found.path, staged.path]) else {
-      return .failed("The update could not be copied.")
-    }
-    do {
-      _ = try FileManager.default.replaceItemAt(here, withItemAt: staged)
-    } catch {
-      try? FileManager.default.removeItem(at: staged)
-      return .failed("The update could not replace the app: \(error.localizedDescription)")
-    }
-    return .installed(here)
-  }
-
-  /* Started again once this copy has gone: two copies at once share one
-     session and sign each other out (AppDelegate.alreadyRunning). */
-  static func relaunch(_ app: URL) {
-    let pid = ProcessInfo.processInfo.processIdentifier
-    let script = "while /bin/kill -0 \(pid) 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"\(app.path)\""
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/bin/sh")
-    p.arguments = ["-c", script]
-    try? p.run()
-    NSApp.terminate(nil)
-  }
-
-  @discardableResult
-  nonisolated static func run(_ tool: String, _ args: [String]) -> Bool {
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: tool)
-    p.arguments = args
-    p.standardOutput = FileHandle.nullDevice
-    p.standardError = FileHandle.nullDevice
-    do { try p.run() } catch { return false }
-    p.waitUntilExit()
-    return p.terminationStatus == 0
+    guard !quiet else { return }
+    NSApp.activate(ignoringOtherApps: true)
+    sparkle.checkForUpdates(nil)
   }
 
   /* "1.10.0" is newer than "1.9.2": numbers, part by part. */
@@ -355,8 +229,6 @@ final class Updater: ObservableObject {
   var statusLine: String {
     switch phase {
     case .checking: return "Checking for updates…"
-    case .downloading(let f): return f > 0 ? "Downloading the update… \(Int(f * 100))%" : "Downloading the update…"
-    case .installing: return "Installing the update…"
     case .failed(let why): return why
     case .available, .upToDate, .idle:
       if hasUpdate, let v = latest?.version {
@@ -372,9 +244,14 @@ final class Updater: ObservableObject {
   }
 
   var busy: Bool {
-    switch phase {
-    case .checking, .downloading, .installing: return true
-    default: return false
-    }
+    phase == .checking
+  }
+}
+
+/* Sparkle asks for the feed each time it looks, so a test feed named with
+   `update.feed` is followed without a restart. */
+private final class FeedDelegate: NSObject, SPUUpdaterDelegate {
+  func feedURLString(for updater: SPUUpdater) -> String? {
+    Updater.appcast.absoluteString
   }
 }

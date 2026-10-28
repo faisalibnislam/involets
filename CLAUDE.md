@@ -161,14 +161,21 @@ committed, because Vercel cannot build a Mac app: rebuild it whenever the app
 changes, with the release's version (see Shipping). `/mac` (site/legal.mjs,
 `MAC_DMG`), the site's Download menu, the help article `use-the-mac-app`, the
 desk's user and desktop menus (Download for Mac) and Settings → Time tracking all
-point at it. The pages say nothing about signing or notarization.
+point at it. The pages say nothing about signing or notarization. Since 1.14.07 it is
+signed with the team's Developer ID (hardened runtime) and the image is notarised and
+stapled by `build.sh --dmg`, through the Keychain profile `involets-notary`; the build
+refuses an unnotarised download unless `NOTARIZE=0`, which must never be committed.
 
-**The Mac app updates itself from the site** (`Updater.swift`): it reads
-`public/downloads/mac.json`, written by `macos/release.mjs` (run by `build.sh --dmg`)
-from the image and `macos/release.json`. Raise `minimum` there whenever a change to the
-desk or the API would break older Mac apps; apps below it show a red strip that cannot
-be put off, an alert, and "Update" in the menu bar. The macos README has the details and
-how to test an update locally.
+**The Mac app updates itself from the site through Sparkle** (since 1.14.07, `Updater.swift`):
+Sparkle reads `public/downloads/appcast.xml`, written by `macos/release.mjs` (run by
+`build.sh --dmg`) with the image's EdDSA signature; the private key is in the releasing
+Mac's Keychain (Sparkle account `involets`) and without it no update can be published, so
+it is exported somewhere safe (macos README). `mac.json` is still written beside it: apps
+before 1.14.07 install from it, and the panel reads its `minimum`. Raise `minimum` in
+`macos/release.json` whenever a change to the desk or the API would break older Mac apps;
+apps below it show a red strip that cannot be put off, an alert, and "Update" in the menu
+bar, and the appcast marks the release critical for them. The macos README has the details
+and how to test an update locally.
 
 ## The phone apps
 
