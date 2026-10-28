@@ -1,9 +1,9 @@
 {
-  "version": "1.14.05",
+  "version": "1.14.06",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "6cf4b5db0bbb016573e187c3b7cc6ddae740603cdfa25615bc6d62882d2d3cf7",
-  "size": 2149835,
-  "released": "2026-10-24",
-  "notes": "Involets 1.14.05. The same version as the desk and the phone apps; the menu bar menu shows it."
+  "sha256": "b10078dd0a14ea9466f39e6e6ab03f177f11b49546ff964e807c853ec5098731",
+  "size": 2149747,
+  "released": "2026-10-28",
+  "notes": "Involets 1.14.06. Connecting the app from the desk now asks involets.com where to sign in, never the page that sent the code."
 }
