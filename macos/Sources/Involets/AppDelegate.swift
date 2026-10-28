@@ -121,25 +121,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
        who just ran a command and got a blinking cursor. */
     if CommandLine.arguments.contains("--self-test") { runSelfTest() }
 
-    /* --install-update: check the feed and install whatever is newer without
-       asking, printing each step. How the updater is tried end to end from a
-       terminal, against a feed named with `defaults write … update.feed`. */
-    if CommandLine.arguments.contains("--install-update") {
-      MainActor.assumeIsolated {
-        let updater = Updater.shared
-        var watch: AnyCancellable?
-        watch = updater.$phase.sink { phase in
-          print("update: \(phase)  \(updater.statusLine)"); fflush(stdout)
-          switch phase {
-          case .available: DispatchQueue.main.async { updater.install() }
-          case .upToDate, .failed: watch?.cancel(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exit(0) }
-          default: break
-          }
-        }
-        updater.check(manual: true)
-      }
-    }
-
     /* --hold-settings [--dark]: the settings window, opened and held for ten
        seconds with its window number printed, so `screencapture -l` can take
        it exactly as it is drawn. The window is SwiftUI now, and the PDF path
@@ -249,7 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
   }
 
   private static var isDiagnostic: Bool {
-    let flags: Set<String> = ["--self-test", "--shot", "--shot-settings", "--hold-settings", "--install-update"]
+    let flags: Set<String> = ["--self-test", "--shot", "--shot-settings", "--hold-settings"]
     return CommandLine.arguments.contains { flags.contains($0) }
   }
 
@@ -596,22 +577,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
      macOS insists on, and Edit so that ⌘A, ⌘C, ⌘V and ⌘Z reach the fields
      inside the panel -- those are menu commands on a Mac, and a text field in
      an app with no Edit menu simply does not answer them. */
-  /* Asked for: look now, and if there is something, offer it. */
+  /* Asked for: Sparkle looks now and says what it found in its own window,
+     up to date included. The panel's strip looks too. */
   @MainActor @objc private func checkForUpdates() {
-    let updater = Updater.shared
-    var watch: AnyCancellable?
-    watch = updater.$phase.dropFirst().sink { [weak self] phase in
-      switch phase {
-      case .available:
-        watch?.cancel()
-        DispatchQueue.main.async { updater.confirmAndInstall() }
-      case .upToDate, .failed:
-        watch?.cancel()
-        DispatchQueue.main.async { self?.showSettings() }
-      default: break
-      }
-    }
-    updater.check(manual: true)
+    Updater.shared.check(manual: true)
+    Updater.shared.install()
   }
 
   private func buildMainMenu() {

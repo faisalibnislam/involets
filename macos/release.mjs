@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Writes public/downloads/mac.json, the file the Mac app reads to learn
- * whether there is a newer version (Updater.swift).
+ * whether there is a newer version (Updater.swift), and appcast.xml beside
+ * it, the feed Sparkle installs from.
  *
  *   node macos/release.mjs
  *
@@ -16,6 +17,12 @@
  * The version, size and checksum come from the disk image itself. When the
  * image has not changed since the last run (the same checksum), the version
  * already published is kept, so raising `minimum` needs no rebuild.
+ *
+ * The appcast carries the image's EdDSA signature, made by Sparkle's own
+ * sign_update with the private key in this Mac's Keychain (account
+ * "involets"); an app with Sparkle installs nothing whose signature does not
+ * match the public key in its Info.plist. `minimum` becomes the item's
+ * criticalUpdate, so Sparkle too says an older app must update.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
@@ -28,6 +35,8 @@ const root = path.resolve(here, '..');
 const dmg = path.join(root, 'public/downloads/Involets.dmg');
 const out = path.join(root, 'public/downloads/mac.json');
 const app = path.join(here, 'build/Involets.app/Contents/Info.plist');
+const appcast = path.join(root, 'public/downloads/appcast.xml');
+const signer = path.join(here, '.build/artifacts/sparkle/Sparkle/bin/sign_update');
 
 if (!existsSync(dmg)) { console.error('No public/downloads/Involets.dmg: run macos/build.sh --dmg first.'); process.exit(1); }
 
@@ -54,3 +63,32 @@ const manifest = {
 };
 writeFileSync(out, JSON.stringify(manifest, null, 2) + '\n');
 console.log('public/downloads/mac.json: ' + version + ' (minimum ' + manifest.minimum + ')');
+
+/* Sparkle's feed: one item, the image above. UPDATE_BASE names another site
+   for trying an update locally (README); never commit a feed made with it. */
+const BASE = process.env.UPDATE_BASE || 'https://www.involets.com';
+if (!existsSync(signer)) { console.error('No ' + path.relative(root, signer) + ': run macos/build.sh first, which fetches Sparkle.'); process.exit(1); }
+const signed = execFileSync(signer, ['--account', 'involets', dmg], { encoding: 'utf8' }).trim();
+if (!/sparkle:edSignature="[^"]+" length="\d+"/.test(signed)) { console.error('sign_update did not sign the image: ' + signed); process.exit(1); }
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xml = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Involets for Mac</title>
+    <link>https://www.involets.com/mac</link>
+    <language>en</language>
+    <item>
+      <title>Involets ${esc(version)}</title>
+      <pubDate>${new Date(manifest.released + 'T12:00:00Z').toUTCString()}</pubDate>
+      <sparkle:version>${esc(version)}</sparkle:version>
+      <sparkle:shortVersionString>${esc(version)}</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:criticalUpdate sparkle:version="${esc(manifest.minimum)}"></sparkle:criticalUpdate>
+      <description><![CDATA[<p>${esc(manifest.notes)}</p>]]></description>
+      <enclosure url="${esc(BASE)}/downloads/Involets.dmg" ${signed} type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>
+`;
+writeFileSync(appcast, xml);
+console.log('public/downloads/appcast.xml: ' + version + ', signed');

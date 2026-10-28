@@ -15,7 +15,9 @@ format = "UDZO"
 filesystem = "HFS+"
 files = [app]
 symlinks = {"Applications": "/Applications"}
-hide_extensions = ["Involets.app"]
+# Not hide_extensions: it sets a Finder flag on the app itself, which its
+# signature then counts as tampering (codesign --strict, and notarising).
+# Finder hides ".app" on its own unless every extension is shown.
 
 background = os.path.join(art, "background.png")
 show_status_bar = False

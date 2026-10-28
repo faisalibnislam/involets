@@ -92,29 +92,45 @@ menu (Download for Mac).
 
 ## Updates
 
-`Updater.swift` reads `/downloads/mac.json`, which `release.mjs` writes beside
-the image (version, size and SHA-256 from the image; `minimum` and `notes`
-from `release.json`, the part a person edits). It checks shortly after launch
-and every six hours (Settings → Updates can turn that off), and offers a newer
-version in the panel (Update / Later), in Settings and from Check for
-Updates… in the app menu. Installing asks first, unless Install updates
-automatically is on: the image is downloaded, its checksum compared with the
-published one, mounted, the app in it checked to be this app at a newer
-version, copied beside this one and swapped in, and Involets reopens. Where it
-cannot replace itself (run from the image, translocated, or in a folder it
-cannot write), it opens the image for a drag by hand.
+**Sparkle installs them** (since 1.14.07, Sparkle 2.10.0, pinned in
+`Package.swift`). It reads `/downloads/appcast.xml`, which `release.mjs`
+writes beside the image with the image's EdDSA signature from Sparkle's
+`sign_update`. The private key is in the releasing Mac's login Keychain
+(account `involets`); its public half is `SUPublicEDKey` in the Info.plist
+`build.sh` writes, and Sparkle installs nothing whose signature does not match
+it. **Without that key no update can be published:** export it once to
+somewhere safe (`.build/artifacts/sparkle/Sparkle/bin/generate_keys --account
+involets -x <file>`, and `-f <file>` to import it on another Mac). Sparkle
+checks every six hours, downloads on its own (Install updates automatically,
+on by default, is Sparkle's `automaticallyDownloadsUpdates`) and puts the new
+version in place when Involets quits; with it off, Sparkle's own window asks.
+The panel's Update and Check for Updates… in the app menu open that window.
+
+`Updater.swift` still reads `/downloads/mac.json` (version, size and SHA-256
+from the image; `minimum` and `notes` from `release.json`, the part a person
+edits), for the panel's strip and Settings, and because **apps before 1.14.07
+install from it** with their own updater: it must stay published, beside a
+DMG they can open.
 
 **`minimum` is how the website retires an old app.** When a change to the desk
 or its API would break older Mac apps, raise it in `release.json` and run
 `node macos/release.mjs` (no rebuild needed if the image has not changed):
 every app below it says it must update, in a red strip in the panel that
-cannot be put off, in an alert once a launch, and as "Update" in the menu bar.
+cannot be put off, in an alert once a launch, and as "Update" in the menu bar;
+the appcast's `criticalUpdate` tells Sparkle the same.
 
-Testing an update: build two versions, serve a `mac.json` and the newer image
-locally, `defaults write com.involets.menubar update.feed <url>`, and run the
-older app with `--install-update`, which checks and installs without asking
-and prints each step. `--shot … --with-update` pictures the strip. Delete the
-`update.feed` default afterwards.
+Testing an update: `NOTARIZE=0 UPDATE_BASE=http://127.0.0.1:8765 ./build.sh
+--dmg`, copy `Involets.dmg`, `mac.json` and `appcast.xml` into a folder's
+`downloads/` and serve it on that port, then `git restore public/downloads`
+(a feed with UPDATE_BASE must never be committed). Make an older copy of
+`build/Involets.app` by setting its two version strings lower with PlistBuddy
+and signing it again, `defaults write com.involets.menubar update.feed
+http://127.0.0.1:8765/downloads/mac.json`, `defaults write
+com.involets.menubar SULastCheckTime -date "2026-01-01 00:00:00 +0000"` (a
+first launch otherwise waits a cycle), and open it: the server shows the
+appcast and the image fetched, and quitting installs it. An app from before
+1.14.07 still has `--install-update`. `--shot … --with-update` pictures the
+strip. Delete the `update.feed` default afterwards.
 
 The background is 520 points tall for a window whose content needs 420:
 recent Finders show their toolbar and status bar whatever the image asks, and
@@ -245,10 +261,10 @@ then quietly does nothing is worse than one that explains itself.
 open build/Involets.app
 ```
 
-Needs Xcode's Swift toolchain. It is signed with the Apple Development
-certificate of team 7K32QQ2FX8 (`SIGN_IDENTITY` overrides it; ad hoc when the
-certificate is missing), which keeps the same code identity from build to
-build.
+Needs Xcode's Swift toolchain. It is signed with the Developer ID Application
+certificate of team 7K32QQ2FX8, with the hardened runtime and a timestamp
+(Apple Development when that is missing, then ad hoc; `SIGN_IDENTITY`
+overrides it), Sparkle's helpers first and the app last.
 
 ### Checking a build without clicking it
 
@@ -334,10 +350,12 @@ the same drawing the PWA and the extension use — through `sips` and
 
 ## Two things to know before shipping it to anybody else
 
-**It is not notarised.** A development signature runs on the team's Macs and
-nowhere else. Distributing it means the team's Developer ID Application
-certificate (7K32QQ2FX8), `codesign --options runtime`, and `notarytool
-submit`. Until then it is a build for you.
+**It is notarised.** `build.sh --dmg` signs the image, sends it to Apple with
+`notarytool` and staples the ticket, so it opens on any Mac without a warning.
+The Apple ID and an app-specific password are in this Mac's Keychain under the
+profile `involets-notary`, saved once with `xcrun notarytool store-credentials
+involets-notary --apple-id <id> --team-id 7K32QQ2FX8`. A download without
+notarising is refused unless `NOTARIZE=0`, which is for trying it here only.
 
 **The handoff uses a custom URL scheme.** `connect.html` hands the session to
 `involets://connect?session=…`, and the app checks a nonce it minted itself,

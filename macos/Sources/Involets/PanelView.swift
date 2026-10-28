@@ -391,16 +391,16 @@ private struct UpdateStrip: View {
               .font(Face.sans(13, .medium)).foregroundStyle(Paper.title)
             Text(required
                  ? "This version no longer works with Involets on the web, so the timer may stop starting, stopping or showing your week."
-                 : (updater.busy ? updater.statusLine : "It installs in a few seconds and opens again. A running timer keeps running."))
+                 : "Involets shows what is new, installs it and opens again. A running timer keeps running.")
               .font(Face.sans(12)).foregroundStyle(Paper.secondary)
               .fixedSize(horizontal: false, vertical: true)
           }
         }
         HStack(spacing: 8) {
-          PillButton(title: updater.busy ? "Updating…" : (required ? "Update now" : "Update"), style: .primary, enabled: !updater.busy) {
+          PillButton(title: required ? "Update now" : "Update", style: .primary) {
             updater.confirmAndInstall()
           }
-          if !required && !updater.busy {
+          if !required {
             PillButton(title: "Later", style: .secondary) { updater.snooze() }
           }
         }
