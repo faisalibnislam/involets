@@ -249,3 +249,12 @@ test('the repository itself is consistent', () => {
   const r = spawnSync(process.execPath, [path.join(REPO, 'scripts/version.mjs'), '--check'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
 });
+
+test('--check works on what a Vercel build is given, without ios/ or android/', (t) => {
+  const s = sandbox(); t.after(s.done);
+  rmSync(path.join(s.dir, 'ios'), { recursive: true });
+  rmSync(path.join(s.dir, 'android'), { recursive: true });
+  const r = s.run('--check');
+  assert.equal(r.status, 0, r.stderr);
+  assert.notEqual(s.run('release', 'patch', '--summary', 'x').status, 0, 'a release still needs every platform');
+});

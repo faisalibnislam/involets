@@ -90,10 +90,13 @@ function historyProblems(releases, current) {
   return out;
 }
 
-/* The new text of each platform file for `version`: [path, before, after]. */
-async function platformFiles(version) {
+/* The new text of each platform file for `version`: [path, before, after].
+   A Vercel build is given no ios/ or android/ (.vercelignore), so --check
+   passes skipMissing and compares what is there; a release needs them all. */
+async function platformFiles(version, { skipMissing = false } = {}) {
   const out = [];
   for (const [rel, find, replace] of TARGETS(version)) {
+    if (skipMissing && !existsSync(at(rel))) continue;
     const was = await readFile(at(rel), 'utf8');
     if (!find.test(was)) throw new Refused(`${rel}: no version found to write`);
     /* the manifest's first form has a $1 (the gap between the two keys); the
@@ -237,7 +240,7 @@ async function main() {
     if (!validateVersion(current)) problems.push(`version.json: "${current}" is not a version`);
     if ((await readFile(at('CHANGELOG.md'), 'utf8').catch(() => '')) !== changelog(releases))
       problems.push('CHANGELOG.md is not what releases.json says; run node scripts/version.mjs');
-    if (!problems.length) for (const [rel, was, now] of await platformFiles(current)) if (was !== now) problems.push(`${rel} is not ${current}`);
+    if (!problems.length) for (const [rel, was, now] of await platformFiles(current, { skipMissing: true })) if (was !== now) problems.push(`${rel} is not ${current}`);
     const home = await readFile(at('public/index.html'), 'utf8').catch(() => null);
     if (home !== null && !home.includes(`Version ${current}<`)) problems.push(`the site's footer is not ${current}: run node scripts/build-site.mjs`);
     if (problems.length) throw new Refused(problems.join('\n'));

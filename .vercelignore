@@ -10,6 +10,8 @@ scripts/*
 !scripts/build-app.mjs
 !scripts/build-extension.mjs
 !scripts/vercel-build.mjs
+!scripts/version.mjs
+!scripts/lib/
 
 # extension/ is deliberately NOT ignored: build-extension.mjs reads it. Nothing
 # here is served either way — vercel.json sets outputDirectory to public, so the
