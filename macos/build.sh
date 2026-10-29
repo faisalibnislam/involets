@@ -94,7 +94,8 @@ iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Involets.icns"
 rm -rf "$ICONSET"
 
 # The one version (version.json, written by scripts/version.mjs): the manifest's
-# version_name is it as people see it, 1.13.00; its version is Chrome's copy.
+# version_name is it as people see it, 1.14.07; its version is Chrome's copy.
+node "$ROOT/scripts/version.mjs" --check >/dev/null
 VERSION="$(node -p "const m = require('$ROOT/extension/manifest.json'); m.version_name || m.version")"
 
 cat > "$APP/Contents/Info.plist" <<PLIST

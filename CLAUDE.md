@@ -786,16 +786,35 @@ one sign-in and rotate each other's refresh token away.
 
 ## Shipping
 
-**One version for every platform, `#.#.##`** (October 2026, from 1.13.00): the first number a
-once-in-a-while big release, the second a big change, the last two a minor release (`1.13.01` …
-`1.13.09`, `1.13.10`). Plain digits everywhere people see it, never a build number beside it. It
-lives in `version.json`; `node scripts/version.mjs 1.13.01` sets it and writes it into the desk
-(`APP_VERSION`, About Involets), `extension/manifest.json` (`version_name` as written, `version`
-without leading zeros because Chrome compares that one), the Mac app (`macos/build.sh` reads
-`version_name`), `ios/project.yml` and `android/app/build.gradle.kts`; the site's footer reads the
-file. `--check` says whether they agree. It is shown in About Involets, the phone apps' account
-menus, the Mac menu, the extension popup's account menu and the site footer. The stores' hidden
-build numbers are the time of the build and only go up.
+**One version for every platform, MAJOR.UPDATE.PATCH** (`1.14.07`, `1.10.100`, `2.0.00`). No part has
+a ceiling and nothing carries. A **small update** adds one to PATCH (`1.0.99` → `1.0.100`); a **big
+update** adds one to UPDATE and keeps PATCH (`1.9.99` → `1.10.99`); a **major release** adds one to
+MAJOR and resets the rest (`1.100.1000` → `2.0.00`). PATCH has at least two digits (`00`…`09`, then
+`10`, `100`); no other leading zeros, so never `1.0.1`, `1.0.001` or `1.01.00`. The rules are
+`scripts/lib/version.mjs` (BigInt parts, numeric comparison), tested by `npm test`. Plain digits
+everywhere people see it, never a build number beside it.
+
+**The number changes only when the owner asks for a release**, never with an ordinary commit, fix
+or feature. `node scripts/version.mjs prepare` shows the commits since the last release and what each
+kind would make. "Release a small update" is `release patch`, "a big update" `release update`; asked
+for a release without a kind, pick patch or update from what changed (patch when in doubt) and say
+why in a line. **Never a major release unless the owner says major in so many words**; only then
+pass `--major-authorized` with `release major`, which refuses without it. Describe the release with
+`--summary`, `--added`, `--improved`, `--fixed` and `--breaking` (each repeatable), from what really
+changed. The command works the number out (it cannot be typed), refuses one that is invalid, already
+released, already tagged or not above the current one, and writes every file or none: `version.json`,
+`releases.json` (the history, newest first: version, date and time, type, summary, the lists, and the
+tag or commit; never remove or rewrite an entry), `CHANGELOG.md` (written from it, never by hand),
+the desk (`APP_VERSION`, About Involets), `extension/manifest.json` (`version_name` as written,
+`version` as plain integers, because Chrome compares that one, refuses leading zeros and allows at
+most 65535 a part), `ios/project.yml` and `android/app/build.gradle.kts`; the Mac app
+(`macos/build.sh`) and the site's footer read it from there. Commit the release, then
+`node scripts/version.mjs tag` puts `v<version>` on that commit; tags are pushed with the release
+(`git push origin v<version>`), only when a push is asked for. `--check` says whether everything
+agrees and the history is sound; the Vercel build and `macos/build.sh` run it, so a wrong number
+does not ship. The version is shown in About Involets, the phone apps' account menus, the Mac menu,
+the extension popup's account menu and the site footer. The stores' hidden build numbers
+(`CFBundleVersion`, `versionCode`) are the time of the build and only go up; Sparkle compares those.
 
 **Releases, not pushes.** Desk changes deploy as they are ready without a new number. When the
 owner calls a release, the number goes up once and all five platforms ship with it together: the

@@ -6,7 +6,8 @@
  * build deploys them too, first, as it always did; once it is removed from
  * Vercel that step is skipped, as it always was for a preview.
  *
- * Then the desk's modules, compiled ahead of time (scripts/build-app.mjs), and
+ * Then a check that the version is the same everywhere and well formed
+ * (scripts/version.mjs --check), the desk's modules, compiled ahead of time (scripts/build-app.mjs), and
  * the extension zip, as before. */
 import { spawnSync } from 'node:child_process';
 
@@ -21,6 +22,8 @@ if (process.env.CONVEX_DEPLOY_KEY) {
 } else {
   console.log('==> No CONVEX_DEPLOY_KEY: the Convex functions are not deployed by this build');
 }
+console.log('==> The version, the same everywhere');
+run('node', ['scripts/version.mjs', '--check']);
 console.log('==> The desk\'s modules, compiled');
 run('node', ['scripts/build-app.mjs']);
 console.log('==> The extension');
