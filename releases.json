@@ -4,217 +4,190 @@
       "version": "1.14.07",
       "date": "2026-10-28",
       "type": "patch",
-      "changes": [
-        "Sparkle updates, Developer ID signing, notarised download"
-      ]
+      "summary": "Sparkle updates, Developer ID signing, notarised download",
+      "commit": "0e948debc2e4"
     },
     {
       "version": "1.14.06",
       "date": "2026-10-28",
       "type": "patch",
-      "changes": [
-        "The Mac app and the extension carry the connect fix"
-      ]
+      "summary": "The Mac app and the extension carry the connect fix",
+      "commit": "bd55933d4309"
     },
     {
       "version": "1.14.05",
       "date": "2026-10-24",
       "type": "patch",
-      "changes": [
-        "iPhone and iPad: rearranging like the iPhone's home screen, apps zoom out of their icons"
-      ]
+      "summary": "iPhone and iPad: rearranging like the iPhone's home screen, apps zoom out of their icons",
+      "commit": "b96fc8cf31c6"
     },
     {
       "version": "1.14.04",
       "date": "2026-10-23",
       "type": "patch",
-      "changes": [
-        "Sign-in on the wallpaper, home scrolls under the bar, PDF names"
-      ]
+      "summary": "Sign-in on the wallpaper, home scrolls under the bar, PDF names",
+      "commit": "5826f68c1ed2"
     },
     {
       "version": "1.14.03",
       "date": "2026-10-23",
       "type": "patch",
-      "changes": [
-        "iPhone and iPad: menus and pickers on our own layer, no glass anywhere"
-      ]
+      "summary": "iPhone and iPad: menus and pickers on our own layer, no glass anywhere",
+      "commit": "f04427b5ac6c"
     },
     {
       "version": "1.14.02",
       "date": "2026-10-23",
       "type": "patch",
-      "changes": [
-        "iPhone and iPad: our own controls instead of system glass; Delete account out of the menu"
-      ]
+      "summary": "iPhone and iPad: our own controls instead of system glass; Delete account out of the menu",
+      "commit": "8448ef2e1068"
     },
     {
       "version": "1.14.01",
       "date": "2026-10-23",
       "type": "patch",
-      "changes": [
-        "iPhone and iPad: edge swipe back, dragging, the dock menu, the iPad window bar, Clients like the desk"
-      ]
+      "summary": "iPhone and iPad: edge swipe back, dragging, the dock menu, the iPad window bar, Clients like the desk",
+      "commit": "10e48c4585f0"
     },
     {
       "version": "1.14.00",
       "date": "2026-10-23",
       "type": "update",
-      "changes": [
-        "iPhone and iPad: the desk's phone home, native, with the desk's apps"
-      ]
+      "summary": "iPhone and iPad: the desk's phone home, native, with the desk's apps",
+      "commit": "49f6e5d92c92"
     },
     {
       "version": "1.13.00",
       "date": "2026-10-23",
       "type": "update",
-      "changes": [
-        "One version for every platform"
-      ]
+      "summary": "One version for every platform",
+      "commit": "29c7c23d8e75"
     },
     {
       "version": "1.12.01",
       "date": "2026-10-22",
       "type": "patch",
-      "changes": [
-        "Sign in with Apple in the iPhone app; Delete account in both apps; Android sign-in hang fixed"
-      ]
+      "summary": "Sign in with Apple in the iPhone app; Delete account in both apps; Android sign-in hang fixed",
+      "commit": "dee32d695016"
     },
     {
       "version": "1.12.00",
       "date": "2026-10-22",
       "type": "update",
-      "changes": [
-        "iPhone, iPad and Android apps: the timer, with Connect a phone on the desk"
-      ]
+      "summary": "iPhone, iPad and Android apps: the timer, with Connect a phone on the desk",
+      "commit": "99f8d30e1cdf"
     },
     {
       "version": "1.11.00",
       "date": "2026-10-17",
       "type": "update",
-      "changes": [
-        "Continue with Google on the sign-in and sign-up cards, behind GOOGLE_SIGNIN; Set a password for Google-only accounts"
-      ]
+      "summary": "Continue with Google on the sign-in and sign-up cards, behind GOOGLE_SIGNIN; Set a password for Google-only accounts",
+      "commit": "d7e8f5bc2448"
     },
     {
       "version": "1.10.08",
       "date": "2026-10-16",
       "type": "patch",
-      "changes": [
-        "Chrome extension on the Chrome Web Store: site, help, desk and notes link to it"
-      ]
+      "summary": "Chrome extension on the Chrome Web Store: site, help, desk and notes link to it",
+      "commit": "6bd27382e1cc"
     },
     {
       "version": "1.10.07",
       "date": "2026-10-16",
       "type": "patch",
-      "changes": [
-        "Chrome Web Store: package, listing text and images; idle permission dropped; site switch behind CHROME_STORE"
-      ]
+      "summary": "Chrome Web Store: package, listing text and images; idle permission dropped; site switch behind CHROME_STORE",
+      "commit": "9d2916585697"
     },
     {
       "version": "1.10.06",
       "date": "2026-10-11",
       "type": "patch",
-      "changes": [
-        "Phone: the avatar opens the account menu, with Log out"
-      ]
+      "summary": "Phone: the avatar opens the account menu, with Log out",
+      "commit": "943ce83585ad"
     },
     {
       "version": "1.10.05",
       "date": "2026-10-06",
       "type": "patch",
-      "changes": [
-        "Faster loading without Babel or unpkg; server-side security fixes"
-      ]
+      "summary": "Faster loading without Babel or unpkg; server-side security fixes",
+      "commit": "1688e04f4883"
     },
     {
       "version": "1.10.04",
       "date": "2026-10-05",
       "type": "patch",
-      "changes": [
-        "The desk's own right-click menu everywhere; the custom arrow on every page"
-      ]
+      "summary": "The desk's own right-click menu everywhere; the custom arrow on every page",
+      "commit": "dafb87cb870c"
     },
     {
       "version": "1.10.03",
       "date": "2026-10-04",
       "type": "patch",
-      "changes": [
-        "Partially billed badge; client menu and Delete in the edit dialog; client phone, website and currency saved; member avatars; space remembered on the account"
-      ]
+      "summary": "Partially billed badge; client menu and Delete in the edit dialog; client phone, website and currency saved; member avatars; space remembered on the account",
+      "commit": "595f3cba5a44"
     },
     {
       "version": "1.10.02",
       "date": "2026-10-04",
       "type": "patch",
-      "changes": [
-        "PDF export fix; People tab; invoice background; delete companies; per-invoice contacts; No client, archived clients, invoice client filter"
-      ]
+      "summary": "PDF export fix; People tab; invoice background; delete companies; per-invoice contacts; No client, archived clients, invoice client filter",
+      "commit": "ddd69dec989e"
     },
     {
       "version": "1.10.01",
       "date": "2026-10-04",
       "type": "patch",
-      "changes": [
-        "Settings per space: Companies list, Branding tabs, joined companies and leaving, member read-only views"
-      ]
+      "summary": "Settings per space: Companies list, Branding tabs, joined companies and leaving, member read-only views",
+      "commit": "dd28e9f9dff3"
     },
     {
       "version": "1.10.00",
       "date": "2026-10-04",
       "type": "update",
-      "changes": [
-        "Teams become companies: one Company tab per space, a Plan tab, per-company branding and payments"
-      ]
+      "summary": "Teams become companies: one Company tab per space, a Plan tab, per-company branding and payments",
+      "commit": "51753dc22b2c"
     },
     {
       "version": "1.9.01",
       "date": "2026-10-04",
       "type": "patch",
-      "changes": [
-        "The save guard: a desk that empties by mistake can no longer wipe a space"
-      ]
+      "summary": "The save guard: a desk that empties by mistake can no longer wipe a space",
+      "commit": "6d80657c8424"
     },
     {
       "version": "1.9.00",
       "date": "2026-10-04",
       "type": "update",
-      "changes": [
-        "Recurring projects; several teams per plan; Safari crash fix; logos and layout"
-      ]
+      "summary": "Recurring projects; several teams per plan; Safari crash fix; logos and layout",
+      "commit": "98100663fd2e"
     },
     {
       "version": "1.8.02",
       "date": "2026-10-04",
       "type": "patch",
-      "changes": [
-        "Mac app redesign, DMG, updates and team spaces; client logos; phone picker"
-      ]
+      "summary": "Mac app redesign, DMG, updates and team spaces; client logos; phone picker",
+      "commit": "9341bc6a5e4b"
     },
     {
       "version": "1.8.00",
       "date": "2026-10-04",
       "type": "update",
-      "changes": [
-        "Member picker on every team screen; Settings and Safari on the phone"
-      ]
+      "summary": "Member picker on every team screen; Settings and Safari on the phone",
+      "commit": "f839d16cdbbd"
     },
     {
       "version": "1.7.02",
       "date": "2026-10-04",
       "type": "patch",
-      "changes": [
-        "The phone: one floating pill bar, no dock or widgets, menus that open, wallpaper to the edges"
-      ]
+      "summary": "The phone: one floating pill bar, no dock or widgets, menus that open, wallpaper to the edges",
+      "commit": "e99ddf3bd0a1"
     },
     {
       "version": "1.7.01",
       "date": "2026-10-03",
       "type": "patch",
-      "changes": [
-        "Reports by member; client logos; the move dialog on top"
-      ]
+      "summary": "Reports by member; client logos; the move dialog on top",
+      "commit": "23d80fee3880"
     }
   ]
 }

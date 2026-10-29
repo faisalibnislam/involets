@@ -58,3 +58,6 @@ android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties
+
+# a release in progress stages its files here (scripts/version.mjs)
+/.release-*/

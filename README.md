@@ -87,7 +87,7 @@ field as optional, backfill it, and only then make it required, in separate depl
 
 Pushes are batched: every push builds a preview and the account has a daily deployment limit. The
 version (`#.#.##`, `version.json`) changes only when a release is called, through
-`node scripts/version.mjs release patch|update|major`, never by hand. Details, and what to check when a merge does not deploy, are under "Shipping" in
+`node scripts/version.mjs release patch|update` (a major release only on the owner's word), never by hand. Details, and what to check when a merge does not deploy, are under "Shipping" in
 CLAUDE.md.
 
 ## The extension and the Mac app

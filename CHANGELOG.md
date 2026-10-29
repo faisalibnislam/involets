@@ -1,166 +1,166 @@
 # Changelog
 
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
-`releases.json`; edit that file, not this one.
+`releases.json`; change that file, never this one.
 
-## 1.14.07 (2026-10-28)
+## Version 1.14.07 — Small update
 
-Small update
+2026-10-28 · commit `0e948debc2e4`
 
-- Sparkle updates, Developer ID signing, notarised download
+Sparkle updates, Developer ID signing, notarised download
 
-## 1.14.06 (2026-10-28)
+## Version 1.14.06 — Small update
 
-Small update
+2026-10-28 · commit `bd55933d4309`
 
-- The Mac app and the extension carry the connect fix
+The Mac app and the extension carry the connect fix
 
-## 1.14.05 (2026-10-24)
+## Version 1.14.05 — Small update
 
-Small update
+2026-10-24 · commit `b96fc8cf31c6`
 
-- iPhone and iPad: rearranging like the iPhone's home screen, apps zoom out of their icons
+iPhone and iPad: rearranging like the iPhone's home screen, apps zoom out of their icons
 
-## 1.14.04 (2026-10-23)
+## Version 1.14.04 — Small update
 
-Small update
+2026-10-23 · commit `5826f68c1ed2`
 
-- Sign-in on the wallpaper, home scrolls under the bar, PDF names
+Sign-in on the wallpaper, home scrolls under the bar, PDF names
 
-## 1.14.03 (2026-10-23)
+## Version 1.14.03 — Small update
 
-Small update
+2026-10-23 · commit `f04427b5ac6c`
 
-- iPhone and iPad: menus and pickers on our own layer, no glass anywhere
+iPhone and iPad: menus and pickers on our own layer, no glass anywhere
 
-## 1.14.02 (2026-10-23)
+## Version 1.14.02 — Small update
 
-Small update
+2026-10-23 · commit `8448ef2e1068`
 
-- iPhone and iPad: our own controls instead of system glass; Delete account out of the menu
+iPhone and iPad: our own controls instead of system glass; Delete account out of the menu
 
-## 1.14.01 (2026-10-23)
+## Version 1.14.01 — Small update
 
-Small update
+2026-10-23 · commit `10e48c4585f0`
 
-- iPhone and iPad: edge swipe back, dragging, the dock menu, the iPad window bar, Clients like the desk
+iPhone and iPad: edge swipe back, dragging, the dock menu, the iPad window bar, Clients like the desk
 
-## 1.14.00 (2026-10-23)
+## Version 1.14.00 — Big update
 
-Big update
+2026-10-23 · commit `49f6e5d92c92`
 
-- iPhone and iPad: the desk's phone home, native, with the desk's apps
+iPhone and iPad: the desk's phone home, native, with the desk's apps
 
-## 1.13.00 (2026-10-23)
+## Version 1.13.00 — Big update
 
-Big update
+2026-10-23 · commit `29c7c23d8e75`
 
-- One version for every platform
+One version for every platform
 
-## 1.12.01 (2026-10-22)
+## Version 1.12.01 — Small update
 
-Small update
+2026-10-22 · commit `dee32d695016`
 
-- Sign in with Apple in the iPhone app; Delete account in both apps; Android sign-in hang fixed
+Sign in with Apple in the iPhone app; Delete account in both apps; Android sign-in hang fixed
 
-## 1.12.00 (2026-10-22)
+## Version 1.12.00 — Big update
 
-Big update
+2026-10-22 · commit `99f8d30e1cdf`
 
-- iPhone, iPad and Android apps: the timer, with Connect a phone on the desk
+iPhone, iPad and Android apps: the timer, with Connect a phone on the desk
 
-## 1.11.00 (2026-10-17)
+## Version 1.11.00 — Big update
 
-Big update
+2026-10-17 · commit `d7e8f5bc2448`
 
-- Continue with Google on the sign-in and sign-up cards, behind GOOGLE_SIGNIN; Set a password for Google-only accounts
+Continue with Google on the sign-in and sign-up cards, behind GOOGLE_SIGNIN; Set a password for Google-only accounts
 
-## 1.10.08 (2026-10-16)
+## Version 1.10.08 — Small update
 
-Small update
+2026-10-16 · commit `6bd27382e1cc`
 
-- Chrome extension on the Chrome Web Store: site, help, desk and notes link to it
+Chrome extension on the Chrome Web Store: site, help, desk and notes link to it
 
-## 1.10.07 (2026-10-16)
+## Version 1.10.07 — Small update
 
-Small update
+2026-10-16 · commit `9d2916585697`
 
-- Chrome Web Store: package, listing text and images; idle permission dropped; site switch behind CHROME_STORE
+Chrome Web Store: package, listing text and images; idle permission dropped; site switch behind CHROME_STORE
 
-## 1.10.06 (2026-10-11)
+## Version 1.10.06 — Small update
 
-Small update
+2026-10-11 · commit `943ce83585ad`
 
-- Phone: the avatar opens the account menu, with Log out
+Phone: the avatar opens the account menu, with Log out
 
-## 1.10.05 (2026-10-06)
+## Version 1.10.05 — Small update
 
-Small update
+2026-10-06 · commit `1688e04f4883`
 
-- Faster loading without Babel or unpkg; server-side security fixes
+Faster loading without Babel or unpkg; server-side security fixes
 
-## 1.10.04 (2026-10-05)
+## Version 1.10.04 — Small update
 
-Small update
+2026-10-05 · commit `dafb87cb870c`
 
-- The desk's own right-click menu everywhere; the custom arrow on every page
+The desk's own right-click menu everywhere; the custom arrow on every page
 
-## 1.10.03 (2026-10-04)
+## Version 1.10.03 — Small update
 
-Small update
+2026-10-04 · commit `595f3cba5a44`
 
-- Partially billed badge; client menu and Delete in the edit dialog; client phone, website and currency saved; member avatars; space remembered on the account
+Partially billed badge; client menu and Delete in the edit dialog; client phone, website and currency saved; member avatars; space remembered on the account
 
-## 1.10.02 (2026-10-04)
+## Version 1.10.02 — Small update
 
-Small update
+2026-10-04 · commit `ddd69dec989e`
 
-- PDF export fix; People tab; invoice background; delete companies; per-invoice contacts; No client, archived clients, invoice client filter
+PDF export fix; People tab; invoice background; delete companies; per-invoice contacts; No client, archived clients, invoice client filter
 
-## 1.10.01 (2026-10-04)
+## Version 1.10.01 — Small update
 
-Small update
+2026-10-04 · commit `dd28e9f9dff3`
 
-- Settings per space: Companies list, Branding tabs, joined companies and leaving, member read-only views
+Settings per space: Companies list, Branding tabs, joined companies and leaving, member read-only views
 
-## 1.10.00 (2026-10-04)
+## Version 1.10.00 — Big update
 
-Big update
+2026-10-04 · commit `51753dc22b2c`
 
-- Teams become companies: one Company tab per space, a Plan tab, per-company branding and payments
+Teams become companies: one Company tab per space, a Plan tab, per-company branding and payments
 
-## 1.9.01 (2026-10-04)
+## Version 1.9.01 — Small update
 
-Small update
+2026-10-04 · commit `6d80657c8424`
 
-- The save guard: a desk that empties by mistake can no longer wipe a space
+The save guard: a desk that empties by mistake can no longer wipe a space
 
-## 1.9.00 (2026-10-04)
+## Version 1.9.00 — Big update
 
-Big update
+2026-10-04 · commit `98100663fd2e`
 
-- Recurring projects; several teams per plan; Safari crash fix; logos and layout
+Recurring projects; several teams per plan; Safari crash fix; logos and layout
 
-## 1.8.02 (2026-10-04)
+## Version 1.8.02 — Small update
 
-Small update
+2026-10-04 · commit `9341bc6a5e4b`
 
-- Mac app redesign, DMG, updates and team spaces; client logos; phone picker
+Mac app redesign, DMG, updates and team spaces; client logos; phone picker
 
-## 1.8.00 (2026-10-04)
+## Version 1.8.00 — Big update
 
-Big update
+2026-10-04 · commit `f839d16cdbbd`
 
-- Member picker on every team screen; Settings and Safari on the phone
+Member picker on every team screen; Settings and Safari on the phone
 
-## 1.7.02 (2026-10-04)
+## Version 1.7.02 — Small update
 
-Small update
+2026-10-04 · commit `e99ddf3bd0a1`
 
-- The phone: one floating pill bar, no dock or widgets, menus that open, wallpaper to the edges
+The phone: one floating pill bar, no dock or widgets, menus that open, wallpaper to the edges
 
-## 1.7.01 (2026-10-03)
+## Version 1.7.01 — Small update
 
-Small update
+2026-10-03 · commit `23d80fee3880`
 
-- Reports by member; client logos; the move dialog on top
+Reports by member; client logos; the move dialog on top

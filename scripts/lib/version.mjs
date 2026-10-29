@@ -1,101 +1,100 @@
 /* The rules of Involets' version number, and nothing else: no files, no
- * clock, so every answer here can be tested (scripts/version.test.mjs).
+ * clock, no git, so every answer here is the same each time and can be tested
+ * (scripts/version.test.mjs).
  *
- * The number is MAJOR.UPDATE.PATCH, written #.#.##:
+ * The number is MAJOR.UPDATE.PATCH, and no part has a ceiling:
  *
- *   MAJOR   a new generation of the product              1.0.00 -> 2.0.00
- *   UPDATE  a big change, one digit (0-9)                1.0.25 -> 1.1.00
- *   PATCH   a small release, two digits (00-99)          1.0.09 -> 1.0.10
+ *   MAJOR   a new generation; only ever on the owner's word   1.14.07 -> 2.0.00
+ *   UPDATE  a big update; PATCH is kept                      1.0.05  -> 1.1.05
+ *   PATCH   a small update                                   1.0.99  -> 1.0.100
  *
- * Each part carries into the next one up when it runs out: a patch after
- * 1.1.99 is 1.2.00, and after 1.9.99 it is 2.0.00; a big update after 1.9.xx
- * is 2.0.00.
- *
- * Releases before this rule (October 2026) went past nine in the middle
- * (1.10.00 to 1.14.07). They stay in the history as they were and are read
- * as numbers for comparing, but no new version may look like them: the next
- * release after one of them carries, so after 1.14.07 every kind of release
- * is 2.0.00, the smallest valid number above it. */
+ * Nothing carries: a small update after 1.9.99 is 1.9.100, a big update after
+ * 1.9.99 is 1.10.99. PATCH is written with at least two digits (00 to 09),
+ * then as it is (10, 100, 1000); no part has any other leading zero. Each part
+ * is a BigInt, so a number of any size compares and grows exactly. */
 
 export const KINDS = ['major', 'update', 'patch'];
+export const KIND_NAMES = { major: 'Major release', update: 'Big update', patch: 'Small update' };
 
-/* what a new version must look like: no leading zero on MAJOR, one digit,
-   two digits */
-const VALID = /^(0|[1-9]\d*)\.(\d)\.(\d{2})$/;
-/* what a version already in the history may look like */
-const ANY = /^(\d+)\.(\d+)\.(\d+)$/;
+/* MAJOR and UPDATE without leading zeros; PATCH two digits up to 09, and
+   without leading zeros from 10 on */
+const SHAPE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0\d|[1-9]\d+)$/;
 
-export function isValid(v) {
-  return typeof v === 'string' && VALID.test(v);
+export function validateVersion(v) {
+  return typeof v === 'string' && SHAPE.test(v);
 }
 
-/* The last release numbered before the rule. Versions in the old shape are
-   accepted in the history up to it and never after. */
-export const LAST_BEFORE_RULE = '1.14.07';
-
-/* Whether `v` may stand in the history: valid, or an old release. */
-export function isReleased(v) {
-  return isValid(v) || (!!parse(v) && compare(v, LAST_BEFORE_RULE) <= 0);
+/* A valid version as three BigInts; throws on anything else. */
+export function parseVersion(v) {
+  const m = typeof v === 'string' && v.match(SHAPE);
+  if (!m) throw new Error(`"${v}" is not a version (MAJOR.UPDATE.PATCH, for example 1.0.00)`);
+  return { major: BigInt(m[1]), update: BigInt(m[2]), patch: BigInt(m[3]) };
 }
 
-/* Any version, old shapes included, as three numbers; null if it is not one. */
-export function parse(v) {
-  const m = typeof v === 'string' && v.match(ANY);
-  return m ? { major: Number(m[1]), update: Number(m[2]), patch: Number(m[3]) } : null;
+/* Writes three whole numbers (BigInt, number or digit string) as a version;
+   1, 0, 9 is 1.0.09. Negative, fractional or non-numeric parts are refused. */
+export function formatVersion(major, update, patch) {
+  const part = (x, name) => {
+    const whole = typeof x === 'bigint' || (typeof x === 'number' && Number.isSafeInteger(x)) || (typeof x === 'string' && /^-?\d+$/.test(x));
+    if (!whole) throw new Error(`${name} must be a whole number`);
+    const n = BigInt(x);
+    if (n < 0n) throw new Error(`${name} cannot be negative`);
+    return n;
+  };
+  const [a, b, c] = [part(major, 'MAJOR'), part(update, 'UPDATE'), part(patch, 'PATCH')];
+  return `${a}.${b}.${String(c).padStart(2, '0')}`;
 }
 
-export function format({ major, update, patch }) {
-  const v = `${major}.${update}.${String(patch).padStart(2, '0')}`;
-  if (!isValid(v)) throw new Error(`${major}, ${update}, ${patch} cannot be written as #.#.##`);
-  return v;
+/* Numbers, part by part, never the strings: 1.10.00 is above 1.9.99 and
+   1.0.100 above 1.0.99. Negative, zero or positive, as sort() wants. */
+export function compareVersions(a, b) {
+  const x = parseVersion(a), y = parseVersion(b);
+  for (const k of ['major', 'update', 'patch']) if (x[k] !== y[k]) return x[k] < y[k] ? -1 : 1;
+  return 0;
 }
 
-/* Numbers, part by part, never the strings: 1.10.00 is above 1.9.99, and
-   1.0.10 above 1.0.9. Negative, zero or positive, as sort() wants. */
-export function compare(a, b) {
-  const x = parse(a), y = parse(b);
-  if (!x) throw new Error(`"${a}" is not a version`);
-  if (!y) throw new Error(`"${b}" is not a version`);
-  return (x.major - y.major) || (x.update - y.update) || (x.patch - y.patch);
+export function incrementPatch(v) {
+  const p = parseVersion(v);
+  return formatVersion(p.major, p.update, p.patch + 1n);
+}
+
+export function incrementUpdate(v) {
+  const p = parseVersion(v);
+  return formatVersion(p.major, p.update + 1n, p.patch);
+}
+
+/* A major release happens only when the owner says so, in words, and the
+   release command passes that on as { authorized: true }. Nothing works one
+   out on its own. */
+export function incrementMajor(v, { authorized = false } = {}) {
+  if (authorized !== true) throw new Error('A major release needs the owner\'s explicit instruction (--major-authorized).');
+  const p = parseVersion(v);
+  return formatVersion(p.major + 1n, 0, 0);
 }
 
 /* The version a release of this kind makes from `current`. */
-export function next(current, kind) {
-  const p = parse(current);
-  if (!p) throw new Error(`"${current}" is not a version`);
-  if (!KINDS.includes(kind)) throw new Error(`"${kind}" is not a kind of release (${KINDS.join(', ')})`);
-  let { major, update, patch } = p;
-  if (kind === 'major') { major += 1; update = 0; patch = 0; }
-  else if (kind === 'update') { update += 1; patch = 0; }
-  else patch += 1;
-  if (patch > 99) { update += 1; patch = 0; }
-  if (update > 9) { major += 1; update = 0; patch = 0; }
-  return format({ major, update, patch });
+export function nextVersion(current, kind, { majorAuthorized = false } = {}) {
+  if (kind === 'patch') return incrementPatch(current);
+  if (kind === 'update') return incrementUpdate(current);
+  if (kind === 'major') return incrementMajor(current, { authorized: majorAuthorized });
+  throw new Error(`"${kind}" is not a kind of release (${KINDS.join(', ')})`);
 }
 
-/* What a step from one version to the next actually was, which is not always
-   what was asked for: a patch after 1.9.99 is the major release 2.0.00. */
-export function kindOf(from, to) {
-  const a = parse(from), b = parse(to);
-  if (!a || !b) throw new Error(`"${from}" or "${to}" is not a version`);
-  if (b.major !== a.major) return 'major';
-  if (b.update !== a.update) return 'update';
-  return 'patch';
-}
-
-/* Whether `candidate` may follow `current`: a valid number, above it, and
-   not one already released. Returns the reason it may not, or null. */
+/* Whether `candidate` may follow `current`: valid, above it, and not one
+   already released. Returns the reason it may not, or null. */
 export function refuse(candidate, current, released = []) {
-  if (!isValid(candidate)) return `"${candidate}" is not #.#.## (for example 1.0.00)`;
-  if (released.includes(candidate)) return `${candidate} has already been released`;
-  if (compare(candidate, current) <= 0) return `${candidate} is not above ${current}`;
+  if (!validateVersion(candidate)) return `"${candidate}" is not a version`;
+  if (released.some((r) => validateVersion(r) && compareVersions(r, candidate) === 0)) return `${candidate} has already been released`;
+  if (compareVersions(candidate, current) <= 0) return `${candidate} is not above ${current}`;
   return null;
 }
 
-/* What Chrome compares (manifest "version"): each part a plain integer,
-   because it refuses a part written with a leading zero. 2.0.00 -> 2.0.0. */
+/* Chrome's own "version": plain integers, at most 65535 each, because Chrome
+   refuses a leading zero and anything larger. 1.14.07 -> 1.14.7. */
+export const CHROME_PART_MAX = 65535n;
 export function chromeVersion(v) {
-  const p = parse(v);
-  if (!p) throw new Error(`"${v}" is not a version`);
+  const p = parseVersion(v);
+  for (const k of ['major', 'update', 'patch'])
+    if (p[k] > CHROME_PART_MAX) throw new Error(`${v}: Chrome allows at most ${CHROME_PART_MAX} in each part of an extension's version`);
   return `${p.major}.${p.update}.${p.patch}`;
 }
