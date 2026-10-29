@@ -86,8 +86,8 @@ when `CONVEX_DEPLOY_KEY` is set, so a schema change and the code that needs it l
 field as optional, backfill it, and only then make it required, in separate deploys.
 
 Pushes are batched: every push builds a preview and the account has a daily deployment limit. The
-app's version (`APP_VERSION` in `involets-chrome.jsx`) goes up with every push that changes what
-the app does. Details, and what to check when a merge does not deploy, are under "Shipping" in
+version (`#.#.##`, `version.json`) changes only when a release is called, through
+`node scripts/version.mjs release patch|update|major`, never by hand. Details, and what to check when a merge does not deploy, are under "Shipping" in
 CLAUDE.md.
 
 ## The extension and the Mac app

@@ -786,14 +786,25 @@ one sign-in and rotate each other's refresh token away.
 
 ## Shipping
 
-**One version for every platform, `#.#.##`** (October 2026, from 1.13.00): the first number a
-once-in-a-while big release, the second a big change, the last two a minor release (`1.13.01` …
-`1.13.09`, `1.13.10`). Plain digits everywhere people see it, never a build number beside it. It
-lives in `version.json`; `node scripts/version.mjs 1.13.01` sets it and writes it into the desk
-(`APP_VERSION`, About Involets), `extension/manifest.json` (`version_name` as written, `version`
-without leading zeros because Chrome compares that one), the Mac app (`macos/build.sh` reads
-`version_name`), `ios/project.yml` and `android/app/build.gradle.kts`; the site's footer reads the
-file. `--check` says whether they agree. It is shown in About Involets, the phone apps' account
+**One version for every platform, `#.#.##`** (MAJOR.UPDATE.PATCH): MAJOR a new generation, UPDATE
+a big change and exactly one digit, PATCH a small release and exactly two digits (`2.0.01` …
+`2.0.09`, `2.0.10`). Each carries into the next one up when it runs out: a patch after `2.1.99` is
+`2.2.00`, after `2.9.99` it is `3.0.00`. Never `1.0.1`, `1.0.001` or `1.10.00`. The rules are
+`scripts/lib/version.mjs`, tested by `npm test`. Releases 1.10.00 to 1.14.07 came before the
+one-digit rule (October 2026) and stay in the history as they were (`LAST_BEFORE_RULE`); every
+kind of release after 1.14.07 is therefore 2.0.00. Plain digits everywhere people see it, never a
+build number beside it.
+
+The number changes only through `node scripts/version.mjs release patch|update|major "What
+changed" …`, and only when the owner calls a release: it works the number out (nobody types it),
+refuses one that is invalid, already released or not above the current one, adds the release to
+`releases.json` (version, date, type, changes; `CHANGELOG.md` is written from it, never edited by
+hand) and writes `version.json` into the desk (`APP_VERSION`, About Involets),
+`extension/manifest.json` (`version_name` as written, `version` without leading zeros because
+Chrome compares that one), the Mac app (`macos/build.sh` reads `version_name`), `ios/project.yml`
+and `android/app/build.gradle.kts`; the site's footer reads the file. `next patch` says what a
+release would make; `--check` says whether everything agrees and the history is sound, and the
+Vercel build and `macos/build.sh` run it, so a wrong number does not ship. It is shown in About Involets, the phone apps' account
 menus, the Mac menu, the extension popup's account menu and the site footer. The stores' hidden
 build numbers are the time of the build and only go up.
 

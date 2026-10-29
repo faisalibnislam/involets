@@ -159,8 +159,9 @@ Published in October 2026 as
 id `nfpnodnmfkdggjkoabhlpjnllkikemma`. Installed copies update from the store,
 so a change here reaches people only once a new version is uploaded there:
 
-1. Raise `version` in `manifest.json` (the store refuses a version it has
-   already seen; the Mac app shares the number).
+1. Make the release: `node scripts/version.mjs release patch|update|major "…"`
+   writes the new number into `manifest.json` (the store refuses a version it
+   has already seen; every platform shares the number). Never edit it by hand.
 2. `node scripts/build-extension.mjs`, then, with the dev server running,
    `node scripts/build-store-assets.mjs`: `store/chrome/involets-chrome-<version>.zip`.
 3. Upload it in the developer dashboard, Package → Upload new package, and
