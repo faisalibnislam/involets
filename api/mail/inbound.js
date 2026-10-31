@@ -23,6 +23,7 @@
 
 import crypto from 'node:crypto';
 import { send, asServer } from '../_lib/convex.js';
+import { addresses, addressOf, forInvolets } from '../_lib/inbound.js';
 
 /* The signature covers the bytes as sent. A parsed and re-serialised body is
    a different string and will not verify. */
@@ -116,6 +117,13 @@ export default async function handler(req, res) {
      reader was only bcc'd on. To and Cc stay as a fallback. */
   const to = addresses(mail.received_for).concat(addresses(mail.to)).concat(addresses(mail.cc));
   const from = addressOf(mail.from);
+
+  /* Mail for the other apps on the same Resend account. Acknowledged before
+     anything is fetched or written, and with a 200, so Resend stops: it was
+     never ours and never will be. Bcc counts here, though it names no thread. */
+  if (!forInvolets(to.concat(addresses(mail.bcc)))) {
+    return send(res, 200, { ignored: 'not addressed to involets.com' });
+  }
   const subject = String(mail.subject || '').slice(0, 300);
 
   /* THE WEBHOOK DOES NOT CARRY THE MESSAGE.
@@ -278,22 +286,6 @@ function stripTags(html) {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/\n{3,}/g, '\n\n');
-}
-
-/* Resend has sent `to` as a string and as a list over the life of the API,
-   and a header may carry a display name around the address. All of it comes
-   back as bare lowercase addresses. */
-function addresses(value) {
-  if (!value) return [];
-  const list = Array.isArray(value) ? value : String(value).split(',');
-  return list.map(addressOf).filter(Boolean);
-}
-
-function addressOf(value) {
-  if (!value) return '';
-  const raw = typeof value === 'object' ? (value.address || value.email || '') : String(value);
-  const angled = /<([^>]+)>/.exec(raw);
-  return String(angled ? angled[1] : raw).trim().toLowerCase();
 }
 
 /* ------------------------------------------------------------- plumbing --- */

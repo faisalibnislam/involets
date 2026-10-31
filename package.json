@@ -13,7 +13,7 @@
     "build": "node scripts/build-extension.mjs",
     "vercel-build": "node scripts/vercel-build.mjs",
     "convex": "convex dev",
-    "test": "node --test scripts/version.test.mjs"
+    "test": "node --test scripts/version.test.mjs scripts/inbound.test.mjs"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
