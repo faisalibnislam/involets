@@ -21,6 +21,7 @@ struct InvoletsApp: App {
     WindowGroup {
       Root()
         .environment(session)
+        .environment(session.timer)
         .environment(router)
         .environment(\.colorScheme, .light)
         .tint(Paper.title)
@@ -71,15 +72,16 @@ private struct Root: View {
    top for a few seconds. */
 struct Trouble: View {
   @Environment(SessionModel.self) private var session
+  @Environment(TimerModel.self) private var timer
 
   var body: some View {
-    if let text = session.trouble {
-      Strip(icon: "circle-alert", text: text) { session.trouble = nil }
+    if let text = session.trouble ?? timer.trouble {
+      Strip(icon: "circle-alert", text: text) { session.trouble = nil; timer.trouble = nil }
         .padding(.horizontal, 16)
         .transition(.move(edge: .top).combined(with: .opacity))
         .task(id: text) {
           try? await Task.sleep(for: .seconds(6))
-          withAnimation { session.trouble = nil }
+          withAnimation { session.trouble = nil; timer.trouble = nil }
         }
     }
   }

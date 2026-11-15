@@ -320,11 +320,15 @@ actor Client {
 
   /* Any of the account's own functions, as this phone's sign-in: what the
      desk's ConvexClient does, over HTTP. The desk's apps on the phone read
-     and write through here (desk:load and desk:save above all). */
-  func call(_ kind: String, _ path: String, _ args: [String: Any] = [:]) async throws -> Any? {
+     and write through here (desk:load and desk:save above all). The answer
+     comes back as its JSON bytes, which cross from this actor to the app's
+     models safely; they decode it into their own types. */
+  @discardableResult
+  func call(_ kind: String, _ path: String, _ args: [String: any Sendable] = [:]) async throws -> Data {
     guard let s = await session() else { throw APIError(status: 401, message: "Signed out") }
     do {
-      return try await convex(s.convexUrl, kind: kind, path: path, args: args, token: s.accessToken)
+      let value = try await convex(s.convexUrl, kind: kind, path: path, args: args, token: s.accessToken)
+      return try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: .fragmentsAllowed)
     } catch let e as APIError where e.status == nil {
       throw e
     } catch let e as APIError {

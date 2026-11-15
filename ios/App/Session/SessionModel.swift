@@ -13,6 +13,8 @@ final class SessionModel {
   enum Phase { case loading, signedOut, needsCode, ready }
 
   private(set) var phase: Phase = .loading
+  /* the timer and the week, which also say whose account it is */
+  let timer = TimerModel()
   /* whose account, for the avatar and the account menu */
   private(set) var who: Snapshot.Who?
   /* why the account asks for a code, in its own words */
@@ -26,8 +28,9 @@ final class SessionModel {
 
   func start() async {
     guard await Client.shared.signedIn else { phase = .signedOut; return }
-    if let cached = await Client.shared.cached() {
-      who = cached.who
+    await timer.adoptCached()
+    if timer.snapshot.connected {
+      who = timer.snapshot.who
       phase = .ready
     }
     if let gate = await Client.shared.register(), gate.needs2fa {
@@ -40,22 +43,21 @@ final class SessionModel {
 
   /* The account, asked again: on opening, on coming back to the front. */
   func refresh() async {
-    do {
-      let snap = try await Client.shared.snapshot()
-      who = snap.who
+    switch await timer.refresh() {
+    case .fresh:
+      who = timer.snapshot.who ?? who
       phase = .ready
-    } catch let e as APIError where e.status == 401 {
-      if !(await Client.shared.signedIn) { signedOut() }
-    } catch {
+    case .signedOut:
+      signedOut()
+    case .offline:
       /* no connection: the last answer stands, or there is nothing to open on */
-      if phase != .ready {
-        if let cached = await Client.shared.cached() { who = cached.who; phase = .ready } else { phase = .signedOut }
-      }
+      if phase != .ready { phase = timer.snapshot.connected ? .ready : .signedOut }
     }
   }
 
   private func signedOut() {
     who = nil
+    timer.reset()
     codeReason = nil
     trouble = nil
     phase = .signedOut

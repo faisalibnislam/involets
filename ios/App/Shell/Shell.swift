@@ -8,9 +8,13 @@ import SwiftUI
  * under its own bar, on iPhone and iPad alike. */
 struct Shell: View {
   @Environment(Router.self) private var router
+  @Environment(TimerModel.self) private var timer
+  @Environment(SessionModel.self) private var session
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     @Bindable var router = router
+    @Bindable var timer = timer
     ZStack {
       Wallpaper()
       HomeScreen()
@@ -22,6 +26,14 @@ struct Shell: View {
     }
     .floatingLayer()
     .confirmCard($router.confirm)
+    .sheet(item: $timer.sheet) { draft in EntrySheet(draft: draft) }
+    .task {
+      /* the desk's live query, here a look every so often while open */
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(25))
+        if scenePhase == .active { await session.refresh() }
+      }
+    }
   }
 }
 
@@ -38,7 +50,8 @@ struct HomeScreen: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
         Greeting()
-        TimerSlot()
+        OfflineStrip()
+        TimerCard()
         LazyVGrid(columns: columns, spacing: 22) {
           ForEach(AppID.allCases) { app in AppIconButton(app: app) }
         }
@@ -59,16 +72,11 @@ struct HomeScreen: View {
   }
 }
 
-/* The pill bar: which space (phase 2 brings the switcher), and whose
-   account. */
+/* The pill bar: which space, and whose account. */
 struct HomeBar: View {
   var body: some View {
     HStack(spacing: 6) {
-      HStack(spacing: 8) {
-        Glyph(name: "user", size: 17)
-        Text("Personal").font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
-      }
-      .padding(.leading, 6)
+      SpaceMenu()
       Spacer(minLength: 0)
       AccountMenu()
     }
@@ -132,27 +140,6 @@ struct Greeting: View {
   }
 }
 
-/* Where the running timer stands on the home screen (phase 2). */
-struct TimerSlot: View {
-  var body: some View {
-    HStack(spacing: 12) {
-      Glyph(name: "timer", size: 20)
-        .frame(width: 40, height: 40)
-        .background(Circle().fill(Paper.accentSurface))
-      VStack(alignment: .leading, spacing: 2) {
-        Text("No timer running").font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
-        Text("0:00 today").font(Face.figure(13)).foregroundStyle(Paper.muted).monospacedDigit()
-      }
-      Spacer(minLength: 8)
-      PillButton(title: "Start", icon: "play", style: .primary) {}
-        .disabled(true).opacity(0.5)
-    }
-    .padding(14)
-    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised)
-      .shadow(color: .black.opacity(0.10), radius: 9, y: 6))
-  }
-}
-
 /* An app on the home screen: the tile and its name on a white pill, as on the desk. */
 struct AppIconButton: View {
   @Environment(Router.self) private var router
@@ -213,15 +200,13 @@ struct AppRoot: View {
   var app: AppID
 
   var body: some View {
+    switch app {
+    case .timesheet: TimesheetApp()
     #if DEBUG
-    if app == .account {
-      ControlsGallery()
-    } else {
-      placeholder
-    }
-    #else
-    placeholder
+    case .account: ControlsGallery()
     #endif
+    default: placeholder
+    }
   }
 
   private var placeholder: some View {
