@@ -5,7 +5,7 @@ import Foundation
  * Copied from macos/Sources/Involets/Model.swift, where the reasons for
  * every field being optional are written down: one absent key must never
  * mean no screen at all. */
-struct Snapshot: Decodable {
+nonisolated struct Snapshot: Decodable {
   /* When this answer was fetched, for counting the running clock on from it. */
   var fetchedAt = Date()
   var connected = false

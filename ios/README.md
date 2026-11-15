@@ -1,5 +1,14 @@
 # Involets for iPhone and iPad
 
+**Being rebuilt (November 2026).** The app is being rebuilt as a smaller one:
+a fixed grid of the desk's core apps on the wallpaper, each app full screen
+under its own bar, with no pages, dock, widgets or rearranging on the home
+screen. Bundle ID `app.involets.Involets`, App Group `group.app.involets`,
+iOS 26. Phase 0 (this state) is the project, the paper controls (`App/UI`)
+and the shell (`App/Shell`); a Debug build opens the shell with
+`-InvoletsShell YES`. What follows describes the client, the sign-in and the
+widget, which carry over; this file is rewritten when the rebuild is done.
+
 The timer, on a phone: what the Chrome extension's popup and the Mac panel do,
 and nothing else. Today's entries and the week, Start and Stop on each, Add
 time, editing an entry, the spaces you belong to, and Open Timesheet for

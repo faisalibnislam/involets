@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>InvoletsKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)com.airlystudio.involets.shared</string>
+	<string>$(AppIdentifierPrefix)app.involets.shared</string>
 	<key>InvoletsSite</key>
 	<string>$(INVOLETS_SITE)</string>
 	<key>NSAppTransportSecurity</key>

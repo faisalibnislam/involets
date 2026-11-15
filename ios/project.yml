@@ -8,11 +8,15 @@
 # home screen widget and the Live Activity. Both reach the account through the
 # same client (Shared/Client.swift) and the same sign-in, kept in a keychain
 # group the two share.
+#
+# Identifiers follow the team's rule (app.<appname> root) since the rebuild of
+# November 2026; before it the app was com.airlystudio.involets, and a phone
+# that had that build starts signed out with this one.
 name: Involets
 options:
-  bundleIdPrefix: com.airlystudio
+  bundleIdPrefix: app.involets
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
   developmentLanguage: en
   createIntermediateGroups: true
 settings:
@@ -21,10 +25,13 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.14.07"
     CURRENT_PROJECT_VERSION: "1"
-    SWIFT_VERSION: "5.0"
+    SWIFT_VERSION: "6.0"
+    # Everything is on the main actor unless it says otherwise (Client is an
+    # actor of its own); what a widget or an intent does off it is marked.
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-    SWIFT_STRICT_CONCURRENCY: minimal
   configs:
     Debug:
       # The dev server on this Mac, which the simulator reaches as localhost.
@@ -46,9 +53,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         InvoletsSite: $(INVOLETS_SITE)
-        InvoletsKeychainGroup: $(AppIdentifierPrefix)com.airlystudio.involets.shared
+        InvoletsKeychainGroup: $(AppIdentifierPrefix)app.involets.shared
         CFBundleURLTypes:
-          - CFBundleURLName: com.airlystudio.involets
+          - CFBundleURLName: app.involets
             CFBundleURLSchemes: [involets]
         NSCameraUsageDescription: Involets uses the camera to scan the code on your desk, so you can sign in without a password.
         NSSupportsLiveActivities: true
@@ -70,19 +77,18 @@ targets:
       path: App/Involets.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
-        com.apple.security.application-groups: [group.com.airlystudio.involets]
-        keychain-access-groups: [$(AppIdentifierPrefix)com.airlystudio.involets.shared]
+        com.apple.security.application-groups: [group.app.involets]
+        keychain-access-groups: [$(AppIdentifierPrefix)app.involets.shared]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets
+        PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     dependencies:
       - target: InvoletsWidgets
-    scheme:
-      testTargets: [InvoletsUITests]
+    scheme: {}
     postBuildScripts:
-      - name: The site's fonts and avatars
+      - name: The site's fonts, wallpaper and avatars
         script: '"$SRCROOT/scripts/resources.sh"'
         basedOnDependencyAnalysis: false
 
@@ -100,7 +106,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         InvoletsSite: $(INVOLETS_SITE)
-        InvoletsKeychainGroup: $(AppIdentifierPrefix)com.airlystudio.involets.shared
+        InvoletsKeychainGroup: $(AppIdentifierPrefix)app.involets.shared
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSAppTransportSecurity:
@@ -108,28 +114,12 @@ targets:
     entitlements:
       path: Widgets/InvoletsWidgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.airlystudio.involets]
-        keychain-access-groups: [$(AppIdentifierPrefix)com.airlystudio.involets.shared]
+        com.apple.security.application-groups: [group.app.involets]
+        keychain-access-groups: [$(AppIdentifierPrefix)app.involets.shared]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets.Widgets
     postBuildScripts:
       - name: The site's fonts
         script: '"$SRCROOT/scripts/resources.sh"'
         basedOnDependencyAnalysis: false
-
-  # Drives the home screen in a simulator: press and hold, drag, drop, open
-  # an app. `xcodebuild test -scheme Involets -destination …` runs it; a
-  # signed-out simulator needs CONNECT_CODE (a "Connect a phone" code).
-  InvoletsUITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources:
-      - UITests
-    dependencies:
-      - target: Involets
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets.uitests
-        TEST_TARGET_NAME: Involets
-        GENERATE_INFOPLIST_FILE: YES

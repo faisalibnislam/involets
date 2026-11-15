@@ -14,7 +14,7 @@ import Foundation
  *   order, when the connection is back;
  * - Start while something runs switches (stop at the same moment, then start).
  */
-struct APIError: Error {
+nonisolated struct APIError: Error {
   var status: Int?
   var message: String
   /* a ConvexError's own code ("mass-delete", "team-inactive", "stepup"), when it gave one */
@@ -22,7 +22,7 @@ struct APIError: Error {
 }
 
 /* What a sign-in came to. */
-enum SignInResult {
+nonisolated enum SignInResult {
   case signedIn
   case needsCode(reason: String?)
   case failed(String)

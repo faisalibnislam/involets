@@ -23,6 +23,9 @@ enum Paper {
   static let cream = Color(hex: 0xEDF1F3)            // --paper-cream
   static let lavender = Color(hex: 0xF1F9FD)         // --paper-lavender
   static let coral = Color(hex: 0xA0261E)            // --ink-coral: what ends something
+  static let danger = Color(hex: 0xC2362B)           // the fill of a button that removes something
+  static let mint = Color(hex: 0xE5F8EE)             // a paid badge: the green, mixed toward white
+  static let redSurface = Color(hex: 0xFDECEB)       // an overdue badge: the red, mixed toward white
   static let hairline = Color.black.opacity(0.08)    // --border-hairline
   static let border = Color.black.opacity(0.13)      // --border-subtle
 }
@@ -182,7 +185,14 @@ enum Clock {
     return f
   }()
 
-  static var localDay: String { localFormatter.string(from: Date()) }
+  /* Asked by the client's own actor too, so it makes its own formatter
+     rather than sharing one across threads. */
+  nonisolated static var localDay: String {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    return f.string(from: Date())
+  }
 
   private static var patterns: [String: DateFormatter] = [:]
 
@@ -199,7 +209,7 @@ enum Clock {
   }
 
   /* An instant from the account: ISO 8601, with or without a fraction. */
-  static func instant(_ iso: String?) -> Date? {
+  nonisolated static func instant(_ iso: String?) -> Date? {
     guard let raw = iso, !raw.isEmpty else { return nil }
     let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
