@@ -8,7 +8,10 @@ iOS 26. Done so far: the project, the paper controls (`App/UI`), the shell
 (`App/Shell`), signing in (`App/Session`, phase 1), and the timer and the
 Timesheet (`App/Timer`, `App/Apps/TimesheetApp.swift`, phase 2), and the
 desk's records with Projects and Clients (`App/Data`, phase 3; its sync rules
-are tested in `Tests/`); the other apps are still placeholders. What follows describes the client, the sign-in and the
+are tested in `Tests/`), and Invoices (`App/Apps/InvoicesApp.swift`, phase 4;
+the PDF, `App/Data/InvoicePDF.swift`, is set in the brand's own faces, fetched
+once from the site and Fontsource and kept in Caches); the other apps are still
+placeholders. What follows describes the client, the sign-in and the
 widget, which carry over; this file is rewritten when the rebuild is done.
 
 The timer, on a phone: what the Chrome extension's popup and the Mac panel do,

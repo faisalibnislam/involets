@@ -31,7 +31,7 @@ struct Shell: View {
       switch sheet {
       case .editProject(let p, let c): ProjectEditSheet(projectID: p, clientID: c)
       case .editClient(let c): ClientEditSheet(clientID: c)
-      case .newInvoice: PhasePlaceholderSheet(title: "New invoice")
+      case .newInvoice(let p): NewInvoiceSheet(projectID: p)
       }
     }
     .task {
@@ -195,8 +195,7 @@ struct AppFrame: View {
           case .project(let id): ProjectDetail(projectID: id)
           case .client(let id): ClientDetail(clientID: id)
           case .noClient: ClientDetail(clientID: nil)
-          case .invoice(let id):
-            AppScreen(title: id) { EmptyNote(icon: "receipt-text", title: id, text: "Invoices come back in the next step of the rebuild.") }
+          case .invoice(let id): InvoiceDetail(invoiceID: id)
           }
         }
     }
@@ -215,6 +214,7 @@ struct AppRoot: View {
     case .timesheet: TimesheetApp()
     case .projects: ProjectsApp()
     case .clients: ClientsApp()
+    case .invoices: InvoicesApp()
     #if DEBUG
     case .account: ControlsGallery()
     #endif
@@ -226,21 +226,5 @@ struct AppRoot: View {
     AppScreen(title: app.title) {
       EmptyNote(icon: "layout-grid", title: app.title, text: "This app comes back in a later step of the rebuild.")
     }
-  }
-}
-
-/* A form that a later step of the rebuild brings back. */
-struct PhasePlaceholderSheet: View {
-  @Environment(\.dismiss) private var dismiss
-  var title: String
-
-  var body: some View {
-    VStack(spacing: 0) {
-      SheetHeader(title: title, onCancel: { dismiss() }, onDone: nil)
-      EmptyNote(icon: "receipt-text", title: title, text: "This comes back in the next step of the rebuild.")
-      Spacer()
-    }
-    .background(Paper.page)
-    .paperSheet()
   }
 }

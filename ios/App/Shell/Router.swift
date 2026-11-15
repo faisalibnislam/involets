@@ -81,6 +81,8 @@ final class Router {
   /* a question before an act, asked over the whole shell */
   var confirm: Confirm?
   var sheet: Sheet?
+  /* the invoice open beside the list on a wide screen */
+  var invoiceFocus: String?
 
   func open(_ app: AppID, _ route: Route? = nil) {
     guard !Hold.recent else { return }
