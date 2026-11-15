@@ -53,7 +53,7 @@ struct ControlsGallery: View {
       Strip(icon: "cloud-off", text: "You're offline. What you see is from 2 minutes ago.") {}
       ListCard {
         ForEach(["Website refresh", "Brand guide", "Retainer"], id: \.self) { name in
-          Button { router.go(.page(name)) } label: {
+          Button { router.go(.noClient) } label: {
             HStack {
               Text(name).font(Face.sans(15)).foregroundStyle(Paper.title)
               Spacer()

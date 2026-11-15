@@ -27,6 +27,13 @@ struct Shell: View {
     .floatingLayer()
     .confirmCard($router.confirm)
     .sheet(item: $timer.sheet) { draft in EntrySheet(draft: draft) }
+    .sheet(item: $router.sheet) { sheet in
+      switch sheet {
+      case .editProject(let p, let c): ProjectEditSheet(projectID: p, clientID: c)
+      case .editClient(let c): ClientEditSheet(clientID: c)
+      case .newInvoice: PhasePlaceholderSheet(title: "New invoice")
+      }
+    }
     .task {
       /* the desk's live query, here a look every so often while open */
       while !Task.isCancelled {
@@ -185,7 +192,11 @@ struct AppFrame: View {
       AppRoot(app: app)
         .navigationDestination(for: Route.self) { route in
           switch route {
-          case .page(let title): AppScreen(title: title) { EmptyNote(icon: "file-text", title: title, text: "A page inside the app.") }
+          case .project(let id): ProjectDetail(projectID: id)
+          case .client(let id): ClientDetail(clientID: id)
+          case .noClient: ClientDetail(clientID: nil)
+          case .invoice(let id):
+            AppScreen(title: id) { EmptyNote(icon: "receipt-text", title: id, text: "Invoices come back in the next step of the rebuild.") }
           }
         }
     }
@@ -202,6 +213,8 @@ struct AppRoot: View {
   var body: some View {
     switch app {
     case .timesheet: TimesheetApp()
+    case .projects: ProjectsApp()
+    case .clients: ClientsApp()
     #if DEBUG
     case .account: ControlsGallery()
     #endif
@@ -213,5 +226,21 @@ struct AppRoot: View {
     AppScreen(title: app.title) {
       EmptyNote(icon: "layout-grid", title: app.title, text: "This app comes back in a later step of the rebuild.")
     }
+  }
+}
+
+/* A form that a later step of the rebuild brings back. */
+struct PhasePlaceholderSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  var title: String
+
+  var body: some View {
+    VStack(spacing: 0) {
+      SheetHeader(title: title, onCancel: { dismiss() }, onDone: nil)
+      EmptyNote(icon: "receipt-text", title: title, text: "This comes back in the next step of the rebuild.")
+      Spacer()
+    }
+    .background(Paper.page)
+    .paperSheet()
   }
 }

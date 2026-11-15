@@ -48,10 +48,28 @@ enum AppID: String, CaseIterable, Identifiable {
   var darkGlyph: Bool { self == .overview || self == .projects }
 }
 
-/* A page inside an app, pushed on its stack. The apps add their own cases
-   as they arrive (a project, a client, an invoice). */
+/* A page inside an app, pushed on its stack. */
 enum Route: Hashable {
-  case page(String)
+  case project(String)
+  case client(String)
+  /* the projects with no client: a client's page without one */
+  case noClient
+  case invoice(String)
+}
+
+/* A form over the shell. */
+enum Sheet: Identifiable, Equatable {
+  case editProject(String?, client: String? = nil)
+  case editClient(String?)
+  case newInvoice(project: String?)
+
+  var id: String {
+    switch self {
+    case .editProject(let p, let c): "project-" + (p ?? "new") + (c ?? "")
+    case .editClient(let c): "client-" + (c ?? "new")
+    case .newInvoice(let p): "invoice-" + (p ?? "")
+    }
+  }
 }
 
 /* Where the person is: the app that is open and how far into it. Back walks
@@ -62,6 +80,7 @@ final class Router {
   var path: [Route] = []
   /* a question before an act, asked over the whole shell */
   var confirm: Confirm?
+  var sheet: Sheet?
 
   func open(_ app: AppID, _ route: Route? = nil) {
     guard !Hold.recent else { return }
@@ -74,6 +93,11 @@ final class Router {
   func go(_ route: Route) {
     guard !Hold.recent else { return }
     path.append(route)
+  }
+
+  /* Leave a page whose record has just gone (deleted, moved to the trash). */
+  func leave(_ route: Route) {
+    if path.last == route { path.removeLast() }
   }
 
   func back() {

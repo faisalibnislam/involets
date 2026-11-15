@@ -86,7 +86,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     dependencies:
       - target: InvoletsWidgets
-    scheme: {}
+    scheme:
+      testTargets: [InvoletsTests]
     postBuildScripts:
       - name: The site's fonts, wallpaper and avatars
         script: '"$SRCROOT/scripts/resources.sh"'
@@ -123,3 +124,19 @@ targets:
       - name: The site's fonts
         script: '"$SRCROOT/scripts/resources.sh"'
         basedOnDependencyAnalysis: false
+
+  # The desk's sync rules and the trash shapes, without a server:
+  # `xcodebuild test -scheme Involets -destination …`.
+  InvoletsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Involets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets.Tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Involets.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Involets
+        BUNDLE_LOADER: $(TEST_HOST)
+        GENERATE_INFOPLIST_FILE: YES

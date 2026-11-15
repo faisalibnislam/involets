@@ -338,6 +338,23 @@ actor Client {
     }
   }
 
+  /* The same, with the arguments already written as a JSON object: what
+     the desk's store sends (rows of every shape), built on the main actor
+     and handed across as bytes. */
+  @discardableResult
+  func call(_ kind: String, _ path: String, json: Data) async throws -> Data {
+    let args = ((try? JSONSerialization.jsonObject(with: json)) as? [String: Any]) ?? [:]
+    guard let s = await session() else { throw APIError(status: 401, message: "Signed out") }
+    do {
+      let value = try await convex(s.convexUrl, kind: kind, path: path, args: args, token: s.accessToken)
+      return try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: .fragmentsAllowed)
+    } catch let e as APIError {
+      throw e
+    } catch {
+      throw APIError(status: nil, message: "Involets could not be reached. Check your connection and try again.")
+    }
+  }
+
   // MARK: - the API
 
   private static func localDate() -> String { Clock.localDay }

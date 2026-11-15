@@ -145,7 +145,7 @@ private struct DayCard: View {
         DayEmpty()
       } else {
         VStack(spacing: 8) {
-          ForEach(rows) { entry in EntryRow(entry: entry, now: now) }
+          ForEach(rows) { entry in EntryCard(entry: entry, now: now) }
         }
       }
     }
@@ -153,7 +153,7 @@ private struct DayCard: View {
   }
 }
 
-private struct EntryRow: View {
+private struct EntryCard: View {
   @Environment(TimerModel.self) private var timer
   var entry: Snapshot.Entry
   var now: Date

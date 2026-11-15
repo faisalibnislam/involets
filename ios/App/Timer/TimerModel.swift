@@ -183,15 +183,12 @@ final class TimerModel {
   /* Another space: the timer, the week and the projects are that space's.
      The choice is also kept on the account, so a new sign-in anywhere opens
      in it (users:setLastSpace, as the desk does). */
-  func setSpace(_ team: String) {
-    guard team != Vault.space else { return }
-    Task {
-      await Client.shared.setSpace(team)
-      otherWeek = nil
-      selectedDay = nil
-      _ = await refresh()
-      _ = try? await Client.shared.call("mutation", "users:setLastSpace", ["space": team])
-    }
+  func setSpace(_ team: String) async {
+    await Client.shared.setSpace(team)
+    otherWeek = nil
+    selectedDay = nil
+    _ = await refresh()
+    _ = try? await Client.shared.call("mutation", "users:setLastSpace", ["space": team])
   }
 
   // MARK: - days

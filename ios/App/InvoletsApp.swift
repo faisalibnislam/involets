@@ -22,6 +22,7 @@ struct InvoletsApp: App {
       Root()
         .environment(session)
         .environment(session.timer)
+        .environment(session.desk)
         .environment(router)
         .environment(\.colorScheme, .light)
         .tint(Paper.title)

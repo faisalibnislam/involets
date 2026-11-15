@@ -15,6 +15,8 @@ final class SessionModel {
   private(set) var phase: Phase = .loading
   /* the timer and the week, which also say whose account it is */
   let timer = TimerModel()
+  /* the desk's records for the same space: projects, clients, invoices */
+  let desk = DeskStore()
   /* whose account, for the avatar and the account menu */
   private(set) var who: Snapshot.Who?
   /* why the account asks for a code, in its own words */
@@ -45,6 +47,7 @@ final class SessionModel {
   func refresh() async {
     switch await timer.refresh() {
     case .fresh:
+      await desk.refresh()
       who = timer.snapshot.who ?? who
       phase = .ready
     case .signedOut:
@@ -58,12 +61,23 @@ final class SessionModel {
   private func signedOut() {
     who = nil
     timer.reset()
+    desk.reset()
     codeReason = nil
     trouble = nil
     phase = .signedOut
     Task {
       await Live.sync(nil)
       WidgetCenter.shared.reloadAllTimelines()
+    }
+  }
+
+  /* Another space: the timer, the week and the records are all that
+     space's. */
+  func setSpace(_ team: String) {
+    guard team != Vault.space else { return }
+    Task {
+      await timer.setSpace(team)
+      await desk.load(force: true)
     }
   }
 

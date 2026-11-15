@@ -75,12 +75,13 @@ struct TimerCard: View {
 /* Which space the phone is in: your own, or a company's. */
 struct SpaceMenu: View {
   @Environment(TimerModel.self) private var timer
+  @Environment(SessionModel.self) private var session
 
   var body: some View {
     let teams = timer.snapshot.teams
     PaperMenu(items: {
-      [MenuEntry(title: "Personal", icon: "user", checked: timer.space.isEmpty) { timer.setSpace("") }]
-        + teams.map { t in MenuEntry(title: t.name, icon: "building-2", checked: timer.space == t.id) { timer.setSpace(t.id) } }
+      [MenuEntry(title: "Personal", icon: "user", checked: timer.space.isEmpty) { session.setSpace("") }]
+        + teams.map { t in MenuEntry(title: t.name, icon: "building-2", checked: timer.space == t.id) { session.setSpace(t.id) } }
     }) {
       HStack(spacing: 8) {
         if let t = teams.first(where: { $0.id == timer.space }) {
