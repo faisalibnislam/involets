@@ -4,9 +4,9 @@
 a fixed grid of the desk's core apps on the wallpaper, each app full screen
 under its own bar, with no pages, dock, widgets or rearranging on the home
 screen. Bundle ID `app.involets.Involets`, App Group `group.app.involets`,
-iOS 26. Phase 0 (this state) is the project, the paper controls (`App/UI`)
-and the shell (`App/Shell`); a Debug build opens the shell with
-`-InvoletsShell YES`. What follows describes the client, the sign-in and the
+iOS 26. Done so far: the project, the paper controls (`App/UI`), the shell
+(`App/Shell`) and signing in (`App/Session`, phase 1); the apps are still
+placeholders. What follows describes the client, the sign-in and the
 widget, which carry over; this file is rewritten when the rebuild is done.
 
 The timer, on a phone: what the Chrome extension's popup and the Mac panel do,

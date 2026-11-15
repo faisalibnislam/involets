@@ -59,8 +59,8 @@ struct HomeScreen: View {
   }
 }
 
-/* The pill bar: which space, and whose account. Filled in by the sign-in
-   and the spaces (phases 1 and 2); here it holds their places. */
+/* The pill bar: which space (phase 2 brings the switcher), and whose
+   account. */
 struct HomeBar: View {
   var body: some View {
     HStack(spacing: 6) {
@@ -70,11 +70,47 @@ struct HomeBar: View {
       }
       .padding(.leading, 6)
       Spacer(minLength: 0)
-      AvatarView(who: nil, size: 34).padding(.trailing, 4)
+      AccountMenu()
     }
-    .padding(.leading, 12).padding(.trailing, 8)
+    .padding(.leading, 12).padding(.trailing, 6)
     .frame(height: 56)
     .background(Capsule().fill(Paper.raised).shadow(color: .black.opacity(0.10), radius: 9, y: 6))
+  }
+}
+
+/* The avatar, and what it opens: who is signed in, the account, the desk,
+   and signing out. Deleting the account is never here; it is last on the
+   Account page. */
+struct AccountMenu: View {
+  @Environment(SessionModel.self) private var session
+  @Environment(Router.self) private var router
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    PaperMenu(items: items) {
+      AvatarView(who: session.who, size: 36)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+    }
+    .accessibilityLabel("Account")
+    .accessibilityIdentifier("account-menu")
+  }
+
+  private func items() -> [MenuEntry] {
+    var list: [MenuEntry] = []
+    if let name = session.who?.name, !name.isEmpty { list.append(.header(name)) }
+    if let email = session.who?.email { list.append(.note(email)) }
+    if !list.isEmpty { list.append(.line) }
+    list.append(MenuEntry(title: "Account", icon: "user") { router.open(.account) })
+    list.append(MenuEntry(title: "Open the desk", icon: "external-link") { openURL(Client.siteURL("/app")) })
+    list.append(.line)
+    list.append(MenuEntry(title: "Sign out", icon: "log-out") {
+      router.confirm = Confirm(title: "Sign out of Involets?", message: "The timer keeps running on your account; this " + (UIDeviceShim.isPad ? "iPad" : "phone") + " stops showing it.", action: "Sign out", danger: false, cancel: "Cancel") {
+        router.home()
+        Task { await session.signOut() }
+      }
+    })
+    return list
   }
 }
 

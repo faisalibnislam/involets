@@ -17,8 +17,14 @@
 import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from "jose";
 
 export const APPLE_TEAM = "7K32QQ2FX8";
-/* The iPhone and iPad app. A web Services ID would be a second audience. */
-export const APPLE_CLIENT = "com.airlystudio.involets";
+/* The iPhone and iPad app, by bundle id: app.involets.Involets since the
+   rebuild of November 2026, and com.airlystudio.involets before it, kept
+   while any phone still runs that build. A token names the one it was made
+   for (`aud`), and that one is the client id its refresh token is spent and
+   revoked with. A web Services ID would be another entry. */
+export const APPLE_CLIENTS = ["app.involets.Involets", "com.airlystudio.involets"];
+/* What a stored token with no client was made for: the app before the rebuild. */
+export const APPLE_CLIENT_BEFORE = "com.airlystudio.involets";
 const ISSUER = "https://appleid.apple.com";
 
 const keys = createRemoteJWKSet(new URL(ISSUER + "/auth/keys"));
@@ -28,22 +34,24 @@ async function sha256Hex(text: string) {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export type AppleIdentity = { sub: string; email?: string; emailVerified: boolean; privateRelay: boolean };
+export type AppleIdentity = { sub: string; email?: string; emailVerified: boolean; privateRelay: boolean; client: string };
 
 /* Throws on anything Apple did not sign for this app, just now, for this nonce. */
 export async function verifyAppleIdentity(token: string, nonce: string): Promise<AppleIdentity> {
-  const { payload } = await jwtVerify(token, keys, { issuer: ISSUER, audience: APPLE_CLIENT });
+  const { payload } = await jwtVerify(token, keys, { issuer: ISSUER, audience: APPLE_CLIENTS });
   if (!nonce || payload.nonce !== (await sha256Hex(nonce))) throw new Error("nonce");
   const sub = typeof payload.sub === "string" ? payload.sub : "";
   if (!sub) throw new Error("sub");
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : undefined;
   /* Apple writes these two as booleans or as the strings "true"/"false" */
   const yes = (v: unknown) => v === true || v === "true";
-  return { sub, email, emailVerified: !!email && yes(payload.email_verified), privateRelay: yes(payload.is_private_email) };
+  const aud = Array.isArray(payload.aud) ? payload.aud[0] : payload.aud;
+  const client = APPLE_CLIENTS.find((c) => c === aud) ?? APPLE_CLIENTS[0];
+  return { sub, email, emailVerified: !!email && yes(payload.email_verified), privateRelay: yes(payload.is_private_email), client };
 }
 
 /* The client secret Apple's token endpoints ask for: five minutes long. */
-async function clientSecret(): Promise<string | null> {
+async function clientSecret(client: string): Promise<string | null> {
   const pem = process.env.APPLE_SIGNIN_KEY;
   const kid = process.env.APPLE_SIGNIN_KEY_ID;
   if (!pem || !kid) return null;
@@ -51,7 +59,7 @@ async function clientSecret(): Promise<string | null> {
   return await new SignJWT({})
     .setProtectedHeader({ alg: "ES256", kid })
     .setIssuer(APPLE_TEAM)
-    .setSubject(APPLE_CLIENT)
+    .setSubject(client)
     .setAudience(ISSUER)
     .setIssuedAt()
     .setExpirationTime("5m")
@@ -61,13 +69,13 @@ async function clientSecret(): Promise<string | null> {
 export const canRevoke = () => !!(process.env.APPLE_SIGNIN_KEY && process.env.APPLE_SIGNIN_KEY_ID);
 
 /* The authorization code, spent once for a refresh token. Null without a key. */
-export async function refreshTokenFor(code: string): Promise<string | null> {
-  const secret = await clientSecret();
+export async function refreshTokenFor(code: string, client: string): Promise<string | null> {
+  const secret = await clientSecret(client);
   if (!secret) return null;
   const res = await fetch(ISSUER + "/auth/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: APPLE_CLIENT, client_secret: secret, code, grant_type: "authorization_code" }),
+    body: new URLSearchParams({ client_id: client, client_secret: secret, code, grant_type: "authorization_code" }),
   });
   const body = (await res.json().catch(() => ({}))) as { refresh_token?: string; error?: string };
   if (!res.ok || !body.refresh_token) throw new Error("apple token " + res.status + " " + (body.error ?? ""));
@@ -75,13 +83,13 @@ export async function refreshTokenFor(code: string): Promise<string | null> {
 }
 
 /* Tells Apple this app no longer holds the person's sign-in. */
-export async function revokeAppleToken(refreshToken: string): Promise<void> {
-  const secret = await clientSecret();
+export async function revokeAppleToken(refreshToken: string, client: string): Promise<void> {
+  const secret = await clientSecret(client);
   if (!secret) return;
   const res = await fetch(ISSUER + "/auth/revoke", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: APPLE_CLIENT, client_secret: secret, token: refreshToken, token_type_hint: "refresh_token" }),
+    body: new URLSearchParams({ client_id: client, client_secret: secret, token: refreshToken, token_type_hint: "refresh_token" }),
   });
   if (!res.ok) throw new Error("apple revoke " + res.status);
 }

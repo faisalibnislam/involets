@@ -38,6 +38,11 @@ actor Client {
     return s.isEmpty || s.hasPrefix("$(") ? "https://www.involets.com" : s
   }()
 
+  /* A page on the site, for links out of the app ("Create an account"). */
+  static func siteURL(_ path: String) -> URL {
+    URL(string: site + path) ?? URL(string: "https://www.involets.com")!
+  }
+
   private let http: URLSession = {
     let c = URLSessionConfiguration.default
     c.timeoutIntervalForRequest = 20

@@ -4,51 +4,83 @@ import SwiftUI
  *
  * Rebuilt in November 2026 as a smaller app: the home screen is a fixed grid
  * of the desk's core apps on the wallpaper, each app full screen under its
- * own bar. Sign-in, the timer and the apps come back phase by phase; until
- * sign-in does, a Debug build opens the shell with `-InvoletsShell YES`. */
+ * own bar. The sign-in, the timer and the desk's records each have one model
+ * (SessionModel, then TimerModel and DeskStore as they return), handed down
+ * through the environment. */
 @main
 struct InvoletsApp: App {
+  @State private var session = SessionModel()
   @State private var router = Router()
+  @Environment(\.scenePhase) private var scenePhase
+  /* a connect link that came from outside the app, waiting for a yes */
+  @State private var linkConfirm: Confirm?
 
   init() { Face.register() }
 
   var body: some Scene {
     WindowGroup {
       Root()
+        .environment(session)
         .environment(router)
         .environment(\.colorScheme, .light)
         .tint(Paper.title)
         .noEdgeGlass()
+        .task { await session.start() }
+        .onOpenURL(perform: open)
+        .confirmCard($linkConfirm)
+        .onChange(of: scenePhase) { _, phase in
+          if phase == .active, session.phase == .ready { Task { await session.refresh() } }
+        }
     }
+  }
+
+  private func open(_ url: URL) {
+    /* involets://connect?code=… from outside the app: a link anybody can
+       send signs this phone in to whichever account made the code, so it is
+       asked about first. Scanning the QR inside the app is the person's own
+       act and is not. */
+    if url.host == "connect" {
+      linkConfirm = Confirm(
+        title: "Connect this " + (UIDeviceShim.isPad ? "iPad?" : "phone?"),
+        message: "Only continue if you just showed this code on your own desk, in Settings → Time tracking. A link from anybody else signs you in to their account, not yours.",
+        action: "Connect", danger: false, cancel: "Cancel"
+      ) { Task { if let error = await session.open(url) { session.trouble = error } } }
+      return
+    }
+    Task { if let error = await session.open(url) { session.trouble = error } }
   }
 }
 
 private struct Root: View {
-  var body: some View {
-    if showShell {
-      Shell()
-    } else {
-      SignedOut()
-    }
-  }
+  @Environment(SessionModel.self) private var session
 
-  private var showShell: Bool {
-    #if DEBUG
-    UserDefaults.standard.bool(forKey: "InvoletsShell")
-    #else
-    false
-    #endif
+  var body: some View {
+    Group {
+      switch session.phase {
+      case .loading: LoadingView()
+      case .signedOut: SignInView()
+      case .needsCode: CodeView()
+      case .ready: Shell()
+      }
+    }
+    .overlay(alignment: .top) { Trouble() }
   }
 }
 
-/* Signed out. The sign-in methods arrive in phase 1. */
-private struct SignedOut: View {
+/* What the account refused, or the phone could not send, on butter at the
+   top for a few seconds. */
+struct Trouble: View {
+  @Environment(SessionModel.self) private var session
+
   var body: some View {
-    WallCard {
-      VStack(alignment: .leading, spacing: 8) {
-        Text("Sign in").font(Face.figure(26, .medium)).foregroundStyle(Paper.title)
-        Text("Invoicing and time tracking, on your phone.").font(Face.sans(15)).foregroundStyle(Paper.secondary)
-      }
+    if let text = session.trouble {
+      Strip(icon: "circle-alert", text: text) { session.trouble = nil }
+        .padding(.horizontal, 16)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .task(id: text) {
+          try? await Task.sleep(for: .seconds(6))
+          withAnimation { session.trouble = nil }
+        }
     }
   }
 }

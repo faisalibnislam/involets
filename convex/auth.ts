@@ -199,7 +199,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           shouldLinkViaEmail: who.emailVerified,
         });
         const code = params.authorizationCode ? String(params.authorizationCode) : "";
-        if (code) await ctx.scheduler.runAfter(0, internal.apple.keep, { userId: user._id, sub: who.sub, code });
+        if (code) await ctx.scheduler.runAfter(0, internal.apple.keep, { userId: user._id, sub: who.sub, code, client: who.client });
         return { userId: user._id };
       },
     }),

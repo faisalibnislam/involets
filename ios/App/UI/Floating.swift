@@ -381,6 +381,8 @@ struct Confirm: Identifiable {
   var message: String
   var action: String
   var danger = true
+  /* what backs out: "Keep it" when the act removes something, "Cancel" otherwise */
+  var cancel = "Keep it"
   var run: () -> Void
 }
 
@@ -401,7 +403,7 @@ struct ConfirmCard: View {
         HStack(spacing: 10) {
           Spacer()
           Button(action: dismiss) {
-            Text("Keep it").font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
+            Text(confirm.cancel).font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
               .padding(.horizontal, 18).frame(height: 44)
               .overlay(Capsule().strokeBorder(Paper.border))
               .contentShape(Capsule())
