@@ -81,13 +81,19 @@ struct Trouble: View {
 
   var body: some View {
     if let text = session.trouble ?? timer.trouble {
-      Strip(icon: "circle-alert", text: text) { session.trouble = nil; timer.trouble = nil }
+      Strip(icon: "circle-alert", text: text) { dismiss() }
         .padding(.horizontal, 16)
-        .transition(.move(edge: .top).combined(with: .opacity))
+        /* in from the top; out softly, a short lift and a fade */
+        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity),
+                                removal: .offset(y: -8).combined(with: .opacity)))
         .task(id: text) {
           try? await Task.sleep(for: .seconds(6))
-          withAnimation { session.trouble = nil; timer.trouble = nil }
+          dismiss()
         }
     }
+  }
+
+  private func dismiss() {
+    withAnimation(.easeOut(duration: 0.15)) { session.trouble = nil; timer.trouble = nil }
   }
 }

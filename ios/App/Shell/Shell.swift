@@ -181,7 +181,7 @@ struct AppIconButton: View {
 struct IconPress: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .scaleEffect(configuration.isPressed ? 0.92 : 1)
+      .scaleEffect(configuration.isPressed ? 0.96 : 1)
       .brightness(configuration.isPressed ? -0.06 : 0)
       .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
   }

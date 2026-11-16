@@ -55,11 +55,13 @@ struct PillButton: View {
   }
 }
 
-/* What every button does under a finger: dims a little. */
+/* What every button does under a finger: sinks a little and dims a
+   touch. Not a deep fade: that let the wallpaper through a pressed card. */
 struct Press: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .opacity(configuration.isPressed ? 0.6 : 1)
+      .scaleEffect(configuration.isPressed ? 0.96 : 1)
+      .opacity(configuration.isPressed ? 0.85 : 1)
       .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
   }
 }
@@ -254,6 +256,8 @@ struct PaperSwitch: View {
         .overlay(alignment: on ? .trailing : .leading) {
           Circle().fill(.white).frame(width: 26, height: 26).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
         }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityRepresentation { Toggle("", isOn: $on) }
@@ -416,8 +420,8 @@ struct Strip: View {
       Text(text).font(Face.sans(14)).foregroundStyle(Paper.title).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
       if let onClose {
-        Button(action: onClose) { Glyph(name: "x", size: 14, color: Paper.secondary).frame(width: 32, height: 32) }
-          .buttonStyle(Press()).accessibilityLabel("Dismiss")
+        Button(action: onClose) { Glyph(name: "x", size: 14, color: Paper.secondary).frame(width: 44, height: 44).contentShape(Rectangle()) }
+          .buttonStyle(Press()).padding(-6).accessibilityLabel("Dismiss")
       }
     }
     .padding(.horizontal, 16).padding(.vertical, 10)
