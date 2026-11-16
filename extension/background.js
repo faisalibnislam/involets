@@ -192,7 +192,7 @@ async function adoptTokens(tokens, where, email) {
       own: true,
     },
   });
-  await chrome.storage.local.remove(['snapshotCache', 'running', 'awaySince', 'awayKind']);
+  await chrome.storage.local.remove(['snapshotCache', 'running', 'awaySince', 'awayKind', 'awayUntil']);
   renewal = { at: 0, refused: false };
 }
 
@@ -236,6 +236,9 @@ async function api(path, init, retried) {
        no status at all). Only the second is worth keeping. */
     const err = new Error(path + ' \u2192 ' + res.status);
     err.status = res.status;
+    /* The API says why in words (api/_lib/convex.js, fail): "This company's
+       plan has ended", not "/timer/start → 403". That is what is shown. */
+    try { const b = await res.json(); if (b && typeof b.error === 'string') err.said = b.error; } catch (_) { /* no body */ }
     throw err;
   }
   return res.json();
@@ -331,6 +334,11 @@ async function assume(entry) {
   await chrome.storage.local.set({ running: entry, at: Date.now() });
 }
 
+/* A refusal in words a person can read. */
+function said(e) {
+  return (e && e.said) || 'That did not reach your account. Try again.';
+}
+
 /* Every timer act goes through here, from the popup and from the keyboard
    shortcut alike, so there is one answer to what happens with no network. */
 async function timer(type, body) {
@@ -366,7 +374,7 @@ async function timer(type, body) {
     }
     return { ok: true };
   } catch (e) {
-    if (e && e.status) return { ok: false, error: e.message };
+    if (e && e.status) return { ok: false, error: said(e) };
     await enqueue({ path: '/timer/' + type, body: payload, at: at });
     if (type === 'start') {
       await assume({
@@ -608,13 +616,24 @@ if (chrome.idle) {
   chrome.idle.setDetectionInterval(IDLE_SECONDS);
 
   chrome.idle.onStateChanged.addListener(async (state) => {
-    if (state === 'active') return;
+    const { awaySince, awayUntil } = await chrome.storage.local.get(['awaySince', 'awayUntil']);
+    /* Back: the moment is written down, so "away for about" is the time
+       away, not the time until the panel was next opened. */
+    if (state === 'active') {
+      if (awaySince && !awayUntil) await chrome.storage.local.set({ awayUntil: Date.now() });
+      return;
+    }
     const entry = await running();
     if (!entry) return;
+    /* Idle turning into locked is the same absence: it keeps its start. */
+    if (awaySince && !awayUntil) { await chrome.storage.local.set({ awayKind: state }); return; }
     await chrome.storage.local.set({
-      awaySince: Date.now() - IDLE_SECONDS * 1000,
+      /* Idle is noticed IDLE_SECONDS after the last touch; a lock or a
+         sleep is noticed the moment it happens. */
+      awaySince: state === 'idle' ? Date.now() - IDLE_SECONDS * 1000 : Date.now(),
       awayKind: state, /* 'idle' | 'locked' */
     });
+    await chrome.storage.local.remove('awayUntil');
   });
 }
 
@@ -644,6 +663,9 @@ chrome.commands.onCommand.addListener(async (command) => {
      popup rather than thrown away. */
   await showNow(entry ? 'stop' : 'start');
   await timer(entry ? 'stop' : 'start');
+  /* As a press in the panel does: whatever the away question was about,
+     the shortcut has answered it. */
+  await chrome.storage.local.remove(['awaySince', 'awayKind', 'awayUntil']);
   await paintBadge();
 });
 
@@ -657,11 +679,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
          have never connected", and those want opposite screens. */
       if (!s) { reply({ connected: false }); return; }
       const entry = await running();
-      const { awaySince, awayKind } = await chrome.storage.local.get(['awaySince', 'awayKind']);
+      const { awaySince, awayKind, awayUntil } = await chrome.storage.local.get(['awaySince', 'awayKind', 'awayUntil']);
       reply({
         connected: true, email: s.email || null,
         entry, minutes: minutesOf(entry),
-        awaySince: awaySince || null, awayKind: awayKind || null,
+        awaySince: awaySince || null, awayKind: awayKind || null, awayUntil: awayUntil || null,
       });
       return;
     }
@@ -715,8 +737,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
           data = await api('/extension?today=' + localDate());
         }
         if (!data) { reply({ connected: false }); return; }
-        const { awaySince, awayKind } = await chrome.storage.local.get(['awaySince', 'awayKind']);
-        const payload = { connected: true, email: s.email || null, awaySince: awaySince || null, awayKind: awayKind || null, ...data };
+        const { awaySince, awayKind, awayUntil } = await chrome.storage.local.get(['awaySince', 'awayKind', 'awayUntil']);
+        const payload = { connected: true, email: s.email || null, awaySince: awaySince || null, awayKind: awayKind || null, awayUntil: awayUntil || null, ...data };
         /* Kept so the next popup has something to draw the instant it opens.
            A popup that waits for this worker to wake and then for a request
            to come back is a popup that shows a white rectangle for seconds. */
@@ -759,7 +781,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         }
       } catch (e) {
         await chrome.storage.local.remove('snapshotCache');
-        reply({ ok: false, error: String((e && e.message) || e) });
+        /* With no status the network was not there: nothing was saved. */
+        reply({ ok: false, error: e && e.status ? said(e) : 'Involets could not be reached. Nothing was saved; try again when you are back online.' });
         return;
       }
       await chrome.storage.local.remove('snapshotCache');
@@ -787,7 +810,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         try { await convex(s, 'action', 'auth:signOut', {}, s.accessToken); }
         catch (e) { /* offline: forgetting it here is still signing out */ }
       }
-      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'snapshotCache', 'space', QUEUE]);
+      await chrome.storage.local.remove(['session', 'running', 'awaySince', 'awayKind', 'awayUntil', 'snapshotCache', 'space', QUEUE]);
       await chrome.action.setBadgeText({ text: '' });
       reply({ ok: true });
       return;
@@ -802,7 +825,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       return;
     }
     if (msg.type === 'clearAway') {
-      await chrome.storage.local.remove(['awaySince', 'awayKind']);
+      await chrome.storage.local.remove(['awaySince', 'awayKind', 'awayUntil']);
       reply({ ok: true });
       return;
     }
@@ -818,7 +841,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       }
       await showNow(msg.type);
       const out = await timer(msg.type, body);
-      await chrome.storage.local.remove(['awaySince', 'awayKind']);
+      await chrome.storage.local.remove(['awaySince', 'awayKind', 'awayUntil']);
       await paintBadge();
       reply(out);
       return;
