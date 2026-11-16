@@ -178,7 +178,7 @@
   }
   /* The desk reads ?app= and opens that app (see involets-desktop.jsx). */
   function openApp(which) {
-    openTab(SITE + (which ? '/?app=' + encodeURIComponent(which) : '/'));
+    openTab(SITE + '/app' + (which ? '?app=' + encodeURIComponent(which) : ''));
   }
   /* Connect hands the desk's session over. The parameter is `ext` —
      connect.html reads q.get('ext') and refuses anything else, which is the
