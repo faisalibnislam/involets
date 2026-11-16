@@ -206,8 +206,18 @@
          describe the account between the two — a stop landed, the next start
          not yet. Only a snapshot asked with nothing pending is believed. */
       var askedClean = pending === 0;
-      return ask('snapshot').then(function (s) {
+      /* NO ANSWER IS NOT SIGNED OUT. A worker that was asleep, or restarted
+         by Chrome mid-message, answers nothing at all; that used to put the
+         sign-in screen over a browser that is connected. Asked once more,
+         and if there is still nothing, what is on screen stays. */
+      var snapshot = function () {
+        return ask('snapshot').then(function (s) {
+          return s || new Promise(function (r) { setTimeout(r, 400); }).then(function () { return ask('snapshot'); });
+        });
+      };
+      return snapshot().then(function (s) {
         if (!askedClean || asked !== generation || pending > 0) return;
+        if (!s && filled) { setOffline(true); return; }
         arrivedRef.current = true;
         if (!s || !s.connected) { setPhase('signedout'); return; }
         if (s.needs2fa) {
