@@ -66,7 +66,7 @@ struct HomeScreen: View {
         .padding(.top, 4)
       }
       .padding(.horizontal, UIDeviceShim.isPad ? 28 : 16)
-      .padding(.top, 10)
+      .padding(.top, 20)
       .padding(.bottom, 30)
       .frame(maxWidth: UIDeviceShim.isPad ? 820 : .infinity)
       .frame(maxWidth: .infinity)

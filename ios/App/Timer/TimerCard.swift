@@ -42,24 +42,15 @@ struct TimerCard: View {
           .accessibilityLabel(timer.isRunning ? "Stop the timer" : "Start the timer")
           .accessibilityIdentifier("timer-toggle")
         }
-        Hairline().padding(.top, 14)
-        HStack {
-          Button { timer.sheet = timer.newDraft() } label: {
-            HStack(spacing: 8) { Glyph(name: "plus", size: 17); Text("Add time").font(Face.sans(15)) }
-              .frame(height: 46).contentShape(Rectangle())
-          }
-          .buttonStyle(Press())
-          .disabled(timer.snapshot.trackable.isEmpty)
-          Spacer()
-          Button { router.open(.timesheet) } label: {
-            HStack(spacing: 8) { Glyph(name: "clock", size: 17); Text("Timesheet").font(Face.sans(15)) }
-              .frame(height: 46).contentShape(Rectangle())
-          }
-          .buttonStyle(Press())
+        /* the two ways on, as pills: no rule across the card */
+        HStack(spacing: 10) {
+          PillButton(title: "Add time", icon: "plus", full: true) { timer.sheet = timer.newDraft() }
+            .disabled(timer.snapshot.trackable.isEmpty)
+          PillButton(title: "Timesheet", icon: "clock", full: true) { router.open(.timesheet) }
         }
-        .foregroundStyle(Paper.title)
+        .padding(.top, 18)
       }
-      .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 2)
+      .padding(18)
       .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised)
         .shadow(color: .black.opacity(0.10), radius: 12, y: 8))
     }
