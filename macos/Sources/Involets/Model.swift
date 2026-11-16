@@ -29,6 +29,7 @@ struct Snapshot: Decodable {
   var entries: [Entry] = []
   var awaySince: Double?
   var awayKind: String?
+  var awayUntil: Double?
   var pending: Int?
 
   /* EVERY FIELD IS OPTIONAL, AND THAT IS NOT LAZINESS.
@@ -61,13 +62,14 @@ struct Snapshot: Decodable {
     entries = ((try? c.decodeIfPresent([Entry].self, forKey: .entries)) ?? nil) ?? []
     awaySince = try? c.decodeIfPresent(Double.self, forKey: .awaySince) ?? nil
     awayKind = try? c.decodeIfPresent(String.self, forKey: .awayKind) ?? nil
+    awayUntil = try? c.decodeIfPresent(Double.self, forKey: .awayUntil) ?? nil
     pending = try? c.decodeIfPresent(Int.self, forKey: .pending) ?? nil
   }
 
   init() {}
 
   enum CodingKeys: String, CodingKey {
-    case connected, offline, email, who, teams, space, elsewhere, today, running, week, projects, entries, awaySince, awayKind, pending
+    case connected, offline, email, who, teams, space, elsewhere, today, running, week, projects, entries, awaySince, awayKind, awayUntil, pending
   }
 
   struct Team: Decodable, Identifiable, Hashable {
@@ -416,6 +418,18 @@ final class PanelModel: ObservableObject {
          moved to another: kept for the way back, but not drawn over the
          week now being looked at. */
       if self.otherWeek != nil { if !snap.offline { self.keep(snap) }; return }
+      /* OFFLINE IS NOT AN EMPTY WEEK. The worker's offline answer carries no
+         week, projects or running entry, and applying it whole blanked the
+         panel and took the clock out of the menu bar the moment the wifi
+         dropped. What is on screen stays; only the strip and the count of
+         acts waiting change. With nothing on screen yet, the last week this
+         Mac saw is painted first. */
+      if snap.offline {
+        if self.phase != .ready { self.paintFromCache(); if self.phase != .ready { self.apply(snap) } }
+        self.snapshot.offline = true
+        self.snapshot.pending = snap.pending
+        return
+      }
       self.apply(snap)
     }
   }
@@ -424,6 +438,7 @@ final class PanelModel: ObservableObject {
      week, the weeks walked to, the selection, anything half-done. What is
      left is the Connect screen. */
   func signedOut() {
+    stopTicking()
     snapshot = Snapshot()
     selectedDay = nil
     otherWeek = nil
@@ -602,13 +617,14 @@ final class PanelModel: ObservableObject {
   /* A minute is the panel's unit, so a refresh is worth more than a sum done
      here: the worker derives the figure from started_at, and a panel that
      counted for itself would be the second opinion this app has spent its
-     whole life not having. Thirty seconds while something is running, and
-     nothing at all when it is not. */
+     whole life not having. A minute while something is running -- the
+     panel's unit, and half the requests of the thirty seconds it was, all
+     day, panel open or shut -- and nothing at all when it is not. */
   private func retime() {
     ticker?.invalidate()
     ticker = nil
     guard isRunning else { return }
-    ticker = Foundation.Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+    ticker = Foundation.Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
       Task { @MainActor in self?.load() }
     }
   }
@@ -630,7 +646,7 @@ final class PanelModel: ObservableObject {
    * rare, because the rules being guessed at are the ones this app has
    * always known: one clock, and a stop banks what was on it.
    */
-  func start(_ project: String?, description: String = "", entry: String? = nil) {
+  func start(_ project: String?, description: String = "", entry: String? = nil, billable: Bool? = nil) {
     guard let project = project else { return }
     let live = snapshot.liveEntry ?? runningEntry()
     assumeRunning(project: project, description: description, entry: entry)
@@ -640,15 +656,18 @@ final class PanelModel: ObservableObject {
        one clock, and /api/timer/start refuses a second rather than
        switching. */
     if live != nil {
-      ask("stop") { [weak self] _ in self?.reallyStart(project, description, entry) }
+      ask("stop") { [weak self] _ in self?.reallyStart(project, description, entry, billable) }
       return
     }
-    reallyStart(project, description, entry)
+    reallyStart(project, description, entry, billable)
   }
 
-  private func reallyStart(_ project: String, _ description: String, _ entry: String?) {
+  private func reallyStart(_ project: String, _ description: String, _ entry: String?, _ billable: Bool?) {
     var body: [String: Any] = ["project": project, "description": description]
     if let entry = entry { body["entry"] = entry }
+    /* Billable switched off in the sheet is sent; left out, the server
+       counts the time as billable, as the desk does. */
+    if let billable = billable { body["billable"] = billable }
     ask("start", body) { [weak self] _ in self?.done() }
   }
 
@@ -703,6 +722,13 @@ final class PanelModel: ObservableObject {
     generation += 1
     snapshot.space = id
     snapshot.elsewhere = nil
+    /* The weeks kept so far belong to the space they were fetched in, and
+       so do the rows on screen: shown under the new space's name they were
+       somebody else's time. */
+    fetched = [:]
+    snapshot.entries = []
+    snapshot.week = snapshot.week.map { var d = $0; d.minutes = 0; return d }
+    buildCells()
     goToday()
     ask("space", ["team": id]) { [weak self] _ in self?.refresh() }
   }
@@ -914,13 +940,24 @@ final class PanelModel: ObservableObject {
   }
 
   /* A reply that says it did not work, read rather than discarded. */
+  /* Only an act that went through clears a refusal. The snapshot every act
+     asks for straight after carries `connected`, and clearing on that took
+     the message down within a second of putting it up. */
   private func noted(_ reply: [String: Any]?) {
-    guard let reply = reply else { return }
-    if let ok = reply["ok"] as? Bool, !ok {
-      trouble = (reply["error"] as? String) ?? "That did not reach your account."
-    } else if reply["ok"] != nil || reply["connected"] != nil {
+    guard let reply = reply, let ok = reply["ok"] as? Bool else { return }
+    if !ok {
+      let said = (reply["error"] as? String) ?? ""
+      /* A path and a status ("/timer/start → 403") is not a sentence. */
+      trouble = said.isEmpty || said.hasPrefix("/") ? "That did not reach your account. Try again." : said
+    } else {
       trouble = nil
     }
+  }
+
+  /* Opened on a new day, the panel opens on today: the day kept from
+     yesterday's last look is not the one anybody means. */
+  func forgetStaleDay() {
+    if let today = snapshot.today, today != PanelModel.localDay, selectedDay == today { selectedDay = nil }
   }
 }
 

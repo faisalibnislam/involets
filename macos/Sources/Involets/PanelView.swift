@@ -68,11 +68,13 @@ struct PanelView: View {
                  : "Start and stop are kept here and sent when you are back."))
       }
       if let trouble = model.trouble { Trouble(text: trouble) { model.trouble = nil } }
-      if model.snapshot.awaySince != nil { Away(model: model) }
+      /* Only about a clock that is still running: stopped from the desk or
+         with the shortcut, there is nothing left to keep or trim. */
+      if model.snapshot.awaySince != nil && model.isRunning { Away(model: model) }
 
       VStack(spacing: 0) {
         if let draft = model.sheet {
-          AddTime(model: model, draft: draft)
+          AddTime(model: model, draft: draft).id(draft.id)
         } else {
           DayRow(model: model)
           WeekStrip(model: model)
@@ -349,14 +351,16 @@ private struct Away: View {
 
   var body: some View {
     let since = Date(timeIntervalSince1970: (model.snapshot.awaySince ?? 0) / 1000)
-    let minutes = max(1, Int(Date().timeIntervalSince(since) / 60))
+    /* To the moment you came back, not to the moment the panel was opened. */
+    let back = model.snapshot.awayUntil.map { Date(timeIntervalSince1970: $0 / 1000) } ?? Date()
+    let minutes = max(1, Int(back.timeIntervalSince(since) / 60))
     let locked = model.snapshot.awayKind == "locked"
 
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .top, spacing: 9) {
         Glyph(name: locked ? "lock" : "clock", size: 14, color: Paper.secondary)
           .padding(.top, 1)
-        Text("The clock kept going while \(locked ? "your Mac was locked" : "you were away") for about \(hm(minutes)).")
+        Text("The clock kept going while \(locked ? "your Mac was locked" : "you were away") for about \(hmLong(minutes)).")
           .font(Face.sans(13)).foregroundStyle(Paper.title)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -561,7 +565,7 @@ private struct Row: View {
         .accessibilityLabel(live ? "Stop the timer" : "Pick up " + (project?.name ?? "this entry") + " again")
 
         PopMenu(items: [
-          .init(title: "Edit timer") {
+          .init(title: "Edit entry") {
             model.sheet = PanelModel.Draft(entryID: entry.id, project: entry.project, description: entry.description, minutes: entry.minutes, billable: entry.billable, day: entry.day)
           },
           .separator,
@@ -670,12 +674,13 @@ private struct AddTime: View {
           Labelled("Time") {
             TextField("1:30", text: $duration)
               .textFieldStyle(.plain).font(Face.sans(13)).foregroundStyle(Paper.title)
+              .accessibilityLabel("Time")
               .focused($focus)
               .fieldShape()
           }
           .frame(width: 96)
           Labelled("Date") {
-            DatePicker("", selection: dayBinding, displayedComponents: .date)
+            DatePicker("Date", selection: dayBinding, displayedComponents: .date)
               .datePickerStyle(.field)
               .labelsHidden()
               .font(Face.sans(13))
@@ -688,11 +693,13 @@ private struct AddTime: View {
         Labelled("What were you doing?") {
           TextField("Optional", text: $draft.description)
             .textFieldStyle(.plain).font(Face.sans(13)).foregroundStyle(Paper.title)
+            .accessibilityLabel("What were you doing?")
             .fieldShape()
         }
 
         HStack(spacing: 10) {
           Switch(isOn: $draft.billable)
+            .accessibilityLabel("Billable")
           Text("Billable").font(Face.sans(13)).foregroundStyle(Paper.title)
           Spacer(minLength: 0)
           if !isToday {
@@ -708,7 +715,7 @@ private struct AddTime: View {
             if intent == .start {
               guard let project = draft.project else { return }
               model.sheet = nil
-              model.start(project, description: draft.description)
+              model.start(project, description: draft.description, billable: draft.billable)
             } else {
               commit()
             }
@@ -749,6 +756,9 @@ private struct AddTime: View {
      the entry a running timer is filling. */
   private var ready: Bool {
     guard draft.project != nil else { return false }
+    /* Typed but not readable ("about an hour", "-30"): the button waits
+       rather than quietly starting a clock instead of logging the time. */
+    if !duration.trimmingCharacters(in: .whitespaces).isEmpty && typed == nil { return false }
     return intent != .add || draft.entryID != nil || (typed ?? 0) > 0
   }
 
@@ -800,24 +810,35 @@ extension View {
   }
 }
 
-/* "90", "1:30", "1h30", "1h 30m", "1.5h" — what a person types when asked
-   for a length of time, rather than one blessed spelling of it. */
+/* "90", "1:30", "1h30", "1h 30m", "1.5h", "1.5", "45 mins", "2 hours" --
+   what a person types when asked for a length of time, rather than one
+   blessed spelling of it. A bare whole number is minutes, a bare decimal is
+   hours. Anything else, or anything negative, is nil: not readable. */
 func parseDuration(_ text: String) -> Int? {
-  let s = text.trimmingCharacters(in: .whitespaces).lowercased()
-  guard !s.isEmpty else { return nil }
+  var s = text.trimmingCharacters(in: .whitespaces).lowercased()
+  guard !s.isEmpty, !s.hasPrefix("-") else { return nil }
   if s.contains(":") {
-    let parts = s.split(separator: ":")
-    let h = Int(parts.first ?? "0") ?? 0
-    let m = parts.count > 1 ? (Int(parts[1]) ?? 0) : 0
+    let parts = s.split(separator: ":", omittingEmptySubsequences: false)
+    guard parts.count == 2, let h = Int(parts[0].trimmingCharacters(in: .whitespaces)),
+          let m = Int(parts[1].trimmingCharacters(in: .whitespaces)), m < 60 else { return nil }
     return h * 60 + m
   }
-  if let h = s.range(of: "h") {
-    let hours = Double(s[s.startIndex..<h.lowerBound].trimmingCharacters(in: .whitespaces)) ?? 0
-    let rest = s[h.upperBound...].replacingOccurrences(of: "m", with: "").trimmingCharacters(in: .whitespaces)
-    return Int(hours * 60) + (Int(rest) ?? 0)
+  for (word, unit) in [("hours", "h"), ("hour", "h"), ("hrs", "h"), ("hr", "h"),
+                       ("minutes", "m"), ("minute", "m"), ("mins", "m"), ("min", "m")] {
+    s = s.replacingOccurrences(of: word, with: unit)
   }
-  if s.hasSuffix("m") { return Int(s.dropLast().trimmingCharacters(in: .whitespaces)) }
-  return Int(s)
+  s = s.replacingOccurrences(of: " ", with: "")
+  if let h = s.firstIndex(of: "h") {
+    guard let hours = Double(s[s.startIndex..<h]) else { return nil }
+    var rest = String(s[s.index(after: h)...])
+    if rest.hasSuffix("m") { rest.removeLast() }
+    guard let minutes = rest.isEmpty ? 0 : Int(rest) else { return nil }
+    return Int((hours * 60).rounded()) + minutes
+  }
+  if s.hasSuffix("m") { return Int(s.dropLast()) }
+  if let minutes = Int(s) { return minutes }
+  if let hours = Double(s) { return Int((hours * 60).rounded()) }
+  return nil
 }
 
 /* ------------------------------------------------------------- controls */

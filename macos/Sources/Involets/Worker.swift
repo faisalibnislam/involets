@@ -39,6 +39,16 @@ final class Worker: NSObject, WKNavigationDelegate {
        makes up the one-line document this address answers with. */
     web.load(URLRequest(url: AppScheme.worker))
     startClock()
+    watchSleep()
+  }
+
+  /* WebKit can end the hidden view's process (memory pressure, a crash).
+     Without this every message after it failed and the badge, the alarm and
+     the idle signal stopped until the app was quit. Loaded again, it fires
+     installed and startup as on launch. */
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    ready = false
+    webView.reload()
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -76,6 +86,9 @@ final class Worker: NSObject, WKNavigationDelegate {
   /* The handoff from the site. connect.html sends the extension the same
      object through chrome.runtime; here it arrives as a URL and is handed to
      the very same onMessageExternal listener. */
+  /* What the Connect answered, for the app to show or refresh on. */
+  var onConnected: ((Bool, String?) -> Void)?
+
   func adopt(url: URL) {
     guard
       let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
@@ -94,14 +107,27 @@ final class Worker: NSObject, WKNavigationDelegate {
       alert.messageText = "That connection was not the one this Mac asked for"
       alert.informativeText = "Open Involets from the menu bar and choose “Connect this Mac…” to start again."
       alert.alertStyle = .warning
+      /* Brought forward first: the click came from the browser, and an
+         alert raised behind it waits there unseen. */
+      NSApp.activate(ignoringOtherApps: true)
       alert.runModal()
       return
     }
     /* Handed over with the shape background.js already reads -- the decoded
        payload IS the message, fields and all, exactly as connect.html sends
        it to the extension through chrome.runtime. */
-    let js = "window.__ivExternal(\(text), { url: 'https://www.involets.com/connect' });"
-    web.evaluateJavaScript(js, completionHandler: nil)
+    /* Awaited, so the answer is known: an expired code or no network used
+       to be thrown away here, and the panel was refreshed on a guess. */
+    let js = "return await window.__ivExternal(\(text), { url: 'https://www.involets.com/connect' });"
+    web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { [weak self] result in
+      var ok = false
+      var error: String?
+      if case .success(let value) = result, let reply = value as? [String: Any] {
+        ok = (reply["ok"] as? Bool) ?? false
+        error = reply["error"] as? String
+      }
+      self?.onConnected?(ok, ok ? nil : (error ?? "That connection did not go through. Press Connect again."))
+    }
   }
 
   /* base64url, which is what survives a query string. */
@@ -124,6 +150,32 @@ final class Worker: NSObject, WKNavigationDelegate {
   }
 
   func cancelAlarm() { alarm?.invalidate(); alarm = nil }
+
+  /* A Mac going to sleep, or its screen locking, is the absence the away
+     question is for -- and the one the idle poll could not see: waking
+     resets the idle time, so a lid shut for an hour asked nothing. Reported
+     as chrome.idle's `locked`; waking or unlocking as `active`. */
+  private func watchSleep() {
+    let ws = NSWorkspace.shared.notificationCenter
+    let dn = DistributedNotificationCenter.default()
+    for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+      ws.addObserver(self, selector: #selector(wentAway), name: name, object: nil)
+    }
+    for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+      ws.addObserver(self, selector: #selector(cameBack), name: name, object: nil)
+    }
+    dn.addObserver(self, selector: #selector(wentAway), name: .init("com.apple.screenIsLocked"), object: nil)
+    dn.addObserver(self, selector: #selector(cameBack), name: .init("com.apple.screenIsUnlocked"), object: nil)
+  }
+
+  @objc private func wentAway() { report("locked") }
+  @objc private func cameBack() { report("active") }
+
+  private func report(_ state: String) {
+    guard ready else { return }
+    wasIdle = state != "active"
+    web.evaluateJavaScript("window.__ivIdle && window.__ivIdle(\(jsString(state)));", completionHandler: nil)
+  }
 
   /* The idle signal chrome.idle gives a worker, from the system's own answer
      to the same question. Reported once on each change, never repeatedly,

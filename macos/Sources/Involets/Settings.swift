@@ -409,13 +409,16 @@ private struct Footer: View {
     @State private var hovering = false
 
     var body: some View {
-      Link(destination: Site.url.appendingPathComponent(path)) {
+      /* A Button, not a Link: SwiftUI's Link turns the pointer into a
+         pointing hand, and Involets keeps the arrow everywhere. */
+      Button { NSWorkspace.shared.open(Site.url.appendingPathComponent(path)) } label: {
         Text(title)
           .font(Face.sans(12, .medium))
           .foregroundStyle(hovering ? Paper.title : Paper.secondary)
           .underline(hovering)
       }
       .buttonStyle(.plain)
+      .accessibilityAddTraits(.isLink)
       .onHover { hovering = $0 }
       .help(Site.url.appendingPathComponent(path).absoluteString)
     }
