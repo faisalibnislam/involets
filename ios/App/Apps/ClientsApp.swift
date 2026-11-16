@@ -13,18 +13,20 @@ struct ClientsApp: View {
 
   var body: some View {
     AppScreen(title: "Clients", refresh: { await session.refresh() }) {
-      Button { router.sheet = .editClient(nil) } label: { Glyph(name: "plus", size: 21).frame(width: 44, height: 44).contentShape(Rectangle()) }
-        .buttonStyle(Press()).accessibilityLabel("New client")
+      IconButton(icon: "plus", label: "New client", enabled: !desk.readOnly) { router.sheet = .editClient(nil) }
     } content: {
       SearchField(placeholder: "Find a client", text: $query)
       if desk.clients.contains(where: \.isArchived) {
         Segments(options: [("active", "Active"), ("archived", "Archived")], value: $show)
       }
-      let list = desk.clients.filter { (show == "archived") == $0.isArchived && matches($0) }
+      MemberPicker()
+      let list = desk.clients.filter { (show == "archived") == $0.isArchived && matches($0) && desk.inScope($0) }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-      if desk.clients.isEmpty {
+      if desk.scoped && !desk.clients.isEmpty && list.isEmpty && query.isEmpty && show == "active" {
+        MemberEmpty(what: "clients")
+      } else if desk.clients.isEmpty {
         EmptyNote(icon: "users", title: "No clients yet", text: "A client is who a project is for, and whose name an invoice carries.",
-                  action: ("New client", { router.sheet = .editClient(nil) }))
+                  action: desk.readOnly ? nil : ("New client", { router.sheet = .editClient(nil) }))
       } else {
         figures(list)
         billing(list)

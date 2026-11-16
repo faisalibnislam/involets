@@ -5,6 +5,7 @@ import SwiftUI
  * the same items on its "⋯" and on a right-click. */
 enum Menus {
   static func project(_ p: ProjectRow, desk: DeskStore, router: Router, timer: TimerModel) -> [MenuEntry] {
+    guard !desk.readOnly else { return [.note("This company is read-only")] }
     var out: [MenuEntry] = []
     if p.tracksTime && !desk.isArchived(p) && !desk.readOnly {
       out.append(MenuEntry(title: "Start a timer", icon: "play") { timer.start(p.id) })
@@ -29,7 +30,8 @@ enum Menus {
   }
 
   static func client(_ c: ClientRow, desk: DeskStore, router: Router) -> [MenuEntry] {
-    [
+    guard !desk.readOnly else { return [.note("This company is read-only")] }
+    return [
       MenuEntry(title: "New project", icon: "folder-plus") { router.sheet = .editProject(nil, client: c.id) },
       MenuEntry(title: "Edit client", icon: "pencil") { router.sheet = .editClient(c.id) },
       c.isArchived

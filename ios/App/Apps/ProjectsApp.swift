@@ -19,8 +19,9 @@ struct ProjectsApp: View {
     }) {
       SearchField(placeholder: "Search projects", text: $query)
       Segments(options: [("active", "Active"), ("archived", "Archived")], value: $show)
+      MemberPicker()
       let list = desk.liveProjects
-        .filter { (show == "archived") == desk.isArchived($0) && matches($0) }
+        .filter { (show == "archived") == desk.isArchived($0) && matches($0) && desk.inScope($0) }
         .sorted { desk.unbilledValue($0) == desk.unbilledValue($1) ? $0.name < $1.name : desk.unbilledValue($0) > desk.unbilledValue($1) }
       if !desk.loaded {
         ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
@@ -29,9 +30,11 @@ struct ProjectsApp: View {
           EmptyNote(icon: "archive", title: "No archived projects", text: "A project you archive leaves the lists and keeps its time and invoices.")
         } else if !query.isEmpty {
           EmptyNote(icon: "search", title: "No projects match", text: "Try another word.")
+        } else if desk.scoped && !desk.liveProjects.isEmpty {
+          MemberEmpty(what: "projects")
         } else {
           EmptyNote(icon: "folder-plus", title: "No projects yet", text: "Time is tracked against a project, and a project is what an invoice bills.",
-                    action: ("New project", { router.sheet = .editProject(nil) }))
+                    action: desk.readOnly ? nil : ("New project", { router.sheet = .editProject(nil) }))
         }
       } else {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {

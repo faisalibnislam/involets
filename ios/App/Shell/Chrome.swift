@@ -137,7 +137,7 @@ struct AppScreen<Content: View, Trailing: View>: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 14) { content() }
+      VStack(alignment: .leading, spacing: 14) { ReadOnlyStrip(); content() }
         .padding(.horizontal, UIDeviceShim.isPad ? 24 : 16)
         .padding(.top, 6)
         .padding(.bottom, 28)

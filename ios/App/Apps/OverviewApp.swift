@@ -121,8 +121,9 @@ struct ReportsApp: View {
   var body: some View {
     AppScreen(title: "Reports", refresh: { await desk.refresh() }) {
       Segments(options: [("week", "Week"), ("month", "Month"), ("quarter", "Quarter"), ("year", "Year")], value: $period)
+      MemberPicker()
       let r = range
-      let time = desk.liveEntries.filter { $0.date >= r.from && $0.date <= r.to }
+      let time = desk.scopedEntries().filter { $0.date >= r.from && $0.date <= r.to }
       if width == .regular {
         HStack(alignment: .top, spacing: 14) {
           summary(time, r).frame(maxWidth: .infinity)
@@ -149,10 +150,27 @@ struct ReportsApp: View {
         }
         HStack(alignment: .top, spacing: 12) {
           stat("Tracked", duration(tracked), duration(billable) + " billable")
-          stat("Invoiced", desk.money(bills.reduce(0) { $0 + $1.total }), desk.money(paid.reduce(0) { $0 + $1.total }) + " paid")
+          /* a member's figures come from their own time: invoices and
+             fixed prices belong to the company */
+          if desk.scoped {
+            stat("Billable value", desk.money(value(time.filter(\.billable))), "from hourly rates")
+          } else {
+            stat("Invoiced", desk.money(bills.reduce(0) { $0 + $1.total }), desk.money(paid.reduce(0) { $0 + $1.total }) + " paid")
+          }
         }
         bars(time, r)
+        if desk.scoped {
+          Text("Invoices and fixed prices belong to the company, so they are left out of a member's figures.")
+            .font(Face.sans(13)).foregroundStyle(Paper.muted)
+        }
       }
+    }
+  }
+
+  private func value(_ time: [EntryRow]) -> Double {
+    time.reduce(0) { sum, e in
+      guard let p = desk.project(e.projectId), p.model == "hourly" else { return sum }
+      return sum + e.minutes / 60 * p.rate
     }
   }
 

@@ -54,6 +54,7 @@ struct InvoicesApp: View {
 
   private var shown: [InvoiceRow] {
     desk.liveInvoices.filter { i in
+      guard desk.inScope(i) else { return false }
       let archived = desk.invoiceArchived(i)
       if filter == "archived" { if !archived { return false } } else if archived { return false }
       switch filter {
@@ -89,6 +90,7 @@ struct InvoicesApp: View {
     return VStack(alignment: .leading, spacing: 10) {
       Chips(options: [("all", "All"), ("draft", "Drafts"), ("sent", "Sent"), ("overdue", "Overdue"), ("paid", "Paid")]
               + (archivedClients ? [("archived", "Archived")] : []), value: $filter)
+      HStack(spacing: 10) {
       PaperMenu(items: {
         [MenuEntry(title: "All clients", checked: client == "all") { client = "all" }]
           + desk.clients.filter { filter == "archived" ? $0.isArchived : !$0.isArchived }
@@ -104,13 +106,17 @@ struct InvoicesApp: View {
         .padding(.horizontal, 14).frame(height: 36)
         .background(Capsule().fill(Paper.raised)).overlay(Capsule().strokeBorder(Paper.border))
       }
+      MemberPicker()
+      }
     }
   }
 
   @ViewBuilder private func listBody(split: Bool) -> some View {
     let list = shown
     if list.isEmpty {
-      if desk.liveInvoices.isEmpty {
+      if desk.scoped && !desk.liveInvoices.isEmpty && !desk.liveInvoices.contains(where: { desk.inScope($0) }) {
+        MemberEmpty(what: "invoices")
+      } else if desk.liveInvoices.isEmpty {
         EmptyNote(icon: "receipt-text", title: "No invoices yet", text: "Bill a project and the invoice shows up here.",
                   action: desk.readOnly ? nil : ("New invoice", { router.sheet = .newInvoice(project: nil) }))
       } else {

@@ -58,6 +58,7 @@ struct HomeScreen: View {
       VStack(alignment: .leading, spacing: 22) {
         Greeting()
         OfflineStrip()
+        ReadOnlyStrip()
         TimerCard()
         LazyVGrid(columns: columns, spacing: 22) {
           ForEach(AppID.allCases) { app in AppIconButton(app: app) }
