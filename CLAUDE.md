@@ -730,8 +730,8 @@ Four rules hold the site together:
   (`public/site/hero-wisps.webp`); it is the site's alone, and the desk keeps its own wallpapers.
 
 - **Every claim is something the desk does today.** The pages say nothing about budgets, emailing
-  invoices, taking payments, a timer on the phone, deleting an account from Settings or the Mac app,
-  because none of those work for a user yet. When one ships, add it; when the desk changes a label,
+  invoices, taking payments, a timer on the phone or deleting an account from the Mac app,
+  because none of those work for a user yet (deleting from Settings → Account does, and the help says so). When one ships, add it; when the desk changes a label,
   change the help article that names it.
 - **The way in is landing page, sign-in screen, desk.** A signed-out visit to `/app` shows only the
   sign-in screen (`SignInScreen` in `involets-auth.jsx`: the card on the wallpaper); `?signup` opens
