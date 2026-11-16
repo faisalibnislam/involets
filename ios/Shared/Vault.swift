@@ -8,7 +8,7 @@ import Security
  *   or a widget is made with the same sign-in as the app;
  * - everything else (the space, the last week fetched, acts made with no
  *   connection, this device's id) in the App Group's defaults. */
-struct Session: Codable, Equatable {
+nonisolated struct Session: Codable, Equatable {
   var accessToken: String
   var refreshToken: String
   var expiresAt: Double
@@ -18,14 +18,14 @@ struct Session: Codable, Equatable {
 }
 
 /* An act made with no connection, kept with the moment it happened. */
-struct PendingAct: Codable {
+nonisolated struct PendingAct: Codable {
   var path: String
   var body: [String: String]
   var at: String
 }
 
-enum Vault {
-  static let group = "group.com.airlystudio.involets"
+nonisolated enum Vault {
+  static let group = "group.app.involets"
   static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
 
   static var container: URL {
@@ -33,7 +33,7 @@ enum Vault {
       ?? FileManager.default.temporaryDirectory
   }
 
-  private static let service = "com.airlystudio.involets.session"
+  private static let service = "app.involets.session"
   private static var accessGroup: String? { Bundle.main.object(forInfoDictionaryKey: "InvoletsKeychainGroup") as? String }
 
   private static func query() -> [String: Any] {

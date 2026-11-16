@@ -18,28 +18,27 @@ import SwiftUI
  * server refuses (mass-delete) removals no trash item covers. Every delete
  * here files a trash item first, as the desk does, so a delete is always
  * covered and always undoable. */
-@MainActor
-final class Desk: ObservableObject {
-  static let shared = Desk()
+@Observable
+final class DeskStore {
 
-  @Published private(set) var clients: [ClientRow] = []
-  @Published private(set) var projects: [ProjectRow] = []
-  @Published private(set) var entries: [EntryRow] = []
-  @Published private(set) var invoices: [InvoiceRow] = []
-  @Published private(set) var trash: [TrashRow] = []
-  @Published private(set) var business = BusinessRow()
-  @Published private(set) var team: SpaceInfo?
-  @Published private(set) var people: [Person] = []
-  @Published private(set) var schedules: [ScheduleInfo] = []
-  @Published private(set) var mailRecurring = true
+  private(set) var clients: [ClientRow] = []
+  private(set) var projects: [ProjectRow] = []
+  private(set) var entries: [EntryRow] = []
+  private(set) var invoices: [InvoiceRow] = []
+  private(set) var trash: [TrashRow] = []
+  private(set) var business = BusinessRow()
+  private(set) var team: SpaceInfo?
+  private(set) var people: [Person] = []
+  private(set) var schedules: [ScheduleInfo] = []
+  private(set) var mailRecurring = true
   /* the desk's own state (desk:state): deleted and archived projects, the
      personal space's payment methods and brand */
-  @Published private(set) var state: JSON = .object([:])
-  @Published private(set) var me: Me?
-  @Published private(set) var companies: Companies?
-  @Published private(set) var loaded = false
-  @Published var trouble: String?
-  @Published private(set) var syncing = false
+  private(set) var state: JSON = .object([:])
+  private(set) var me: Me?
+  private(set) var companies: Companies?
+  private(set) var loaded = false
+  var trouble: String?
+  private(set) var syncing = false
 
   private var shadow: [String: [String: Data]] = [:]
   private var shadowBusiness: Data?
@@ -61,7 +60,7 @@ final class Desk: ObservableObject {
     if want != loadedSpace { dirty = false; shadow = [:]; shadowBusiness = nil }
     let args: [String: Any] = want.isEmpty ? [:] : ["team": want]
     do {
-      let value = try await Client.shared.call("query", "desk:load", args)
+      let value = try await call("query", "desk:load", args)
       guard want == space else { return }
       guard let d = Wire.decode(DeskLoad.self, from: value) else { return }
       /* something waiting to go up: its own save answers for it */
@@ -90,23 +89,17 @@ final class Desk: ObservableObject {
     schedules = d.schedules
     mailRecurring = d.mailRecurring
     shadow = [
-      "clients": Dictionary(d.clients.map { ($0.id, Wire.fingerprint($0)) }, uniquingKeysWith: { a, _ in a }),
-      "projects": Dictionary(d.projects.map { ($0.id, Wire.fingerprint($0)) }, uniquingKeysWith: { a, _ in a }),
-      "entries": Dictionary(d.entries.map { ($0.id, Wire.fingerprint($0)) }, uniquingKeysWith: { a, _ in a }),
-      "invoices": Dictionary(d.invoices.map { ($0.id, Wire.fingerprint($0)) }, uniquingKeysWith: { a, _ in a }),
-      "trash": Dictionary(d.trash.map { ($0.id, Wire.fingerprint($0)) }, uniquingKeysWith: { a, _ in a }),
+      "clients": DeskSync.shadow(d.clients), "projects": DeskSync.shadow(d.projects),
+      "entries": DeskSync.shadow(d.entries), "invoices": DeskSync.shadow(d.invoices), "trash": DeskSync.shadow(d.trash),
     ]
     shadowBusiness = d.business.map { Wire.fingerprint($0) }
   }
 
   /* Who is signed in, their companies, and the desk's own state. */
   func loadAccount() async {
-    async let meValue = try? Client.shared.call("query", "users:me")
-    async let teamsValue = try? Client.shared.call("query", "teams:mine")
-    async let stateValue = try? Client.shared.call("query", "desk:state")
-    if let m = Wire.decode(Me.self, from: await meValue ?? nil) { me = m }
-    if let t = Wire.decode(Companies.self, from: await teamsValue ?? nil) { companies = t }
-    if let s = await stateValue ?? nil, let o = s as? [String: Any] {
+    if let m = Wire.decode(Me.self, from: try? await call("query", "users:me")) { me = m }
+    if let t = Wire.decode(Companies.self, from: try? await call("query", "teams:mine")) { companies = t }
+    if let o = (try? await call("query", "desk:state")) as? [String: Any] {
       let desk = (o["desk"] as? [String: Any])?["state"]
       state = JSON(any: desk ?? [String: Any]())
       if case .null = state { state = .object([:]) }
@@ -138,24 +131,14 @@ final class Desk: ObservableObject {
     dirty = true
     saveTask?.cancel()
     saveTask = Task { [weak self] in
-      try? await Task.sleep(nanoseconds: 450_000_000)
+      try? await Task.sleep(for: .milliseconds(450))
       guard !Task.isCancelled else { return }
       await self?.flush()
     }
   }
 
-  private func diff<T: Encodable & Identifiable>(_ table: String, _ rows: [T]) -> (up: [Any], rm: [String], sent: [String: Data], emptying: Bool) where T.ID == String {
-    let had = shadow[table] ?? [:]
-    var up: [Any] = []
-    var sent: [String: Data] = [:]
-    var ids = Set<String>()
-    for r in rows {
-      ids.insert(r.id)
-      let f = Wire.fingerprint(r)
-      if had[r.id] != f { up.append(Wire.object(r)); sent[r.id] = f }
-    }
-    let rm = had.keys.filter { !ids.contains($0) }
-    return (up, rm, sent, had.count >= 3 && rows.isEmpty)
+  private func diff<T: Encodable & Identifiable>(_ table: String, _ rows: [T]) -> SyncDiff where T.ID == String {
+    DeskSync.diff(rows, against: shadow[table] ?? [:])
   }
 
   private func flush() async {
@@ -180,12 +163,9 @@ final class Desk: ObservableObject {
     syncing = true
     defer { syncing = false }
     do {
-      _ = try await Client.shared.call("mutation", "desk:save", args)
+      _ = try await call("mutation", "desk:save", args)
       for (name, d) in [("clients", c), ("projects", p), ("entries", e), ("invoices", i), ("trash", t)] {
-        var s = shadow[name] ?? [:]
-        for (id, f) in d.sent { s[id] = f }
-        for id in d.rm { s[id] = nil }
-        shadow[name] = s
+        shadow[name] = DeskSync.settle(shadow[name] ?? [:], with: d)
       }
       if bizChanged { shadowBusiness = bizPrint }
       if saveTask == nil { dirty = false }
@@ -197,7 +177,7 @@ final class Desk: ObservableObject {
       await load(force: true)
     } catch {
       trouble = "Saved on this phone. It goes up when you are back online."
-      try? await Task.sleep(nanoseconds: 8_000_000_000)
+      try? await Task.sleep(for: .seconds(8))
       if dirty, saveTask == nil { await flush() }
     }
   }
@@ -209,7 +189,7 @@ final class Desk: ObservableObject {
     change(&state)
     Task {
       var theirs: JSON = .object([:])
-      if let v = try? await Client.shared.call("query", "desk:state"), let o = v as? [String: Any],
+      if let o = (try? await call("query", "desk:state")) as? [String: Any],
          let desk = (o["desk"] as? [String: Any])?["state"] {
         theirs = JSON(any: desk)
         if case .null = theirs { theirs = .object([:]) }
@@ -217,12 +197,21 @@ final class Desk: ObservableObject {
       change(&theirs)
       if let id = me?.id { theirs["__account"] = .string(id) }
       do {
-        _ = try await Client.shared.call("mutation", "desk:saveState", ["desk": theirs.any])
+        _ = try await call("mutation", "desk:saveState", ["desk": theirs.any])
         state = theirs
       } catch {
         trouble = "That did not save. Try again."
       }
     }
+  }
+
+  /* The account's functions, through the Client. Arguments go across as
+     JSON bytes and the answer comes back the same way (Client.call), so
+     nothing that is not Sendable leaves this model. */
+  private func call(_ kind: String, _ path: String, _ args: [String: Any] = [:]) async throws -> Any? {
+    let body = try JSONSerialization.data(withJSONObject: args)
+    let data = try await Client.shared.call(kind, path, json: body)
+    return try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed)
   }
 
   // MARK: - ids and lookups
@@ -474,7 +463,7 @@ final class Desk: ObservableObject {
     trash.removeAll { $0.id == t.id }
     if !gone.isEmpty {
       for id in gone where schedules.contains(where: { $0.projectId == id }) {
-        Task { _ = try? await Client.shared.call("mutation", "recurring:remove", spaceArgs(["project": id])) }
+        Task { _ = try? await call("mutation", "recurring:remove", spaceArgs(["project": id])) }
       }
       removeDeleted(gone)
     }
@@ -523,15 +512,6 @@ final class Desk: ObservableObject {
     return state["payMethods"]?.array ?? []
   }
 
-  func setPayMethods(_ list: [JSON]) {
-    if inCompany {
-      business.payMethods = .array(list)
-      commit()
-    } else {
-      patchState { s in s["payMethods"] = .array(list) }
-    }
-  }
-
   /* The invoice branding (BRAND_DEFAULT on the desk): a company's on its
      business, the personal space's in the desk's state. */
   static let brandDefault: JSON = .object([
@@ -543,16 +523,6 @@ final class Desk: ObservableObject {
     let b = inCompany ? business.brand : state["brand"]
     guard let b = b, let o = b.object, !o.isEmpty else { return Self.brandDefault }
     return b
-  }
-
-  func setBrand(_ b: JSON) {
-    if inCompany {
-      guard canEditBusiness else { return }
-      business.brand = b
-      commit()
-    } else {
-      patchState { s in s["brand"] = b }
-    }
   }
 
   struct NewInvoice {
@@ -739,15 +709,18 @@ final class Desk: ObservableObject {
     commit()
   }
 
-  // MARK: - the business
-
-  func updateBusiness(_ change: (inout BusinessRow) -> Void) {
-    guard canEditBusiness else { return }
-    change(&business)
-    commit()
-  }
-
   // MARK: - spaces
+
+  /* One of the account's own mutations outside the sync (a recurring
+     schedule's), in this space; then a fresh load. The error to show, or nil. */
+  @discardableResult
+  func mutate(_ path: String, _ args: [String: Any]) async -> String? {
+    var failed: String?
+    do { _ = try await call("mutation", path, spaceArgs(args)) }
+    catch { failed = (error as? APIError)?.message ?? "That did not work. Try again." }
+    await load(force: true)
+    return failed
+  }
 
   func spaceArgs(_ extra: [String: Any] = [:]) -> [String: Any] {
     var a = extra
@@ -832,16 +805,15 @@ struct Me: Decodable, Equatable {
   var hasPassword = true
   var google = false
   var plan: JSON?
-  var homeLayouts: JSON?
   var lastSpace: String?
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     id = c.get(.id, ""); email = c.get(.email, ""); name = c.get(.name, ""); avatar = c.opt(.avatar); avatarPhoto = c.opt(.avatarPhoto)
     twofaOn = c.get(.twofaOn, false); hasPassword = c.get(.hasPassword, true); google = c.get(.google, false)
-    plan = c.opt(.plan); homeLayouts = c.opt(.homeLayouts); lastSpace = c.opt(.lastSpace)
+    plan = c.opt(.plan); lastSpace = c.opt(.lastSpace)
   }
-  enum CodingKeys: String, CodingKey { case id, email, name, avatar, avatarPhoto, twofaOn, hasPassword, google, plan, homeLayouts, lastSpace }
+  enum CodingKeys: String, CodingKey { case id, email, name, avatar, avatarPhoto, twofaOn, hasPassword, google, plan, lastSpace }
 
   var first: String {
     if let w = name.split(separator: " ").first { return String(w) }

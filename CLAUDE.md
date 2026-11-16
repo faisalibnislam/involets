@@ -179,51 +179,45 @@ and how to test an update locally.
 
 ## The phone apps
 
-**Paused, all of them (27 October 2026).** The iPhone and iPad app and the Android app are on hold until the
-owner picks them up again. Until then: no work in `ios/` or `android/` unless asked for by name, no builds,
-no TestFlight or Play uploads, and a release ships the desk, the Mac app and the extension only.
-`scripts/version.mjs` still writes the number into both projects so they are in step when work resumes.
-Changes to the desk's records or to `background.js` are not mirrored into `Desk.swift` or the native
-`Client`s meanwhile: note each one in the commit message, so resuming starts with a list of what to carry over.
-The rest of this section describes the apps as they stood when paused.
+**The iPhone and iPad app was rebuilt in November 2026** (branch `ios-rebuild`, phases 0 to 7) as a smaller
+app; `ios/README.md` has the whole of it. **Android stays paused**: no work in `android/` unless asked for by
+name, no builds, no Play uploads. `scripts/version.mjs` still writes the number into both projects. Changes
+to the desk's records or to `background.js` are not mirrored into the native Android `Client` meanwhile: note
+each one in the commit message, so resuming starts with a list of what to carry over.
 
-`ios/` (SwiftUI, iPhone and iPad, iOS 17+) and `android/` (Kotlin and Compose, Android 8+), both
-`com.airlystudio.involets`. Android is the timer and nothing the Chrome extension does not do (paused,
-October 2026). **Since 1.14.00 the iPhone and iPad app is the desk's phone home, native**: the wallpaper,
-the pill bar (space, bell, account), pages of widgets and apps the person rearranges (press and hold), and
-a dock with each app's name (on a tablet it stays below an open app, which fills the screen down to it, like
-a Mac window). The pages slide edge to edge: the side margin is inside each page, never around the pager, so nothing is cut off mid-swipe (the Android home must do the same). Rearranging is our own engine, never the system's drag and drop (`ios/App/Home/Drag.swift`): one
-press-and-hold recogniser on the shell (`HomeTouch`), the lifted icon on our own layer (`DragLayer`), the
-others springing out of the way as it passes (`Home.live`, recomputed from where the drag began), a full
-dock handing its last app to the lifted one's old place, and the page turning when it is held at the side.
-Every icon reports where it is (`IconFrames`), which is also where an app zooms out of and back into
-(`ios/App/Home/Zoom.swift`). `ios/UITests/HomeTests.swift` drives all of it in a simulator. The arrangement is kept on the account (`users.homeLayouts`, `users:setHomeLayout`; one for
-phones, one for tablets). The apps are the desk's own, drawn natively in `ios/App/Apps`: Overview,
-Timesheet, Projects, Clients, Invoices (with a native PDF, `InvoicePDF.swift`), Reports, Search, Brand,
-Support, Settings (everything but Plan) and Trash. They read and write the desk's records through
-`desk:load` and `desk:save` exactly as the desk does (`ios/App/Desk/Desk.swift`: the same shadow and diff,
-the same mass-delete guard, a trash item before every delete, the desk's own shapes in trash payloads, the
-deleted and archived project lists in `desk:state`); the timer itself still goes through the Client below.
-A change to how the desk stores a record means the same change in `Desk.swift`. **No system glass in the apps:** iOS 26 draws its menus, date pickers, switches, alerts, press-and-hold
-menus and half-height sheets in Liquid Glass, which sits wrong beside our paper. The iOS app uses its own
-(`ios/App/Home/Paper.swift`: `PaperMenu`/`MoreButton`/`ChoiceField`, `.holdMenu`, `DateField`/`TimeField`,
-`PaperSwitch`, `PaperStepper`, `ConfirmCard` through `nav.confirm` or `.confirmCard`, `.paperSheet()` on every
-sheet); never a system `Menu`, `DatePicker`, `Toggle`, `contextMenu`, `alert`, `ColorPicker`, popover or toolbar
-button. Menus and pickers float on our own layer (`Floater`, `.floatingLayer()` on the shell; `.paperSheet()` adds one
-to each sheet), because iOS frames even a white popover in glass; and `.noEdgeGlass()` turns off the glass blur
-iOS 26 puts at the edges of scroll views. Android gets the
-same rule when it is resumed. Unlike the Mac app
-they do not carry `background.js`: their widgets and lock-screen buttons run outside the app, where no web
-view can, so each has a native client (`ios/Shared/Client.swift`, `android/.../data/Client.kt`) that follows
-`background.js` rule for rule and calls the same endpoints. Change one, change all three. Outside the app: a
-Live Activity (iOS) or an ongoing notification (Android) with Stop, and a home screen widget on both. Sign-in
-is password plus code, Sign in with Apple on iOS (provider `apple`, `convex/lib/apple.ts`; revocation needs
-`APPLE_SIGNIN_KEY` and `APPLE_SIGNIN_KEY_ID`), Continue with Google (returning to `involets://auth`, allowed in `convex/auth.ts`), or
-Connect a phone: Settings → Time tracking shows `involets://connect?code=…` from `devices:mint` kind `phone`,
-offered only when `/api/config` says `phones` (`PHONE_APPS=on`; the dev server turns it on). Debug builds talk
-to the dev server on `localhost:4321` (Android through `adb reverse`), release builds to www.involets.com.
-`ios/build.sh` and `android/build.sh` build, sign and package; their READMEs have the rest. Uploads to
-TestFlight and Play are asked for every time.
+`ios/` is SwiftUI, iOS 26, bundle ID `app.involets.Involets` (App Group `group.app.involets`, team
+`7K32QQ2FX8`, automatic signing; it was `com.airlystudio.involets` before, so it is a new app on the App
+Store). The home screen is the wallpaper, a pill bar (space switcher, account menu with the version, Open the
+desk, Sign out), the timer card and a **fixed** grid of eight apps: Overview, Timesheet, Projects, Clients,
+Invoices (with a native PDF in the brand's faces), Reports, Trash, Account. Nothing on it moves, pages or
+rearranges; there is no dock and no home screen widget inside the app. Each app opens full screen under its
+own bar with Back and Home (`App/Shell/Router.swift`). An iPad shows the same apps wider, with list beside
+detail (Invoices, Timesheet, a project's page). Search, Brand, Support and the rest of Settings stay on the
+desk; Account links to them. In a company's space Projects, Clients, Invoices and Reports share one member
+picker (`App/Data/Members.swift`, `involet.member.v1`), and a company whose plan has ended is read-only.
+
+The records go through `desk:load` and `desk:save` exactly as the desk does (`ios/App/Data/DeskStore.swift`
+and `DeskSync.swift`: the same shadow and diff, the same mass-delete guard, a trash item before every delete
+in the desk's own shapes, the deleted project list in `desk:state`); the sync rules are tested in
+`ios/Tests`. A change to how the desk stores a record means the same change in `DeskStore.swift`. The timer
+goes through `ios/Shared/Client.swift`, which follows `background.js` rule for rule and calls the same
+endpoints, because the Live Activity's Stop and the home screen widget run outside the app, where no web view
+can. Change one, change both (and the Mac's `background.js` is the one they follow). Offline, the timer keeps
+working and the rest is read-only.
+
+**No system glass in the app:** iOS 26 draws menus, pickers, switches, alerts, tab bars and split views in
+Liquid Glass, and `UIDesignRequiresCompatibility` is ignored with the iOS 27 SDK. The app uses its own
+controls (`ios/App/UI`: `PaperMenu`, `MoreButton`, `.holdMenu`, `DateField`, `TimeField`, `PaperSwitch`,
+`ConfirmCard` via `router.confirm`, `.paperSheet()` on every sheet, `.noEdgeGlass()`) and its own bar; never
+a system `Menu`, `DatePicker`, `Toggle`, `alert`, `contextMenu`, `TabView` or `NavigationSplitView`.
+
+Sign-in is password plus code, Sign in with Apple (provider `apple`; `convex/lib/apple.ts` accepts both
+client IDs, `APPLE_CLIENTS`), Continue with Google (back to `involets://auth`), or Connect a phone
+(`involets://connect?code=…` from `devices:mint` kind `phone`, offered when `/api/config` says `phones`).
+Debug builds talk to the dev server on `localhost:4321`, release builds to www.involets.com. Reminders are
+local notifications, kept on the device. `ios/build.sh` builds, signs and packages; `xcodebuild … test` runs
+the sync tests and the UI tests (`ios/UITests`, which change nothing on the account they run against).
+Uploads to TestFlight are asked for every time.
 
 ## Conventions that matter
 
@@ -263,7 +257,7 @@ TestFlight and Play are asked for every time.
 - Copy is sentence case, second person, present tense. No emoji anywhere.
 - **Deleting an account is never front and centre.** Not in an account or avatar menu, a menu bar, a
   home screen or a dock, on any platform (desk, phone apps, Mac, extension). It lives at the foot of the
-  account settings page (Settings → Account; Account and security in the phone apps), last on the page,
+  account settings page (Settings → Account; Account in the iPhone and iPad app), last on the page,
   behind a confirmation. The App Store's rule that an app which opens accounts can close them is met
   there; it does not need the account menu.
 - **One arrow, everywhere.** No hand of any kind in Involets — not the pointing hand on a
@@ -819,8 +813,8 @@ the extension popup's account menu and the site footer. The stores' hidden build
 **Releases, not pushes.** Desk changes deploy as they are ready without a new number. When the
 owner calls a release, the number goes up once and all five platforms ship with it together: the
 desk deploys, the Mac download is rebuilt, the extension is packaged for the owner to upload, and
-the iPhone and Android builds go to TestFlight and Play (asking before each upload). While the phone
-apps are paused (see "The phone apps"), it is three: the desk, the Mac app and the extension.
+the iPhone and Android builds go to TestFlight and Play (asking before each upload). While Android is
+paused (see "The phone apps"), it is four: the desk, the Mac app, the extension and the iPhone and iPad app.
 
 **Batch changes; push only when asked.** Every push builds a Vercel preview and every merge to
 `main` builds production, and the account is on the free plan's 100-deployments-a-day limit.

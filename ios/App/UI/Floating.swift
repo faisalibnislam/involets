@@ -1,30 +1,41 @@
 import SwiftUI
 
-/* The product's own controls, drawn here instead of the system's.
+/* Menus, pickers and questions, drawn here instead of by the system.
  *
- * iOS 26 draws its menus, date pickers, switches, alerts and half-height
- * sheets in Liquid Glass, and next to our white paper and pills that read
- * as two products in one screen. Every one of them is replaced by these:
- * the same white card, pill, type and shadow as the rest of Involets, on
- * iPhone and iPad alike. Nothing in the app should reach for a system
- * Menu, DatePicker, Toggle, contextMenu or alert again; use these. */
+ * iOS 26 draws its menus, date pickers, switches, alerts, popovers and
+ * half-height sheets in Liquid Glass, and next to our white paper and pills
+ * that reads as two products in one screen. The opt-out key
+ * (UIDesignRequiresCompatibility) is ignored once the app is built with the
+ * iOS 27 SDK, so these are the only way. Nothing in the app reaches for a
+ * system Menu, DatePicker, Toggle, contextMenu, confirmationDialog or alert;
+ * it uses these. */
 
 // MARK: - menus
 
 struct MenuEntry: Identifiable {
+  enum Kind { case action, divider, header, note }
   var id = UUID()
   var title: String
   var icon: String? = nil
   var checked = false
   var destructive = false
   var disabled = false
-  var divider = false
-  var detail: String? = nil
+  var kind = Kind.action
   var action: () -> Void = {}
 
-  static var line: MenuEntry { MenuEntry(title: "", divider: true) }
-  static func header(_ text: String) -> MenuEntry { MenuEntry(title: text, disabled: true, detail: "header") }
-  static func note(_ text: String) -> MenuEntry { MenuEntry(title: text, disabled: true, detail: "note") }
+  static var line: MenuEntry { MenuEntry(title: "", kind: .divider) }
+  static func header(_ text: String) -> MenuEntry { MenuEntry(title: text, disabled: true, kind: .header) }
+  static func note(_ text: String) -> MenuEntry { MenuEntry(title: text, disabled: true, kind: .note) }
+
+  /* What the card needs for this row, so the layer can place it before it draws. */
+  var height: CGFloat {
+    switch kind {
+    case .divider: 11
+    case .header: 30
+    case .note: 36
+    case .action: 46
+    }
+  }
 }
 
 /* The menu's card: rows on white, a hairline between groups. */
@@ -32,23 +43,26 @@ struct MenuCard: View {
   var items: [MenuEntry]
   var close: () -> Void
 
+  static func height(_ items: [MenuEntry]) -> CGFloat { items.reduce(12) { $0 + $1.height } }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         ForEach(items) { item in
-          if item.divider {
+          switch item.kind {
+          case .divider:
             Hairline().padding(.vertical, 5).padding(.horizontal, 14)
-          } else if item.detail == "header" {
+          case .header:
             Text(item.title).font(Face.sans(12, .medium)).foregroundStyle(Paper.muted).lineLimit(1)
               .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 4)
-          } else if item.detail == "note" {
+          case .note:
             Text(item.title).font(Face.sans(13)).foregroundStyle(Paper.muted)
               .padding(.horizontal, 16).padding(.vertical, 8)
-          } else {
+          case .action:
             Button {
               close()
               /* after the card has gone */
-              DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { item.action() }
+              Task { try? await Task.sleep(for: .milliseconds(120)); item.action() }
             } label: {
               HStack(spacing: 12) {
                 if let icon = item.icon {
@@ -65,6 +79,7 @@ struct MenuCard: View {
             .buttonStyle(MenuRowStyle())
             .disabled(item.disabled)
             .opacity(item.disabled ? 0.4 : 1)
+            .accessibilityAddTraits(item.checked ? .isSelected : [])
           }
         }
       }
@@ -83,38 +98,40 @@ private struct MenuRowStyle: ButtonStyle {
 // MARK: - the floating layer
 
 /* Menus and pickers float on a layer of our own, over whatever is on
- * screen, anchored to what opened them. Not a system popover: iOS 26 frames
- * those in glass (the arrow, the frosted rim, the big corners) whatever is
- * put inside them. One layer sits over the shell and one over each sheet
- * (`.paperSheet()` installs it), because a sheet is a window of its own. */
-@MainActor
-final class Floater: ObservableObject {
+ * screen, anchored to what opened them. One layer sits over the shell and
+ * one over each sheet (`.paperSheet()` installs it), because a sheet is a
+ * window of its own. */
+@Observable
+final class Floater {
   struct Shown {
     var content: AnyView
     var anchor: CGRect
     var size: CGSize
     var matchWidth: Bool
   }
-  @Published var shown: Shown?
+  var shown: Shown?
 
   func show<C: View>(_ content: C, from anchor: CGRect, size: CGSize, matchWidth: Bool = false) {
     withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
       shown = Shown(content: AnyView(content), anchor: anchor, size: size, matchWidth: matchWidth)
     }
   }
-  func close() { withAnimation(.easeOut(duration: 0.14)) { shown = nil } }
-}
 
-private struct FloaterKey: EnvironmentKey { static let defaultValue: Floater? = nil }
-extension EnvironmentValues {
-  var floater: Floater? {
-    get { self[FloaterKey.self] }
-    set { self[FloaterKey.self] = newValue }
+  func close() { withAnimation(.easeOut(duration: 0.14)) { shown = nil } }
+
+  func menu(_ items: [MenuEntry], from frame: CGRect, matchWidth: Bool = false) {
+    guard !items.isEmpty else { return }
+    show(MenuCard(items: items, close: { [weak self] in self?.close() }), from: frame,
+         size: CGSize(width: matchWidth ? 260 : 290, height: MenuCard.height(items)), matchWidth: matchWidth)
   }
 }
 
+extension EnvironmentValues {
+  @Entry var floater: Floater? = nil
+}
+
 private struct FloatingLayer: ViewModifier {
-  @StateObject private var floater = Floater()
+  @State private var floater = Floater()
 
   func body(content: Content) -> some View {
     content
@@ -128,6 +145,8 @@ private struct FloatingLayer: ViewModifier {
               Color.white.opacity(0.001)
                 .contentShape(Rectangle())
                 .onTapGesture { floater.close() }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("Close")
               s.content
                 .environment(\.floater, floater)
                 .frame(width: frame.width, height: frame.height, alignment: .top)
@@ -169,57 +188,28 @@ extension View {
   /* The floating layer, for the shell and for each sheet. */
   func floatingLayer() -> some View { modifier(FloatingLayer()).noEdgeGlass() }
 
-  /* iOS 26 blurs the top and bottom of every scroll view in glass; the
-     pages fade under our own header instead. Inherited by every scroll view
-     below, so the shell and each sheet set it once. */
-  @ViewBuilder
-  func noEdgeGlass() -> some View {
-    if #available(iOS 26.0, *) { self.scrollEdgeEffectHidden(true, for: .all) } else { self }
-  }
-
-  /* A press and hold opens the menu (what a right-click is on the desk). */
-  func holdMenu(enabled: Bool = true, items: @escaping () -> [MenuEntry]) -> some View {
-    modifier(HoldMenu(enabled: enabled, items: items))
-  }
+  /* iOS 26 blurs the top and bottom of every scroll view in glass; pages
+     fade under our own bar instead. Inherited by every scroll view below. */
+  func noEdgeGlass() -> some View { scrollEdgeEffectHidden(true, for: .all) }
 
   /* Every sheet is our paper at every height (glass shows through a
      half-height system sheet otherwise), with its own floating layer. */
   func paperSheet() -> some View {
     floatingLayer()
       .presentationBackground(Paper.page)
-      .presentationCornerRadius(22)
+      .presentationCornerRadius(18)
+      .presentationDetents([.large])
   }
-}
 
-/* Where a view is on screen, kept up to date, so a menu can open from it. */
-private struct FrameReader: ViewModifier {
-  @Binding var frame: CGRect
-  func body(content: Content) -> some View {
-    content.background(GeometryReader { g in
-      Color.clear
-        .onAppear { frame = g.frame(in: .global) }
-        .onChange(of: g.frame(in: .global)) { _, f in frame = f }
-    })
+  /* Where a view is on screen, kept up to date, so a menu can open from it. */
+  func readFrame(_ frame: Binding<CGRect>) -> some View {
+    onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame.wrappedValue = $0 }
   }
-}
 
-extension MenuCard {
-  /* What the card will need, so the layer can place it before it draws. */
-  static func height(_ items: [MenuEntry]) -> CGFloat {
-    items.reduce(12) { h, i in
-      if i.divider { return h + 11 }
-      if i.detail == "header" { return h + 30 }
-      if i.detail == "note" { return h + 36 }
-      return h + 46
-    }
+  /* A press and hold opens the menu (what a right-click is on the desk). */
+  func holdMenu(enabled: Bool = true, items: @escaping () -> [MenuEntry]) -> some View {
+    modifier(HoldMenu(enabled: enabled, items: items))
   }
-}
-
-@MainActor
-func openMenu(_ floater: Floater?, _ items: [MenuEntry], from frame: CGRect, matchWidth: Bool = false) {
-  guard let floater = floater, !items.isEmpty else { return }
-  floater.show(MenuCard(items: items, close: { floater.close() }), from: frame,
-               size: CGSize(width: matchWidth ? 260 : 290, height: MenuCard.height(items)), matchWidth: matchWidth)
 }
 
 private struct HoldMenu: ViewModifier {
@@ -231,16 +221,24 @@ private struct HoldMenu: ViewModifier {
   func body(content: Content) -> some View {
     if enabled {
       content
-        .modifier(FrameReader(frame: $frame))
+        .readFrame($frame)
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
           UIImpactFeedbackGenerator(style: .medium).impactOccurred()
           Hold.at = Date()
-          openMenu(floater, items(), from: frame)
+          floater?.menu(items(), from: frame)
         })
     } else {
       content
     }
   }
+}
+
+/* Letting go of a press and hold is also a tap on what was held, and must
+   not open it as well as its menu: a tap within a moment of a hold is
+   ignored by whatever opens a page or a sheet. */
+enum Hold {
+  static var at = Date.distantPast
+  static var recent: Bool { Date().timeIntervalSince(at) < 0.9 }
 }
 
 /* A button that opens a menu: the label is whatever it is given. */
@@ -252,9 +250,9 @@ struct PaperMenu<Label: View>: View {
   @State private var frame: CGRect = .zero
 
   var body: some View {
-    Button { openMenu(floater, items(), from: frame, matchWidth: matchWidth) } label: { label() }
+    Button { floater?.menu(items(), from: frame, matchWidth: matchWidth) } label: { label() }
       .buttonStyle(Press())
-      .modifier(FrameReader(frame: $frame))
+      .readFrame($frame)
   }
 }
 
@@ -262,13 +260,12 @@ struct PaperMenu<Label: View>: View {
 struct MoreButton: View {
   var label = "More"
   var items: () -> [MenuEntry]
+
   var body: some View {
     PaperMenu(items: items) { Glyph(name: "ellipsis", size: 20).frame(width: 44, height: 44).contentShape(Rectangle()) }
       .accessibilityLabel(label)
   }
 }
-
-// MARK: - a choice
 
 /* A field that opens its choices: the pill on paper, and the list as our
    menu, as wide as the field. */
@@ -298,7 +295,8 @@ struct ChoiceField<T: Hashable>: View {
 
 // MARK: - dates and times
 
-/* A date, as a pill that opens a calendar on paper. */
+/* A date, as a pill that opens a calendar on paper. The graphical picker
+   inside is drawn flat; only its frame would have been glass. */
 struct DateField: View {
   @Binding var date: Date
   var latest: Date? = nil
@@ -307,16 +305,15 @@ struct DateField: View {
   @State private var frame: CGRect = .zero
 
   private var text: String {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_GB")
-    f.dateFormat = "d MMM yyyy"
-    if utc { f.timeZone = TimeZone(identifier: "UTC") }
-    return f.string(from: date)
+    var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: "en_GB"))
+    if utc, let zone = TimeZone(identifier: "UTC") { style.timeZone = zone }
+    return date.formatted(style)
   }
 
   var body: some View {
     Button {
-      floater?.show(CalendarCard(date: $date, latest: latest, utc: utc, close: { floater?.close() }), from: frame, size: CGSize(width: 340, height: 360))
+      floater?.show(CalendarCard(date: $date, latest: latest, utc: utc, close: { floater?.close() }),
+                    from: frame, size: CGSize(width: 340, height: 360))
     } label: {
       HStack(spacing: 8) {
         Glyph(name: "calendar", size: 15, color: Paper.secondary)
@@ -327,7 +324,7 @@ struct DateField: View {
       .contentShape(Capsule())
     }
     .buttonStyle(Press())
-    .modifier(FrameReader(frame: $frame))
+    .readFrame($frame)
   }
 }
 
@@ -339,7 +336,7 @@ private struct CalendarCard: View {
 
   var body: some View {
     Group {
-      if let latest = latest {
+      if let latest {
         DatePicker("", selection: $date, in: ...latest, displayedComponents: .date)
       } else {
         DatePicker("", selection: $date, displayedComponents: .date)
@@ -348,7 +345,7 @@ private struct CalendarCard: View {
     .datePickerStyle(.graphical)
     .labelsHidden()
     .tint(Paper.title)
-    .environment(\.timeZone, utc ? TimeZone(identifier: "UTC")! : .current)
+    .environment(\.timeZone, utc ? (TimeZone(identifier: "UTC") ?? .current) : .current)
     .padding(.horizontal, 12).padding(.vertical, 8)
     .onChange(of: date) { _, _ in close() }
   }
@@ -371,54 +368,26 @@ struct TimeField: View {
         .background(Capsule().fill(Paper.sunken))
     }
     .buttonStyle(Press())
-    .modifier(FrameReader(frame: $frame))
-  }
-}
-
-// MARK: - a switch
-
-/* On is black, off is grey, the knob is white: the desk's toggle. */
-struct PaperSwitch: View {
-  @Binding var on: Bool
-  var body: some View {
-    Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { on.toggle() } } label: {
-      Capsule().fill(on ? Paper.title : Paper.grey2)
-        .frame(width: 52, height: 32)
-        .overlay(alignment: on ? .trailing : .leading) {
-          Circle().fill(.white).frame(width: 26, height: 26).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-        }
-    }
-    .buttonStyle(.plain)
-    .accessibilityRepresentation { Toggle("", isOn: $on) }
-  }
-}
-
-/* A number stepped down and up, in pills. */
-struct PaperStepper: View {
-  var label: String
-  @Binding var value: Int
-  var range: ClosedRange<Int>
-
-  var body: some View {
-    HStack(spacing: 10) {
-      Text(label).font(Face.sans(15)).foregroundStyle(Paper.title)
-      Spacer()
-      HStack(spacing: 0) {
-        Button { if value > range.lowerBound { value -= 1 } } label: { Glyph(name: "minus", size: 15).frame(width: 44, height: 36) }
-          .buttonStyle(Press()).disabled(value <= range.lowerBound).accessibilityLabel("Less")
-        Paper.hairline.frame(width: 1, height: 20)
-        Button { if value < range.upperBound { value += 1 } } label: { Glyph(name: "plus", size: 15).frame(width: 44, height: 36) }
-          .buttonStyle(Press()).disabled(value >= range.upperBound).accessibilityLabel("More")
-      }
-      .background(Capsule().fill(Paper.sunken))
-    }
+    .readFrame($frame)
   }
 }
 
 // MARK: - a question
 
-/* The confirmation the desk asks before an act that matters: a white card
-   over a dim, the act as a pill (red when it removes something) and Keep it. */
+/* The question the desk asks before an act that matters. */
+struct Confirm: Identifiable {
+  var id = UUID()
+  var title: String
+  var message: String
+  var action: String
+  var danger = true
+  /* what backs out: "Keep it" when the act removes something, "Cancel" otherwise */
+  var cancel = "Keep it"
+  var run: () -> Void
+}
+
+/* A white card over a dim: the act as a pill (red when it removes
+   something) and Keep it. */
 struct ConfirmCard: View {
   var confirm: Confirm
   var dismiss: () -> Void
@@ -433,18 +402,20 @@ struct ConfirmCard: View {
         }
         HStack(spacing: 10) {
           Spacer()
-          Button("Keep it", action: dismiss)
-            .font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
-            .padding(.horizontal, 18).frame(height: 44)
-            .overlay(Capsule().strokeBorder(Paper.border))
-            .buttonStyle(Press())
+          Button(action: dismiss) {
+            Text(confirm.cancel).font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
+              .padding(.horizontal, 18).frame(height: 44)
+              .overlay(Capsule().strokeBorder(Paper.border))
+              .contentShape(Capsule())
+          }
+          .buttonStyle(Press())
           Button {
             dismiss()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { confirm.run() }
+            Task { try? await Task.sleep(for: .milliseconds(200)); confirm.run() }
           } label: {
             Text(confirm.action).font(Face.sans(15, .medium)).foregroundStyle(.white)
               .padding(.horizontal, 18).frame(height: 44)
-              .background(Capsule().fill(confirm.danger ? Color(hex: 0xC2362B) : Paper.title))
+              .background(Capsule().fill(confirm.danger ? Paper.danger : Paper.title))
           }
           .buttonStyle(Press())
         }
@@ -452,16 +423,17 @@ struct ConfirmCard: View {
       }
       .padding(22)
       .frame(maxWidth: 420)
-      .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.18), radius: 24, y: 12))
+      .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised)
+        .shadow(color: .black.opacity(0.18), radius: 24, y: 12))
       .padding(24)
+      .accessibilityAddTraits(.isModal)
     }
     .transition(.opacity)
   }
 }
 
 extension View {
-  /* Shows the confirmation card over this view while `confirm` is set. Used
-     in sheets (which sit above the shell's own) and by the shell itself. */
+  /* Shows the confirmation card over this view while `confirm` is set. */
   func confirmCard(_ confirm: Binding<Confirm?>) -> some View {
     overlay {
       if let c = confirm.wrappedValue {
@@ -470,12 +442,4 @@ extension View {
     }
     .animation(.easeOut(duration: 0.15), value: confirm.wrappedValue?.id)
   }
-}
-
-/* Letting go of a press and hold is also a tap on what was held, and must
-   not open it as well as its menu: a tap within a moment of a hold is
-   ignored by everything that opens a page or a sheet. */
-enum Hold {
-  static var at = Date.distantPast
-  static var recent: Bool { Date().timeIntervalSince(at) < 0.9 }
 }

@@ -57,7 +57,7 @@ struct TimerProvider: TimelineProvider {
 
 struct TimerWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "com.airlystudio.involets.timer", provider: TimerProvider()) { entry in
+    StaticConfiguration(kind: "app.involets.timer", provider: TimerProvider()) { entry in
       TimerWidgetView(entry: entry)
         .containerBackground(for: .widget) { Paper.raised }
     }

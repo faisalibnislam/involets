@@ -2,14 +2,14 @@ import SwiftUI
 import AuthenticationServices
 import CryptoKit
 
-/* Signing in, four ways: Sign in with Apple (Apple's own sheet, which the App
- * Store asks for beside Google), email and password, Continue with Google
- * (Google's own sheet, back to involets://auth), and Connect from the desk
- * (scan the code in Settings → Time tracking).
+/* Signing in, four ways: Sign in with Apple (Apple's own sheet, which the
+ * App Store asks for beside Google), Continue with Google (Google's page in
+ * Safari's sign-in sheet, back to involets://auth), email and password, and
+ * Connect from your desk (scan the code in Settings → Time tracking).
  * Creating an account and resetting a password stay on the site, where the
  * confirmation mail is. */
 struct SignInView: View {
-  @EnvironmentObject var model: AppModel
+  @Environment(SessionModel.self) private var session
   @Environment(\.webAuthenticationSession) private var webAuth
   @Environment(\.openURL) private var openURL
   @State private var email = ""
@@ -23,37 +23,41 @@ struct SignInView: View {
     WallCard {
       VStack(alignment: .leading, spacing: 18) {
         VStack(alignment: .leading, spacing: 6) {
-          Text("Sign in to track time").font(Face.figure(26, .medium)).foregroundStyle(Paper.title)
-          Text("The same timer as your desk, in your pocket.").font(Face.sans(15)).foregroundStyle(Paper.secondary)
+          Text("Sign in").font(Face.figure(26, .medium)).foregroundStyle(Paper.title)
+          Text("Your desk's time, projects and invoices, on your " + (UIDeviceShim.isPad ? "iPad." : "phone."))
+            .font(Face.sans(15)).foregroundStyle(Paper.secondary)
         }
 
         appleButton
         googleButton
 
         HStack(spacing: 12) {
-          Paper.hairline.frame(height: 1)
+          Hairline()
           Text("or").font(Face.sans(13)).foregroundStyle(Paper.muted)
-          Paper.hairline.frame(height: 1)
+          Hairline()
         }
 
-        Field(label: "Email address", text: $email, placeholder: "you@studio.com", keyboard: .emailAddress, content: .username)
-        Field(label: "Password", text: $password, secure: true, content: .password)
+        FormField(label: "Email address", text: $email, placeholder: "you@studio.com", keyboard: .emailAddress, content: .username)
+          .accessibilityIdentifier("signin-email")
+        FormField(label: "Password", text: $password, secure: true, content: .password)
+          .accessibilityIdentifier("signin-password")
 
-        if let error = error {
+        if let error {
           Text(error).font(Face.sans(14)).foregroundStyle(Paper.coral).fixedSize(horizontal: false, vertical: true)
         }
 
-        PillButton(title: model.busy ? "Opening your desk…" : "Log in", style: .primary, full: true, busy: model.busy) {
-          Task { error = await model.signIn(email: email, password: password) }
+        PillButton(title: session.busy ? "Opening your desk…" : "Log in", style: .primary, full: true, busy: session.busy) {
+          Task { error = await session.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password) }
         }
         .disabled(email.isEmpty || password.isEmpty)
+        .accessibilityIdentifier("signin-submit")
 
         PillButton(title: "Connect from your desk", icon: "scan-qr-code", style: .secondary, full: true) { scanning = true }
 
         HStack {
-          Button("Forgot password?") { openURL(URL(string: Client.site + "/app")!) }
+          Button("Forgot password?") { openURL(Client.siteURL("/app")) }
           Spacer()
-          Button("Create an account") { openURL(URL(string: Client.site + "/app?signup")!) }
+          Button("Create an account") { openURL(Client.siteURL("/app?signup")) }
         }
         .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
         .buttonStyle(Press())
@@ -63,7 +67,7 @@ struct SignInView: View {
     .sheet(isPresented: $scanning) {
       ScannerSheet { code in
         scanning = false
-        Task { error = await model.connect(code: code) }
+        Task { error = await session.connect(code: code) }
       }
     }
   }
@@ -81,7 +85,7 @@ struct SignInView: View {
     .signInWithAppleButtonStyle(.black)
     .frame(height: 46)
     .clipShape(Capsule())
-    .disabled(model.busy)
+    .disabled(session.busy)
   }
 
   private func apple(_ result: Result<ASAuthorization, Error>) async {
@@ -98,7 +102,7 @@ struct SignInView: View {
       }
       let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
       let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }
-      error = await model.appleSignIn(identityToken: token, nonce: appleNonce, code: code, name: name)
+      error = await session.apple(identityToken: token, nonce: appleNonce, code: code, name: name)
     }
   }
 
@@ -120,13 +124,13 @@ struct SignInView: View {
         if googleBusy { ProgressView().scaleEffect(0.8) } else { Image("google-g").resizable().frame(width: 18, height: 18) }
         Text(googleBusy ? "Opening Google…" : "Continue with Google").font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
       }
-      .frame(maxWidth: .infinity, minHeight: 44)
+      .frame(maxWidth: .infinity, minHeight: 46)
       .background(Capsule().fill(Paper.raised))
       .overlay(Capsule().strokeBorder(Paper.border, lineWidth: 1))
       .contentShape(Capsule())
     }
     .buttonStyle(Press())
-    .disabled(googleBusy)
+    .disabled(googleBusy || session.busy)
   }
 
   private func google() async {
@@ -135,12 +139,9 @@ struct SignInView: View {
     defer { googleBusy = false }
     do {
       let start = try await Client.shared.googleStart()
-      /* Safari's own sign-in sheet, inside the app: straight to Google's
-         page. `.shared` meant the person's default browser, and a browser
-         that asks you to sign in to it first put its own Apple / Google /
-         email page in front of Google's. */
+      /* Safari's own sign-in sheet, inside the app: straight to Google's page */
       let back = try await webAuth.authenticate(using: start, callbackURLScheme: "involets")
-      error = await model.open(back)
+      error = await session.open(back)
     } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
       return
     } catch let e as APIError {
@@ -153,7 +154,7 @@ struct SignInView: View {
 
 /* The six-digit code, when the account asks for one. */
 struct CodeView: View {
-  @EnvironmentObject var model: AppModel
+  @Environment(SessionModel.self) private var session
   @State private var code = ""
   @State private var error: String?
 
@@ -164,59 +165,31 @@ struct CodeView: View {
           .frame(width: 48, height: 48)
           .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.lavender))
         Text("Enter the code from your authenticator app").font(Face.figure(24, .medium)).foregroundStyle(Paper.title)
-        Text(model.codeReason ?? "This sign-in looks new, so your account asks for a code. This " + (UIDeviceShim.isPad ? "iPad" : "phone") + " is then trusted for thirty days.")
+        Text(session.codeReason ?? "This sign-in looks new, so your account asks for a code. This " + (UIDeviceShim.isPad ? "iPad" : "phone") + " is then trusted for thirty days.")
           .font(Face.sans(15)).foregroundStyle(Paper.secondary).fixedSize(horizontal: false, vertical: true)
-        Field(label: "Code", text: $code, placeholder: "123 456", keyboard: .numberPad, content: .oneTimeCode)
-        if let error = error {
+        FormField(label: "Code", text: $code, placeholder: "123 456", keyboard: .numberPad, content: .oneTimeCode)
+        if let error {
           Text(error).font(Face.sans(14)).foregroundStyle(Paper.coral)
         }
-        PillButton(title: "Continue", style: .primary, full: true, busy: model.busy) {
-          Task { error = await model.verify(code) }
+        PillButton(title: "Continue", style: .primary, full: true, busy: session.busy) {
+          Task { error = await session.verify(code.filter(\.isNumber)) }
         }
         .disabled(code.filter(\.isNumber).count < 6)
-        PillButton(title: "Sign out", style: .ghost, full: true) { Task { await model.signOut() } }
+        PillButton(title: "Sign out", style: .ghost, full: true) { Task { await session.signOut() } }
       }
     }
   }
 }
 
-/* The web's sign-in screen (SignInScreen in involets-auth.jsx), on a phone
- * and a tablet: the wallpaper, Involets Bliss, under one white card with the
- * wordmark at its top left. It comes in as the web's power-on screen does:
- * the field soft and a little near, settling sharp, and the card zooming in
- * over it. */
-struct WallCard<Content: View>: View {
-  @ViewBuilder var content: () -> Content
-  @State private var shown = false
-
+/* While the keychain and the account are asked: the wallpaper alone, as the
+   web's power-on screen opens. */
+struct LoadingView: View {
   var body: some View {
     ZStack {
       Wallpaper()
-        .scaleEffect(shown ? 1 : 1.14)
-        .blur(radius: shown ? 0 : 18)
-        .animation(.easeOut(duration: 1.3), value: shown)
-        .ignoresSafeArea()
-      GeometryReader { geo in
-        ScrollView(showsIndicators: false) {
-          VStack(alignment: .leading, spacing: 22) {
-            Wordmark(height: 22)
-            content()
-          }
-          .padding(.horizontal, UIDeviceShim.isPad ? 32 : 24)
-          .padding(.top, 28).padding(.bottom, 26)
-          .frame(maxWidth: 440)
-          .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Paper.raised)
-            .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
-            .shadow(color: .black.opacity(0.16), radius: 30, y: 16))
-          .scaleEffect(shown ? 1 : 0.86)
-          .opacity(shown ? 1 : 0)
-          .animation(.spring(response: 0.62, dampingFraction: 0.82).delay(0.35), value: shown)
-          .padding(.horizontal, 16)
-          .frame(maxWidth: .infinity, minHeight: geo.size.height)
-        }
-        .scrollDismissesKeyboard(.interactively)
-      }
+      ProgressView().tint(Paper.title)
+        .padding(18)
+        .background(Circle().fill(Paper.raised).shadow(color: .black.opacity(0.12), radius: 12, y: 6))
     }
-    .onAppear { shown = true }
   }
 }

@@ -4,15 +4,26 @@ import ActivityKit
 import AppIntents
 import WidgetKit
 
-enum UIDeviceShim {
-  static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+/* iPad or not, readable from anywhere: the widget, the intents and the
+   client's own actor, where UIDevice (main actor only) cannot be asked. The
+   model identifier says it, in a simulator through its environment. */
+nonisolated enum UIDeviceShim {
+  static let isPad: Bool = {
+    var model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? ""
+    if model.isEmpty {
+      var u = utsname()
+      uname(&u)
+      model = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+    return model.hasPrefix("iPad")
+  }()
 }
 
 /* The running timer on the lock screen and in the Dynamic Island: the phone's
  * equivalent of the extension's toolbar badge. The clock is drawn by the
  * system from the moment the sitting's clock read zero (`anchor`), so it
  * counts on with the app suspended and needs no updates to stay right. */
-struct TimerActivity: ActivityAttributes {
+nonisolated struct TimerActivity: ActivityAttributes {
   struct ContentState: Codable, Hashable {
     var anchor: Date
     var project: String
@@ -22,7 +33,7 @@ struct TimerActivity: ActivityAttributes {
 }
 
 /* What a snapshot says is running, for the Live Activity and the widget. */
-struct RunningClock: Equatable {
+nonisolated struct RunningClock: Equatable {
   var entryID: String
   var anchor: Date
   var project: String
@@ -42,7 +53,7 @@ struct RunningClock: Equatable {
   }
 }
 
-enum Live {
+nonisolated enum Live {
   /* Make the lock screen agree with the account: one activity while
      something runs, none when nothing does. Starting one is the app's to do
      (or a LiveActivityIntent's, which runs in the app); ending one may come
@@ -78,8 +89,8 @@ enum Live {
    app's own process (woken in the background if need be), so the stop is made
    with the app's sign-in and the activity ends where it was started. */
 struct StopTimerIntent: LiveActivityIntent {
-  static var title: LocalizedStringResource = "Stop the timer"
-  static var description = IntentDescription("Stops the Involets timer.")
+  static let title: LocalizedStringResource = "Stop the timer"
+  static let description = IntentDescription("Stops the Involets timer.")
 
   func perform() async throws -> some IntentResult {
     _ = await Client.shared.stop()
@@ -91,8 +102,8 @@ struct StopTimerIntent: LiveActivityIntent {
 
 /* Start again on what you were last doing, from a widget. */
 struct StartLatestIntent: LiveActivityIntent {
-  static var title: LocalizedStringResource = "Start the timer"
-  static var description = IntentDescription("Starts the Involets timer on what you worked on last.")
+  static let title: LocalizedStringResource = "Start the timer"
+  static let description = IntentDescription("Starts the Involets timer on what you worked on last.")
 
   func perform() async throws -> some IntentResult {
     var snap = try? await Client.shared.snapshot()

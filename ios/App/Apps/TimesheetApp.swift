@@ -1,35 +1,30 @@
 import SwiftUI
 
-/* Timesheet: the day and its week, the entries with Start and Stop on
- * each, as the panel always drew them. On a tablet the week is laid out
- * as seven columns, as on the desk. Time goes through the timer's own
- * endpoints, which is what keeps the lock screen, the widget and the desk
- * agreeing about what is running. */
+/* The Timesheet: a week of days and their totals, and the chosen day's
+ * entries, each with Start again, Edit and Delete. On a phone the week is a
+ * strip over the day; with room (an iPad), the week is a column beside it.
+ * In a company's space these are your own entries there, as the extension
+ * shows them. */
 struct TimesheetApp: View {
-  @EnvironmentObject var model: AppModel
+  @Environment(TimerModel.self) private var timer
+  @Environment(SessionModel.self) private var session
+  @Environment(\.horizontalSizeClass) private var width
 
   var body: some View {
-    AppScreen(title: "Timesheet", refresh: { await model.refresh() }) {
-      if !model.snapshot.trackable.isEmpty {
-        Button { model.sheet = model.newDraft() } label: { Glyph(name: "plus", size: 21).frame(width: 44, height: 44).contentShape(Rectangle()) }
-          .buttonStyle(Press()).accessibilityLabel("Add time")
-      }
-    } content: {
-      TimelineView(.periodic(from: .now, by: 20)) { ctx in
-        VStack(alignment: .leading, spacing: 14) {
-          if let elsewhere = model.snapshot.elsewhere {
-            Strip(icon: "timer", text: "A timer is running in \(elsewhere.name). Stop it from there or here.")
-              .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    AppScreen(title: "Timesheet", refresh: { await session.refresh() }, trailing: {
+      IconButton(icon: "plus", label: "Add time", enabled: !timer.snapshot.trackable.isEmpty) { timer.sheet = timer.newDraft() }
+    }) {
+      OfflineStrip()
+      TimelineView(.periodic(from: .now, by: 30)) { ctx in
+        if width == .regular {
+          HStack(alignment: .top, spacing: 16) {
+            WeekColumn(now: ctx.date).frame(width: 300)
+            DayCard(now: ctx.date)
           }
-          if UIDeviceShim.isPad {
-            WeekSummary(now: ctx.date)
-            WeekGrid(now: ctx.date)
-          } else {
-            CardBox(padding: 12) {
-              DayRow()
-              WeekStrip(now: ctx.date)
-              Rows(now: ctx.date)
-            }
+        } else {
+          VStack(spacing: 14) {
+            CardBox(padding: 12) { WeekStrip(now: ctx.date) }
+            DayCard(now: ctx.date)
           }
         }
       }
@@ -37,107 +32,203 @@ struct TimesheetApp: View {
   }
 }
 
-/* The week's figures, over the grid. */
-private struct WeekSummary: View {
-  @EnvironmentObject var model: AppModel
-  @EnvironmentObject var desk: Desk
+/* "Today • 21 Sep", with the arrows either side. */
+private struct DayRow: View {
+  @Environment(TimerModel.self) private var timer
+
+  var body: some View {
+    HStack(spacing: 4) {
+      IconButton(icon: "chevron-left", label: "Previous day") { timer.stepDay(-1) }
+      Text(title).font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
+        .frame(maxWidth: .infinity)
+      IconButton(icon: "chevron-right", label: "Next day", enabled: timer.canStepForward) { timer.stepDay(1) }
+      if !timer.isOnToday {
+        PillButton(title: "Today", style: .ghost) { timer.goToday() }
+      }
+    }
+  }
+
+  private var title: String {
+    let date = Clock.text(timer.day, "d MMM")
+    if date.isEmpty { return "Today" }
+    return timer.isOnToday ? "Today, " + date : Clock.text(timer.day, "EEEE") + ", " + date
+  }
+}
+
+/* The seven days and their totals in a row. The chosen day is the one
+   blue; today, when it is not chosen, is ringed in it. */
+private struct WeekStrip: View {
+  @Environment(TimerModel.self) private var timer
   var now: Date
 
   var body: some View {
-    let week = model.shown.week
-    let total = week.reduce(0) { $0 + model.total($1, at: now) }
-    let billable = model.shown.entries.filter(\.billable).reduce(0) { $0 + model.minutes(of: $1, at: now) }
-    HStack(spacing: 12) {
-      Figure(label: "This week", value: duration(Double(total)))
-      Figure(label: "Billable", value: duration(Double(billable)))
-      Figure(label: "Earned this week", value: desk.money(earned), fill: Paper.butter)
-      HStack(spacing: 6) {
-        IconButton(icon: "chevron-left", label: "Previous week") { model.stepDay(-7) }
-        Text(range).font(Face.sans(15)).frame(maxWidth: .infinity)
-        IconButton(icon: "chevron-right", label: "Next week", enabled: model.canStepForward) { model.stepDay(7) }
+    VStack(spacing: 8) {
+      HStack {
+        Text("This week").font(Face.sans(13)).foregroundStyle(Paper.muted)
+        Spacer()
+        Text(hhmm(timer.weekMinutes(at: now))).font(Face.figure(15, .medium)).monospacedDigit().foregroundStyle(Paper.title)
       }
       .padding(.horizontal, 6)
-      .frame(maxWidth: .infinity, minHeight: 76)
-      .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.05), radius: 5, y: 2))
-    }
-  }
-
-  private var range: String {
-    guard let a = model.shown.week.first?.day, let b = model.shown.week.last?.day else { return "" }
-    return Clock.text(a, "d") + "–" + Clock.text(b, "d MMMM")
-  }
-
-  private var earned: Double {
-    model.shown.entries.filter(\.billable).reduce(0) { sum, e in
-      guard let p = desk.project(e.project), p.model == "hourly" else { return sum }
-      return sum + Double(e.minutes) / 60 * p.rate
+      HStack(spacing: 2) {
+        ForEach(timer.shown.week) { d in
+          let on = d.day == timer.day
+          let isToday = d.day == timer.today
+          Button { timer.select(d.day) } label: {
+            VStack(spacing: 4) {
+              Text(Clock.text(d.day, "EEEEE"))
+                .font(Face.sans(13, .medium))
+                .foregroundStyle(on || isToday ? Paper.title : Paper.muted)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(on ? Paper.accent : .clear))
+                .overlay(Circle().strokeBorder(!on && isToday ? Paper.accent : .clear, lineWidth: 1.5))
+              Text(hhmm(timer.total(d, at: now)))
+                .font(Face.figure(12)).monospacedDigit()
+                .foregroundStyle(on ? Paper.title : (d.minutes > 0 ? Paper.secondary : Paper.muted))
+            }
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(Press())
+          .disabled(d.day > timer.today)
+          .accessibilityLabel("\(Clock.text(d.day, "EEEE d MMMM")), \(hhmm(timer.total(d, at: now)))")
+          .accessibilityAddTraits(on ? .isSelected : [])
+        }
+      }
     }
   }
 }
 
-/* Seven columns, a block per entry in the project's colour. */
-private struct WeekGrid: View {
-  @EnvironmentObject var model: AppModel
-  @EnvironmentObject var desk: Desk
+/* The week as a column, with room for the date beside each total (iPad). */
+private struct WeekColumn: View {
+  @Environment(TimerModel.self) private var timer
   var now: Date
 
   var body: some View {
-    HStack(alignment: .top, spacing: 10) {
-      ForEach(model.shown.week) { d in
-        let on = d.day == model.day
-        VStack(alignment: .leading, spacing: 8) {
-          Button { model.select(d.day) } label: {
+    VStack(alignment: .leading, spacing: 10) {
+      Figure(label: "This week", value: hhmm(timer.weekMinutes(at: now)))
+      ListCard {
+        ForEach(Array(timer.shown.week.enumerated()), id: \.element.id) { i, d in
+          let on = d.day == timer.day
+          Button { timer.select(d.day) } label: {
             HStack {
-              Text(Clock.text(d.day, "EEE d")).font(Face.sans(14, .medium))
-              Spacer(minLength: 2)
-              Text(d.minutes > 0 ? duration(Double(model.total(d, at: now))) : "").font(Face.sans(13)).foregroundStyle(Paper.secondary)
+              Text(Clock.text(d.day, "EEEE d MMM")).font(Face.sans(15, on ? .medium : .regular)).foregroundStyle(Paper.title)
+              Spacer()
+              Text(hhmm(timer.total(d, at: now))).font(Face.figure(15)).monospacedDigit()
+                .foregroundStyle(d.minutes > 0 || on ? Paper.title : Paper.muted)
             }
-            .padding(.horizontal, 10).frame(height: 34)
-            .background(Capsule().fill(on ? Paper.accent : .clear))
-            .foregroundStyle(Paper.title)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 46)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? Paper.accentSurface : .clear))
+            .contentShape(Rectangle())
           }
           .buttonStyle(Press())
-          let rows = model.shown.entries.filter { $0.day == d.day }
-          if rows.isEmpty {
-            Text(d.day > model.today ? "" : "Nothing tracked").font(Face.sans(13)).foregroundStyle(Paper.muted).padding(.horizontal, 4).padding(.vertical, 8)
-          }
-          ForEach(rows) { e in
-            let p = model.shown.project(e.project)
-            Button {
-              guard !Hold.recent else { return }
-              model.sheet = AppModel.Draft(entryID: e.id, project: e.project, description: e.description, minutes: e.minutes, billable: e.billable, day: e.day)
-            } label: {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(p?.name ?? "Untitled project").font(Face.sans(14, .medium)).foregroundStyle(Paper.title).lineLimit(2)
-                Text(duration(Double(model.minutes(of: e, at: now))) + (e.running ? " · running" : "")).font(Face.sans(12)).foregroundStyle(Paper.secondary)
-                if !e.description.isEmpty { Text(e.description).font(Face.sans(12)).foregroundStyle(Paper.muted).lineLimit(2) }
-              }
-              .padding(10)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(e.running ? Paper.accentSurface : Paper.raised))
-              .overlay(alignment: .leading) { Tint.of(p?.tint ?? desk.project(e.project)?.tint).color.frame(width: 4).clipShape(Capsule()).padding(.vertical, 6) }
-              .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Paper.hairline))
-            }
-            .buttonStyle(Press())
-            .holdMenu {
-              var items: [MenuEntry] = []
-              if e.running { items.append(MenuEntry(title: "Stop", icon: "square") { model.stop() }) }
-              else if p?.tracksTime != false {
-                items.append(MenuEntry(title: "Start again", icon: "play") { model.start(e.project, description: e.description, entry: e.day == model.today ? e.id : nil) })
-              }
-              items.append(MenuEntry(title: "Edit entry", icon: "pencil") {
-                model.sheet = AppModel.Draft(entryID: e.id, project: e.project, description: e.description, minutes: e.minutes, billable: e.billable, day: e.day)
-              })
-              items.append(.line)
-              items.append(MenuEntry(title: "Delete entry", icon: "trash-2", destructive: true) { model.delete(e) })
-              return items
-            }
-          }
+          .disabled(d.day > timer.today)
+          .accessibilityAddTraits(on ? .isSelected : [])
+          if i < timer.shown.week.count - 1 { Hairline() }
         }
-        .frame(maxWidth: .infinity, alignment: .top)
       }
     }
-    .padding(12)
-    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.05), radius: 5, y: 2))
+  }
+}
+
+/* The chosen day: its arrows, its entries, or a word about there being none. */
+private struct DayCard: View {
+  @Environment(TimerModel.self) private var timer
+  var now: Date
+
+  var body: some View {
+    VStack(spacing: 10) {
+      DayRow()
+      let rows = timer.rows
+      if rows.isEmpty {
+        DayEmpty()
+      } else {
+        VStack(spacing: 8) {
+          ForEach(rows) { entry in EntryCard(entry: entry, now: now) }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .top)
+  }
+}
+
+private struct EntryCard: View {
+  @Environment(TimerModel.self) private var timer
+  var entry: Snapshot.Entry
+  var now: Date
+
+  var body: some View {
+    let project = timer.shown.project(entry.project)
+    let live = entry.running
+    HStack(alignment: .top, spacing: 10) {
+      Button { edit() } label: {
+        VStack(alignment: .leading, spacing: 2) {
+          if let client = project?.client, !client.isEmpty {
+            Text(client).font(Face.sans(13)).foregroundStyle(Paper.muted).lineLimit(1)
+          }
+          Text(project?.name ?? "Untitled project").font(Face.sans(15, .medium)).foregroundStyle(Paper.title).lineLimit(2)
+          if !entry.description.isEmpty {
+            Text(entry.description).font(Face.sans(14)).foregroundStyle(Paper.secondary).lineLimit(2)
+          }
+          Text(hhmm(timer.minutes(of: entry, at: now))).font(Face.figure(20)).monospacedDigit().foregroundStyle(Paper.title)
+            .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(Press())
+      .accessibilityHint("Edit")
+
+      Button {
+        if live { timer.stop() } else { timer.start(entry.project, description: entry.description, entry: entry.day == timer.today ? entry.id : nil) }
+      } label: {
+        Glyph(name: live ? "square" : "play", size: 15, color: live ? .white : Paper.title)
+          .frame(width: 44, height: 44)
+          .background(Circle().fill(live ? Paper.title : Paper.raised))
+          .overlay(Circle().strokeBorder(live ? .clear : Paper.border, lineWidth: 1))
+          .contentShape(Circle())
+      }
+      .buttonStyle(Press())
+      .disabled(project?.tracksTime == false)
+      .accessibilityLabel(live ? "Stop the timer" : "Start " + (project?.name ?? "this entry") + " again")
+
+      MoreButton(label: "Actions for " + (project?.name ?? "this entry")) {
+        [MenuEntry(title: "Edit entry", icon: "pencil") { edit() }, .line,
+         MenuEntry(title: "Delete entry", icon: "trash-2", destructive: true) { timer.delete(entry) }]
+      }
+    }
+    .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 10)
+    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(live ? Paper.accentSurface : Paper.raised)
+      .shadow(color: .black.opacity(0.05), radius: 5, y: 2))
+    .holdMenu {
+      [MenuEntry(title: "Edit entry", icon: "pencil") { edit() }, .line,
+       MenuEntry(title: "Delete entry", icon: "trash-2", destructive: true) { timer.delete(entry) }]
+    }
+  }
+
+  private func edit() { timer.sheet = timer.draft(for: entry) }
+}
+
+/* Nothing on the day: a tilted tile, a line, and the next act. */
+private struct DayEmpty: View {
+  @Environment(TimerModel.self) private var timer
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    let none = timer.snapshot.trackable.isEmpty
+    CardBox {
+      if none {
+        EmptyNote(icon: "folder-plus", title: "No projects yet",
+                  text: "Time is tracked against a project. Make one in Projects or on your desk.")
+      } else if timer.isOnToday {
+        EmptyNote(icon: "timer", title: "Nothing tracked today", text: "Start a timer, or add the time you already worked.",
+                  action: ("Add time", { timer.sheet = timer.newDraft() }))
+      } else {
+        EmptyNote(icon: "calendar", title: "Nothing tracked on " + Clock.text(timer.day, "d MMM"),
+                  text: "A quiet day. You can still add the time you worked.",
+                  action: ("Add time", { timer.sheet = timer.newDraft() }))
+      }
+    }
   }
 }

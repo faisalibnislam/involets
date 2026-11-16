@@ -40,7 +40,6 @@ struct ScannerSheet: View {
       .padding(20)
     }
     .background(Paper.page)
-    .presentationDetents([.large])
     .paperSheet()
   }
 }

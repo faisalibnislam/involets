@@ -14,7 +14,7 @@ import Foundation
  *   order, when the connection is back;
  * - Start while something runs switches (stop at the same moment, then start).
  */
-struct APIError: Error {
+nonisolated struct APIError: Error {
   var status: Int?
   var message: String
   /* a ConvexError's own code ("mass-delete", "team-inactive", "stepup"), when it gave one */
@@ -22,7 +22,7 @@ struct APIError: Error {
 }
 
 /* What a sign-in came to. */
-enum SignInResult {
+nonisolated enum SignInResult {
   case signedIn
   case needsCode(reason: String?)
   case failed(String)
@@ -37,6 +37,11 @@ actor Client {
     let s = (Bundle.main.object(forInfoDictionaryKey: "InvoletsSite") as? String) ?? ""
     return s.isEmpty || s.hasPrefix("$(") ? "https://www.involets.com" : s
   }()
+
+  /* A page on the site, for links out of the app ("Create an account"). */
+  static func siteURL(_ path: String) -> URL {
+    URL(string: site + path) ?? URL(string: "https://www.involets.com")!
+  }
 
   private let http: URLSession = {
     let c = URLSessionConfiguration.default
@@ -315,13 +320,34 @@ actor Client {
 
   /* Any of the account's own functions, as this phone's sign-in: what the
      desk's ConvexClient does, over HTTP. The desk's apps on the phone read
-     and write through here (desk:load and desk:save above all). */
-  func call(_ kind: String, _ path: String, _ args: [String: Any] = [:]) async throws -> Any? {
+     and write through here (desk:load and desk:save above all). The answer
+     comes back as its JSON bytes, which cross from this actor to the app's
+     models safely; they decode it into their own types. */
+  @discardableResult
+  func call(_ kind: String, _ path: String, _ args: [String: any Sendable] = [:]) async throws -> Data {
     guard let s = await session() else { throw APIError(status: 401, message: "Signed out") }
     do {
-      return try await convex(s.convexUrl, kind: kind, path: path, args: args, token: s.accessToken)
+      let value = try await convex(s.convexUrl, kind: kind, path: path, args: args, token: s.accessToken)
+      return try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: .fragmentsAllowed)
     } catch let e as APIError where e.status == nil {
       throw e
+    } catch let e as APIError {
+      throw e
+    } catch {
+      throw APIError(status: nil, message: "Involets could not be reached. Check your connection and try again.")
+    }
+  }
+
+  /* The same, with the arguments already written as a JSON object: what
+     the desk's store sends (rows of every shape), built on the main actor
+     and handed across as bytes. */
+  @discardableResult
+  func call(_ kind: String, _ path: String, json: Data) async throws -> Data {
+    let args = ((try? JSONSerialization.jsonObject(with: json)) as? [String: Any]) ?? [:]
+    guard let s = await session() else { throw APIError(status: 401, message: "Signed out") }
+    do {
+      let value = try await convex(s.convexUrl, kind: kind, path: path, args: args, token: s.accessToken)
+      return try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: .fragmentsAllowed)
     } catch let e as APIError {
       throw e
     } catch {

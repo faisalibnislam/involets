@@ -5,41 +5,40 @@ import PhotosUI
  * the form. Archiving a client archives its projects and invoices with it,
  * as on the desk; deleting one takes its projects to the trash too. */
 struct ClientsApp: View {
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var nav: Nav
-  @ObservedObject private var members = Members.shared
+  @Environment(SessionModel.self) private var session
+  @Environment(DeskStore.self) private var desk
+  @Environment(Router.self) private var router
   @State private var query = ""
   @State private var show = "active"
 
   var body: some View {
-    AppScreen(title: "Clients", refresh: { await desk.refresh() }) {
-      Button { nav.sheet = .editClient(nil) } label: { Glyph(name: "plus", size: 21).frame(width: 44, height: 44).contentShape(Rectangle()) }
-        .buttonStyle(Press()).accessibilityLabel("New client")
+    AppScreen(title: "Clients", refresh: { await session.refresh() }) {
+      IconButton(icon: "plus", label: "New client", enabled: !desk.readOnly) { router.sheet = .editClient(nil) }
     } content: {
-      HStack(spacing: 10) {
-        SearchField(placeholder: "Find a client", text: $query)
-        MemberPicker()
-      }
+      SearchField(placeholder: "Find a client", text: $query)
       if desk.clients.contains(where: \.isArchived) {
         Segments(options: [("active", "Active"), ("archived", "Archived")], value: $show)
       }
-      let list = desk.clients.filter { (show == "archived") == $0.isArchived && desk.inScope($0) && matches($0) }
+      MemberPicker()
+      let list = desk.clients.filter { (show == "archived") == $0.isArchived && matches($0) && desk.inScope($0) }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-      if desk.clients.isEmpty {
+      if desk.scoped && !desk.clients.isEmpty && list.isEmpty && query.isEmpty && show == "active" {
+        MemberEmpty(what: "clients")
+      } else if desk.clients.isEmpty {
         EmptyNote(icon: "users", title: "No clients yet", text: "A client is who a project is for, and whose name an invoice carries.",
-                  action: ("New client", { nav.sheet = .editClient(nil) }))
+                  action: desk.readOnly ? nil : ("New client", { router.sheet = .editClient(nil) }))
       } else {
         figures(list)
         billing(list)
       }
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
         ForEach(list) { c in
-          Button { nav.go(.client(c.id)) } label: { ClientCard(client: c) }
+          Button { router.go(.client(c.id)) } label: { ClientCard(client: c) }
             .buttonStyle(Press())
-            .holdMenu { Menus.client(c, desk, nav) }
+            .holdMenu { Menus.client(c, desk: desk, router: router) }
         }
         if show == "active", query.isEmpty {
-          Button { nav.go(.noClient) } label: { NoClientCard() }.buttonStyle(Press())
+          Button { router.go(.noClient) } label: { NoClientCard() }.buttonStyle(Press())
         }
       }
     }
@@ -59,9 +58,9 @@ struct ClientsApp: View {
     let top = list.max { billed($0) < billed($1) }
     let cols = Array(repeating: GridItem(.flexible(), spacing: 12), count: UIDeviceShim.isPad ? 4 : 2)
     return LazyVGrid(columns: cols, spacing: 12) {
-      Stat(label: "Top client", value: top.map { billed($0) > 0 ? $0.name : "—" } ?? "—",
+      Stat(label: "Top client", value: top.map { billed($0) > 0 ? $0.name : "None yet" } ?? "None yet",
            caption: top.map { billed($0) > 0 ? desk.money(billed($0)) + " billed all time" : "Nothing billed yet" } ?? "",
-           fill: Color(hex: 0xDDF5E8), small: true)
+           fill: Paper.mint, small: true)
       Stat(label: "Billed all time", value: desk.money(bills.reduce(0) { $0 + $1.total }), caption: "\(bills.count) \(bills.count == 1 ? "invoice" : "invoices")")
       Stat(label: "Outstanding", value: desk.money(owed), caption: "awaiting payment")
       Stat(label: "Unbilled", value: desk.money(unbilled), caption: "ready to invoice", fill: Paper.butter)
@@ -82,7 +81,7 @@ struct ClientsApp: View {
               GeometryReader { geo in
                 ZStack(alignment: .leading) {
                   Capsule().fill(Paper.sunken)
-                  Capsule().fill(Color(hex: 0x1DBF73)).frame(width: max(6, geo.size.width * CGFloat(v / max(top, 1))))
+                  Capsule().fill(Paper.title).frame(width: max(6, geo.size.width * CGFloat(v / max(top, 1))))
                 }
               }
               .frame(height: 8)
@@ -101,8 +100,8 @@ struct ClientsApp: View {
 }
 
 struct ClientCard: View {
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var nav: Nav
+  @Environment(DeskStore.self) private var desk
+  @Environment(Router.self) private var router
   var client: ClientRow
 
   var body: some View {
@@ -114,12 +113,12 @@ struct ClientCard: View {
       title: client.name,
       sub: [client.contact, client.email].filter { !$0.isEmpty }.joined(separator: " · "),
       owed: desk.money(owed), unbilled: desk.money(unbilled), projects: own.count,
-      edit: { nav.sheet = .editClient(client.id) })
+      edit: { router.sheet = .editClient(client.id) })
   }
 }
 
 struct NoClientCard: View {
-  @EnvironmentObject var desk: Desk
+  @Environment(DeskStore.self) private var desk
   var body: some View {
     let own = desk.liveProjects.filter { $0.clientId == nil && !desk.isArchived($0) }
     let owed = desk.liveInvoices.filter { $0.clientId == nil && ["sent", "overdue"].contains(desk.status($0)) }.reduce(0) { $0 + $1.total }
@@ -177,7 +176,7 @@ struct ClientCardBody: View {
     }
     .padding(18)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.05), radius: 5, y: 2))
+    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.raised).shadow(color: .black.opacity(0.05), radius: 5, y: 2))
   }
 }
 
@@ -197,20 +196,21 @@ struct Stat: View {
     }
     .padding(16)
     .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
-    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(fill).shadow(color: .black.opacity(fill == Paper.raised ? 0.05 : 0), radius: 5, y: 2))
+    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(fill).shadow(color: .black.opacity(fill == Paper.raised ? 0.05 : 0), radius: 5, y: 2))
   }
 }
 
 struct ClientDetail: View {
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var nav: Nav
+  @Environment(SessionModel.self) private var session
+  @Environment(DeskStore.self) private var desk
+  @Environment(Router.self) private var router
   var clientID: String?
 
   var body: some View {
     let c = desk.client(clientID)
-    AppScreen(title: c?.name ?? "No client", refresh: { await desk.refresh() }) {
+    AppScreen(title: c?.name ?? "No client", refresh: { await session.refresh() }) {
       if let c = c {
-        MoreButton(label: "Client actions") { Menus.client(c, desk, nav) }
+        MoreButton(label: "Client actions") { Menus.client(c, desk: desk, router: router) }
       }
     } content: {
       if clientID != nil && c == nil {
@@ -226,14 +226,14 @@ struct ClientDetail: View {
         }
         HStack {
           SectionTitle(text: "Projects")
-          Button { nav.sheet = .editProject(nil, client: clientID) } label: { Glyph(name: "plus", size: 18).frame(width: 40, height: 40) }.buttonStyle(Press())
+          Button { router.sheet = .editProject(nil, client: clientID) } label: { Glyph(name: "plus", size: 18).frame(width: 40, height: 40) }.buttonStyle(Press())
         }
         if own.isEmpty {
-          CardBox { Text("No projects yet.").font(Face.sans(14)).foregroundStyle(Paper.muted) }
+          CardBox { Text("No projects yet.").font(Face.sans(14)).foregroundStyle(Paper.secondary) }
         } else {
           LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
             ForEach(own) { p in
-              Button { nav.go(.project(p.id)) } label: { ProjectCard(project: p) }.buttonStyle(Press())
+              Button { router.go(.project(p.id)) } label: { ProjectCard(project: p) }.buttonStyle(Press())
             }
           }
         }
@@ -244,7 +244,7 @@ struct ClientDetail: View {
             ListCard {
               ForEach(Array(bills.enumerated()), id: \.element.id) { i, inv in
                 if i > 0 { Hairline() }
-                InvoiceRowView(invoice: inv).onTapGesture { nav.go(.invoice(inv.id)) }
+                InvoiceLine(invoice: inv)
               }
             }
           }
@@ -259,7 +259,7 @@ struct ClientDetail: View {
         Mark(name: c.name, logo: c.logo, size: 56)
         VStack(alignment: .leading, spacing: 4) {
           if !c.contact.isEmpty { Text(c.contact).font(Face.sans(15, .medium)) }
-          if !c.email.isEmpty { Link(c.email, destination: URL(string: "mailto:" + c.email) ?? URL(string: "mailto:")!).font(Face.sans(14)).foregroundStyle(Paper.title) }
+          if !c.email.isEmpty, let mail = URL(string: "mailto:" + c.email) { Link(c.email, destination: mail).font(Face.sans(14)).foregroundStyle(Paper.title).underline() }
           if let ph = c.phone { Text(ph).font(Face.sans(14)).foregroundStyle(Paper.secondary) }
           if let w = c.website { Text(w).font(Face.sans(14)).foregroundStyle(Paper.secondary) }
           if !c.address.isEmpty { Text(c.address).font(Face.sans(14)).foregroundStyle(Paper.secondary) }
@@ -272,8 +272,8 @@ struct ClientDetail: View {
 }
 
 struct ClientEditSheet: View {
-  @EnvironmentObject var desk: Desk
-  @EnvironmentObject var nav: Nav
+  @Environment(DeskStore.self) private var desk
+  @Environment(Router.self) private var router
   @Environment(\.dismiss) private var dismiss
   var clientID: String?
 
@@ -293,12 +293,12 @@ struct ClientEditSheet: View {
         VStack(alignment: .leading, spacing: 16) {
           HStack(spacing: 14) {
             Mark(name: c.name.isEmpty ? "?" : c.name, logo: c.logo, size: 56)
-            PhotosPicker(selection: $photo, matching: .images) {
-              Text(c.logo == nil ? "Add a logo" : "Change the logo").font(Face.sans(15)).foregroundStyle(Paper.title)
-                .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
-            }
+            PhotosPicker(c.logo == nil ? "Add a logo" : "Change the logo", selection: $photo, matching: .images)
+              .font(Face.sans(15)).foregroundStyle(Paper.title)
+              .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
+              .buttonStyle(Press())
             if c.logo != nil {
-              Button("Remove") { c.logo = nil }.font(Face.sans(15)).foregroundStyle(Paper.coral)
+              Button("Remove") { c.logo = nil }.font(Face.sans(15)).foregroundStyle(Paper.coral).buttonStyle(Press())
             }
           }
           FormField(label: "Name", text: $c.name, placeholder: "Northgate Clinic")
@@ -316,7 +316,7 @@ struct ClientEditSheet: View {
                                 action: "Delete client") {
                 if let real = desk.client(clientID) { desk.deleteClient(real) }
                 dismiss()
-                if nav.path.last == .client(c.id) { nav.back() }
+                router.leave(.client(c.id))
               }
             }
           }
@@ -325,6 +325,7 @@ struct ClientEditSheet: View {
       }
     }
     .background(Paper.page)
+    .paperSheet()
     .onAppear(perform: seed)
     .onChange(of: photo) { _, item in
       Task {
@@ -345,7 +346,7 @@ struct ClientEditSheet: View {
     c.phone = phone; c.website = website; c.currency = currency
     let saved = desk.saveClient(c)
     dismiss()
-    if clientID == nil, nav.app == .clients { nav.go(.client(saved.id)) }
+    if clientID == nil, router.app == .clients { router.go(.client(saved.id)) }
   }
 }
 

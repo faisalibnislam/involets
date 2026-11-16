@@ -610,6 +610,9 @@ export default defineSchema({
     userId: v.id("users"),
     sub: v.string(),
     refreshToken: v.string(),
+    /* the app (bundle id) the token was made for; absent on tokens from
+       before November 2026, which were all com.airlystudio.involets */
+    client: v.optional(v.string()),
     at: v.number(),
   }).index("by_user", ["userId"]).index("by_sub", ["sub"]),
 });
