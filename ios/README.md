@@ -5,10 +5,12 @@ smaller app than the 1.14 one it replaced: a fixed grid of eight apps on the
 wallpaper, each opening full screen under its own bar, with nothing on the home
 screen that moves, pages or rearranges.
 
-Bundle ID `app.involets.Involets` (widget `app.involets.Involets.Widgets`), App
-Group `group.app.involets`, team `7K32QQ2FX8`, automatic signing, iOS 26. The
-app was `com.airlystudio.involets` before the rebuild, so a device that had the
-old build starts signed out with this one, and on the App Store it is a new app.
+Bundle ID `com.airlystudio.involets` (widget `com.airlystudio.involets.widgets`),
+the App Store Connect record's, which owns the name Involets and the TestFlight
+testers; everything else follows the `app.involets` root: App Group
+`group.app.involets`, keychain group `app.involets.shared`, team `7K32QQ2FX8`,
+automatic signing, iOS 26. A device that had the build before the rebuild
+starts signed out with this one (new App Group and keychain group).
 
 ## What it does
 
