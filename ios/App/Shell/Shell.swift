@@ -126,6 +126,11 @@ struct AccountMenu: View {
         Task { await session.signOut() }
       }
     })
+    /* the release's number, plain, as every platform shows it */
+    if let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+      list.append(.line)
+      list.append(.note("Involets " + v))
+    }
     return list
   }
 }

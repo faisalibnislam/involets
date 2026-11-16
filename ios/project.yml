@@ -87,7 +87,7 @@ targets:
     dependencies:
       - target: InvoletsWidgets
     scheme:
-      testTargets: [InvoletsTests]
+      testTargets: [InvoletsTests, InvoletsUITests]
     postBuildScripts:
       - name: The site's fonts, wallpaper and avatars
         script: '"$SRCROOT/scripts/resources.sh"'
@@ -139,4 +139,21 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets.Tests
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Involets.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Involets
         BUNDLE_LOADER: $(TEST_HOST)
+        GENERATE_INFOPLIST_FILE: YES
+
+  # The shell driven in a simulator (UITests/ShellTests.swift): every app
+  # opens and comes back, New invoice cancels, Delete account is last and
+  # closes. Changes nothing on the account it runs against.
+  InvoletsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: Involets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets.UITests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        TEST_TARGET_NAME: Involets
         GENERATE_INFOPLIST_FILE: YES

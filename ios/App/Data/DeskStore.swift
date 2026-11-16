@@ -805,16 +805,15 @@ struct Me: Decodable, Equatable {
   var hasPassword = true
   var google = false
   var plan: JSON?
-  var homeLayouts: JSON?
   var lastSpace: String?
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     id = c.get(.id, ""); email = c.get(.email, ""); name = c.get(.name, ""); avatar = c.opt(.avatar); avatarPhoto = c.opt(.avatarPhoto)
     twofaOn = c.get(.twofaOn, false); hasPassword = c.get(.hasPassword, true); google = c.get(.google, false)
-    plan = c.opt(.plan); homeLayouts = c.opt(.homeLayouts); lastSpace = c.opt(.lastSpace)
+    plan = c.opt(.plan); lastSpace = c.opt(.lastSpace)
   }
-  enum CodingKeys: String, CodingKey { case id, email, name, avatar, avatarPhoto, twofaOn, hasPassword, google, plan, homeLayouts, lastSpace }
+  enum CodingKeys: String, CodingKey { case id, email, name, avatar, avatarPhoto, twofaOn, hasPassword, google, plan, lastSpace }
 
   var first: String {
     if let w = name.split(separator: " ").first { return String(w) }
