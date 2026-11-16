@@ -538,7 +538,7 @@ export function teamScene() {
     <div class="tw-proj-top"><span class="tw-tab"></span><b>Website Rewrite</b><small>Northgate Clinic</small></div>
     <div class="tw-proj-foot"><span class="tw-owner">${face('Mira')}Owner: Mira</span><span class="tw-faces">${face('Mira')}${face('Jonah')}${face('Sam')}</span></div>
   </div>
-  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> <em>priya@airlystudio.com</em></span></div>
+  <div class="tw-toast">${icon('user-plus')}<span><b>Invitation sent</b> <em>priya@example.com</em></span></div>
 </div>`;
 }
 
@@ -548,9 +548,9 @@ export function teamMock({ compact = false } = {}) {
   const row = (who, name, mail, role, wait) => `<div class="tm-row">${face(who)}<div><b>${name}</b><small>${mail}</small></div><em${wait ? ' class="tm-wait"' : ''}>${role}</em></div>`;
   return `<div class="mini team-mini" aria-hidden="true">
   <div class="tm-head"><img class="tm-mark" src="/site/airly-mark.png" alt="" width="34" height="34" loading="lazy"><div><b>Airly Studio</b><small>Company · ${compact ? 3 : 4} of 30 people</small></div></div>
-  ${row('Mira', 'Mira Alvarez', 'mira@airlystudio.com', 'Owner')}
-  ${row('Jonah', 'Jonah Reyes', 'jonah@airlystudio.com', 'Admin')}
-  ${compact ? '' : row('Sam', 'Sam Okafor', 'sam@airlystudio.com', 'Member')}
-  ${row('Priya', 'priya@airlystudio.com', 'Invited today', 'Invited', true)}
+  ${row('Mira', 'Mira Alvarez', 'mira@example.com', 'Owner')}
+  ${row('Jonah', 'Jonah Reyes', 'jonah@example.com', 'Admin')}
+  ${compact ? '' : row('Sam', 'Sam Okafor', 'sam@example.com', 'Member')}
+  ${row('Priya', 'priya@example.com', 'Invited today', 'Invited', true)}
 </div>`;
 }
