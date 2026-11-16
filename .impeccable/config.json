@@ -39,6 +39,16 @@
         ],
         "createdAt": "2026-11-16T05:20:18.785Z",
         "reason": "user confirmed (16 November 2026): keep the App Store icon rows moving; they pause on hover and stop under Reduce Motion"
+      },
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "public/**/*.html",
+          "public/*.html"
+        ],
+        "createdAt": "2026-11-16T05:32:40.176Z",
+        "reason": "False positive in the static file scan: site.css lays a card's icon tile beside its heading with a :has() grid (November 2026 design pass), which the static scan cannot evaluate; the rendered-page scan finds 0 and the pages were checked at desktop and phone widths"
       }
     ]
   }
