@@ -3,6 +3,28 @@
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
 `releases.json`; change that file, never this one.
 
+## Version 1.14.08 — Small update
+
+2026-11-16 04:24 UTC · tag `v1.14.08`
+
+Fixes across the Mac app, the Chrome extension and the desk, and a privacy policy that says what is true today.
+
+Improved:
+
+- The privacy policy now says where data is stored (the United States), which companies handle it, what the Mac app reads, and that there are no cookies.
+
+Fixed:
+
+- Mac app: the week stays on screen when you go offline, and the clock stays in the menu bar.
+- Mac app: a refused start or save stays on screen in plain words until the next act goes through.
+- Mac app: Start from the add-time sheet keeps Billable off when you switch it off, and a time it cannot read no longer starts a timer instead.
+- Mac app: closing the lid or locking the screen with a timer running now asks what that time was, and says how long you were really away.
+- Mac app: Connect works from an earlier tab, says why when it fails, and the panel recovers if its hidden worker stops.
+- Extension: a press made offline is sent once, in order, and never lost when another is made meanwhile.
+- Extension: Alt+Shift+T does nothing until the extension is connected, and a slow worker no longer shows the sign-in screen.
+- Desk: notices show amounts in the right currency format, and an overdue invoice's real due date.
+- Error messages say company, never team.
+
 ## Version 1.14.07 — Small update
 
 2026-10-28 · commit `0e948debc2e4`
