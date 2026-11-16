@@ -380,7 +380,7 @@ function guidePage(g) {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">Keep reading</span><h2 class="h3">More guides</h2></div>
+    <div class="section-head"><h2 class="h3">More guides</h2></div>
     <div class="cards">
       ${others.map((o) => `<a class="card" href="/guides/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3>${esc(o.title)}</h3><p>${esc(o.summary)}</p><span class="go">Read it ${arrow()}</span></a>`).join('\n      ')}
     </div>

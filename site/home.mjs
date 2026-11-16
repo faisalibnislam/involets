@@ -62,7 +62,6 @@ export function home() {
 <section class="section how" id="how">
   <div class="wrap">
     <div class="section-head center">
-      <span class="eyebrow">How it works</span>
       <h2 class="h2">From a running timer to a paid invoice</h2>
     </div>
     <ol class="flow" data-flow>
@@ -103,7 +102,6 @@ export function home() {
     <div class="tour" data-tour>
       <div class="tour-side">
       <div class="tour-head">
-        <span class="eyebrow">What is in it</span>
         <h2 class="h2">The work, the hours and the money</h2>
       </div>
       <div class="tour-list" role="tablist" aria-label="What is in it">
@@ -143,7 +141,6 @@ export function home() {
   <div class="wrap">
     <div class="sec-band">
       <div class="sec-copy">
-        <span class="eyebrow">${icon('shield-check', 'style="width:14px;height:14px"')} Security and privacy</span>
         <h2 class="h2">Your books stay yours</h2>
         <p class="lede">Your clients, rates and invoices sit behind a sign-in only you can pass, and all of it leaves with you whenever you like.</p>
         <ul class="sec-points">
@@ -162,7 +159,6 @@ export function home() {
 <section class="section-tight" id="anywhere">
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:var(--space-8)">
-      <span class="eyebrow">Beyond the browser tab</span>
       <h2 class="h2">The timer, wherever you work</h2>
       <p class="lede">One clock in three places: the desk, your Chrome toolbar and the Mac menu bar. Start it in one and stop it in another.</p>
     </div>
@@ -178,7 +174,6 @@ export function home() {
   <div class="wrap">
     <div class="team-band">
       <div class="team-copy">
-        <span class="eyebrow">${icon('building-2', 'style="width:14px;height:14px"')} Companies</span>
         <h2 class="h2">Bring your company into the same desk</h2>
         <p class="lede">A company space holds the company&rsquo;s clients, projects, time and invoices, with its own details and branding on every invoice. Every project has an owner, everybody sees who tracked what, and your personal space stays your own.</p>
         <div class="team-price">
@@ -197,7 +192,6 @@ export function home() {
 <section class="section-tight paper-band" id="pricing">
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:var(--space-8)">
-      <span class="eyebrow">Pricing</span>
       <h2 class="h2">Free for you. $6 for your company.</h2>
       <p class="lede">Personal is everything Involets does, free. Company adds shared spaces for up to 30 people each, for one price.</p>
     </div>
@@ -216,7 +210,6 @@ export function home() {
   <div class="wrap">
     <div class="faq-band">
       <div class="faq-side">
-        <span class="eyebrow">Questions</span>
         <h2 class="h2">What people ask first</h2>
         <p class="lede">Plans, payments, phones and your data, answered in a line or two.</p>
         <div class="faq-ask">

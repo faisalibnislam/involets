@@ -95,7 +95,6 @@ function rateCalculator() {
         <p>Read more in <a href="/guides/how-to-track-billable-hours">How to track billable hours</a> and <a href="/guides/billable-vs-non-billable-hours">Billable and non-billable hours</a>.</p>
       </div>
       <div class="card" style="padding:var(--space-7)">
-        <span class="eyebrow">Then check it against reality</span>
         <h2 class="h3" style="margin-top:var(--space-3)">See what you really earn per hour</h2>
         <p style="margin-top:var(--space-3)">Involets tracks your time, turns it into invoices, and shows your effective hourly rate: what you billed divided by the hours you worked. The same calculator is in its App Store, next to your real projects. Free for one person.</p>
         <div class="btn-row" style="margin-top:var(--space-5)">
@@ -108,7 +107,7 @@ function rateCalculator() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">Setting an hourly rate</h2></div>
+    <div class="section-head center"><h2 class="h3">Setting an hourly rate</h2></div>
     ${faq(FAQ)}
   </div>
 </section>

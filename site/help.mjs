@@ -792,9 +792,9 @@ function index() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">Most read</span><h2 class="h3">Start with these</h2></div>
+    <div class="section-head"><h2 class="h3">Start with these</h2></div>
     <div class="cards">
-      ${popular.map((a) => `<a class="card" href="/help/${a.slug}"><span class="eyebrow">${esc(a.topicName)}</span><h3 style="margin-top:8px">${esc(a.title)}</h3><p>${esc(a.summary)}</p><span class="go">Read it ${arrow()}</span></a>`).join('\n      ')}
+      ${popular.map((a) => `<a class="card" href="/help/${a.slug}"><h3 style="margin-top:8px">${esc(a.title)}</h3><p>${esc(a.summary)}</p><span class="go">Read it ${arrow()}</span></a>`).join('\n      ')}
     </div>
   </div>
 </section>`;
@@ -839,7 +839,7 @@ function article(a) {
       <article>
         <div class="prose">${a.body}</div>
         <div class="article-foot">
-          ${siblings.length ? `<span class="eyebrow">More in ${esc(t.name.toLowerCase())}</span>
+          ${siblings.length ? `<h2 class="foot-h">More in ${esc(t.name.toLowerCase())}</h2>
           <div class="cards two">${siblings.slice(0, 2).map((s) => `<a class="card" href="/help/${s.slug}"><h3>${esc(s.title)}</h3><p>${esc(s.summary)}</p></a>`).join('')}</div>` : ''}
           <div class="note tint-cream" style="margin-top:var(--space-7);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4)">
             <span><b>Did not find your answer?</b>A person answers support tickets, usually within a working day.</span>

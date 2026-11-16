@@ -8,6 +8,37 @@
         "value": "inter",
         "createdAt": "2026-11-16T04:25:05.049Z",
         "reason": "CLAUDE.md 'The look (October 2026)': Inter and Inter Tight are the product's chosen type system, set in skin.css"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "public/**/*.html",
+          "public/*.html"
+        ],
+        "createdAt": "2026-11-16T05:20:18.702Z",
+        "reason": "CLAUDE.md 'The look': capitals only for a page's eyebrow, so each page keeps its one eyebrow above the h1; the section labels were removed (user decided, November 2026)"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "public/extension.html",
+          "public/features.html",
+          "public/features/time-tracking.html",
+          "public/index.html"
+        ],
+        "createdAt": "2026-11-16T05:20:18.745Z",
+        "reason": "CLAUDE.md 'The marketing site': every section is a rounded panel and the product is drawn in HTML by site/mocks.mjs, so drawn windows, plans and FAQ rows sit inside panels by design"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "public/index.html"
+        ],
+        "createdAt": "2026-11-16T05:20:18.785Z",
+        "reason": "user confirmed (16 November 2026): keep the App Store icon rows moving; they pause on hover and stop under Reduce Motion"
       }
     ]
   }

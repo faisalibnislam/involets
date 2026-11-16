@@ -50,7 +50,7 @@ const count = (n, cls = '') => `<b class="${cls}" data-count="${n}">${money(n)}<
 export function timesheetMock() {
   const days = [['M', '7 Sep', '6:12', 70], ['T', '8 Sep', '7:05', 80], ['W', '9 Sep', '8:41', 98], ['T', '10 Sep', '3:20', 38], ['F', '11 Sep', '0:00', 0], ['S', '12 Sep', '0:00', 0], ['S', '13 Sep', '0:00', 0]];
   return win('time', `
-  <div class="mw-head"><h4>Timesheet</h4><span class="mw-btn">${icon('plus')} Add time</span></div>
+  <div class="mw-head"><p class="mh">Timesheet</p><span class="mw-btn">${icon('plus')} Add time</span></div>
   <div class="mw-seg"><span class="on">Day</span><span>Week</span><span>Month</span></div>
   <div class="ts-week" data-reveal>
     ${days.map(([d, date, t, h], i) => `<div class="ts-day${i === 3 ? ' today' : ''}"><small>${d}</small><i style="--h:${h}%"></i><b data-hm="${t}">${t}</b></div>`).join('')}
@@ -76,7 +76,7 @@ export function timesheetMock() {
 /* ----------------------------------------------------------------- invoices */
 export function invoicesMock() {
   return win('invoices', `
-  <div class="mw-head"><h4>Invoices</h4><span class="mw-btn">${icon('plus')} New invoice</span></div>
+  <div class="mw-head"><p class="mh">Invoices</p><span class="mw-btn">${icon('plus')} New invoice</span></div>
   <div class="iv-kpis" data-reveal>
     <div class="k"><small>Outstanding</small>${count(4700.5)}</div>
     <div class="k late"><small>Overdue</small>${count(2320.5)}</div>
@@ -112,7 +112,7 @@ export function projectsMock() {
     ['Press Kit', 'Palewood Press', 'amber', 0, 12, 'Fixed · $1,800 left'],
   ];
   return win('projects', `
-  <div class="mw-head"><h4>Projects</h4><span class="mw-btn">${icon('plus')} New project</span></div>
+  <div class="mw-head"><p class="mh">Projects</p><span class="mw-btn">${icon('plus')} New project</span></div>
   <div class="pj-grid" data-reveal>
     ${rows.map(([n, c, t, b, u, note]) => `<div class="pj"><span class="pj-tab" style="background:var(--mount-${t})"></span>
       <b>${n}</b><small>${c}</small>
@@ -126,7 +126,7 @@ export function reportsMock() {
   const months = [['Apr', 40, 10], ['May', 62, 8], ['Jun', 48, 18], ['Jul', 75, 12], ['Aug', 58, 22], ['Sep', 70, 26]];
   const clients = [['Northgate Clinic', '46h 20m', '$2,560.50', 100], ['Foldwell Logistics', '38h 05m', '$2,380.00', 93], ['Palewood Press', '24h 40m', '$1,359.58', 53], ['Ardley Foundation', '12h 50m', '$436.38', 17], ['Meridian Legal', '6h 30m', '$390.00', 15]];
   return win('reports', `
-  <div class="mw-head"><h4>Reports</h4><span class="mw-seg sm"><span>30 days</span><span class="on">6 months</span><span>Year</span></span></div>
+  <div class="mw-head"><p class="mh">Reports</p><span class="mw-seg sm"><span>30 days</span><span class="on">6 months</span><span>Year</span></span></div>
   <div class="rp-kpis" data-reveal>
     <div class="k"><small>Billed</small>${count(6736.46)}</div>
     <div class="k un"><small>Unbilled</small>${count(5828.75)}</div>
@@ -153,7 +153,7 @@ export function clientsMock() {
     ['ML', 'butter', 'Meridian Legal', '1 project · net 30', '$390.00', '$0.00'],
   ];
   return win('clients', `
-  <div class="mw-head"><h4>Clients</h4><span class="mw-btn">${icon('plus')} New client</span></div>
+  <div class="mw-head"><p class="mh">Clients</p><span class="mw-btn">${icon('plus')} New client</span></div>
   <div class="cl-list" data-reveal>
     <div class="cl-row cl-head"><span></span><small>Client</small><small>Unbilled</small><small>Outstanding</small></div>
     ${rows.map(([ini, t, n, sub, un, out, late]) => `<div class="cl-row"><i class="cl-mark" style="background:var(--paper-${t})">${ini}</i><span><b>${n}</b><small>${sub}</small></span><em>${un}</em><em${late ? ' class="owed"' : ''}>${out}</em></div>`).join('')}
@@ -163,7 +163,7 @@ export function clientsMock() {
 /* ----------------------------------------------------------------- overview */
 export function overviewMock() {
   return win('overview', `
-  <h4 class="ov-hello">${face('Mira', 'ov-av')}Good afternoon, Mira</h4>
+  <p class="mh ov-hello">${face('Mira', 'ov-av')}Good afternoon, Mira</p>
   <div class="ov-alert">${icon('triangle-alert')}<span><b>One invoice is overdue</b><small>INV-0142 passed the due date.</small></span><i>Review</i></div>
   <div class="iv-kpis ov-kpis" data-reveal>
     <div class="k"><small>Today</small><b data-tick="20820" data-format="hm">5h 47m</b></div>
@@ -185,7 +185,7 @@ export function overviewMock() {
    only, no phone around it; the hero keeps its device frame. Shown by
    .only-phone, with the window wrapped in .only-wide. */
 const ps = (cls, title, action, body) => `<div class="ps ${cls} only-phone" aria-hidden="true">
-  <div class="ps-head"><h4>${title}</h4>${action ? `<span class="ps-btn">${icon('plus')} ${action}</span>` : ''}</div>
+  <div class="ps-head"><p class="mh">${title}</p>${action ? `<span class="ps-btn">${icon('plus')} ${action}</span>` : ''}</div>
   ${body}
 </div>`;
 const psRow = (lead, name, sub, end, pill = '') => `<div class="ps-row">${lead}<span class="ps-row-w"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="ps-row-e">${end}${pill}</span></div>`;
@@ -273,7 +273,7 @@ export function storePhone() {
 export function securityPhone() {
   const dev = (ic, name, when, now) => psRow(`<span class="ps-ic">${icon(ic)}</span>`, name, when, now ? '' : '<span class="ps-link">Sign out</span>', now ? '<i class="pill paid">This device</i>' : '');
   return `<div class="ps ps-sec only-phone" aria-hidden="true">
-  <div class="ps-head"><h4>Security</h4><span class="sec-on">${icon('shield-check')} Protected</span></div>
+  <div class="ps-head"><p class="mh">Security</p><span class="sec-on">${icon('shield-check')} Protected</span></div>
   <div class="ps-2fa"><span class="ps-ic">${icon('key-round')}</span><span class="ps-row-w"><b>Two-factor sign-in</b><small>On · authenticator app · 10 recovery codes</small></span></div>
   <div class="ps-sub">Signed in on</div>
   <div class="ps-list">
@@ -362,7 +362,7 @@ export function storeMock() {
       ${cats.map(([c, n]) => `<span>${c} <em>${n}</em></span>`).join('')}
     </aside>
     <div class="st-main">
-      <h4>Featured <small>Free, every one of them</small></h4>
+      <p class="mh">Featured <small>Free, every one of them</small></p>
       <div class="st-grid" data-cycle="install" data-every="1700">
         ${featured.map(([n, t, ic, r]) => `<div class="st-app">${storeIcon(n, ic, r, 38)}<div><b>${n}</b><small>${t}</small></div><span class="st-get"><i class="get">Get</i><i class="busy">${icon('loader-circle')}</i><i class="open">Open</i></span></div>`).join('')}
       </div>
@@ -382,7 +382,7 @@ export function deskMock() {
   <div class="mw dm-overview">
     <div class="mw-bar"><i class="mw-x"></i>${appIcon('overview', 15)}<span>Overview</span><i class="mw-more">···</i></div>
     <div class="mw-body">
-      <h4 class="dm-hello">${face('Mira', 'avatar')}Good afternoon, Mira</h4>
+      <p class="mh dm-hello">${face('Mira', 'avatar')}Good afternoon, Mira</p>
       <div class="dm-alert">${icon('triangle-alert')}<div><b>One invoice is overdue</b><small>INV-0142 passed the due date.</small></div><span>Review</span></div>
       <div class="dm-kpis">
         <div><small>Today</small><b data-tick="20820" data-format="hm">5h 47m</b><span>timer still running</span></div>
@@ -390,7 +390,7 @@ export function deskMock() {
         <div class="un"><small>Unbilled</small><b>$5,828.75</b><span>ready to invoice</span></div>
         <div class="late"><small>Outstanding</small><b>$4,700.50</b><span>1 overdue</span></div>
       </div>
-      <h5>Needs attention</h5>
+      <p class="mh5">Needs attention</p>
       <div class="iv-row"><b>INV-0142</b><span>Northgate Clinic</span><i class="pill late">6 days late</i><em class="owed">$2,320.50</em></div>
       <div class="iv-row"><b>INV-0141</b><span>Foldwell Logistics</span><i class="pill sent">Due in 9d</i><em>$2,380.00</em></div>
     </div>
@@ -413,7 +413,7 @@ export function phoneMock() {
   return `<div class="pm-device" aria-hidden="true"><div class="pm-screen"><div class="pm-in">
   <div class="pm-status"><b>9:41</b><i class="pm-island"></i><span>${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div>
   <div class="pm-bar"><span class="pm-space">${icon('user')}Personal${icon('chevrons-up-down')}</span><span class="pm-bell">${icon('bell')}<i></i></span>${face('Mira', 'pm-face')}</div>
-  <div class="pm-hello"><small>Friday 2 October</small><h4>Good afternoon, Mira</h4></div>
+  <div class="pm-hello"><small>Friday 2 October</small><p class="mh">Good afternoon, Mira</p></div>
   <div class="pm-timer">
     <small><i></i>Timer</small>
     <div class="pm-clock"><b data-tick="8220" data-format="hm">2:17</b><span class="pm-stop"><i></i></span></div>
@@ -505,7 +505,7 @@ export function securityMock() {
   return `<div class="mw sec-win" aria-hidden="true">
   <div class="mw-bar"><i class="mw-x"></i><span>Settings</span><i class="mw-more">···</i></div>
   <div class="mw-body">
-    <div class="mw-head"><h4>Security</h4><span class="sec-on">${icon('shield-check')} Protected</span></div>
+    <div class="mw-head"><p class="mh">Security</p><span class="sec-on">${icon('shield-check')} Protected</span></div>
     <div class="sec-2fa">
       <span class="sec-2fa-ic">${icon('key-round')}</span>
       <div><b>Two-factor sign-in</b><small>On · authenticator app · 10 recovery codes</small></div>

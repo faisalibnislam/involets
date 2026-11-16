@@ -249,7 +249,7 @@ function featurePage(slug) {
 <section class="section-tight">
   <div class="wrap">
     <div class="cards${f.blocks.length === 4 || f.blocks.length === 8 ? ' four' : ''}">
-      ${f.blocks.map(([ic, h, p], i) => `<div class="card"><span class="icon-tile tint-${['sage', 'peach', 'sky', 'lavender', 'butter', 'coral', 'cream', 'sage'][i % 8]}">${icon(ic)}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('\n      ')}
+      ${f.blocks.map(([ic, h, p], i) => `<div class="card"><span class="icon-tile tint-${['sage', 'peach', 'sky', 'lavender', 'butter', 'coral', 'cream', 'sage'][i % 8]}">${icon(ic)}</span><h2 class="card-h">${esc(h)}</h2><p>${esc(p)}</p></div>`).join('\n      ')}
     </div>
   </div>
 </section>`;
@@ -257,7 +257,7 @@ function featurePage(slug) {
   const catalog = f.catalog ? `
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">The shelf</span><h2 class="h3">Every app in the store</h2></div>
+    <div class="section-head"><h2 class="h3">Every app in the store</h2></div>
     <div class="cards">
       ${f.catalog.map(([cat, apps]) => `<div class="card topic"><h2>${esc(cat)}</h2><ul>${apps.map(([n, t]) => `<li><span style="display:block;padding:10px 0;border-top:1px solid var(--border-hairline);font-size:var(--fs-body-md)"><b style="color:var(--text-title);font-weight:var(--fw-semibold)">${esc(n)}</b><br><span class="muted small">${esc(t)}</span></span></li>`).join('')}</ul></div>`).join('\n      ')}
     </div>
@@ -269,17 +269,15 @@ function featurePage(slug) {
   const beyond = slug !== 'time-tracking' ? '' : `
 <section class="section-tight" id="mac">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">Beyond the browser tab</span><h2 class="h3">The same timer in Chrome and on your Mac</h2></div>
+    <div class="section-head"><h2 class="h3">The same timer in Chrome and on your Mac</h2></div>
     <div class="duo">
       <div class="tint-butter grain">
-        <span class="eyebrow">${icon('chrome', 'style="width:14px;height:14px"')} Chrome extension</span>
         <h3 class="h3">In your toolbar</h3>
         <p>Start, stop and add time from any tab. The icon shows the running time, and <kbd class="kbd">Alt</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">T</kbd> toggles the timer. It works in Chrome, Edge and Brave.</p>
         ${extensionMock()}
         <div class="btn-row"><a class="btn btn-paper" href="${CHROME_STORE}">Add to Chrome ${arrow()}</a></div>
       </div>
       <div class="tint-lavender grain">
-        <span class="eyebrow">${icon('laptop', 'style="width:14px;height:14px"')} Mac app</span>
         <h3 class="h3">In your menu bar</h3>
         <p>The running time sits next to your clock. Click it for the week, start or stop, and add time. Right-click lists today's projects. It connects from your desk with one click, no password.</p>
         ${macMock()}
@@ -308,9 +306,9 @@ function featurePage(slug) {
   const help = f.shot2 ? `
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">In the help center</span><h2 class="h3">How to do it</h2></div>
+    <div class="section-head"><h2 class="h3">How to do it</h2></div>
     <div class="cards">
-      ${helpCards.map((a) => `<a class="card" href="/help/${a.slug}"><span class="eyebrow">${esc(a.topicName)}</span><h3 style="margin-top:8px">${esc(a.title)}</h3><p>${esc(a.summary)}</p><span class="go">Read it ${arrow()}</span></a>`).join('\n      ')}
+      ${helpCards.map((a) => `<a class="card" href="/help/${a.slug}"><h3 style="margin-top:8px">${esc(a.title)}</h3><p>${esc(a.summary)}</p><span class="go">Read it ${arrow()}</span></a>`).join('\n      ')}
     </div>
   </div>
 </section>` : '';
@@ -339,13 +337,13 @@ ${detail}
 ${help}
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">About ${esc(nav.name.toLowerCase())}</h2></div>
+    <div class="section-head center"><h2 class="h3">About ${esc(nav.name.toLowerCase())}</h2></div>
     ${faq(f.faq)}
   </div>
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">Keep looking</span><h2 class="h3">More of Involets</h2></div>
+    <div class="section-head"><h2 class="h3">More of Involets</h2></div>
     <div class="cards">
       ${others.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3>${esc(o.name)}</h3><p>${esc(o.blurb)}</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
     </div>
@@ -392,16 +390,16 @@ function overview() {
 <section class="section-tight" style="padding-top:0">
   <div class="wrap">
     <div class="cards">
-      ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h3 class="serif-title">${esc(o.name)}</h3><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
-      <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h3 class="serif-title">Chrome extension</h3><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
-      <a class="card" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h3 class="serif-title">Mac app</h3><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
-      <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h3 class="serif-title">Pricing</h3><p>Free for personal use. $6 a month for your company.</p><span class="go">See pricing ${arrow()}</span></a>
+      ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h2 class="serif-title">${esc(o.name)}</h2><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
+      <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h2 class="serif-title">Chrome extension</h2><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
+      <a class="card" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h2 class="serif-title">Mac app</h2><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
+      <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h2 class="serif-title">Pricing</h2><p>Free for personal use. $6 a month for your company.</p><span class="go">See pricing ${arrow()}</span></a>
     </div>
   </div>
 </section>
 <section class="section paper-band">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">The full list</span><h2 class="h2">Everything in Involets</h2></div>
+    <div class="section-head center"><h2 class="h2">Everything in Involets</h2></div>
     <div class="cards">
       ${EVERYTHING.map(([slug, items]) => { const n = FEATURE_NAV.find((o) => o.slug === slug); return `<div class="card"><h3 style="display:flex;align-items:center;gap:10px"><span class="icon-tile tint-${n.tint}" style="width:34px;height:34px;margin:0;border-radius:10px">${icon(n.icon, 'style="width:17px;height:17px"')}</span><a href="/features/${slug}" style="color:var(--text-title)">${esc(n.name)}</a></h3><ul class="ticks" style="margin-top:var(--space-4)">${items.map((t) => `<li>${tick()}<span>${esc(t)}</span></li>`).join('')}</ul></div>`; }).join('\n      ')}
     </div>

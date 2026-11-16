@@ -65,7 +65,7 @@ function docPage({ route, fn, title, description, other }) {
     </div>
   </div>
 </header>
-<section class="section-tight" style="padding-top:0">
+<section class="section-tight" style="padding-top:var(--space-8)">
   <div class="wrap">
     <article class="prose guide">
 ${d.html}      <p class="muted">${other}</p>
@@ -139,7 +139,7 @@ function support() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">Answers to the usual questions</h2></div>
+    <div class="section-head center"><h2 class="h3">Answers to the usual questions</h2></div>
     ${faq(items)}
     <p class="center muted" style="margin-top:var(--space-7)">The small print: <a href="/privacy">privacy policy</a> and <a href="/terms">terms of service</a>.</p>
   </div>
@@ -213,7 +213,7 @@ function extension() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">What it does</span><h2 class="h3">One job, done properly</h2><p class="muted" style="margin-top:var(--space-2)">And a short list of things it deliberately leaves to the desk.</p></div>
+    <div class="section-head"><h2 class="h3">One job, done properly</h2><p class="muted" style="margin-top:var(--space-2)">And a short list of things it deliberately leaves to the desk.</p></div>
     <div class="cards">
       ${notes.map(([ic, h, t], i) => `<div class="card"><span class="icon-tile tint-${['sky', 'sage', 'butter', 'peach', 'lavender', 'coral'][i]}">${icon(ic)}</span><h3 class="card-h">${esc(h)}</h3><p>${esc(t)}</p></div>`).join('\n      ')}
     </div>
@@ -222,7 +222,7 @@ function extension() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">The Chrome extension: what people ask</h2></div>
+    <div class="section-head center"><h2 class="h3">The Chrome extension: what people ask</h2></div>
     ${faq(EXT_FAQ)}
   </div>
 </section>
@@ -303,7 +303,7 @@ function mac() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">What it does</span><h2 class="h3">The timer, where your eyes already are</h2><p class="muted" style="margin-top:var(--space-2)">And the panel is the one you know from Chrome: the week, the day’s entries, play and stop.</p></div>
+    <div class="section-head"><h2 class="h3">The timer, where your eyes already are</h2><p class="muted" style="margin-top:var(--space-2)">And the panel is the one you know from Chrome: the week, the day’s entries, play and stop.</p></div>
     <div class="cards">
       ${notes.map(([ic, h, t], i) => `<div class="card"><span class="icon-tile tint-${['sky', 'sage', 'butter', 'peach', 'lavender', 'coral'][i]}">${icon(ic)}</span><h3 class="card-h">${esc(h)}</h3><p>${esc(t)}</p></div>`).join('\n      ')}
     </div>
@@ -312,7 +312,7 @@ function mac() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">The Mac app: what people ask</h2></div>
+    <div class="section-head center"><h2 class="h3">The Mac app: what people ask</h2></div>
     ${faq(MAC_FAQ)}
   </div>
 </section>

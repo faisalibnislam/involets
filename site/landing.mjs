@@ -93,7 +93,7 @@ export function invoicingApp() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Before you choose</span><h2 class="h3">What Involets does, and what it does not</h2></div>
+    <div class="section-head center"><h2 class="h3">What Involets does, and what it does not</h2></div>
     <div class="compare-wrap">
       <table class="compare">
         <caption class="sr-only">What Involets does as an invoicing app</caption>
@@ -126,7 +126,7 @@ export function invoicingApp() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">About Involets as an invoicing app</h2></div>
+    <div class="section-head center"><h2 class="h3">About Involets as an invoicing app</h2></div>
     ${faq(FAQ)}
   </div>
 </section>
