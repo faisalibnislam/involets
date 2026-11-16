@@ -212,7 +212,7 @@ function Privacy({ embedded, onOpen }) {
   return (
     <Doc embedded={embedded} page="privacy">
         <article>
-          <Stamp>Last updated 17 October 2026</Stamp>
+          <Stamp>Last updated 16 November 2026</Stamp>
           <H1>Privacy policy</H1>
           <Lede>
             Involets holds the record of your work and what you billed for it. That is
@@ -223,9 +223,10 @@ function Privacy({ embedded, onOpen }) {
           <H2>What we hold</H2>
           <P>Your account, and the working record you create in it.</P>
           <List items={[
-            'Your name, email address and password. The password is stored hashed, never in plain text. If you sign in with Google, the identifier Google gives your Google account instead of, or as well as, a password.',
+            'Your name, email address and password. The password is stored hashed, never in plain text. If you sign in with Google or Apple, the identifier they give your account instead of, or as well as, a password.',
             'Your working record: projects, clients, time entries, invoices, expenses, and the business details that print on a document.',
-            'Your desk: which apps are on the dock, which widgets you keep, the wallpaper, your picture. This lives in your browser, not on our servers.',
+            'Your desk: which apps are on the dock, which widgets you keep, the wallpaper, your picture, and the space you last had open. It is kept with your account, so it follows you from one device to another.',
+            'Your sign-ins: for each device signed in to your account, what kind of device and browser it is, when it was last used, and the approximate city and country it signed in from, worked out from its internet address. We keep the countries your account has been seen in for 90 days, to notice a sign-in that looks unusual and ask for a code.',
             'Basic technical logs: the time of a request, the error it produced, the browser that made it.',
             'If you pay for the Company plan: your plan, whether it is monthly or yearly, when it renews, and the customer and subscription references Stripe gives us. Your card details are held by Stripe, never by us.',
           ]}
@@ -233,7 +234,7 @@ function Privacy({ embedded, onOpen }) {
 
           <H2>What we do not do</H2>
           <P>We do not sell your data, we do not share it with advertisers, and we do not train anything on the contents of your invoices. Personal use is free and the Company plan is paid for by subscription, which is how Involets makes its money. You are not the product.</P>
-          <P>Involets staff cannot read your working record as a matter of course. Support can see counts, dates and account state: that you have 24 projects, not what they are called. Opening a workspace requires your explicit permission, expires on its own, and is written to a log you can ask for.</P>
+          <P>Involets staff cannot read your working record. Support can see counts, dates and account state: that you have 24 projects, not what they are called. Staff can also see the emails Involets has sent you, as they appear in your inbox, because a missing or wrong email is something you may ask us about. There is no way for staff to open your desk.</P>
 
           <H2>Companies</H2>
           <P>A company has its own space. Everyone in a company can see and change the company's clients, projects, time entries and invoices, and can see who tracked which time and who owns which project, because working on them together is what a company space is for. They also see each other's names, email addresses and pictures, and the company's details: its name, picture, address, contact person, email, phone, website, tax ID and registration number, which are printed on its invoices. The owner and admins can change those details; everyone else sees them read-only.</P>
@@ -264,23 +265,39 @@ function Privacy({ embedded, onOpen }) {
           <P>Everything in the App Store is made by us and runs inside Involets. An installed app reads and writes your working record through the same rules the rest of the product follows. Nothing is sent to a third party, and no app can reach data on somebody else's desk.</P>
 
           <H2>The browser extension</H2>
-          <P>The extension shows your own projects and the day's entries, and starts and stops a timer. It reads the page you are on for nothing at all. It holds only what it needs to talk to your account.</P>
+          <P>The extension shows your own projects and the week's entries, and starts and stops a timer. It reads the page you are on for nothing at all. It holds only what it needs to talk to your account: its sign-in, the space you chose, a copy of the week so it opens at once, and any timer changes made offline until they can be sent.</P>
+
+          <H2>The Mac app</H2>
+          <P>The Mac app keeps the same things as the extension, in its own folder on your Mac. To notice when your Mac has been left idle or locked while a timer runs, it asks macOS how long since you last touched the keyboard or mouse; it does not record what you type or where. It checks www.involets.com for a newer version of itself, and that check sends nothing about you.</P>
+
+          <H2>Who else handles your data</H2>
+          <P>A few companies run parts of Involets for us. Each sees only what its part needs.</P>
+          <List items={[
+            'Convex stores your account and your working record, and runs the code that reads and writes it.',
+            'Vercel hosts the site and the desk and runs our web functions. Its analytics count page views without cookies and without following you to other sites.',
+            'Resend sends the emails Involets writes to you, and to the people you invite to a company.',
+            'Stripe takes payment for the Company plan, as described above.',
+            'Google and Apple, only if you choose to sign in with them.',
+            'Google Fonts, only if you pick one of its typefaces for your invoices; your browser then fetches the font from Google. The typefaces printed on a PDF are fetched from jsDelivr.',
+            'Frankfurter, for exchange rates, only if you use the Currency app.',
+          ]}
+          />
 
           <H2>Where it lives</H2>
-          <P>On servers in the European Union, encrypted at rest and in transit. Backups are kept for 30 days and then destroyed.</P>
+          <P>On servers in the United States, run by Convex and Vercel, encrypted at rest and in transit. When you delete something it goes to the Trash; when it leaves the Trash, a copy is kept for 30 days in case it was a mistake, and is then removed for good. Deleting your account removes it and your working record; anything already in that 30-day copy goes when its 30 days are up.</P>
 
           <H2>What you can do</H2>
           <List items={[
             'Export everything you have entered, as a file you keep, at any time. With two-factor on, we ask for a code first.',
             'Correct anything that is wrong, from inside the app.',
             'Recover something you deleted by mistake. Projects, clients and invoices sit in the Trash on your dock until you empty it.',
-            'Delete your account. Your working record goes with it within 30 days, backups included.',
+            'Delete your account, at the foot of Settings, Account. Your working record goes with it.',
             'Ask what we hold about you, and get an answer within a month.',
           ]}
           />
 
           <H2>Cookies</H2>
-          <P>One cookie, to keep you signed in. No advertising trackers, no third-party analytics that follow you off the site.</P>
+          <P>None. Your sign-in is kept in your browser's own storage on this device. No advertising trackers, no analytics that follow you off the site.</P>
 
           <H2>Changes</H2>
           <P>If this policy changes in a way that affects you, we will say so in the app before it takes effect, not quietly on this page.</P>
