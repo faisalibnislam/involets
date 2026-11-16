@@ -3143,7 +3143,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
                   <div style={{ marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>{l.detail}</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
                     <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
-                      {l.quantity != null ? l.quantity + 'h × ' + IV.business.currency + Number(l.rate).toFixed(2) : 'Fixed amount'}
+                      {l.quantity != null ? l.quantity + 'h × ' + window.IVCUR.format(l.rate, IV.business.currency) : 'Fixed amount'}
                     </span>
                     <Money amount={l.amount} currency={IV.business.currency} size="sm" />
                   </div>
