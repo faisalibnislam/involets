@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-16T04:25:05.049Z",
+        "reason": "CLAUDE.md 'The look (October 2026)': Inter and Inter Tight are the product's chosen type system, set in skin.css"
+      }
+    ]
+  }
+}
