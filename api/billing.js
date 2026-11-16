@@ -153,8 +153,10 @@ async function webhook(req, res, raw) {
     });
     return send(res, 200, out);
   } catch (e) {
-    /* a 500 makes Stripe retry, which is what a passing failure wants */
-    return send(res, 500, { error: String((e && e.message) || e) });
+    /* a 500 makes Stripe retry, which is what a passing failure wants. The
+       reason goes to the log, not back over the wire. */
+    console.error('[billing] webhook', (e && e.message) || e);
+    return send(res, 500, { error: 'Could not apply the event. Stripe will retry.' });
   }
 }
 
