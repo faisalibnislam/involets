@@ -1,9 +1,9 @@
 {
-  "version": "1.14.07",
+  "version": "1.14.08",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "c331f729c90461d0ef61fa51cf7639e8ac1724929e5e876c971d7344b2364fb4",
-  "size": 3180065,
-  "released": "2026-10-28",
-  "notes": "Involets 1.14.07. Updates now come through Sparkle, signed and checked before they install, and the app is notarized by Apple, so it opens on any Mac without a warning."
+  "sha256": "a86ed6f24e68534f993711d7b71f2ee34a47d356ebcc6e74d8a8ae568d262b54",
+  "size": 3209905,
+  "released": "2026-11-16",
+  "notes": "Involets 1.14.08. The week stays on screen offline, closing the lid or locking the screen with a timer running now asks what that time was, a refusal is shown in plain words, and Connect is sturdier."
 }
