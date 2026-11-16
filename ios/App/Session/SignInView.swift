@@ -32,9 +32,9 @@ struct SignInView: View {
         googleButton
 
         HStack(spacing: 12) {
-          Hairline()
+          Rule()
           Text("or").font(Face.sans(13)).foregroundStyle(Paper.muted)
-          Hairline()
+          Rule()
         }
 
         FormField(label: "Email address", text: $email, placeholder: "you@studio.com", keyboard: .emailAddress, content: .username)

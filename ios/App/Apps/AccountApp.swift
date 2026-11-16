@@ -168,9 +168,10 @@ struct AccountApp: View {
     HStack {
       VStack(alignment: .leading, spacing: 2) {
         Text(Self.label(s)).font(Face.sans(15)).lineLimit(1)
-        Text(([(s["current"] as? Bool) == true ? "This device" : nil, [s["city"] as? String, s["country"] as? String].compactMap { $0 }.joined(separator: ", ")]
-          .compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: " · "))
-          .font(Face.sans(13)).foregroundStyle(Paper.muted)
+        let sub = ([(s["current"] as? Bool) == true ? "This device" : nil, [s["city"] as? String, s["country"] as? String].compactMap { $0 }.joined(separator: ", ")]
+          .compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: " · ")
+        /* no second line when there is nothing to say, so the row stays centred on its button */
+        if !sub.isEmpty { Text(sub).font(Face.sans(13)).foregroundStyle(Paper.muted) }
       }
       Spacer()
       if (s["current"] as? Bool) != true, let id = s["id"] as? String {

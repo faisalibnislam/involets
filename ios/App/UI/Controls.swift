@@ -306,12 +306,22 @@ struct ListCard<Content: View>: View {
   var body: some View {
     VStack(spacing: 0) { content() }
       .padding(.horizontal, 16)
+      .padding(.vertical, 4)
       .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.raised)
         .shadow(color: .black.opacity(0.05), radius: 5, y: 2))
   }
 }
 
+/* What sits between two rows of a card: space, not a line. Rows are grouped
+   on white cards and the cards are set apart by the page around them, so a
+   list reads as a list without a rule under every row (November 2026). */
 struct Hairline: View {
+  var body: some View { Color.clear.frame(height: 4) }
+}
+
+/* A drawn line, for the few places one says something a gap cannot: the "or"
+   between ways of signing in. Never between the rows of a list. */
+struct Rule: View {
   var body: some View { Paper.hairline.frame(height: 1) }
 }
 
@@ -376,7 +386,7 @@ struct SectionTitle: View {
         Button(trailing, action: action).font(Face.sans(14)).foregroundStyle(Paper.title).underline()
       }
     }
-    .padding(.horizontal, 4).padding(.top, 6)
+    .padding(.horizontal, 4).padding(.top, 16).padding(.bottom, 2)
   }
 }
 
