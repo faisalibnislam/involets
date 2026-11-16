@@ -43,7 +43,6 @@ export function pricing() {
 <section class="section-tight" id="compare">
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:0">
-      <span class="eyebrow">Compare</span>
       <h2 class="h2">Personal and Company, feature by feature</h2>
       <p class="lede">Company is Personal with shared spaces added. Nothing in Personal is held back to make you upgrade.</p>
     </div>
@@ -63,7 +62,6 @@ export function pricing() {
   <div class="wrap">
     <div class="card cmp-band">
       <div>
-        <span class="eyebrow">Coming from Harvest?</span>
         <h2 class="h3" style="margin-top:var(--space-3)">Ten people pay Harvest $90 a month. They pay Involets $${T.month}.</h2>
         <p style="margin-top:var(--space-3)">See how Involets compares on features as well as price, including what the others do that Involets does not.</p>
       </div>
@@ -79,7 +77,7 @@ export function pricing() {
 </section>
 <section class="section paper-band">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h2">About the plans</h2></div>
+    <div class="section-head center"><h2 class="h2">About the plans</h2></div>
     ${faq(PRICING_FAQ)}
   </div>
 </section>

@@ -112,6 +112,7 @@ final class PanelController: NSHostingController<PanelRoot> {
      requests for the same week and the second one landed on top of the
      first — two full redraws for one click. */
   func willOpen() {
+    model.forgetStaleDay()
     preload()
     model.load()
   }

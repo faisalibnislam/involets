@@ -1943,7 +1943,7 @@ window.IVDB = window.IVDB || {};
       if (!client || !session || !team) return function () {};
       return client.onUpdate('teams:members', { team: team }, fn, function () { /* removed */ });
     },
-    create: function (name) { return call('mutation', 'teams:create', { name: name }, 'The team could not be made.'); },
+    create: function (name) { return call('mutation', 'teams:create', { name: name }, 'The company could not be made.'); },
     rename: function (team, name) { return call('mutation', 'teams:rename', { team: team, name: name }); },
     invite: function (team, email) { return call('mutation', 'teams:invite', { team: team, email: email }, 'The invitation could not be sent.'); },
     revoke: function (invite) { return call('mutation', 'teams:revokeInvite', { invite: invite }); },

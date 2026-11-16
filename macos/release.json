@@ -1,4 +1,4 @@
 {
   "minimum": "1.1.0",
-  "notes": "Involets 1.14.07. Updates now come through Sparkle, signed and checked before they install, and the app is notarized by Apple, so it opens on any Mac without a warning."
+  "notes": "Involets 1.14.08. The week stays on screen offline, closing the lid or locking the screen with a timer running now asks what that time was, a refusal is shown in plain words, and Connect is sturdier."
 }

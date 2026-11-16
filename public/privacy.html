@@ -46,7 +46,7 @@
 <meta name="theme-color" content="#EDF1F3">
 <link rel="preload" href="/app/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site/site.css?v=e2ef1911dc">
+<link rel="stylesheet" href="/site/site.css?v=ba8a4c4ff5">
 <script defer src="/site/site.js?v=d9486345e8"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
@@ -152,21 +152,21 @@
   <div class="wrap">
     <ol class="crumbs"><li><a href="/">Home</a></li><li aria-current="page">Privacy policy</li></ol>
     <div style="max-width:46rem">
-      <p class="muted small" style="margin-top:var(--space-6)">Last updated 17 October 2026</p>
+      <p class="muted small" style="margin-top:var(--space-6)">Last updated 16 November 2026</p>
       <h1 class="display">Privacy policy</h1>
       <p class="lede">Involets holds the record of your work and what you billed for it. That is sensitive material, so this page says plainly what we keep, what we never look at, and what you can take away.</p>
     </div>
   </div>
 </header>
-<section class="section-tight" style="padding-top:0">
+<section class="section-tight" style="padding-top:var(--space-8)">
   <div class="wrap">
     <article class="prose guide">
 <h2>What we hold</h2>
 <p>Your account, and the working record you create in it.</p>
-<ul><li>Your name, email address and password. The password is stored hashed, never in plain text. If you sign in with Google, the identifier Google gives your Google account instead of, or as well as, a password.</li><li>Your working record: projects, clients, time entries, invoices, expenses, and the business details that print on a document.</li><li>Your desk: which apps are on the dock, which widgets you keep, the wallpaper, your picture. This lives in your browser, not on our servers.</li><li>Basic technical logs: the time of a request, the error it produced, the browser that made it.</li><li>If you pay for the Company plan: your plan, whether it is monthly or yearly, when it renews, and the customer and subscription references Stripe gives us. Your card details are held by Stripe, never by us.</li></ul>
+<ul><li>Your name, email address and password. The password is stored hashed, never in plain text. If you sign in with Google or Apple, the identifier they give your account instead of, or as well as, a password.</li><li>Your working record: projects, clients, time entries, invoices, expenses, and the business details that print on a document.</li><li>Your desk: which apps are on the dock, which widgets you keep, the wallpaper, your picture, and the space you last had open. It is kept with your account, so it follows you from one device to another.</li><li>Your sign-ins: for each device signed in to your account, what kind of device and browser it is, when it was last used, and the approximate city and country it signed in from, worked out from its internet address. We keep the countries your account has been seen in for 90 days, to notice a sign-in that looks unusual and ask for a code.</li><li>Basic technical logs: the time of a request, the error it produced, the browser that made it.</li><li>If you pay for the Company plan: your plan, whether it is monthly or yearly, when it renews, and the customer and subscription references Stripe gives us. Your card details are held by Stripe, never by us.</li></ul>
 <h2>What we do not do</h2>
 <p>We do not sell your data, we do not share it with advertisers, and we do not train anything on the contents of your invoices. Personal use is free and the Company plan is paid for by subscription, which is how Involets makes its money. You are not the product.</p>
-<p>Involets staff cannot read your working record as a matter of course. Support can see counts, dates and account state: that you have 24 projects, not what they are called. Opening a workspace requires your explicit permission, expires on its own, and is written to a log you can ask for.</p>
+<p>Involets staff cannot read your working record. Support can see counts, dates and account state: that you have 24 projects, not what they are called. Staff can also see the emails Involets has sent you, as they appear in your inbox, because a missing or wrong email is something you may ask us about. There is no way for staff to open your desk.</p>
 <h2>Companies</h2>
 <p>A company has its own space. Everyone in a company can see and change the company's clients, projects, time entries and invoices, and can see who tracked which time and who owns which project, because working on them together is what a company space is for. They also see each other's names, email addresses and pictures, and the company's details: its name, picture, address, contact person, email, phone, website, tax ID and registration number, which are printed on its invoices. The owner and admins can change those details; everyone else sees them read-only.</p>
 <p>Your personal space stays yours. Nobody in a company you belong to can see it, and nothing moves between the two unless you put it there. If you leave a company, or are removed from it, what you wrote in the company's space stays with the company.</p>
@@ -188,13 +188,18 @@
 <h2>Apps you install</h2>
 <p>Everything in the App Store is made by us and runs inside Involets. An installed app reads and writes your working record through the same rules the rest of the product follows. Nothing is sent to a third party, and no app can reach data on somebody else's desk.</p>
 <h2>The browser extension</h2>
-<p>The extension shows your own projects and the day's entries, and starts and stops a timer. It reads the page you are on for nothing at all. It holds only what it needs to talk to your account.</p>
+<p>The extension shows your own projects and the week's entries, and starts and stops a timer. It reads the page you are on for nothing at all. It holds only what it needs to talk to your account: its sign-in, the space you chose, a copy of the week so it opens at once, and any timer changes made offline until they can be sent.</p>
+<h2>The Mac app</h2>
+<p>The Mac app keeps the same things as the extension, in its own folder on your Mac. To notice when your Mac has been left idle or locked while a timer runs, it asks macOS how long since you last touched the keyboard or mouse; it does not record what you type or where. It checks www.involets.com for a newer version of itself, and that check sends nothing about you.</p>
+<h2>Who else handles your data</h2>
+<p>A few companies run parts of Involets for us. Each sees only what its part needs.</p>
+<ul><li>Convex stores your account and your working record, and runs the code that reads and writes it.</li><li>Vercel hosts the site and the desk and runs our web functions. Its analytics count page views without cookies and without following you to other sites.</li><li>Resend sends the emails Involets writes to you, and to the people you invite to a company.</li><li>Stripe takes payment for the Company plan, as described above.</li><li>Google and Apple, only if you choose to sign in with them.</li><li>Google Fonts, only if you pick one of its typefaces for your invoices; your browser then fetches the font from Google. The typefaces printed on a PDF are fetched from jsDelivr.</li><li>Frankfurter, for exchange rates, only if you use the Currency app.</li></ul>
 <h2>Where it lives</h2>
-<p>On servers in the European Union, encrypted at rest and in transit. Backups are kept for 30 days and then destroyed.</p>
+<p>On servers in the United States, run by Convex and Vercel, encrypted at rest and in transit. When you delete something it goes to the Trash; when it leaves the Trash, a copy is kept for 30 days in case it was a mistake, and is then removed for good. Deleting your account removes it and your working record; anything already in that 30-day copy goes when its 30 days are up.</p>
 <h2>What you can do</h2>
-<ul><li>Export everything you have entered, as a file you keep, at any time. With two-factor on, we ask for a code first.</li><li>Correct anything that is wrong, from inside the app.</li><li>Recover something you deleted by mistake. Projects, clients and invoices sit in the Trash on your dock until you empty it.</li><li>Delete your account. Your working record goes with it within 30 days, backups included.</li><li>Ask what we hold about you, and get an answer within a month.</li></ul>
+<ul><li>Export everything you have entered, as a file you keep, at any time. With two-factor on, we ask for a code first.</li><li>Correct anything that is wrong, from inside the app.</li><li>Recover something you deleted by mistake. Projects, clients and invoices sit in the Trash on your dock until you empty it.</li><li>Delete your account, at the foot of Settings, Account. Your working record goes with it.</li><li>Ask what we hold about you, and get an answer within a month.</li></ul>
 <h2>Cookies</h2>
-<p>One cookie, to keep you signed in. No advertising trackers, no third-party analytics that follow you off the site.</p>
+<p>None. Your sign-in is kept in your browser's own storage on this device. No advertising trackers, no analytics that follow you off the site.</p>
 <h2>Changes</h2>
 <p>If this policy changes in a way that affects you, we will say so in the app before it takes effect, not quietly on this page.</p>
 <h2>Asking us something</h2>
@@ -234,7 +239,7 @@
       </div>
     </div>
     <div class="footer-base">
-      <span>© 2026 Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version 1.14.07</span>
+      <span>© 2026 Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version 1.14.08</span>
       <span>Made for people who bill by the hour.</span>
     </div>
   </div>

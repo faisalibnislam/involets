@@ -8,13 +8,20 @@ enum Site {
      connect page is opened and checked when the answer comes back, so a page
      somebody else wrote cannot fire an involets:// link at a running app with
      a session of its choosing. */
-  private(set) static var nonce = ""
+  /* Every nonce asked with in the last ten minutes, not only the newest:
+     pressing Connect twice and finishing in the first tab was refused as
+     "not the one this Mac asked for". Spent ones are forgotten. */
+  private static var nonces: [String: Date] = [:]
+  private static let nonceLife: TimeInterval = 10 * 60
 
   /* The same page the extension is handed its session by. `target=mac` is
      what tells it to answer down the URL scheme instead of through
      chrome.runtime. */
   static var connectURL: URL {
-    nonce = UUID().uuidString
+    let now = Date()
+    nonces = nonces.filter { now.timeIntervalSince($0.value) < nonceLife }
+    let nonce = UUID().uuidString
+    nonces[nonce] = now
     var c = URLComponents(string: "https://www.involets.com/connect")!
     c.queryItems = [.init(name: "target", value: "mac"), .init(name: "nonce", value: nonce)]
     return c.url!
@@ -23,12 +30,16 @@ enum Site {
   /* The desk, or one of its apps -- involets-desktop.jsx reads ?app= and
      opens it, which is what Open Timesheet means. */
   static func app(_ which: String?) -> URL {
-    guard let which = which, !which.isEmpty else { return url }
-    return URL(string: "https://www.involets.com/?app=" + which)!
+    /* Straight to the desk at /app; / is the brochure, which only forwards. */
+    guard let which = which, !which.isEmpty else { return URL(string: "https://www.involets.com/app")! }
+    return URL(string: "https://www.involets.com/app?app=" + which)!
   }
 
+  /* Spends the nonce: one handoff per Connect. */
   static func matches(nonce candidate: String) -> Bool {
-    !nonce.isEmpty && candidate == nonce
+    guard !candidate.isEmpty, let at = nonces[candidate], Date().timeIntervalSince(at) < nonceLife else { return false }
+    nonces[candidate] = nil
+    return true
   }
 }
 

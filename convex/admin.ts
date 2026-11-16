@@ -250,7 +250,7 @@ export const setPlan = mutation({
     } else {
       if (u.plan !== "team") return;
       if (u.planSource === "stripe") {
-        throw new ConvexError("This plan is paid through Stripe. The person cancels it from Settings → Team.");
+        throw new ConvexError("This plan is paid through Stripe. The person cancels it from Settings → Plan.");
       }
       const paying = u.stripeSubscriptionId && ["active", "trialing", "past_due"].includes(u.planStatus ?? "");
       await ctx.db.patch(id, paying

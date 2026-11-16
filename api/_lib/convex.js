@@ -64,7 +64,7 @@ export function body(req) {
 /* A function's refusal as the HTTP answer the apps already understand: 401
    for a sign-in that has ended (the extension renews once and retries), 403
    for one that needs a code, 400 and 404 for what the functions say. */
-const STATUS = { 'signed-out': 401, needs2fa: 403, forbidden: 403, stepup: 403, 'no-project': 400, 'not-found': 404 };
+const STATUS = { 'signed-out': 401, needs2fa: 403, forbidden: 403, stepup: 403, 'no-project': 400, 'not-found': 404, rate: 429 };
 export function fail(res, e) {
   const d = e && e.data;
   const code = d && typeof d === 'object' ? d.code : null;

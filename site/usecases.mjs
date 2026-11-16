@@ -242,7 +242,7 @@ function forPage(slug) {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">Read next</span><h2 class="h3">Where to go from here</h2></div>
+    <div class="section-head"><h2 class="h3">Where to go from here</h2></div>
     <div class="cards four">
       ${p.links.map(([href, label]) => `<a class="card" href="${href}"><h3>${esc(label)}</h3><span class="go">Read ${arrow()}</span></a>`).join('\n      ')}
     </div>
@@ -250,7 +250,7 @@ function forPage(slug) {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">${esc(p.eyebrow)}: what people ask</h2></div>
+    <div class="section-head center"><h2 class="h3">${esc(p.eyebrow)}: what people ask</h2></div>
     ${faq(p.faq)}
     <p class="center muted" style="margin-top:var(--space-7)">Also for ${others.map((o) => `<a href="/for/${o.slug}">${esc(o.name.toLowerCase())}</a>`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>
   </div>

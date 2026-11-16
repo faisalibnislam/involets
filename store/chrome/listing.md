@@ -8,8 +8,9 @@ asks. Copy each block into the field it names. The package is
 
 ## Package
 
-Upload `involets-chrome-1.2.2.zip`. The manifest is at the root of the zip,
-which is what the store expects.
+Upload `involets-chrome-<version>.zip`, the one named for the release being
+shipped (`version.json`). The manifest is at the root of the zip, which is
+what the store expects.
 
 ## Store listing tab
 
@@ -36,7 +37,7 @@ What you need
 A free Involets account at involets.com. Sign in with your email and password, or press Connect in the popup to pick up the sign-in you already have on the desk.
 
 Privacy
-The extension does not read the pages you visit. It keeps your sign-in and a copy of today's entries on this computer, and talks only to involets.com and the Involets database. Privacy policy: https://www.involets.com/privacy
+The extension does not read the pages you visit. It keeps your sign-in and a copy of this week's entries on this computer, and talks only to involets.com and the Involets database. Privacy policy: https://www.involets.com/privacy
 ```
 
 **Category:** Productivity → Workflow & Planning

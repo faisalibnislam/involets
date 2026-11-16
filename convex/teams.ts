@@ -175,7 +175,7 @@ export const create = mutation({
     const owned = await ctx.db.query("teams").withIndex("by_owner", (q) => q.eq("ownerId", userId)).take(OWN_MAX);
     if (owned.length >= OWN_MAX) throw new ConvexError({ code: "team-limit", message: "This account cannot create another company." });
     const title = name.trim().slice(0, 60);
-    if (!title) throw new ConvexError("Give the team a name.");
+    if (!title) throw new ConvexError("Give the company a name.");
     const now = Date.now();
     const teamId = await ctx.db.insert("teams", { name: title, ownerId: userId, createdAt: now });
     await ctx.db.insert("teamMembers", { teamId, userId, role: "owner", joinedAt: now });
@@ -200,7 +200,7 @@ export const rename = mutation({
   handler: async (ctx, { team: teamId, name }) => {
     await requireMember(ctx, teamId, ["owner", "admin"]);
     const title = name.trim().slice(0, 60);
-    if (!title) throw new ConvexError("Give the team a name.");
+    if (!title) throw new ConvexError("Give the company a name.");
     await ctx.db.patch(teamId, { name: title });
   },
 });
@@ -309,7 +309,7 @@ export const removeMember = mutation({
     const { member } = await requireMember(ctx, teamId, ["owner", "admin"]);
     const m = await membership(ctx, teamId, user);
     if (!m) return;
-    if (m.role === "owner") throw new ConvexError("The team's owner cannot be removed.");
+    if (m.role === "owner") throw new ConvexError("The company's owner cannot be removed.");
     if (m.role === "admin" && member.role !== "owner") throw new ConvexError("Only the owner can remove an admin.");
     await ctx.db.delete(m._id);
   },

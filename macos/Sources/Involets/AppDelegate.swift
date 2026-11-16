@@ -771,7 +771,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /* Kept open, the panel is a window: the bar item brings it forward
        rather than opening a second copy of it in a popover. */
     if let kept = kept {
-      if kept.isKeyWindow { kept.orderOut(nil); kept.orderFront(nil); return }
+      /* In front already: the click puts it away, as it does the popover. */
+      if kept.isKeyWindow { kept.orderOut(nil); return }
       NSApp.activate(ignoringOtherApps: true)
       kept.makeKeyAndOrderFront(nil)
       return
@@ -895,15 +896,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     return payload
   }
 
+  /* The worker's own `running` first: it is asked of the server every
+     minute, where the cached snapshot is only as new as the last open, and
+     trusting that stopped a timer which had already been stopped elsewhere. */
   private var running: (project: String, minutes: Int)? {
-    guard let entry = snapshot?["running"] as? [String: Any], let project = entry["project"] as? String else {
-      /* Offline, the worker keeps the running entry in storage instead. */
-      guard
-        let local = worker.store.get(["running"])["running"] as? [String: Any],
-        let project = local["project"] as? String
-      else { return nil }
+    let stored = worker.store.get(["running"])
+    if let local = stored["running"] as? [String: Any], let project = local["project"] as? String {
       return (project, (local["minutes"] as? Int) ?? 0)
     }
+    if stored["running"] is NSNull { return nil }
+    guard let entry = snapshot?["running"] as? [String: Any], let project = entry["project"] as? String else { return nil }
     return (project, (entry["minutes"] as? Int) ?? 0)
   }
 
@@ -1050,13 +1052,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
      this app's half of what externally_connectable does for the extension. */
   func application(_ app: NSApplication, open urls: [URL]) {
     for url in urls where url.scheme == "involets" {
-      worker.adopt(url: url)
       popover.performClose(nil)
-      /* The session has just arrived, so whatever the panel is holding was
-         drawn before it existed. Give it a moment to reach storage, then let
-         the panel ask again -- the next open would do it anyway, but being
-         connected is exactly the moment to be sure. */
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.panel.refresh() }
+      /* Refreshed when the sign-in has finished, not after a guess at how
+         long it takes; and a Connect that failed says why. */
+      worker.onConnected = { [weak self] ok, error in
+        DispatchQueue.main.async {
+          self?.panel.refresh()
+          guard !ok, let error = error else { return }
+          let alert = NSAlert()
+          alert.messageText = "This Mac is not connected"
+          alert.informativeText = error
+          alert.alertStyle = .warning
+          NSApp.activate(ignoringOtherApps: true)
+          alert.runModal()
+        }
+      }
+      worker.adopt(url: url)
     }
+  }
+}
+
+/* The Keep the panel open tick, read when the menu opens rather than once
+   when it was built, so it says what is true. */
+extension AppDelegate: NSMenuItemValidation {
+  func validateMenuItem(_ item: NSMenuItem) -> Bool {
+    if item.action == #selector(menuKeepOpen) { item.state = kept != nil ? .on : .off }
+    return true
   }
 }

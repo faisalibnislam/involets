@@ -473,15 +473,15 @@ function comparePage(slug) {
 </header>
 <section class="section-tight" style="padding-top:0">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Side by side</span><h2 class="h3">Involets and ${esc(p.name)}, feature by feature</h2></div>
+    <div class="section-head center"><h2 class="h3">Involets and ${esc(p.name)}, feature by feature</h2></div>
     ${featureTable(p)}
   </div>
 </section>
 <section class="section-tight">
   <div class="wrap">
-    ${p.cost ? `<div class="section-head center"><span class="eyebrow">What a company pays</span><h2 class="h3">One price, against a price per person</h2></div>
-    ${costTable(p)}` : `<div class="section-head center"><span class="eyebrow">What it costs</span><h2 class="h3">Involets and ${esc(p.name)} on price</h2></div>
-    <p class="center" style="max-width:46rem;margin:0 auto">${esc(p.priceText)}</p>
+    ${p.cost ? `<div class="section-head center"><h2 class="h3">One price, against a price per person</h2></div>
+    ${costTable(p)}` : `<div class="section-head center"><h2 class="h3">Involets and ${esc(p.name)} on price</h2></div>
+    <p class="center" style="max-width:min(46rem, 56ch);margin:0 auto">${esc(p.priceText)}</p>
     <p class="muted small center" style="margin-top:var(--space-4)">From <a href="${p.site}" rel="nofollow noopener">${esc(p.name)}’s pricing page</a>, checked ${checkedOf(p)}.</p>`}
   </div>
 </section>
@@ -505,7 +505,7 @@ function comparePage(slug) {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">Involets and ${esc(p.name)}: what people ask</h2></div>
+    <div class="section-head center"><h2 class="h3">Involets and ${esc(p.name)}: what people ask</h2></div>
     ${faq(p.faq)}
     <p class="center muted" style="margin-top:var(--space-7)">Also compared: ${others.map((o) => `<a href="/compare/${o.slug}">${esc(o.name)}</a>`).join(', ')}. <a href="/compare">See every comparison</a>.</p>
   </div>
@@ -574,7 +574,7 @@ function hubPage() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><span class="eyebrow">Side by side</span><h2 class="h3">Each comparison</h2></div>
+    <div class="section-head"><h2 class="h3">Each comparison</h2></div>
     <div class="cards">
       ${COMPARE_NAV.map((c) => `<a class="card" href="/compare/${c.slug}"><span class="icon-tile tint-sky">${icon('scale')}</span><h3>Involets vs ${esc(c.name)}</h3><p>${esc(PRODUCTS[c.slug].h1)}.</p><span class="go">Compare ${arrow()}</span></a>`).join('\n      ')}
     </div>
@@ -582,7 +582,7 @@ function hubPage() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><span class="eyebrow">Questions</span><h2 class="h3">Choosing an invoicing app</h2></div>
+    <div class="section-head center"><h2 class="h3">Choosing an invoicing app</h2></div>
     ${faq(faqs)}
   </div>
 </section>

@@ -262,6 +262,13 @@ func hm(_ minutes: Int) -> String {
   return m < 60 ? "\(m)m" : "\(m / 60):\(String(format: "%02d", m % 60))"
 }
 
+/* A length of time in a sentence: "45m", "1h 05m". "1:05" is a figure,
+   and reads as a clock time inside words. */
+func hmLong(_ minutes: Int) -> String {
+  let m = max(0, minutes)
+  return m < 60 ? "\(m)m" : "\(m / 60)h \(String(format: "%02d", m % 60))m"
+}
+
 /* The desk's own spelling for a day total, which is written as hours and
    minutes even when it is none: the week strip is a row of figures to
    compare, and "0m" beside "2:17" does not compare. */
