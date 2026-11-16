@@ -150,7 +150,7 @@ struct ClientCardBody: View {
         }
         Spacer(minLength: 0)
         if let edit = edit {
-          Button(action: edit) { Glyph(name: "pencil", size: 16, color: Paper.secondary).frame(width: 36, height: 36).contentShape(Rectangle()) }
+          Button(action: edit) { Glyph(name: "pencil", size: 16, color: Paper.secondary).frame(width: 44, height: 44).contentShape(Rectangle()).padding(-4) }
             .buttonStyle(Press()).accessibilityLabel("Edit " + title)
         }
       }

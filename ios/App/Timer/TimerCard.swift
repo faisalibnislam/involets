@@ -25,7 +25,13 @@ struct TimerCard: View {
           Button {
             if timer.isRunning { timer.stop() } else { timer.startLatest() }
           } label: {
-            Glyph(name: timer.isRunning ? "square" : "play", size: 20, color: timer.isRunning ? .white : Paper.title)
+            /* both glyphs stay drawn and cross-fade, so Start and Stop
+               change places rather than blink */
+            ZStack {
+              Glyph(name: "play", size: 20, color: Paper.title).modifier(IconSwap(shown: !timer.isRunning))
+              Glyph(name: "square", size: 20, color: .white).modifier(IconSwap(shown: timer.isRunning))
+            }
+            .animation(.spring(duration: 0.3, bounce: 0), value: timer.isRunning)
               .frame(width: 60, height: 60)
               .background(Circle().fill(timer.isRunning ? Paper.title : Paper.raised))
               .overlay(Circle().strokeBorder(timer.isRunning ? .clear : Paper.accent, lineWidth: 2))
@@ -116,5 +122,17 @@ struct OfflineStrip: View {
             ? "You're offline. \(waiting == 1 ? "One timer change waits" : "\(waiting) timer changes wait") to be sent."
             : "You're offline. What you see is from your last connection.")
     }
+  }
+}
+
+/* One of two icons sharing a place: in at full size and sharp, out small,
+   faint and blurred. */
+private struct IconSwap: ViewModifier {
+  var shown: Bool
+  func body(content: Content) -> some View {
+    content
+      .scaleEffect(shown ? 1 : 0.25)
+      .opacity(shown ? 1 : 0)
+      .blur(radius: shown ? 0 : 4)
   }
 }
