@@ -204,27 +204,20 @@ struct AppFrame: View {
   }
 }
 
-/* Which screen each app opens on. Every app is a placeholder until its
-   phase of the rebuild brings it back. */
+/* Which screen each app opens on. */
 struct AppRoot: View {
   var app: AppID
 
   var body: some View {
     switch app {
+    case .overview: OverviewApp()
     case .timesheet: TimesheetApp()
     case .projects: ProjectsApp()
     case .clients: ClientsApp()
     case .invoices: InvoicesApp()
-    #if DEBUG
-    case .account: ControlsGallery()
-    #endif
-    default: placeholder
-    }
-  }
-
-  private var placeholder: some View {
-    AppScreen(title: app.title) {
-      EmptyNote(icon: "layout-grid", title: app.title, text: "This app comes back in a later step of the rebuild.")
+    case .reports: ReportsApp()
+    case .trash: TrashApp()
+    case .account: AccountApp()
     }
   }
 }

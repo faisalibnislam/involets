@@ -14,6 +14,7 @@ struct PillButton: View {
   var full = false
   var busy = false
   var action: () -> Void
+  @Environment(\.isEnabled) private var enabled
 
   var body: some View {
     Button(action: action) {
@@ -30,6 +31,8 @@ struct PillButton: View {
       .background(Capsule().fill(fill))
       .overlay(Capsule().strokeBorder(style == .secondary ? Paper.border : .clear, lineWidth: 1))
       .contentShape(Capsule())
+      /* a button that cannot be pressed yet says so */
+      .opacity(enabled || busy ? 1 : 0.4)
     }
     .buttonStyle(Press())
     .disabled(busy)

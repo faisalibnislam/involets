@@ -33,6 +33,10 @@ struct InvoletsApp: App {
         .onChange(of: scenePhase) { _, phase in
           if phase == .active, session.phase == .ready { Task { await session.refresh() } }
         }
+        /* signed out (or the account deleted): the next sign-in opens on the home screen */
+        .onChange(of: session.phase) { _, phase in
+          if phase == .signedOut { router.home(); router.sheet = nil; router.confirm = nil }
+        }
     }
   }
 

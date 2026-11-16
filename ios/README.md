@@ -10,8 +10,10 @@ Timesheet (`App/Timer`, `App/Apps/TimesheetApp.swift`, phase 2), and the
 desk's records with Projects and Clients (`App/Data`, phase 3; its sync rules
 are tested in `Tests/`), and Invoices (`App/Apps/InvoicesApp.swift`, phase 4;
 the PDF, `App/Data/InvoicePDF.swift`, is set in the brand's own faces, fetched
-once from the site and Fontsource and kept in Caches); the other apps are still
-placeholders. What follows describes the client, the sign-in and the
+once from the site and Fontsource and kept in Caches), and Overview, Reports,
+Trash and Account with the reminders (phase 5; deleting the account is real,
+last on the Account page, behind the email typed back). Every app on the home
+screen now works; companies' member picker comes next. What follows describes the client, the sign-in and the
 widget, which carry over; this file is rewritten when the rebuild is done.
 
 The timer, on a phone: what the Chrome extension's popup and the Mac panel do,

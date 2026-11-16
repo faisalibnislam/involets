@@ -50,6 +50,10 @@ final class SessionModel {
       await desk.refresh()
       who = timer.snapshot.who ?? who
       phase = .ready
+      if Reminders.shared.anyOn {
+        Reminders.shared.plan(desk)
+        Reminders.shared.timer(timer.clock)
+      }
     case .signedOut:
       signedOut()
     case .offline:
@@ -58,7 +62,15 @@ final class SessionModel {
     }
   }
 
+  /* The account is gone (Account → Delete): its sign-in ended on the server,
+     so only this device's copy is left to clear. */
+  func accountDeleted() async {
+    await Client.shared.signOut()
+    signedOut()
+  }
+
   private func signedOut() {
+    Reminders.shared.clear()
     who = nil
     timer.reset()
     desk.reset()
