@@ -8,8 +8,9 @@ asks. Copy each block into the field it names. The package is
 
 ## Package
 
-Upload `involets-chrome-1.2.2.zip`. The manifest is at the root of the zip,
-which is what the store expects.
+Upload `involets-chrome-<version>.zip`, the one named for the release being
+shipped (`version.json`). The manifest is at the root of the zip, which is
+what the store expects.
 
 ## Store listing tab
 
