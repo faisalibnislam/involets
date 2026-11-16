@@ -10,8 +10,10 @@
 # group the two share.
 #
 # Identifiers follow the team's rule (app.<appname> root) since the rebuild of
-# November 2026; before it the app was com.airlystudio.involets, and a phone
-# that had that build starts signed out with this one.
+# November 2026, with one exception: the app and its widgets keep the bundle
+# IDs of the App Store Connect record (com.airlystudio.involets and .widgets),
+# which owns the name Involets and the TestFlight testers. A phone that had the
+# earlier build starts signed out with this one (new keychain and App Group).
 name: Involets
 options:
   bundleIdPrefix: app.involets
@@ -81,7 +83,7 @@ targets:
         keychain-access-groups: [$(AppIdentifierPrefix)app.involets.shared]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     dependencies:
@@ -119,7 +121,7 @@ targets:
         keychain-access-groups: [$(AppIdentifierPrefix)app.involets.shared]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets.Widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets.widgets
     postBuildScripts:
       - name: The site's fonts
         script: '"$SRCROOT/scripts/resources.sh"'

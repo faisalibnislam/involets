@@ -185,9 +185,10 @@ name, no builds, no Play uploads. `scripts/version.mjs` still writes the number 
 to the desk's records or to `background.js` are not mirrored into the native Android `Client` meanwhile: note
 each one in the commit message, so resuming starts with a list of what to carry over.
 
-`ios/` is SwiftUI, iOS 26, bundle ID `app.involets.Involets` (App Group `group.app.involets`, team
-`7K32QQ2FX8`, automatic signing; it was `com.airlystudio.involets` before, so it is a new app on the App
-Store). The home screen is the wallpaper, a pill bar (space switcher, account menu with the version, Open the
+`ios/` is SwiftUI, iOS 26, bundle ID `com.airlystudio.involets` (the App Store Connect record's, which owns the
+name Involets and the testers; widgets `.widgets`), App Group `group.app.involets`, team `7K32QQ2FX8`, automatic
+signing. The rebuild tried `app.involets.Involets`, but the name was taken by the existing record, so the bundle
+ID stayed (November 2026); `convex/lib/apple.ts` accepts both. The home screen is the wallpaper, a pill bar (space switcher, account menu with the version, Open the
 desk, Sign out), the timer card and a **fixed** grid of eight apps: Overview, Timesheet, Projects, Clients,
 Invoices (with a native PDF in the brand's faces), Reports, Trash, Account. Nothing on it moves, pages or
 rearranges; there is no dock and no home screen widget inside the app. Each app opens full screen under its
