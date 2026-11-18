@@ -18,7 +18,7 @@ const GUIDES = [
     slug: 'how-to-invoice-as-a-freelancer',
     title: 'How to invoice as a freelancer',
     seo: 'How to invoice as a freelancer, step by step · Involets',
-    description: 'What a freelance invoice must include, how to number it, when to send it and how to chase it, with a worked example. Plain advice, no jargon.',
+    description: 'What a freelance invoice must include, how to number it, when to send it and how to chase it, with a worked example in plain language.',
     summary: 'What goes on an invoice, how to number it, and how to get it paid on time.',
     icon: 'file-text',
     tint: 'peach',
@@ -26,9 +26,9 @@ const GUIDES = [
 <p>An invoice is a request for payment that also works as a record: for you, for your client’s accounts team, and for whoever does your tax. Getting it right is mostly a matter of including the same few things every time and sending it promptly.</p>
 
 <h2>Agree the terms before you start</h2>
-<p>Most late payments start before the work does. Before the first hour, agree in writing:</p>
+<p>Most late payments start before the work does, so agree these in writing before the first hour:</p>
 <ul>
-  <li>your rate, or the fixed price and how it is split into payments;</li>
+  <li>your rate, or the fixed price and how it’s split into payments;</li>
   <li>how long the client has to pay (14 or 30 days are common);</li>
   <li>who the invoice goes to, which is often an accounts address and not the person you work with;</li>
   <li>whether the client needs a purchase order number on the invoice.</li>
@@ -40,7 +40,7 @@ const GUIDES = [
   <li><strong>The word “Invoice” and a number.</strong> Numbers run in order and are never reused.</li>
   <li><strong>Your name, business name and address,</strong> and your tax registration number if you have one.</li>
   <li><strong>The client’s name and address</strong>, as they want it written.</li>
-  <li><strong>The date you issue it, and the date it is due.</strong> “Due 14 November” is clearer than “30 days”.</li>
+  <li><strong>The date you issue it, and the date it’s due.</strong> “Due 14 November” is clearer than “30 days”.</li>
   <li><strong>What you did.</strong> One line per task or per entry, with the date, the hours and the rate, or the fixed amount for that part of the work.</li>
   <li><strong>The subtotal, any tax, and the total</strong>, with the currency.</li>
   <li><strong>How to pay you:</strong> bank details, or a payment link.</li>
@@ -51,20 +51,20 @@ const GUIDES = [
 <p>Give every invoice a number one higher than the last. A short prefix helps when you search your email later: INV-0142, or a year, 2026-0142. Never reuse a number, even for an invoice you canceled. If an invoice was wrong, issue a corrected one under a new number and keep the old one on file.</p>
 
 <h2>Turn your hours into lines</h2>
-<p>If you bill by the hour, the invoice should let the client check the time. A line per task, with its date and hours, answers most questions before they are asked. “Homepage copy, 3 Oct, 2.5h at $60” is easier to approve than “Website work, 40h”.</p>
+<p>If you bill by the hour, the invoice should let the client check the time. A line per task, with its date and hours, answers most questions before they’re asked. “Homepage copy, 3 Oct, 2.5h at $60” is easier to approve than “Website work, 40h”.</p>
 <p>For fixed-price work, bill in agreed parts: a deposit before you start, then on milestones or on delivery. Each invoice names the part it covers, and how much of the total is left.</p>
 
 <h2>Send it the day the work is done</h2>
-<p>The longer an invoice waits, the later it is paid, because the payment clock only starts when it arrives. Send a PDF, so the layout survives every email app, from the address the client knows. Put the invoice number and the amount in the subject line: “Invoice INV-0142, $2,320.50, due 14 November”.</p>
+<p>The longer an invoice waits, the later it’s paid, because the payment clock only starts when it arrives. Send a PDF, so the layout survives every email app, from the address the client knows. Put the invoice number and the amount in the subject line: “Invoice INV-0142, $2,320.50, due 14 November”.</p>
 
 <h2>Chase it politely, and on a schedule</h2>
 <p>A friendly reminder on the due date gets most late invoices paid. If a week passes, write again and ask whether anything is holding it up, which often turns up a missing purchase order or a wrong address. Keep each message short and attach the invoice every time, so nobody has to search for it. See <a href="/guides/how-to-follow-up-on-an-unpaid-invoice">How to follow up on an unpaid invoice</a> for a schedule and three emails you can copy.</p>
 
 <h2>Fixing a mistake</h2>
-<p>Do not edit an invoice the client already has. Issue a corrected invoice, or a credit note for the difference, so both sets of records match. Your accountant will thank you.</p>
+<p>Don’t edit an invoice the client already has. Issue a corrected invoice, or a credit note for the difference, so both sets of records match. Your accountant will thank you.</p>
 
 <h2>How Involets does it</h2>
-<p>In Involets you tick the unbilled hours on a project and each becomes a line at the project’s rate, with its date. Your tax, payment terms, invoice numbering and payment details are filled in, and you download a PDF with your logo. Once you have sent it from your own email you mark it sent; Involets then watches the due date and flags the invoice when it is overdue. A wrong invoice can be rolled back, which returns its hours to unbilled so you can make a corrected one. Involets does not email invoices or take payments: the invoice comes from you, and the money goes straight to you.</p>
+<p>In Involets you tick the unbilled hours on a project and each becomes a line at the project’s rate, with its date. Your tax, payment terms, invoice numbering and payment details are filled in, and you download a PDF with your logo. Once you’ve sent it from your own email, you mark it sent, and Involets watches the due date and flags the invoice when it is overdue. A wrong invoice can be rolled back, which returns its hours to unbilled so you can make a corrected one. Involets doesn’t email invoices or take payments: the invoice comes from you, and the money goes straight to you.</p>
 <p>See <a href="/features/invoicing">Invoicing</a>, or the help center’s <a href="/help/create-an-invoice">Create an invoice</a> and <a href="/help/invoice-numbers-and-due-dates">Invoice numbers and due dates</a>.</p>`,
   },
   {
@@ -76,22 +76,22 @@ const GUIDES = [
     icon: 'timer',
     tint: 'sage',
     body: `
-<p>Hours you do not record are hours you do not bill. Most freelancers who reconstruct their week from memory on a Friday undercount it, and the short tasks go first: the ten-minute call, the quick fix, the email that took half an hour. A simple routine fixes that.</p>
+<p>Hours you don’t record are hours you don’t bill. Most freelancers who reconstruct their week from memory on a Friday undercount it, and the short tasks go first: the ten-minute call, the quick fix, the email that took half an hour. A simple routine fixes that.</p>
 
 <h2>Agree what counts</h2>
-<p>Settle with each client what you charge for before you start. Calls and meetings? Revisions beyond the first round? Travel? Research? Writing it down once saves arguing about it on every invoice. See <a href="/guides/billable-vs-non-billable-hours">Billable and non-billable hours</a> for the usual grey areas.</p>
+<p>Before you start, settle with each client what you charge for: calls and meetings, revisions beyond the first round, travel, research. Write it down once and you won’t have to argue about it on every invoice. See <a href="/guides/billable-vs-non-billable-hours">Billable and non-billable hours</a> for the usual gray areas.</p>
 
 <h2>Start a timer when you start the work</h2>
-<p>A running timer is more accurate than any estimate made later. Start it when you open the task and stop it when you stop, including when you stop for lunch. If you forgot, add the time by hand as soon as you notice, on the day it happened, while you still remember it.</p>
+<p>A running timer is more accurate than any estimate made later. Start it when you open the task and stop it when you stop, including when you stop for lunch. If you forget, add the time by hand as soon as you notice, on the day it happened, while you still remember it.</p>
 
 <h2>One entry per task, named for the client</h2>
 <p>Write a short note the client would recognize: “Homepage copy rewrite” rather than “writing”. A day of short, named entries is easy to check and easy to bill. One eight-hour entry called “client work” is neither.</p>
 
 <h2>Mark each entry billable or not</h2>
-<p>Track the non-billable time too, and mark it. It is the only way to know how much of your week is client work, which is what your rate depends on. The <a href="/tools/hourly-rate-calculator">hourly rate calculator</a> shows how much that share moves the number.</p>
+<p>Track the non-billable time too, and mark it. It’s the only way to know how much of your week is client work, which is what your rate depends on. The <a href="/tools/hourly-rate-calculator">hourly rate calculator</a> shows how much that share moves the number.</p>
 
 <h2>Check the day before you close the laptop</h2>
-<p>Five minutes at the end of the day catches a timer left running over lunch, an entry on the wrong project, or a call you never recorded. Five minutes on a Friday afternoon cannot do the same for a whole week.</p>
+<p>Five minutes at the end of the day catches a timer left running over lunch, an entry on the wrong project, or a call you never recorded. Five minutes on a Friday afternoon can’t do the same for a whole week.</p>
 
 <h2>Decide on rounding, and say so</h2>
 <p>If you round time, agree it with the client and apply it the same way every time. <a href="/guides/rounding-time-for-billing">Rounding time for billing</a> covers the common rules and what they cost each side.</p>
@@ -107,8 +107,8 @@ const GUIDES = [
     slug: 'billable-vs-non-billable-hours',
     title: 'Billable and non-billable hours',
     seo: 'Billable vs non-billable hours, explained · Involets',
-    description: 'What counts as billable time, what does not, the gray areas to agree with clients, and how your billable share decides the rate you need to charge.',
-    summary: 'What counts, what does not, and why the share between them decides your rate.',
+    description: 'What counts as billable time, what doesn’t, the gray areas to agree with clients, and how your billable share decides the rate you need to charge.',
+    summary: 'What counts, what doesn’t, and why the share between them decides your rate.',
     icon: 'circle-dollar-sign',
     tint: 'butter',
     body: `
@@ -125,7 +125,7 @@ const GUIDES = [
 <h2>Usually not billable</h2>
 <ul>
   <li>Finding clients: pitching, proposals, networking.</li>
-  <li>Admin: invoicing, bookkeeping, email that is not about a project.</li>
+  <li>Admin: invoicing, bookkeeping, email that isn’t about a project.</li>
   <li>Learning and practice.</li>
   <li>Fixing your own mistakes.</li>
 </ul>
@@ -134,7 +134,7 @@ const GUIDES = [
 <p>Travel, onboarding calls, revision rounds beyond the agreed number, and time spent waiting on a client’s feedback are where disagreements start. None has a single right answer. Decide each one with the client before the project starts, and put it in the agreement.</p>
 
 <h2>Why the non-billable hours matter</h2>
-<p>Your rate has to pay for the whole week, including the hours no client pays for. Suppose you work 40 hours and 26 of them are billable: your billable share is 65%. If you need $6,900 a month and work 46 weeks a year, those 26 hours a week come to about 100 billable hours a month, so you need about $69 an hour. Price as if all 40 hours were billable and you would charge $45 and fall well short.</p>
+<p>Your rate has to pay for the whole week, including the hours no client pays for. Suppose you work 40 hours and 26 of them are billable: your billable share is 65%. If you need $6,900 a month and work 46 weeks a year, those 26 hours a week come to about 100 billable hours a month, so you need about $69 an hour. Price as if all 40 hours were billable and you’d charge $45 and fall well short.</p>
 <p>Try your own figures in the <a href="/tools/hourly-rate-calculator">hourly rate calculator</a>.</p>
 
 <h2>Watch the share over time</h2>
@@ -152,7 +152,7 @@ const GUIDES = [
     icon: 'clock',
     tint: 'sky',
     body: `
-<p>Rounding means recording time in fixed steps instead of to the minute. It makes invoices tidier and short tasks easier to price, but it moves money between you and your client, so it should be agreed and applied the same way every time.</p>
+<p>Rounding means recording time in fixed steps instead of to the minute. It makes invoices tidier and short tasks easier to price, but it moves money between you and your client, so agree it with them and apply it the same way every time.</p>
 
 <h2>The common increments</h2>
 <ul>
@@ -182,11 +182,11 @@ const GUIDES = [
     title: 'Your effective hourly rate',
     seo: 'Effective hourly rate: what you really earn · Involets',
     description: 'Your effective hourly rate is what you billed divided by the hours you worked. How to work it out, why fixed-price work hides it, and how to raise it.',
-    summary: 'What you really earn per hour, and why it is usually less than your quoted rate.',
+    summary: 'What you really earn per hour, and why it’s usually less than your quoted rate.',
     icon: 'chart-column',
     tint: 'coral',
     body: `
-<p>Your quoted rate is what you charge for an hour. Your effective hourly rate is what you actually earned for each hour you worked. The second is the one that pays the rent, and it is almost always lower.</p>
+<p>Your quoted rate is what you charge for an hour. Your effective hourly rate is what you actually earned for each hour you worked. The second is the one that pays the rent, and it’s almost always lower.</p>
 
 <h2>How to work it out</h2>
 <p>Divide what you billed in a period by the hours you worked in it, billable or not. If you billed $5,400 in a month and worked 120 hours, your effective rate is $45 an hour, whatever your quoted rate says.</p>
@@ -196,8 +196,8 @@ const GUIDES = [
 <p><strong>Hours you worked and did not bill.</strong> Unbilled revisions, calls you did not record, and admin all count as worked hours with nothing billed against them.</p>
 <p><strong>Discounts and write-offs.</strong> Every hour you take off an invoice lowers the rate for the rest.</p>
 
-<h2>Why it is worth knowing</h2>
-<p>Comparing the effective rate of each client and each kind of project shows which work pays and which only looks as if it does. A client at $70 an hour who generates hours of unpaid back-and-forth can pay less than one at $55 who does not.</p>
+<h2>Why it’s worth knowing</h2>
+<p>Comparing the effective rate of each client and each kind of project shows which work pays and which only looks as if it does. A client at $70 an hour who generates hours of unpaid back-and-forth can pay less than one at $55 who doesn’t.</p>
 
 <h2>How to raise it</h2>
 <ul>
@@ -220,7 +220,7 @@ const GUIDES = [
     icon: 'calendar-clock',
     tint: 'butter',
     body: `
-<p>Payment terms tell your client when an invoice must be paid. They are short, but they decide how long you wait for your money, so they are worth choosing on purpose rather than copying from the last invoice you saw.</p>
+<p>Payment terms tell your client when an invoice must be paid. They’re short, but they decide how long you wait for your money, so it’s worth choosing them on purpose rather than copying the last invoice you saw.</p>
 
 <h2>The common terms</h2>
 <ul>
@@ -239,7 +239,7 @@ const GUIDES = [
 <p>Write the due date as a date, not only as a term. “Due 14 November 2026 (Net 14)” leaves no room for doubt about when the clock started. Put it near the total, where the person paying will look, and add how to pay you right below it.</p>
 
 <h2>Deposits and milestones</h2>
-<p>For a large fixed-price project, terms alone are not enough. Ask for a deposit before you start, often 25 to 50%, and invoice the rest on agreed milestones or on delivery. Each of those invoices has its own terms.</p>
+<p>For a large fixed-price project, terms alone aren’t enough. Ask for a deposit before you start, often 25 to 50%, and invoice the rest on agreed milestones or on delivery. Each of those invoices has its own terms.</p>
 
 <h2>Late fees</h2>
 <p>Some freelancers add a late fee, such as a percentage each month an invoice is overdue. Whether you can charge one, and how much, depends on where you and your client are, and it should be in your agreement before it appears on an invoice. This guide is general advice, not legal advice.</p>
@@ -260,12 +260,12 @@ const GUIDES = [
     updated: ['2026-10-27', '27 October 2026'],
     title: 'How to follow up on an unpaid invoice',
     seo: 'How to follow up on an unpaid invoice, with templates · Involets',
-    description: 'When to chase a late invoice, what to say at each stage, three short email templates, and what to do when a client still does not pay. Polite, firm and specific.',
+    description: 'When to chase a late invoice, what to say at each stage, three short email templates, polite but firm, and what to do when a client still doesn’t pay.',
     summary: 'When to chase, what to say, and three emails you can copy.',
     icon: 'mail',
     tint: 'coral',
     body: `
-<p>Most late invoices are not refused, they are forgotten, lost in an inbox, or waiting for someone to approve them. A calm follow-up on a schedule gets most of them paid without anyone falling out.</p>
+<p>Clients rarely refuse to pay. Most late invoices have been forgotten, lost in an inbox, or left waiting for someone to approve them. A calm follow-up on a schedule gets most of them paid without anyone falling out.</p>
 
 <h2>Before it is late</h2>
 <p>Check the invoice went to the right person, with everything they asked for: the right company name, a purchase order number if they use them, and your payment details. A short note a few days before the due date (“Just checking this reached the right place”) catches most problems while there is still time.</p>
@@ -281,18 +281,18 @@ const GUIDES = [
 <h2>Three emails you can copy</h2>
 <h3>1. The friendly reminder</h3>
 <p><em>Subject: Invoice INV-0142, $1,200, due 14 November</em></p>
-<p>Hi Sam, a quick reminder that invoice INV-0142 for $1,200 was due on 14 November. I have attached it again in case it went astray. Payment details are on the invoice. Thanks!</p>
+<p>Hi Sam, a quick reminder that invoice INV-0142 for $1,200 was due on 14 November. I’ve attached it again in case it went astray. Payment details are on the invoice. Thanks!</p>
 <h3>2. The plain reminder</h3>
 <p><em>Subject: Invoice INV-0142 is now a week overdue</em></p>
 <p>Hi Sam, invoice INV-0142 for $1,200 is now a week past its due date of 14 November. Could you let me know when it will be paid, or whether anything is holding it up? The invoice is attached again.</p>
 <h3>3. The firm message</h3>
 <p><em>Subject: Overdue: invoice INV-0142, $1,200</em></p>
-<p>Hi Sam, invoice INV-0142 for $1,200 is now four weeks overdue. Please arrange payment by 19 December. If there is a problem with the invoice, tell me and I will help fix it. Until it is settled I will need to pause further work on the project.</p>
+<p>Hi Sam, invoice INV-0142 for $1,200 is now four weeks overdue. Please arrange payment by 19 December. If there is a problem with the invoice, tell me and I’ll help fix it. Until it’s settled, I’ll need to pause further work on the project.</p>
 
 <h2>Pick up the phone</h2>
 <p>If two emails have gone unanswered, call. A two-minute conversation often finds the real reason: the invoice is stuck with someone who left, or it needs a different format for their system.</p>
 
-<h2>If they still do not pay</h2>
+<h2>If they still don’t pay</h2>
 <p>Pausing work is usually the most effective step you control. After that, the options depend on where you and your client are: a formal letter of demand, a collection agency, or a small claims court. Keep every invoice, email and agreement; you will need them. This guide is general advice, not legal advice.</p>
 
 <h2>Make the next one easier</h2>
@@ -303,7 +303,7 @@ const GUIDES = [
 </ul>
 
 <h2>How Involets does it</h2>
-<p>Once you mark an invoice sent, Involets shows it as overdue once its due date passes, with the number of days late, and Overview and Invoices show what is overdue in total. The free Payment Reminders app in the desk’s App Store reads your unpaid invoices and offers wording pitched at how late each one is: gentle at three days, plainer at two weeks, firm at a month. You send the message yourself, from your own email. See <a href="/help/send-an-invoice-and-get-paid">Send an invoice and mark it paid</a>.</p>`,
+<p>Once you mark an invoice sent, Involets shows it as overdue when its due date passes, with the number of days late, and Overview and Invoices show what is overdue in total. The free Payment Reminders app in the desk’s App Store reads your unpaid invoices and offers wording pitched at how late each one is: gentle at three days, plainer at two weeks, firm at a month. You send the message yourself, from your own email. See <a href="/help/send-an-invoice-and-get-paid">Send an invoice and mark it paid</a>.</p>`,
   },
   {
     slug: 'hourly-vs-fixed-price',
@@ -311,7 +311,7 @@ const GUIDES = [
     title: 'Hourly or fixed price: how to choose',
     seo: 'Hourly vs fixed price: how freelancers should charge · Involets',
     description: 'When to charge by the hour and when to quote a fixed price, the risks of each, how to price a fixed bid from your tracked hours, and when a retainer fits better.',
-    summary: 'The trade-offs of each, and how to quote a fixed price you will not regret.',
+    summary: 'The trade-offs of each, and how to quote a fixed price you won’t regret.',
     icon: 'scale',
     tint: 'lavender',
     body: `
@@ -321,7 +321,7 @@ const GUIDES = [
 <ul>
   <li>The scope is unclear or likely to change, such as ongoing support, research or consulting.</li>
   <li>The client wants to direct the work as it goes.</li>
-  <li>You are new to this kind of work and do not yet know how long it takes.</li>
+  <li>You’re new to this kind of work and don’t yet know how long it takes.</li>
 </ul>
 <p>The downside: the client sees every hour, may question them, and you earn more only by working more.</p>
 
@@ -346,10 +346,10 @@ const GUIDES = [
 <p>A retainer is a set amount each week or month for an agreed amount of work or availability. It suits ongoing relationships, such as maintenance or a monthly content plan, and it makes your income predictable. Say what happens to unused hours and what it costs to go over.</p>
 
 <h2>Keep tracking time on fixed-price work</h2>
-<p>Even when you do not bill the hours, track them. It is the only way to know what a fixed price really paid, and the record you need to quote the next one well. See <a href="/guides/effective-hourly-rate">Your effective hourly rate</a>.</p>
+<p>Even when you don’t bill the hours, track them. It’s the only way to know what a fixed price really paid, and the record you need to quote the next one well. See <a href="/guides/effective-hourly-rate">Your effective hourly rate</a>.</p>
 
 <h2>How Involets does it</h2>
-<p>A project in Involets is hourly, fixed price or recurring. Hourly projects bill the time you tick. Fixed-price projects bill in parts and show what is left, and Involets will not let you bill more than the price. Recurring projects draft an invoice each week, month or few days. You can track time on any of them, and Reports show the effective hourly rate behind your fixed prices. See <a href="/features/clients-and-projects">Clients and projects</a>.</p>`,
+<p>A project in Involets is hourly, fixed price or recurring. Hourly projects bill the time you tick. Fixed-price projects bill in parts and show what is left, and Involets won’t let you bill more than the price. Recurring projects draft an invoice each week, month or few days. You can track time on any of them, and Reports show the effective hourly rate behind your fixed prices. See <a href="/features/clients-and-projects">Clients and projects</a>.</p>`,
   },
 ];
 
@@ -412,7 +412,7 @@ function guidesIndex() {
     <div style="max-width:52rem">
       <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon('book-open', 'style="width:14px;height:14px"')} Guides</span>
       <h1 class="display">Guides to billing your time</h1>
-      <p class="lede">Plain answers to the questions every freelancer has about tracking hours, setting a rate and getting invoices paid. Useful whether or not you use Involets.</p>
+      <p class="lede">Plain answers to the questions every freelancer has about tracking hours, setting a rate and getting invoices paid. They’re useful whether or not you use Involets.</p>
     </div>
   </div>
 </header>
