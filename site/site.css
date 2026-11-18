@@ -586,7 +586,7 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .pill { display: inline-block; padding: 2px 7px; border-radius: var(--radius-xs); font-style: normal; font-size: 9.5px; font-weight: var(--fw-semibold); letter-spacing: .06em; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
 .pill.late { color: var(--status-overdue); background: var(--status-overdue-surface); border-color: var(--status-overdue-edge); }
 .pill.sent { color: var(--p-blue-ink); background: var(--status-sent-surface); border-color: var(--status-sent-edge); } /* words black, the blue in the fill */
-.pill.paid { color: var(--status-paid); background: var(--status-paid-surface); border-color: var(--status-paid-edge); }
+.pill.paid { color: var(--p-black); background: var(--status-paid-surface); border-color: var(--status-paid-edge); } /* words black, the green in the fill */
 .pill.draft { color: var(--text-secondary); background: var(--surface-sunken); border-color: var(--border-subtle); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--status-running); flex: 0 0 auto; }
 

@@ -49,6 +49,15 @@
         ],
         "createdAt": "2026-11-16T05:32:40.176Z",
         "reason": "False positive in the static file scan: site.css lays a card's icon tile beside its heading with a :has() grid (November 2026 design pass), which the static scan cannot evaluate; the rendered-page scan finds 0 and the pages were checked at desktop and phone widths"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "public/ios.html"
+        ],
+        "createdAt": "2026-11-18T04:48:08.103Z",
+        "reason": "CLAUDE.md 'The marketing site': the product is drawn in HTML by site/mocks.mjs, so the drawn iPad's list and invoice panels sit inside its frame and panel by design (same exception as /extension and the feature pages)"
       }
     ]
   }
