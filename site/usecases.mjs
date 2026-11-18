@@ -21,17 +21,17 @@ const PAGES = {
     points: [
       ['timer', 'Track the hours as you work', 'One timer, started from the desk, the Chrome toolbar or your Mac’s menu bar. Forgot to start it? Type the time in afterwards and it lands on the right day.'],
       ['file-text', 'Invoice what you tracked', 'Tick the unbilled hours and each becomes a line at the project’s rate. Add your tax, your terms and how to pay you, and download a PDF with your logo.'],
-      ['folder-open', 'Hourly and fixed price', 'Bill a retainer by the hour and a website at a fixed price, side by side. Every project shows what is billed, unbilled and left.'],
-      ['chart-column', 'Know your real rate', 'Reports put what you billed next to the hours you worked, so you see your effective hourly rate, not just your quoted one.'],
+      ['folder-open', 'Hourly and fixed price', 'Bill a retainer by the hour and a website at a fixed price, side by side. Every project shows what’s billed, unbilled and left.'],
+      ['chart-column', 'Know your real rate', 'Reports put what you billed next to the hours you worked, so you can see your effective hourly rate as well as the one you quote.'],
     ],
     sections: [
-      ['Built for one person, not a company with parts switched off', 'Most invoicing software is made for an accounts department and sold to freelancers with half of it hidden. Involets starts from one person billing their own time: a timer, a timesheet, clients, projects, invoices and reports, laid out as a desk you arrange yourself. There is nothing to configure before the first hour is tracked.'],
-      ['Your client pays you, not us', 'Involets does not take payments or sit between you and your money. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives. Overdue invoices flag themselves.'],
-      ['When you start working with others', `If you take on a collaborator or grow into a small studio, the Company plan adds a shared company space for up to ${T.max} people for $${T.month} a month, not per person. Your personal space stays exactly as it is.`],
+      ['Made for one person billing their own time', 'Most invoicing software is made for an accounts department and sold to freelancers with half of it hidden. Involets starts from one person billing their own time: a timer, a timesheet, clients, projects, invoices and reports, laid out as a desk you arrange yourself. There’s nothing to configure before you track the first hour.'],
+      ['Your client pays you directly', 'Involets doesn’t take payments or sit between you and your money. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives. Overdue invoices flag themselves.'],
+      ['When you start working with others', `If you take on a collaborator or grow into a small studio, the Company plan adds a shared company space for up to ${T.max} people for $${T.month} a month, not per person. Your personal space stays just as it is.`],
     ],
     links: [['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/reports', 'Reports'], ['/help/getting-started', 'Getting started']],
     faq: [
-      { q: 'Is Involets free for freelancers?', a: '<p>Yes. The Personal plan is free, with every feature: unlimited projects, clients and invoices, reports, the Chrome extension and all thirty App Store apps. You never enter a card.</p>' },
+      { q: 'Is Involets free for freelancers?', a: '<p>Yes. The Personal plan is free, with every feature: unlimited projects, clients and invoices, reports, the Chrome extension and all thirty App Store apps. It never asks for a card.</p>' },
       { q: 'Can I put my own logo on invoices?', a: '<p>Yes. Your logo, colors and typeface go on every PDF. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
       { q: 'Does Involets send my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent. That keeps the invoice coming from you.</p>' },
     ],
@@ -45,9 +45,9 @@ const PAGES = {
     lede: `Put the studio’s clients, projects, time and invoices in one shared space. Everyone tracks against the same projects, every project has an owner, and $${T.month} a month covers up to ${T.max} people.`,
     plan: 'team',
     points: [
-      ['users', 'A shared company space', 'The studio’s work lives in one space everybody sees. No more collecting timesheets at the end of the month.'],
+      ['users', 'A shared company space', 'The studio’s work lives in one space everybody sees, so nobody has to collect timesheets at the end of the month.'],
       ['crown', 'An owner on every project', 'Pick the person a project belongs to. Everyone can still track time on it, and the owner’s name is on the project page.'],
-      ['clock', 'See who tracked what', 'Each entry in the studio’s timesheet carries the face of the person who tracked it, so the week reads at a glance.'],
+      ['clock', 'See who tracked what', 'Each entry in the studio’s timesheet carries the face of the person who tracked it, so you can read the week at a glance.'],
       ['file-text', 'Invoice everyone’s hours', 'Make an invoice from everybody’s tracked time with the studio’s own details, branding, payment methods and numbering.'],
     ],
     sections: [
@@ -58,7 +58,7 @@ const PAGES = {
     links: [['/features/companies', 'Companies'], ['/pricing', 'Pricing'], ['/help/start-a-company', 'Start a company'], ['/help/invite-people-to-your-company', 'Invite people']],
     faq: [
       { q: 'How much does it cost for a studio of ten?', a: `<p>$${T.month} a month, or $${T.year} a year. The price covers up to ${T.max} people in the company, not per person.</p>` },
-      { q: 'Can everyone in the company see everything?', a: '<p>Everyone in the company sees and can change its clients, projects, time and invoices. The owner and admins manage who is in it and edit the company’s details; members see those read-only.</p>' },
+      { q: 'Can everyone in the company see everything?', a: '<p>Everyone in the company sees and can change its clients, projects, time and invoices. The owner and admins manage who’s in it and edit the company’s details, and members see those read-only.</p>' },
       { q: 'What happens if someone leaves?', a: '<p>What they tracked and wrote stays with the company. See <a href="/help/leave-or-remove-company-members">Leave a company, or remove someone</a>.</p>' },
     ],
   },
@@ -78,14 +78,14 @@ const PAGES = {
     ],
     sections: [
       ['Time on the right day, always', 'Every entry has a date. Hours added on Thursday for Tuesday stay on Tuesday, in the timesheet, the weekly totals and on the invoice line, which matters when a client checks the dates.'],
-      ['Roll back a mistake', 'An invoice issued too early can be rolled back: its hours return to unbilled and you make a corrected one from them, without editing a sent document.'],
+      ['Roll back a mistake', 'If you issued an invoice too early, roll it back. Its hours return to unbilled and you make a corrected one from them, without editing a sent document.'],
       ['When you work with associates', `Consulting with associates? The Company plan gives you a shared space for up to ${T.max} people, owners on every engagement and invoices from everyone’s hours, for $${T.month} a month in all.`],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/features/clients-and-projects', 'Clients and projects'], ['/help/billable-time-and-rounding', 'Billable time'], ['/help/invoice-numbers-and-due-dates', 'Numbers and due dates']],
     faq: [
-      { q: 'Can I bill a fixed fee instead of hours?', a: '<p>Yes. Make the project fixed price and invoice it in parts; the project keeps track of what is left. See <a href="/help/create-a-project">Create a project</a>.</p>' },
+      { q: 'Can I bill a fixed fee instead of hours?', a: '<p>Yes. Make the project fixed price and invoice it in parts, and the project keeps track of what’s left. See <a href="/help/create-a-project">Create a project</a>.</p>' },
       { q: 'Can I round time to 15 minutes?', a: '<p>Yes, optionally, when the desk timer stops. Time you type yourself is never rounded. See <a href="/help/billable-time-and-rounding">Billable time and rounding</a>.</p>' },
-      { q: 'Is my client data private?', a: '<p>Yes. Involets shows no ads and sells nothing, and staff cannot read your work. Two-factor sign-in is one switch in Settings. See <a href="/features/security">Security and privacy</a>.</p>' },
+      { q: 'Is my client data private?', a: '<p>Yes. Involets shows no ads and sells nothing, and staff can’t read your work. Two-factor sign-in is one switch in Settings. See <a href="/features/security">Security and privacy</a>.</p>' },
     ],
   },
 
@@ -98,19 +98,19 @@ const PAGES = {
     plan: 'personal',
     points: [
       ['palette', 'Invoices in your own type', 'Your logo, an ink color and a choice of heading and body typefaces on every PDF. The invoice is the last thing a client sees from you.'],
-      ['folder-open', 'Fixed prices, billed in parts', 'Make a project fixed price and invoice it in parts: a deposit, a milestone, the balance. The project shows what is left to bill.'],
+      ['folder-open', 'Fixed prices, billed in parts', 'Make a project fixed price and invoice it in parts: a deposit, a milestone, the balance. The project shows what’s left to bill.'],
       ['timer', 'Revision rounds on the clock', 'Track each round as its own entry, so you can see when a project went past the rounds you quoted and bill the extra.'],
       ['chart-column', 'Learn what projects really take', 'Reports show the hours behind every fixed price, so the next quote starts from your own history.'],
     ],
     sections: [
       ['Quote from evidence', 'Most fixed prices are set from memory, and memory forgets the revisions. With every hour tracked against the project, you can see that the last three identity projects took 38, 52 and 44 hours, and quote the next one from that.'],
       ['A timer that stays out of the way', 'Start the timer from the desk, from Chrome’s toolbar while you work in a browser tool, or from your Mac’s menu bar, and get back to the work. Alt+Shift+T starts and stops it from any tab.'],
-      ['Clients pay you directly', 'Involets does not take payments. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives.'],
+      ['Clients pay you directly', 'Involets doesn’t take payments. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives.'],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/help/brand-your-invoices', 'Brand your invoices'], ['/features/clients-and-projects', 'Clients and projects'], ['/guides/effective-hourly-rate', 'Your effective hourly rate']],
     faq: [
       { q: 'Can I use my own fonts on invoices?', a: '<p>You choose from a set of heading and body typefaces, add your logo and pick an ink color, and every PDF follows. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
-      { q: 'How do I bill a deposit?', a: '<p>Make the project fixed price, then invoice the deposit as the first part. Later invoices bill the rest, and the project keeps track of what is left.</p>' },
+      { q: 'How do I bill a deposit?', a: '<p>Make the project fixed price, then invoice the deposit as the first part. Later invoices bill the rest, and the project keeps track of what’s left.</p>' },
       { q: 'Is it free for freelance designers?', a: '<p>Yes. Personal is free with every feature and no card. The Company plan is for studios, at $6 a month for up to 30 people.</p>' },
     ],
   },
@@ -123,20 +123,20 @@ const PAGES = {
     lede: 'Start the timer with a keyboard shortcut, track hours per task, and turn them into an invoice when the sprint ends. Free for one person; $6 a month when you work as a company.',
     plan: 'personal',
     points: [
-      ['keyboard', 'A shortcut, not a hunt', 'Alt+Shift+T opens the Chrome extension with the field focused, and the same keys stop a running timer.'],
+      ['keyboard', 'One shortcut', 'Alt+Shift+T opens the Chrome extension with the field focused, and the same keys stop a running timer.'],
       ['monitor', 'In the menu bar', 'The Mac menu bar app shows the running time next to your clock, with the week’s entries a click away.'],
       ['file-text', 'Invoices from the sprint', 'Tick the hours for the period and each becomes a line at the project’s rate, with its date and note.'],
-      ['download', 'Your data, as CSV', 'Export time entries, invoices, projects and clients whenever you want them. Nothing is locked in.'],
+      ['download', 'Your data, as CSV', 'Export time entries, invoices, projects and clients whenever you want them.'],
     ],
     sections: [
       ['Fixed bids, measured', 'A fixed bid that ran long is a pay cut nobody announced. Track the hours against the project and Reports show what the bid really paid per hour, so the next estimate is better than the last.'],
-      ['Offline is normal', 'The extension’s clock keeps going without a connection, and an entry made offline reaches the desk when you are back online.'],
-      ['Secure by default', 'Two-factor sign-in with any authenticator app, a list of every device signed in, and sign-ins that end after 90 days unused.'],
+      ['Offline is normal', 'The extension’s clock keeps going without a connection, and an entry made offline reaches the desk when you’re back online.'],
+      ['Secure by default', 'Two-factor sign-in works with any authenticator app, Settings lists every device that’s signed in, and a sign-in ends after 90 days unused.'],
     ],
     links: [['/extension', 'Chrome extension'], ['/features/time-tracking', 'Time tracking'], ['/features/security', 'Security'], ['/guides/how-to-track-billable-hours', 'Tracking billable hours']],
     faq: [
       { q: 'Is there a keyboard shortcut for the timer?', a: '<p>Yes. In Chrome, Alt+Shift+T opens the Involets extension with the field focused, and stops a running timer.</p>' },
-      { q: 'Does Involets integrate with GitHub or Jira?', a: '<p>No. Involets has no integrations; you track time against your own projects, and export everything as CSV.</p>' },
+      { q: 'Does Involets integrate with GitHub or Jira?', a: '<p>No. Involets has no integrations. You track time against your own projects and can export everything as CSV.</p>' },
       { q: 'Can I bill hourly and fixed-price work together?', a: '<p>Yes. Each project is hourly or fixed price, and they sit side by side with their own rates and totals.</p>' },
     ],
   },
@@ -151,13 +151,13 @@ const PAGES = {
     points: [
       ['pencil-line', 'Every piece, its own project', 'An article, a manuscript or a monthly retainer: each is a project with its own rate or fee.'],
       ['circle-dollar-sign', 'Fixed fee or hourly', 'Bill a commissioned piece at a fixed fee and an editing job by the hour, from the same desk.'],
-      ['clock', 'Short tasks count', 'A ten-minute fact check or a quick round of edits is worth recording. Round to 15 minutes if you have agreed it with the client.'],
-      ['file-text', 'Invoices that get paid', 'Your tax, terms and payment details on every invoice, and overdue ones flag themselves.'],
+      ['clock', 'Short tasks count', 'A ten-minute fact check or a quick round of edits is worth recording. Round to 15 minutes if you’ve agreed it with the client.'],
+      ['file-text', 'Your terms on every invoice', 'Your tax, terms and payment details go on every invoice, and overdue ones flag themselves.'],
     ],
     sections: [
       ['See what a word rate really pays', 'If you quote per word, put the total on a fixed-price project and track the hours. Reports then show what the piece paid per hour, which is how you know whether that rate is worth taking again.'],
       ['Clients in other countries', 'Each invoice can be in its own currency, chosen from every ISO 4217 code, and Reports state mixed currencies in the one you pick.'],
-      ['Nothing between you and your editor', 'Involets does not email invoices or take payments. The invoice comes from you, and the money goes straight to you.'],
+      ['Nothing between you and your editor', 'Involets doesn’t email invoices or take payments. The invoice comes from you, and the money goes straight to you.'],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/guides/rounding-time-for-billing', 'Rounding time'], ['/guides/how-to-invoice-as-a-freelancer', 'How to invoice'], ['/tools/hourly-rate-calculator', 'Rate calculator']],
     faq: [

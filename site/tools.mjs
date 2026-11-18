@@ -18,10 +18,10 @@ export function rateFor(v) {
 }
 
 const FAQ = [
-  { q: 'How do I work out my freelance hourly rate?', a: '<p>Add the income you want each month to your business costs, then divide by the hours you can actually bill in a month. Billable hours are your working hours, times the share of them that is client work, times the weeks you work in a year, divided by twelve. Round the answer up.</p>' },
+  { q: 'How do I work out my freelance hourly rate?', a: '<p>Add the income you want each month to your business costs, then divide by the hours you can actually bill in a month. Billable hours are your working hours, times the share of them that’s client work, times the weeks you work in a year, divided by twelve. Round the answer up.</p>' },
   { q: 'What share of my hours can I bill?', a: '<p>Fewer than you think. Admin, pitching, email, invoicing and learning are work, but no client pays for them. Many freelancers bill between half and three quarters of their working week. Track a fortnight honestly, mark each entry billable or not, and use your own number.</p>' },
   { q: 'Should the income figure be before or after tax?', a: '<p>Before tax and after business costs: the money you want to pay yourself. Business costs go in their own box, so software, equipment, insurance and accounting fees are covered by the rate too.</p>' },
-  { q: 'Why round up to the nearest five?', a: '<p>A rate of $57.43 looks worked out to the cent, and it is. Clients read $60 as a price. Rounding up also leaves a small margin for the weeks that go worse than planned.</p>' },
+  { q: 'Why round up to the nearest five?', a: '<p>A rate of $57.43 looks worked out to the cent, and it was. Clients read $60 as a price. Rounding up also leaves a small margin for the weeks that go worse than planned.</p>' },
   { q: 'How do I check what I actually earn per hour?', a: '<p>Track your time and compare it with what you billed. In Involets, Reports shows your effective hourly rate: billed income divided by tracked hours, so fixed-price work and unbilled time show what they really paid. See <a href="/help/reports-explained">Reports, explained</a>.</p>' },
 ];
 
@@ -45,7 +45,7 @@ function rateCalculator() {
     <div style="max-width:52rem">
       <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon('calculator', 'style="width:14px;height:14px"')} Free tool</span>
       <h1 class="display">Freelance hourly rate calculator</h1>
-      <p class="lede">Put in the income you want, your costs and the hours you can really bill, and see the rate that pays for all three. No account, nothing saved.</p>
+      <p class="lede">Put in the income you want, your costs and the hours you can really bill, and see the rate that pays for all three. You don’t need an account, and nothing is saved.</p>
     </div>
   </div>
 </header>
@@ -88,15 +88,15 @@ function rateCalculator() {
         <h2>How the rate is worked out</h2>
         <p>The calculator divides what you need each month by the hours you can bill each month.</p>
         <p><strong>What you need</strong> is the income you want to pay yourself plus your business costs.</p>
-        <p><strong>Billable hours a month</strong> are your working hours each week, times the share you can bill, times the weeks you work in a year, divided by twelve. With the figures above that is 32 hours, times 65%, times 46 weeks, divided by 12: about ${r.billableHours.toFixed(0)} hours a month.</p>
+        <p><strong>Billable hours a month</strong> are your working hours each week, times the share you can bill, times the weeks you work in a year, divided by twelve. With the figures above, that’s 32 hours, times 65%, times 46 weeks, divided by 12: about ${r.billableHours.toFixed(0)} hours a month.</p>
         <p>$${(DEFAULTS.income + DEFAULTS.expenses).toLocaleString('en-US')} divided by ${r.billableHours.toFixed(1)} hours is $${r.target.toFixed(2)}, which rounds up to $${r.rounded}.</p>
         <h2>The number most people get wrong</h2>
-        <p>It is the share of hours you can bill. A 40-hour week with 15 hours of admin and pitching is a 25-hour week to a client, and pricing as if it were 40 leaves a gap that no amount of work closes. The quickest way to find your real share is to track a couple of weeks and mark each entry billable or not.</p>
+        <p>It’s the share of hours you can bill. A 40-hour week with 15 hours of admin and pitching is a 25-hour week to a client, and pricing as if it were 40 leaves a gap that no amount of work closes. The quickest way to find your real share is to track a couple of weeks and mark each entry billable or not.</p>
         <p>Read more in <a href="/guides/how-to-track-billable-hours">How to track billable hours</a> and <a href="/guides/billable-vs-non-billable-hours">Billable and non-billable hours</a>.</p>
       </div>
       <div class="card" style="padding:var(--space-7)">
         <h2 class="h3" style="margin-top:var(--space-3)">See what you really earn per hour</h2>
-        <p style="margin-top:var(--space-3)">Involets tracks your time, turns it into invoices, and shows your effective hourly rate: what you billed divided by the hours you worked. The same calculator is in its App Store, next to your real projects. Free for one person.</p>
+        <p style="margin-top:var(--space-3)">Involets tracks your time, turns it into invoices, and shows your effective hourly rate: what you billed divided by the hours you worked. The same calculator is in its App Store, next to your real projects, and it’s all free for one person.</p>
         <div class="btn-row" style="margin-top:var(--space-5)">
           <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
           <a class="btn btn-paper" href="/features/reports">Reports</a>
