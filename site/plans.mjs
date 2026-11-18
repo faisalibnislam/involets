@@ -18,7 +18,7 @@ export function planCards({ compact = false } = {}) {
     'Unlimited projects, clients and invoices',
     'PDF invoices with your brand',
     'Reports on what you earned',
-    'The Chrome extension and the Mac app',
+    'The iPhone, iPad, Mac and Chrome apps',
     'All thirty App Store apps',
   ];
   const teamList = [
@@ -81,7 +81,7 @@ const ROWS = [
     ['Your personal space alongside each company’s', true, true],
   ]],
   ['Everywhere else', [
-    ['Chrome extension and Mac app timer', true, true, 'In your personal space or a company’s.'],
+    ['iPhone, iPad, Mac and Chrome apps', true, true, 'In your personal space or a company’s.'],
     ['All thirty App Store apps', true, true],
     ['Two-factor sign-in, device list and CSV export', true, true],
     ['Help from a person', true, true],

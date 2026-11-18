@@ -468,6 +468,58 @@ export function macMock() {
 </div>`;
 }
 
+/* The iPhone and iPad app (ios/), drawn: not the desk in Safari but the
+   native app's home screen, as ios/App/Shell/Shell.swift lays it out (the
+   pill bar, the greeting, the timer card and a fixed grid of eight apps),
+   and on an iPad an app open full screen under its own bar, the list beside
+   the open record. Same frame and scale as phoneMock (.pm-*). */
+const IOS_APPS = [
+  ['dashboard', 'Overview'], ['time', 'Timesheet'], ['projects', 'Projects'], ['clients', 'Clients'],
+  ['invoices', 'Invoices'], ['reports', 'Reports'], ['trash', 'Trash'], ['settings', 'Account'],
+];
+export function iosPhoneMock() {
+  return `<div class="pm-device" aria-hidden="true"><div class="pm-screen"><div class="pm-in">
+  <div class="pm-status"><b>9:41</b><i class="pm-island"></i><span>${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div>
+  <div class="pm-bar"><span class="pm-space">${icon('user')}Personal${icon('chevrons-up-down')}</span>${face('Mira', 'pm-face')}</div>
+  <div class="pm-hello"><small>Friday 2 October</small><p class="mh">Good afternoon, Mira</p></div>
+  <div class="pm-timer">
+    <small><i></i>Running</small>
+    <div class="pm-clock"><b data-tick="8220" data-format="hm">2:17</b><span class="pm-stop"><i></i></span></div>
+    <span class="pm-what">Website Rewrite</span>
+    <div class="pm-foot"><span>${icon('plus')}Add time</span><span>${icon('clock')}Timesheet</span></div>
+  </div>
+  <div class="pm-grid">${IOS_APPS.map(([k, label]) => `<span>${iconSvg(k, 60)}<small>${label}</small></span>`).join('')}</div>
+</div></div></div>`;
+}
+
+export function iosPadMock() {
+  const row = (no, client, amt, pill, label, on) => `<div class="ip-row${on ? ' on' : ''}"><span><b>${no}</b><small>${client}</small></span><span><em>${amt}</em><i class="pill ${pill}">${label}</i></span></div>`;
+  const line = (what, when, hrs, amt) => `<div class="ip-line"><span><b>${what}</b><small>${when}</small></span><span>${hrs}</span><span>${amt}</span></div>`;
+  return `<div class="ip-device" aria-hidden="true"><div class="ip-screen"><div class="ip-in">
+  <div class="ip-status"><b>9:41</b><span>${icon('wifi')}${icon('battery-full')}</span></div>
+  <div class="ip-bar"><span>${icon('chevron-left')}Back</span><b>Invoices</b><span>${icon('house')}Home</span></div>
+  <div class="ip-split">
+    <div class="ip-list">
+      <div class="ps-chips"><span class="on">All</span><span>Drafts</span><span>Sent</span><span>Paid</span></div>
+      ${row('INV-0143', 'Palewood Press', '$412.50', 'draft', 'Draft')}
+      ${row('INV-0142', 'Northgate Clinic', '$2,320.50', 'late', '6 days late', true)}
+      ${row('INV-0141', 'Foldwell Logistics', '$2,380.00', 'sent', 'Sent')}
+      ${row('INV-0140', 'Palewood Press', '$1,359.58', 'paid', 'Paid')}
+      ${row('INV-0139', 'Ardley Foundation', '$880.00', 'sent', 'Sent')}
+    </div>
+    <div class="ip-doc">
+      <div class="ip-doc-head"><span><small>Northgate Clinic</small><b>INV-0142</b></span><i class="pill late">6 days late</i></div>
+      <div class="ip-dates"><span><small>Issued</small>14 Sep</span><span><small>Due</small>28 Sep</span><span><small>Contact</small>Mira Okafor</span></div>
+      ${line('Homepage copy rewrite', 'Mon 7 Sep', '6h 30m', '$487.50')}
+      ${line('Service pages, first draft', 'Wed 9 Sep', '11h 15m', '$843.75')}
+      ${line('Revisions after review', 'Fri 11 Sep', '8h 40m', '$650.00')}
+      <div class="ip-total"><span>Total, with 20% VAT</span><b>$2,320.50</b></div>
+      <div class="ip-actions"><span class="ip-btn">${icon('share')}Share PDF</span><span class="ip-btn dark">${icon('check')}Mark paid</span></div>
+    </div>
+  </div>
+</div></div></div>`;
+}
+
 /* Beyond the browser tab, as one scene: a Mac on the meadow, a browser with
    the extension's popup open under its toolbar button, and the menu bar app
    dropped down under its own clock. Every clock is the same [data-tick], so

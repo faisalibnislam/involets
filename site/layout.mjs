@@ -20,6 +20,12 @@ export const SIGNUP = '/app?signup';  /* the sign-in screen opens on its sign-up
 /* The extension's Chrome Web Store page (published October 2026). The desk
    keeps its own copy of this address in involets-desktop.jsx (CHROME_STORE). */
 export const CHROME_STORE = 'https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma';
+/* The iPhone and iPad app's App Store page. PLACEHOLDER until the listing is
+   public (the app is on TestFlight, bundle com.airlystudio.involets): put the
+   real apps.apple.com address here, and in APP_STORE in involets-desktop.jsx,
+   and nothing else changes. /ios, the Download menu, the footer and every
+   page that names the app link through this. */
+export const APP_STORE = 'https://apps.apple.com/app/involets/id0000000000';
 export const SIGNIN = '/app';
 
 export const esc = (s) => String(s)
@@ -61,7 +67,7 @@ export const APP_LD = {
   name: 'Involets',
   applicationCategory: 'BusinessApplication',
   applicationSubCategory: 'Invoicing and time tracking',
-  operatingSystem: 'Web browser, macOS, Chrome',
+  operatingSystem: 'Web browser, iOS, iPadOS, macOS, Chrome',
   url: 'https://www.involets.com/',
   description: 'A free invoicing app and time tracker for freelancers and small businesses: track hours, bill hourly, fixed-price and recurring projects, and download branded PDF invoices in any currency.',
   publisher: { '@id': 'https://www.involets.com/#org' },
@@ -70,6 +76,7 @@ export const APP_LD = {
     'Branded PDF invoices in any currency',
     'Recurring invoices',
     'Time tracker with timesheet',
+    'iPhone and iPad app',
     'Chrome extension and Mac menu bar timer',
     'Reports with effective hourly rate',
     'Shared company spaces for up to 30 people',
@@ -153,8 +160,12 @@ function nav(route) {
         <li><a href="/pricing"${here('/pricing')}>Pricing</a></li>
         <li>
           <details data-menu>
-            <summary${route === '/extension' || route === '/mac' ? ' aria-current="page"' : ''}>Download ${icon('chevron-down')}</summary>
+            <summary${route === '/extension' || route === '/mac' || route === '/ios' ? ' aria-current="page"' : ''}>Download ${icon('chevron-down')}</summary>
             <div class="menu-panel menu-panel-apps">
+              <a href="/ios">
+                <span class="icon-tile tint-butter" style="width:36px;height:36px;margin:0;border-radius:10px">${icon('smartphone', 'style="width:18px;height:18px"')}</span>
+                <span><b>Involets for iPhone and iPad</b><small>The timer and your invoices, in your pocket</small></span>
+              </a>
               <a href="/mac">
                 <span class="icon-tile tint-sky" style="width:36px;height:36px;margin:0;border-radius:10px">${icon('laptop', 'style="width:18px;height:18px"')}</span>
                 <span><b>Involets for Mac</b><small>The timer in your menu bar</small></span>
@@ -179,8 +190,9 @@ function nav(route) {
             <div class="eyebrow label">Involets</div>
             <a href="/features/companies">Companies</a>
             <a href="/pricing">Pricing</a>
-            <a href="/extension">Chrome extension</a>
+            <a href="/ios">iPhone and iPad app</a>
             <a href="/mac">Mac app</a>
+            <a href="/extension">Chrome extension</a>
             <a href="/help">Help center</a>
             <a href="${SIGNIN}" data-auth="signin">Log in</a>
             <a class="btn btn-primary" href="${SIGNUP}" data-auth="signup">Start free</a>
@@ -205,7 +217,7 @@ function footer() {
       <div>
         <a href="/" aria-label="Involets home"><img class="logo" src="/app/logo/involets-full.svg" alt="Involets" width="110" height="22" loading="lazy"></a>
         <p class="footer-blurb">Time tracking and invoicing for freelancers and small companies. Free for personal use; the Company plan is $6 a month, not per person.</p>
-      </div>${col('Product', [['/features', 'All features'], ['/invoicing-app', 'Invoicing app'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.slice(0, 3).map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name]), ['/compare', 'All comparisons']])}${col('Help', [['/help', 'Help center'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
+      </div>${col('Product', [['/features', 'All features'], ['/invoicing-app', 'Invoicing app'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/ios', 'iPhone and iPad app'], ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.slice(0, 3).map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name]), ['/compare', 'All comparisons']])}${col('Help', [['/help', 'Help center'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
       <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version ${VERSION}</span>

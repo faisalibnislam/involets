@@ -3,10 +3,10 @@
  * Every step names a control by the words on it in the desk, so an article
  * can be followed with the desk open beside it. When the desk's wording
  * changes, change it here too. Things the desk does not do yet are left out
- * rather than described: no emailing invoices, no closing an account from
- * Settings, no timer on the phone.
+ * rather than described: no emailing invoices, no payments taken. The iPhone
+ * and iPad app's App Store address is APP_STORE in layout.mjs.
  */
-import { page, icon, arrow, crumbs, crumbsLd, esc, SITE, SIGNUP, CHROME_STORE } from './layout.mjs';
+import { page, icon, arrow, crumbs, crumbsLd, esc, SITE, SIGNUP, CHROME_STORE, APP_STORE } from './layout.mjs';
 
 export const TOPICS = [
   { id: 'start', name: 'Getting started', icon: 'sparkles', tint: 'sky', blurb: 'Your account, the desk and where to ask' },
@@ -14,7 +14,7 @@ export const TOPICS = [
   { id: 'projects', name: 'Projects and clients', icon: 'folder-open', tint: 'lavender', blurb: 'Setting them up, archiving and the Trash' },
   { id: 'invoices', name: 'Invoices', icon: 'file-text', tint: 'peach', blurb: 'Creating, sending, getting paid and branding' },
   { id: 'data', name: 'Reports and your data', icon: 'chart-column', tint: 'coral', blurb: 'Reading reports and exporting everything' },
-  { id: 'apps', name: 'Apps and the extension', icon: 'store', tint: 'butter', blurb: 'The App Store and the Chrome extension' },
+  { id: 'apps', name: 'Apps and the extension', icon: 'store', tint: 'butter', blurb: 'The App Store, the iPhone, iPad and Mac apps, and the Chrome extension' },
   { id: 'account', name: 'Account and security', icon: 'shield-check', tint: 'cream', blurb: 'Two-factor, devices, email and password' },
   { id: 'companies', name: 'Companies and billing', icon: 'building-2', tint: 'sky', blurb: 'The Company plan, company details, inviting people and billing' },
 ];
@@ -98,7 +98,7 @@ export const ARTICLES = [
     summary: 'Where the timer lives, what happens when you start a second one, and how resuming works.',
     keywords: 'timer start stop resume play pause running clock track',
     body: `
-<p>One timer runs at a time across your whole account: on the desk, in the Chrome extension, in the Mac app and on any other browser you are signed in on. Starting a new one stops the one that was running and keeps its time.</p>
+<p>One timer runs at a time across your whole account: on the desk, in the iPhone and iPad app, in the Chrome extension, in the Mac app and on any other browser you are signed in on. Starting a new one stops the one that was running and keeps its time.</p>
 <h2>Start it</h2>
 <ul>
   <li>Click the time in the menu bar at the top of the desk. Its panel lists the week's work: press play on a row to pick it up again, or start something new from the same panel.</li>
@@ -106,10 +106,11 @@ export const ARTICLES = [
   <li>Press play on any entry in the Timesheet (see below).</li>
   <li>From any tab in Chrome, use the <a href="/help/use-the-chrome-extension">extension</a>.</li>
   <li>From your Mac's menu bar, use the <a href="/help/use-the-mac-app">Mac app</a>.</li>
+  <li>From your iPhone or iPad, use the <a href="/help/use-the-iphone-and-ipad-app">Involets app</a>, or the timer on your lock screen while it runs.</li>
 </ul>
 <p>The timer needs an hourly project to count against. Fixed-price projects are billed by amount, so they do not appear in the timer's list. If you have no projects yet, the desk asks you to make one first.</p>
 <h2>Stop it</h2>
-<p>Press stop on the timer widget, in the menu bar's timer panel, in the extension or in the Mac app. The minutes are added to the entry, which stays under its project as unbilled time until you invoice it.</p>
+<p>Press stop on the timer widget, in the menu bar's timer panel, in the extension, in the Mac app or in the iPhone and iPad app. The minutes are added to the entry, which stays under its project as unbilled time until you invoice it.</p>
 <h2>Resume an entry</h2>
 <p>Every entry in the Timesheet has a play button.</p>
 <ul>
@@ -417,7 +418,7 @@ export const ARTICLES = [
     body: `
 <p>Involets has two plans. Your plan is shown in ${path('Settings', 'Plan')}, in your personal space.</p>
 <h2>Personal: free</h2>
-<p>Personal is everything Involets does, for you on your own: the timer and timesheet, unlimited projects, clients and invoices, branded PDF invoices, reports, the Chrome extension and the Mac app, and all thirty App Store apps. It costs nothing and never asks for a card.</p>
+<p>Personal is everything Involets does, for you on your own: the timer and timesheet, unlimited projects, clients and invoices, branded PDF invoices, reports, the iPhone and iPad app, the Mac app and the Chrome extension, and all thirty App Store apps. It costs nothing and never asks for a card.</p>
 <h2>Company: $6 a month, or $60 a year</h2>
 <p>Company adds companies: shared spaces for up to 30 people each. A company's clients, projects, time and invoices live in its space, every project can have an owner from the company, and you can see who tracked which time. Each company has its own details, invoice branding, payment methods and numbering.</p>
 <ul>
@@ -523,7 +524,7 @@ export const ARTICLES = [
   <li>Your desk: windows, dock, widgets, wallpaper and installed apps.</li>
   <li>Your profile, your sign-in and your security settings.</li>
 </ul>
-<p>The desk remembers the space you were in and opens on it next time. The Chrome extension and the Mac app have their own switcher, under their head: choose a company there to track time against its projects.</p>`,
+<p>The desk remembers the space you were in and opens on it next time. The iPhone and iPad app, the Chrome extension and the Mac app have their own switcher: choose a company there to track time against its projects.</p>`,
   },
   {
     meta: 'Owner, admin and member: who can invite people, remove them, change roles and edit the details of an Involets company, and what every member can do.', slug: 'company-roles', topic: 'companies',
@@ -629,6 +630,37 @@ export const ARTICLES = [
 </ul>`,
   },
   {
+    slug: 'use-the-iphone-and-ipad-app', topic: 'apps',
+    title: 'Install and use the iPhone and iPad app',
+    summary: 'Get Involets from the App Store, sign in, and track time and send invoices from your phone or tablet.',
+    keywords: 'iphone ipad ios ipados app store mobile phone tablet install timer live activity lock screen widget reminders offline',
+    meta: 'Install Involets on your iPhone or iPad, sign in, and use the timer, the lock screen Live Activity, the home screen widget, invoices and reports.',
+    body: `
+<p>The iPhone and iPad app holds the desk's core: Overview, Timesheet, Projects, Clients, Invoices, Reports, Trash and Account. It works on the same account and the same records as your desk. It runs on iOS 26 and iPadOS 26 or later.</p>
+<h2>Install it</h2>
+<ol>
+  <li>Get Involets from the <a href="${APP_STORE}">App Store</a>, or from the <a href="/ios">iPhone and iPad app page</a> on your phone.</li>
+  <li>Open it and sign in with your email and password, or press ${ui('Continue with Apple')} or ${ui('Continue with Google')}. On an account with two-factor, enter the code from your authenticator app.</li>
+</ol>
+<h2>The home screen</h2>
+<p>The bar at the top holds the space switcher and your picture, which opens Account, Open the desk and Sign out. Under it are the timer card and the eight apps. Each app opens full screen, with ${ui('Back')} and ${ui('Home')} in its bar.</p>
+<h2>Track time</h2>
+<ul>
+  <li>Press start on the timer card, or ${ui('Add time')} to file time you have already worked. Only hourly projects are offered, as on the desk.</li>
+  <li>While the timer runs, a Live Activity shows it on the lock screen, with a stop button.</li>
+  <li>Add the Involets widget to your home screen for today's total and one button to start or stop.</li>
+  <li>Without a connection the timer keeps working. Starts and stops are kept and sent in order when you are back online; everything else shows what it last loaded.</li>
+</ul>
+<h2>Invoices and reports</h2>
+<p>In ${ui('Invoices')}, make an invoice, mark it sent or paid, roll it back, and share its PDF. ${ui('Reports')} shows the week, month, quarter or year by project or by client. On an iPad, the list sits beside the invoice, day or project you open.</p>
+<h2>Reminders</h2>
+<p>In ${ui('Account')}, turn on a daily reminder to track your time, a note when the timer has run for a number of hours, and a reminder two days before a sent invoice is due. Reminders are kept on the device.</p>
+<h2>What stays on the desk</h2>
+<p>Search, Brand, Support, the App Store and the rest of Settings are on the desk. Account links to them, and they open in your browser.</p>
+<h2>Personal or a company</h2>
+<p>Switch spaces from the top of the home screen. In a company's space, Projects, Clients, Invoices and Reports share one member picker, as on the desk. A company whose plan has ended is read-only.</p>`,
+  },
+  {
     slug: 'use-the-mac-app', topic: 'apps',
     title: 'Install and use the Mac app',
     summary: 'Put the timer in your Mac menu bar, connect it to your desk, and keep it open while you work.',
@@ -687,7 +719,7 @@ export const ARTICLES = [
 <p>Press ${ui('Turn it off')} in the same place and confirm.</p>`,
   },
   {
-    meta: 'See every browser, Chrome extension and Mac app signed in to your Involets account, roughly where each one is, and sign any of them out from Settings.', slug: 'devices-and-signing-out', topic: 'account',
+    meta: 'See every browser and app signed in to your Involets account, from the iPhone and iPad app to the Chrome extension and the Mac app, roughly where each one is, and sign any of them out from Settings.', slug: 'devices-and-signing-out', topic: 'account',
     title: 'See your devices and sign them out',
     summary: 'Check where you are signed in and end any of those sign-ins.',
     keywords: 'devices sessions signed in sign out log out everywhere browser lost stolen',
@@ -728,7 +760,7 @@ export const ARTICLES = [
   <li>If two-factor is on, enter a code from your authenticator app.</li>
   <li>Press ${ui('Delete my account')}.</li>
 </ol>
-<p>Every sign-in ends straight away, including the Chrome extension and the Mac app, and Involets sends a last email to say it is done.</p>`,
+<p>Every sign-in ends straight away, including the iPhone and iPad app, the Chrome extension and the Mac app, and Involets sends a last email to say it is done.</p>`,
   },
   {
     meta: 'Forgot your Involets password? Ask for an 8-digit code by email on the sign-in screen, type it in, and choose a new password. It takes about a minute.', slug: 'reset-your-password', topic: 'account',
@@ -805,7 +837,7 @@ function index() {
     html: page({
       route,
       title: 'Help center: time tracking, invoicing and companies · Involets',
-      description: 'Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the Chrome extension and two-factor.',
+      description: 'Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the iPhone, iPad, Mac and Chrome apps, and two-factor.',
       ld: [crumbsLd(trail)],
       body,
     }),

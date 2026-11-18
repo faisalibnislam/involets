@@ -5,7 +5,7 @@
  *
  * Same rule as every page: only what the desk does today.
  */
-import { PLANS, CHROME_STORE, SITE } from './layout.mjs';
+import { PLANS, CHROME_STORE, APP_STORE, SITE } from './layout.mjs';
 
 const T = PLANS.team;
 
@@ -16,7 +16,7 @@ const INTRO = `# Involets
 Key facts:
 
 - Price: Personal is free with no limit on clients, projects or invoices. Company is $${T.month} a month or $${T.year} a year, one price for up to ${T.max} people, not per user.
-- Where it runs: in the browser (drawn as a desktop of windows, a dock and widgets, and laid out for phones), a Chrome extension (${CHROME_STORE}) and a Mac menu bar app.
+- Where it runs: in the browser (drawn as a desktop of windows, a dock and widgets, and laid out for phones), an iPhone and iPad app (${APP_STORE}), a Mac menu bar app and a Chrome extension (${CHROME_STORE}).
 - What it does not do: it does not email invoices to clients or take card payments. You download the PDF, send it yourself, and the client pays you directly by the method printed on the invoice (bank transfer, PayPal, Wise, or a Stripe or Payoneer link). It has no integrations with accounting software yet, and no importer from other tools.
 - Good alternative to: Harvest, Toggl Track, Clockify, FreshBooks, Wave, Invoice Ninja, Zoho Invoice and Bonsai, for people who want time tracking and invoicing together without a per-seat price.
 - Support: support@involets.com.
@@ -24,7 +24,7 @@ Key facts:
 
 /* Sections in the order they are listed, each a test on the route. */
 const SECTIONS = [
-  ['Product', (r) => r === '/' || r === '/features' || r.startsWith('/features/') || r === '/invoicing-app' || r === '/mac' || r === '/extension'],
+  ['Product', (r) => r === '/' || r === '/features' || r.startsWith('/features/') || r === '/invoicing-app' || r === '/mac' || r === '/ios' || r === '/extension'],
   ['Pricing', (r) => r === '/pricing'],
   ['Comparisons', (r) => r === '/compare' || r.startsWith('/compare/')],
   ['Who it is for', (r) => r.startsWith('/for/')],

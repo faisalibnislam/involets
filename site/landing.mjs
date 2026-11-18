@@ -14,7 +14,7 @@ const T = PLANS.team;
 
 const STEPS = [
   ['Add a client and a project', 'Give the project an hourly rate, a fixed price or a recurring amount.'],
-  ['Track the work', 'Run the timer from the desk, the Chrome toolbar or your Mac’s menu bar, or type the hours in afterwards.'],
+  ['Track the work', 'Run the timer from the desk, your iPhone, the Chrome toolbar or your Mac’s menu bar, or type the hours in afterwards.'],
   ['Make the invoice', 'Tick the hours to bill, or bill part of a fixed price. Each becomes a line with your rate, and your tax is added with one switch.'],
   ['Download and send it', 'Download a PDF with your logo and your payment details, send it from your own email, and mark it sent.'],
   ['Mark it paid', 'When the money arrives, mark it paid. An unpaid invoice past its due date is flagged as overdue.'],
@@ -48,7 +48,7 @@ const FAQ = [
   { q: 'Can I send invoices from Involets?', a: '<p>You download the PDF and send it from your own email, then mark it sent. Involets doesn’t email invoices for you, so every invoice comes from your own address.</p>' },
   { q: 'How do clients pay?', a: '<p>Directly to you, by whatever you print on the invoice: bank details, PayPal, Wise, or a Stripe or Payoneer link. Involets never handles the money and takes no fee. See <a href="/help/payment-details">Tell clients how to pay you</a>.</p>' },
   { q: 'Can I invoice in euros, pounds or any other currency?', a: '<p>Yes. Each invoice has its own currency, from every ISO 4217 code, and your tax can be called VAT, GST or sales tax.</p>' },
-  { q: 'Does it work on my phone?', a: '<p>Yes, in your phone’s browser. You can add time, make invoices and mark them paid there. There’s no app in the phone app stores yet.</p>' },
+  { q: 'Does it work on my phone?', a: '<p>Yes. Involets has an app for iPhone and iPad on the App Store, where you can track time, make invoices and mark them paid. On other phones, the desk works in the browser.</p>' },
   { q: 'Is it good for a small business with a few people?', a: `<p>Yes. The Company plan gives up to ${T.max} people one shared space for clients, projects, time and invoices, with the company’s own details and branding on every invoice, for $${T.month} a month in all, not per person.</p>` },
 ];
 
@@ -118,7 +118,7 @@ export function invoicingApp() {
       <div class="card" style="padding:var(--space-7)">
         <span class="eyebrow">The Personal plan</span>
         <div class="plan-price" style="margin-top:var(--space-4)"><sup>$</sup><b>0</b><span>free, with every feature</span></div>
-        <ul class="ticks" style="margin-top:var(--space-5)">${['Unlimited clients, projects and invoices', 'Branded PDF invoices in any currency', 'Recurring invoices', 'Chrome extension and Mac app'].map((t) => `<li>${tick()}<span>${esc(t)}</span></li>`).join('')}</ul>
+        <ul class="ticks" style="margin-top:var(--space-5)">${['Unlimited clients, projects and invoices', 'Branded PDF invoices in any currency', 'Recurring invoices', 'iPhone, iPad, Mac and Chrome apps'].map((t) => `<li>${tick()}<span>${esc(t)}</span></li>`).join('')}</ul>
         <a class="btn btn-paper btn-sm" style="margin-top:var(--space-5)" href="/pricing">See pricing ${arrow()}</a>
       </div>
     </div>

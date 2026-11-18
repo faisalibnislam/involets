@@ -19,7 +19,7 @@ const PAGES = {
     lede: 'Start a timer when you begin, stop it when you finish, and turn the hours into an invoice your client can pay. Personal is free, with every feature and no card.',
     plan: 'personal',
     points: [
-      ['timer', 'Track the hours as you work', 'One timer, started from the desk, the Chrome toolbar or your Mac’s menu bar. Forgot to start it? Type the time in afterwards and it lands on the right day.'],
+      ['timer', 'Track the hours as you work', 'One timer, started from the desk, your iPhone, the Chrome toolbar or your Mac’s menu bar. Forgot to start it? Type the time in afterwards and it lands on the right day.'],
       ['file-text', 'Invoice what you tracked', 'Tick the unbilled hours and each becomes a line at the project’s rate. Add your tax, your terms and how to pay you, and download a PDF with your logo.'],
       ['folder-open', 'Hourly and fixed price', 'Bill a retainer by the hour and a website at a fixed price, side by side. Every project shows what’s billed, unbilled and left.'],
       ['chart-column', 'Know your real rate', 'Reports put what you billed next to the hours you worked, so you can see your effective hourly rate as well as the one you quote.'],
@@ -31,7 +31,7 @@ const PAGES = {
     ],
     links: [['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/reports', 'Reports'], ['/help/getting-started', 'Getting started']],
     faq: [
-      { q: 'Is Involets free for freelancers?', a: '<p>Yes. The Personal plan is free, with every feature: unlimited projects, clients and invoices, reports, the Chrome extension and all thirty App Store apps. It never asks for a card.</p>' },
+      { q: 'Is Involets free for freelancers?', a: '<p>Yes. The Personal plan is free, with every feature: unlimited projects, clients and invoices, reports, the iPhone, iPad, Mac and Chrome apps and all thirty App Store apps. It never asks for a card.</p>' },
       { q: 'Can I put my own logo on invoices?', a: '<p>Yes. Your logo, colors and typeface go on every PDF. See <a href="/help/brand-your-invoices">Put your brand on your invoices</a>.</p>' },
       { q: 'Does Involets send my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent. That keeps the invoice coming from you.</p>' },
     ],
@@ -104,7 +104,7 @@ const PAGES = {
     ],
     sections: [
       ['Quote from evidence', 'Most fixed prices are set from memory, and memory forgets the revisions. If you bill identity projects by the hour and track every hour, you can see that the last three took 38, 52 and 44 hours, and quote the next one at a fixed price from that.'],
-      ['A timer that stays out of the way', 'Start the timer from the desk, from Chrome’s toolbar while you work in a browser tool, or from your Mac’s menu bar, and get back to the work. Alt+Shift+T starts and stops it from any tab.'],
+      ['A timer that stays out of the way', 'Start the timer from the desk, from Chrome’s toolbar while you work in a browser tool, from your Mac’s menu bar or from your iPhone, and get back to the work. Alt+Shift+T starts and stops it from any tab.'],
       ['Clients pay you directly', 'Involets doesn’t take payments. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives.'],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/help/brand-your-invoices', 'Brand your invoices'], ['/features/clients-and-projects', 'Clients and projects'], ['/guides/effective-hourly-rate', 'Your effective hourly rate']],
@@ -234,7 +234,7 @@ function forPage(slug) {
         <div class="plan-price" style="margin-top:var(--space-4)"><sup>$</sup><b>${team ? T.month : 0}</b><span>${team ? `a month, not per person, or $${T.year} a year` : 'free, with every feature'}</span></div>
         <ul class="ticks" style="margin-top:var(--space-5)">${(team
           ? [`Up to ${T.max} people, one price`, 'Invite by email; joining is free', 'The company’s own details and branding', 'Owners on projects', 'Your own personal space too']
-          : ['Unlimited projects and invoices', 'Branded PDF invoices', 'Chrome extension and Mac app', 'All thirty App Store apps']).map((t) => `<li>${tick()}<span>${esc(t)}</span></li>`).join('')}</ul>
+          : ['Unlimited projects and invoices', 'Branded PDF invoices', 'iPhone, iPad, Mac and Chrome apps', 'All thirty App Store apps']).map((t) => `<li>${tick()}<span>${esc(t)}</span></li>`).join('')}</ul>
         <a class="btn btn-paper btn-sm" style="margin-top:var(--space-5)" href="/pricing">Compare plans ${arrow()}</a>
       </div>
     </div>

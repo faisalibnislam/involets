@@ -14,8 +14,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { page, icon, arrow, closing, faq, faqLd, crumbs, crumbsLd, esc, SIGNUP, CHROME_STORE } from './layout.mjs';
-import { extensionMock, macMock } from './mocks.mjs';
+import { page, icon, arrow, closing, faq, faqLd, crumbs, crumbsLd, esc, SIGNUP, CHROME_STORE, APP_STORE } from './layout.mjs';
+import { extensionMock, macMock, iosPhoneMock, iosPadMock } from './mocks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'public/app/involets-pages.8.jsx'), 'utf8');
@@ -243,6 +243,100 @@ ${closing()}`;
   };
 }
 
+/* ------------------------------------------------------------ iphone, ipad */
+/* The native app in ios/ (ios/README.md is what it does and does not do).
+   APP_STORE is a placeholder until the listing is public. */
+const IOS_FAQ = [
+  { q: 'Is the Involets iPhone and iPad app free?', a: '<p>Yes. It’s part of Involets on both plans, and works with a free Personal account.</p>' },
+  { q: 'Which devices does it run on?', a: '<p>Any iPhone or iPad with iOS 26 or iPadOS 26 or later. It’s one app for both, and on an iPad it uses the extra room to put a list beside the record you open.</p>' },
+  { q: 'Is it the same as the desk?', a: '<p>It works on the same account and the same records, so a change on your phone is on your desk too. It holds the desk’s core: Overview, Timesheet, Projects, Clients, Invoices, Reports, Trash and Account. Search, Brand, Support and the rest of Settings stay on the desk, and Account links to them.</p>' },
+  { q: 'Does it work offline?', a: '<p>The timer does: what you start and stop is kept and sent when you’re back online. Everything else shows what it last loaded, read-only until the connection returns.</p>' },
+  { q: 'Does it track a company’s time?', a: '<p>Yes. Switch to the company’s space from the top of the home screen, and the timer, projects, clients, invoices and reports are the company’s.</p>' },
+  { q: 'Is there an Android app?', a: '<p>Not yet. On an Android phone, open the desk in your browser; it lays itself out for a phone.</p>' },
+];
+
+function ios() {
+  const route = '/ios';
+  const trail = [['/', 'Home'], [route, 'iPhone and iPad app']];
+  const notes = [
+    ['lock', 'The timer on your lock screen', 'While the timer runs, a Live Activity shows it on the lock screen, with Stop right there.'],
+    ['layout-grid', 'A widget for your home screen', 'Today’s total and one button to start or stop, without opening the app.'],
+    ['file-text', 'Invoices you can send', 'Make an invoice from your unbilled hours, mark it sent or paid, and share its PDF from your phone.'],
+    ['tablet', 'Wider on an iPad', 'The same apps, with the list beside what you open: an invoice next to the others, a day next to its week.'],
+    ['cloud-off', 'Offline is normal', 'The timer keeps going without a connection, and starts and stops are sent in order when you’re back.'],
+    ['bell', 'Reminders on the device', 'A daily nudge to track your time, a note when the timer has run for hours, and a heads-up two days before a sent invoice is due. They’re kept on your phone.'],
+  ];
+  const steps = [
+    ['Get it from the App Store', 'Search for Involets on the <a href="' + APP_STORE + '">App Store</a>, or press <strong>Download on the App Store</strong> on this page from your iPhone or iPad.'],
+    ['Sign in', 'Use your Involets email and password, or press <strong>Continue with Apple</strong> or <strong>Continue with Google</strong>. Your desk, projects and invoices are there when you open it.'],
+    ['Start the timer', 'Press Start on the timer card. The time shows on your lock screen until you stop it.'],
+  ];
+  const body = `
+<header class="page-head">
+  <div class="wrap">
+    ${crumbs(trail)}
+    <div class="feature" style="align-items:center;margin-top:var(--space-6)">
+      <div>
+        <span class="eyebrow eyebrow-accent">${icon('smartphone', 'style="width:14px;height:14px"')} Involets for iPhone and iPad</span>
+        <h1 class="display">Time tracking and invoicing on your iPhone and iPad</h1>
+        <p class="lede">Start and stop the timer, check your week and send an invoice from your phone. It’s the same account as your desk, with the same projects, clients and figures.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary btn-lg" href="${APP_STORE}">${icon('download')} Download on the App Store</a>
+          <a class="btn btn-paper btn-lg" href="${SIGNUP}" data-auth="signup">Make a free account</a>
+        </div>
+        <p class="muted small" style="margin-top:var(--space-4)">It’s free, and runs on iOS 26 and iPadOS 26 or later. You’ll need an Involets account.</p>
+      </div>
+      <div class="feature-art tint-butter grain ext-art">${iosPhoneMock()}</div>
+    </div>
+  </div>
+</header>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="card ext-steps">
+      <h2 class="h3">Getting started takes a minute</h2>
+      <ol>
+        ${steps.map(([h, t], i) => `<li><span class="ext-n">${i + 1}</span><div><h3>${esc(h)}</h3><p>${t}</p></div></li>`).join('\n        ')}
+      </ol>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="section-head"><h2 class="h3">The desk’s core, made for a phone</h2><p class="muted" style="margin-top:var(--space-2)">Eight apps on the wallpaper: Overview, Timesheet, Projects, Clients, Invoices, Reports, Trash and Account. Each one opens full screen, with Back and Home in its bar.</p></div>
+    <div class="cards">
+      ${notes.map(([ic, h, t], i) => `<div class="card"><span class="icon-tile tint-${['sky', 'sage', 'butter', 'peach', 'lavender', 'coral'][i]}">${icon(ic)}</span><h3 class="card-h">${esc(h)}</h3><p>${esc(t)}</p></div>`).join('\n      ')}
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="feature-art tint-sky grain ios-pair">${iosPadMock()}${iosPhoneMock()}</div>
+    <p class="muted" style="margin-top:var(--space-6)">Step-by-step help: <a href="/help/use-the-iphone-and-ipad-app">Use the iPhone and iPad app</a>. The same timer is in your <a href="/mac">Mac menu bar</a> and your <a href="/extension">Chrome toolbar</a>.</p>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="wrap">
+    <div class="section-head center"><h2 class="h3">The iPhone and iPad app: what people ask</h2></div>
+    ${faq(IOS_FAQ)}
+  </div>
+</section>
+${closing()}`;
+  return {
+    route,
+    file: 'ios.html',
+    html: page({
+      route,
+      title: 'Time tracking and invoicing app for iPhone and iPad, free · Involets',
+      description: 'Involets for iPhone and iPad: the timer on your lock screen, a home screen widget, and your projects, clients, invoices and reports. Free; iOS 26 and iPadOS 26.',
+      ld: [crumbsLd(trail), faqLd(IOS_FAQ), {
+        '@type': 'SoftwareApplication', name: 'Involets for iPhone and iPad', applicationCategory: 'BusinessApplication',
+        operatingSystem: 'iOS 26, iPadOS 26', installUrl: APP_STORE, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      }],
+      body,
+    }),
+  };
+}
+
 /* -------------------------------------------------------------------- mac */
 /* The download is public/downloads/Involets.dmg, made by macos/build.sh --dmg
    and committed, since Vercel cannot build a Mac app. MAC_DMG is its one
@@ -377,6 +471,7 @@ export function legalPages() {
     }),
     support(),
     extension(),
+    ios(),
     mac(),
     notFound(),
   ];

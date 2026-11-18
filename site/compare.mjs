@@ -28,7 +28,7 @@ const cell = (v) => (v === true ? yes() : v === false ? no() : `<span class="cmp
 const US = {
   free: 'Every feature, unlimited projects, clients and invoices',
   team: `$${T.month} a month or $${T.year} a year, up to ${T.max} people in each company`,
-  apps: 'Web desk, Chrome extension, Mac menu bar app',
+  apps: 'Web desk, iPhone and iPad, Mac menu bar, Chrome extension',
 };
 
 const PRODUCTS = {
@@ -74,7 +74,7 @@ const PRODUCTS = {
     ],
     ahead: [
       ['Sending and getting paid', 'Harvest emails an invoice to your client and can take the payment by card through Stripe. Involets makes the PDF; you send it from your own email and mark it paid when the money arrives.'],
-      ['Phones and Windows', 'Harvest has apps for iPhone, Android and Windows. Involets runs in the browser, in Chrome’s toolbar and in the Mac menu bar, but doesn’t have a phone app yet.'],
+      ['Android and Windows', 'Harvest has apps for Android and Windows as well as iPhone. Involets runs in the browser, on iPhone and iPad, in Chrome’s toolbar and in the Mac menu bar, but has no Android or Windows app yet.'],
       ['Integrations and expenses', 'Harvest connects to Asana, Slack, QuickBooks, Xero and others, and puts expenses on invoices. Involets has no integrations and keeps expenses in a separate app that doesn’t bill them.'],
     ],
     different: [
@@ -82,13 +82,13 @@ const PRODUCTS = {
       ['A free plan you can run a business on', 'Harvest’s free plan stops at two projects. Personal in Involets has no limit on projects, clients or invoices, and no feature is held back for the paid plan.'],
       ['Your real hourly rate, on every plan', 'Reports put what you billed beside the hours you worked, so you see your effective hourly rate on every plan. Harvest keeps profitability reporting for its Enterprise plan.'],
     ],
-    choose: `Choose Harvest if you need invoices emailed and paid by card from inside the app, a phone or Windows app, or an integration with your accounting software. Choose Involets if you want the tracking and invoicing without a per-person bill, or a free plan without a project limit.`,
+    choose: `Choose Harvest if you need invoices emailed and paid by card from inside the app, an Android or Windows app, or an integration with your accounting software. Choose Involets if you want the tracking and invoicing without a per-person bill, or a free plan without a project limit.`,
     faq: [
       { q: 'Is Involets a good alternative to Harvest?', a: `<p>For freelancers and small companies who track time and invoice from it, yes: the timer, timesheet, hourly and fixed-price projects, branded PDF invoices and reports are all there. It costs nothing for one person and $${T.month} a month for up to ${T.max}. If you rely on Harvest emailing invoices, taking card payments or its integrations, Involets doesn’t do those yet.</p>` },
       { q: 'How much would my company save?', a: `<p>Harvest’s Teams plan is $9 a person a month, so five people pay $45 and twenty pay $180. Involets is $${T.month} a month for the whole company at either size, or $${T.year} a year.</p>` },
       { q: 'Can I move my data from Harvest to Involets?', a: '<p>There’s no importer for Harvest’s time entries. Most people start Involets with their current clients and projects, and keep Harvest’s CSV export as the record of past work. Your Involets data exports as CSV whenever you want it.</p>' },
       { q: 'Does Involets send invoices and take payments like Harvest?', a: '<p>No. You download the PDF and send it yourself, and your invoice tells the client how to pay you: bank details, PayPal, Wise, or a Stripe or Payoneer link. The money goes straight to you. See <a href="/help/send-an-invoice-and-get-paid">Send an invoice and mark it paid</a>.</p>' },
-      { q: 'Does Involets have a free plan like Harvest?', a: '<p>Yes, and with no project limit. Personal includes every feature, unlimited projects, clients and invoices, the Chrome extension and all thirty App Store apps, and you don’t need a card.</p>' },
+      { q: 'Does Involets have a free plan like Harvest?', a: '<p>Yes, and with no project limit. Personal includes every feature, unlimited projects, clients and invoices, the iPhone, iPad, Mac and Chrome apps and all thirty App Store apps, and you don’t need a card.</p>' },
     ],
   },
 
@@ -120,14 +120,14 @@ const PRODUCTS = {
       ]],
     ],
     ahead: [
-      ['Tracking everywhere', 'Toggl Track has desktop and phone apps and a browser extension that adds a timer inside many other tools, from project boards to email. Involets has the web desk, a Chrome extension and a Mac menu bar app.'],
+      ['Tracking everywhere', 'Toggl Track has desktop and phone apps and a browser extension that adds a timer inside many other tools, from project boards to email. Involets has the web desk, an iPhone and iPad app, a Mac menu bar app and a Chrome extension.'],
       ['Integrations and planning', 'Toggl connects to calendars and a long list of other tools, and adds planning features. Involets has none of those integrations.'],
     ],
     different: [
       ['Invoices without upgrading', 'In Involets the hours you track become invoice lines on the free plan, with your tax, terms and payment details, and a PDF with your logo. Toggl Track’s free plan doesn’t make invoices.'],
       ['One price for everyone', `Toggl’s paid plans are priced per user. Involets’ Company plan is $${T.month} a month for up to ${T.max} people, so ten people pay $${T.month}, not $90 or more.`],
     ],
-    choose: 'Choose Toggl Track if the timer has to live inside your other tools, on your phone or on Windows and Linux. Choose Involets if you want the time and the invoice in one place on the free plan, and one price for your company.',
+    choose: 'Choose Toggl Track if the timer has to live inside your other tools, on Android, Windows or Linux. Choose Involets if you want the time and the invoice in one place on the free plan, and one price for your company.',
     faq: [
       { q: 'Is Involets a good Toggl Track alternative?', a: '<p>If you track time to bill it, yes. Involets keeps the timer simple and puts invoicing, clients, fixed-price projects and reports beside it, free for one person. If you mainly need a timer inside other tools, Toggl Track does more of that.</p>' },
       { q: 'Does Involets have a free plan with invoicing?', a: '<p>Yes. Personal is free and includes invoicing: branded PDF invoices made from your tracked hours, with your tax and payment details.</p>' },
@@ -162,13 +162,13 @@ const PRODUCTS = {
       ]],
     ],
     ahead: [
-      ['More apps, more features', 'Clockify has desktop and phone apps, an auto tracker, kiosks, GPS and scheduling on its higher plans. Involets is a smaller product: the desk, a Chrome extension and a Mac menu bar app.'],
+      ['More apps, more features', 'Clockify has desktop and phone apps, an auto tracker, kiosks, GPS and scheduling on its higher plans. Involets is a smaller product: the desk, an iPhone and iPad app, a Mac menu bar app and a Chrome extension.'],
     ],
     different: [
       ['Invoicing without a per-seat plan', `Clockify’s invoicing starts on its Standard plan at $6.99 a seat a month. Involets includes invoicing for free, and a company of up to ${T.max} pays $${T.month} a month in all.`],
       ['Made for billing, not monitoring', 'Involets has no activity monitoring, screenshots or GPS. It’s a timer, a timesheet and the invoices that come from them, for people who bill their own time.'],
     ],
-    choose: 'Choose Clockify if you need kiosks, GPS, scheduling or tracking on a phone. Choose Involets if you want invoicing without paying for it per seat, in a tool built around billing your time.',
+    choose: 'Choose Clockify if you need kiosks, GPS, scheduling or an Android app. Choose Involets if you want invoicing without paying for it per seat, in a tool built around billing your time.',
     faq: [
       { q: 'Is Involets a good Clockify alternative?', a: '<p>For freelancers and small companies who track time to invoice it, yes, and invoicing is included free. For workforce features like kiosks, GPS and scheduling, Clockify does more.</p>' },
       { q: 'How much does invoicing cost in Involets?', a: `<p>Nothing on Personal. On the Company plan it’s part of the $${T.month} a month for the whole company.</p>` },
@@ -214,12 +214,12 @@ const PRODUCTS = {
     ahead: [
       ['Getting paid from the invoice', 'FreshBooks emails the invoice, sends reminders and takes card and bank payments from it. Involets makes the PDF; you send it from your own email and mark it paid when the money arrives.'],
       ['Accounting', 'FreshBooks does double-entry accounting, expenses with receipts, mileage, profit and loss and tax reports, and has an accountant view. Involets isn’t accounting software. It tracks time and makes invoices.'],
-      ['Estimates, proposals and phone apps', 'FreshBooks sends estimates and proposals that become invoices, and has iPhone and Android apps. Involets has neither, though its desk works in a phone’s browser.'],
+      ['Estimates, proposals and Android', 'FreshBooks sends estimates and proposals that become invoices, and has an Android app as well as iPhone. Involets has neither estimates nor an Android app, though its desk works in any phone’s browser.'],
     ],
     different: [
       ['Free for one person, with no client limit', 'FreshBooks has no free plan, and its Lite plan bills up to 5 clients. Personal in Involets is free, with no limit on clients, projects or invoices.'],
       ['One price for a whole company', `Five people on FreshBooks Lite pay $67 a month; on Involets they pay $${T.month}. The people you invite to an Involets company join free.`],
-      ['Time tracking first', 'Involets is built around the timer, with a Chrome extension, a Mac menu bar app, a timesheet by day, week and month, and reports that show your effective hourly rate.'],
+      ['Time tracking first', 'Involets is built around the timer, with an iPhone and iPad app, a Chrome extension, a Mac menu bar app, a timesheet by day, week and month, and reports that show your effective hourly rate.'],
     ],
     choose: 'Choose FreshBooks if you want invoicing, payments, expenses and accounting in one paid product, with an accountant working in it too. Choose Involets if you mainly bill your time and want that free, or one small price for a company.',
     faq: [
@@ -266,14 +266,14 @@ const PRODUCTS = {
       ['Payments from the invoice', 'Wave emails invoices and can take card and bank payments from them, for a fee on each. Involets makes a PDF that tells the client how to pay you, and the money goes straight to you.'],
     ],
     different: [
-      ['Time tracking at the center', 'Involets has a timer, a timesheet, a Chrome extension and a Mac menu bar app, and the hours you track become invoice lines. Wave doesn’t track time.'],
+      ['Time tracking at the center', 'Involets has a timer, a timesheet, an iPhone and iPad app, a Chrome extension and a Mac menu bar app, and the hours you track become invoice lines. Wave doesn’t track time.'],
       ['Projects that know what’s left', 'Hourly and fixed-price projects show what is billed, unbilled and left, and Reports show your effective hourly rate. Wave invoices are made from products and services instead.'],
       ['A company space', `On the Company plan up to ${T.max} people track time and invoice in one shared space for $${T.month} a month.`],
     ],
     choose: 'Choose Wave if you sell products or fixed services and want free invoicing with bookkeeping and online payments. Choose Involets if you bill your time, by the hour or by the project, and want the tracking and the invoice in one place.',
     faq: [
       { q: 'Is Involets a good Wave alternative?', a: '<p>For freelancers and consultants who bill their time, yes: it’s free like Wave and adds a timer, timesheets and invoices made from tracked hours. For bookkeeping and online payments, Wave does more.</p>' },
-      { q: 'Does Wave have time tracking?', a: '<p>Wave doesn’t include a time tracker. Involets does, on the free plan, along with a Chrome extension and a Mac menu bar app.</p>' },
+      { q: 'Does Wave have time tracking?', a: '<p>Wave doesn’t include a time tracker. Involets does, on the free plan, along with an iPhone and iPad app, a Chrome extension and a Mac menu bar app.</p>' },
       { q: 'Is Involets free like Wave?', a: '<p>Yes. Personal is free with every feature and no card. Involets charges no fee on payments, because it doesn’t handle them. Your client pays you directly.</p>' },
     ],
   },
@@ -313,7 +313,7 @@ const PRODUCTS = {
     ],
     different: [
       ['No client limit on the free plan', 'Invoice Ninja’s free plan stops at 5 clients. Personal in Involets has no limit on clients, projects or invoices.'],
-      ['A timer you can reach from anywhere', 'A Chrome extension and a Mac menu bar app run the Involets timer, and the timesheet shows every day, week and month.'],
+      ['A timer you can reach from anywhere', 'An iPhone and iPad app, a Chrome extension and a Mac menu bar app run the Involets timer, and the timesheet shows every day, week and month.'],
       ['One price for a company', `Involets’ Company plan is $${T.month} a month for up to ${T.max} people, however many there are.`],
     ],
     choose: 'Choose Invoice Ninja if you want a client portal, online payments, quotes or to host it yourself. Choose Involets if you want time tracking and invoicing free with no client limit, or one low price for a company.',
@@ -357,7 +357,7 @@ const PRODUCTS = {
       ['The Zoho suite', 'Zoho Invoice connects to Zoho’s CRM, books and other apps. Involets has no integrations.'],
     ],
     different: [
-      ['Time tracking you can reach from anywhere', 'The Involets timer runs on the desk, in Chrome’s toolbar and in the Mac menu bar, and reports show your effective hourly rate.'],
+      ['Time tracking you can reach from anywhere', 'The Involets timer runs on the desk, on iPhone and iPad, in Chrome’s toolbar and in the Mac menu bar, and reports show your effective hourly rate.'],
       ['Room for a company', `Zoho Invoice’s free plan has two users. Involets’ Company plan is $${T.month} a month for up to ${T.max} people.`],
       ['A desk you arrange', 'Involets is drawn as a desktop: windows side by side, a dock, widgets and thirty small add-on apps.'],
     ],
@@ -543,7 +543,7 @@ function hubPage() {
     { q: 'What is the best free invoicing app for freelancers?', a: `<p>It depends on how you bill. If you bill your time, Involets is free with a timer, timesheets and invoices made from tracked hours, with no limit on clients or invoices. Wave and Zoho Invoice are free too and add online payments, without putting time tracking first. Invoice Ninja is free for up to 5 clients.</p>` },
     { q: 'Which invoicing apps include time tracking?', a: '<p>Involets, Harvest, FreshBooks, Invoice Ninja, Zoho Invoice and Bonsai track time and invoice it. Toggl Track and Clockify track time and keep invoicing for paid plans. Wave invoices without tracking time.</p>' },
     { q: 'Which is cheapest for a small company?', a: `<p>Involets. It’s $${T.month} a month for a company of up to ${T.max} people, not a price per person. Most of the others charge for each person, so ten people pay about $70 to $250 a month.</p>` },
-    { q: 'What does Involets not do?', a: '<p>It doesn’t email invoices or take payments, doesn’t do accounting, and has no integrations or phone app yet. You download the PDF, send it yourself, and your client pays you directly.</p>' },
+    { q: 'What does Involets not do?', a: '<p>It doesn’t email invoices or take payments, doesn’t do accounting, and has no integrations or Android app yet. You download the PDF, send it yourself, and your client pays you directly.</p>' },
   ];
   const yesno = (v) => (v === true ? yes() : v === false ? no() : `<span class="cmp-text">${esc(v)}</span>`);
   const body = `
