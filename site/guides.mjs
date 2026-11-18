@@ -100,7 +100,7 @@ const GUIDES = [
 <p>Pick a rhythm, such as the last working day of the month or the end of each project stage, and invoice everything unbilled at that point. Unbilled hours that sit for months are harder to explain and slower to be paid.</p>
 
 <h2>How Involets does it</h2>
-<p>Involets has one timer, which you can start from the desk, from Chrome’s toolbar with the extension, or from the Mac menu bar. Time you add by hand lands on the day you choose. Each entry is billable or non-billable, new entries can default to either, and the timesheet’s day view shows how much of the day was non-billable. Rounding to 15 minutes is a setting. When you invoice, only billable, unbilled entries are offered, so nothing is billed twice.</p>
+<p>Involets has one timer, which you can start from the desk, from your iPhone or iPad, from Chrome’s toolbar with the extension, or from the Mac menu bar. Time you add by hand lands on the day you choose. Each entry is billable or non-billable, new entries can default to either, and the timesheet’s day view shows how much of the day was non-billable. Rounding to 15 minutes is a setting. When you invoice, only billable, unbilled entries are offered, so nothing is billed twice.</p>
 <p>See <a href="/features/time-tracking">Time tracking</a>, <a href="/help/start-and-stop-the-timer">Start and stop the timer</a> and <a href="/help/add-time-by-hand">Add time by hand</a>.</p>`,
   },
   {

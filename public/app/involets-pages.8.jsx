@@ -212,7 +212,7 @@ function Privacy({ embedded, onOpen }) {
   return (
     <Doc embedded={embedded} page="privacy">
         <article>
-          <Stamp>Last updated 16 November 2026</Stamp>
+          <Stamp>Last updated 18 November 2026</Stamp>
           <H1>Privacy policy</H1>
           <Lede>
             Involets holds the record of your work and what you billed for it. That is
@@ -269,6 +269,9 @@ function Privacy({ embedded, onOpen }) {
 
           <H2>The Mac app</H2>
           <P>The Mac app keeps the same things as the extension, in its own folder on your Mac. To notice when your Mac has been left idle or locked while a timer runs, it asks macOS how long since you last touched the keyboard or mouse; it does not record what you type or where. It checks www.involets.com for a newer version of itself, and that check sends nothing about you.</P>
+
+          <H2>The iPhone and iPad app</H2>
+          <P>The iPhone and iPad app keeps its sign-in in the device's keychain, and in its own storage on the device the space you chose, a copy of the week for its widget and lock screen timer, and any timer changes made offline until they can be sent. Reminders you turn on are scheduled on the device, and nothing about them is sent to us. It uses the camera only to scan the code on your desk when you choose to connect that way, and your photos only for a picture or a client logo you pick.</P>
 
           <H2>Who else handles your data</H2>
           <P>A few companies run parts of Involets for us. Each sees only what its part needs.</P>

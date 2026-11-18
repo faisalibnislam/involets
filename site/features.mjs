@@ -14,7 +14,7 @@ const FEATURES = {
     lede: 'Start the timer when you begin and stop it when you finish. The hours wait under the right project until you bill them, and there’s nothing to set up first.',
     shot: ['timesheet', 'The Timesheet window showing a week, with the day grouped by project'],
     blocks: [
-      ['timer', 'One timer, one click', 'Start it from the desk, the timer widget or the Chrome extension. Starting a new task stops the one that was running, so no hour is counted twice.'],
+      ['timer', 'One timer, one click', 'Start it from the desk, the timer widget, your iPhone or the Chrome extension. Starting a new task stops the one that was running, so no hour is counted twice.'],
       ['play', 'Pick up where you were', 'Press play on an entry from today and it carries on. Press play on one from another day and a fresh entry starts today with the same description.'],
       ['pencil-line', 'Add time by hand', 'Forgot the timer? Type the length as 1:30, 1h 30m or 1.5, choose the date and project, and it’s filed as a finished entry.'],
       ['calendar-days', 'Day, week and month', 'The day view groups your time by project. The week is a grid with totals along both edges, and the month is a calendar of the days you worked.'],
@@ -24,13 +24,13 @@ const FEATURES = {
     detail: [
       ['Time stays on the day you did the work', 'Every entry has a date. Add Tuesday\'s hours on Thursday and they stay on Tuesday: in the timesheet, in the week\'s totals and on the invoice line.'],
       ['Built around hourly billing', 'The timer tracks against hourly projects, because those are the ones billed by the hour. A fixed-price project is invoiced by amount, so it stays out of the timer\'s list and never collects hours it can’t bill.'],
-      ['Always in view', 'The timer widget sits on the desk with the running clock and a stop button. The Overview shows today and this week, and how this week compares with the last one up to the same day. In Chrome the toolbar icon shows the running time, and on a Mac the menu bar does.'],
+      ['Always in view', 'The timer widget sits on the desk with the running clock and a stop button. The Overview shows today and this week, and how this week compares with the last one up to the same day. In Chrome the toolbar icon shows the running time, on a Mac the menu bar does, and on an iPhone the lock screen does.'],
     ],
     help: ['start-and-stop-the-timer', 'add-time-by-hand', 'edit-or-delete-time', 'billable-time-and-rounding', 'timesheet-views'],
     faq: [
       { q: 'Can I run two timers at once?', a: '<p>No. One timer runs at a time across your account. Starting a new one stops the old one and keeps its time.</p>' },
       { q: 'What if I forget to start the timer?', a: '<p>Add the time afterwards. Open <span class="ui">Add time</span>, type how long you worked, pick the date and the project, and the entry is filed as if you had timed it.</p>' },
-      { q: 'Can I track time without opening the desk?', a: '<p>Yes. The <a href="/extension">Chrome extension</a> runs the same timer from your toolbar, and the Mac app runs it from your menu bar.</p>' },
+      { q: 'Can I track time without opening the desk?', a: '<p>Yes. The <a href="/ios">iPhone and iPad app</a> runs the same timer in your pocket, the <a href="/extension">Chrome extension</a> from your toolbar, and the <a href="/mac">Mac app</a> from your menu bar.</p>' },
     ],
   },
 
@@ -132,7 +132,7 @@ const FEATURES = {
     ],
     detail: [
       ['Why a desktop', 'A freelancer\'s day moves between a timer, a client\'s details and an invoice. Windows let all three stay open at once, where pages would make you pick one. Folders for your projects can sit on the desk itself, and a right-click on the desk opens its own menu.'],
-      ['On your phone', 'A phone has no room for windows, so there the same account opens as a home screen of tiles: time, projects, clients, invoices and reports, one tap away.'],
+      ['On your phone', 'A phone has no room for windows, so in a phone’s browser the same account opens as a home screen of tiles: time, projects, clients, invoices and reports, one tap away. On an iPhone or iPad, the <a href="/ios">Involets app</a> does the same natively.'],
     ],
     help: ['find-your-way-around-the-desk', 'install-apps'],
     faq: [
@@ -174,7 +174,7 @@ const FEATURES = {
     help: ['install-apps'],
     faq: [
       { q: 'Do the apps cost anything?', a: '<p>No. Every app in the store is included in Personal and in Company.</p>' },
-      { q: 'Can I install apps on my phone?', a: '<p>Yes, in your phone’s browser. Open the App Store from the home screen, and an app you install joins the home screen.</p>' },
+      { q: 'Can I install apps on my phone?', a: '<p>Yes, in your phone’s browser. Open the App Store from the home screen, and an app you install joins the home screen. The iPhone and iPad app keeps to the core eight apps, so add-ons stay on the desk.</p>' },
     ],
   },
 
@@ -206,7 +206,7 @@ const FEATURES = {
       { q: 'Can people in my company see my personal projects?', a: '<p>No. Your personal space is yours alone. A company only sees what’s in the company\'s space.</p>' },
       { q: 'Can I be in more than one company?', a: '<p>Yes. You can be a member of every company that invites you, and with the Company plan you can run more than one of your own. One plan covers every company you run.</p>' },
       { q: 'Where do I change the plan?', a: '<p>In your personal space, under Settings, Plan. A company\'s own settings are about the company: its details, branding, people and invitations.</p>' },
-      { q: 'Does the Chrome extension track a company\'s time?', a: '<p>Yes. The extension and the Mac app have the same switcher as the desk: choose a company and the timer tracks against its projects, or Personal for your own.</p>' },
+      { q: 'Does the Chrome extension track a company\'s time?', a: '<p>Yes. The extension, the Mac app and the iPhone and iPad app have the same switcher as the desk: choose a company and the timer tracks against its projects, or Personal for your own.</p>' },
       { q: 'What happens to my work if I leave a company?', a: '<p>What you tracked and wrote in the company\'s space stays with the company. Your personal space isn’t affected.</p>' },
     ],
   },
@@ -269,7 +269,7 @@ function featurePage(slug) {
   const beyond = slug !== 'time-tracking' ? '' : `
 <section class="section-tight" id="mac">
   <div class="wrap">
-    <div class="section-head"><h2 class="h3">The same timer in Chrome and on your Mac</h2></div>
+    <div class="section-head"><h2 class="h3">The same timer on your iPhone, in Chrome and on your Mac</h2><p class="muted" style="margin-top:var(--space-2)">On an iPhone or iPad it runs in the <a href="/ios">Involets app</a>, and shows on your lock screen while it runs.</p></div>
     <div class="duo">
       <div class="tint-butter grain">
         <h3 class="h3">In your toolbar</h3>
@@ -360,7 +360,7 @@ ${closing()}`;
 
 /* Everything, in one list: the page a comparison shopper reads top to bottom. */
 const EVERYTHING = [
-  ['time-tracking', ['One-click timer, one running at a time', 'Resume an entry, or start it fresh today', 'Add time by hand as 1:30, 1h 30m or 1.5', 'Day, week and month timesheet views', 'Filter the timesheet by project', 'Billable and non-billable time', 'Optional rounding to 15 minutes', 'Timer widget on the desk', 'Chrome extension timer', 'Mac menu bar app']],
+  ['time-tracking', ['One-click timer, one running at a time', 'Resume an entry, or start it fresh today', 'Add time by hand as 1:30, 1h 30m or 1.5', 'Day, week and month timesheet views', 'Filter the timesheet by project', 'Billable and non-billable time', 'Optional rounding to 15 minutes', 'Timer widget on the desk', 'iPhone and iPad app, with the timer on the lock screen', 'Chrome extension timer', 'Mac menu bar app']],
   ['invoicing', ['Invoices from tracked entries, one line each', 'Fixed-price invoices in parts', 'Your tax name and rate', 'Your own number prefix, never reused', 'Payment terms and due dates', 'Overdue invoices flagged by themselves', 'Draft, sent and paid, each undoable', 'Roll back an invoice to unbill its hours', 'Vector PDF with your logo and typefaces', 'Six kinds of payment instructions']],
   ['clients-and-projects', ['Hourly and fixed-price projects', 'Billed, unbilled and remaining on every project', 'Twenty folder colors', 'Grid or table, grouped by client', 'Client contact, email and billing address', 'Archive and restore', 'Duplicate a project', 'Trash with put back']],
   ['reports', ['Billed, unbilled, tracked and effective rate', '30 days, 6 months, a year or custom dates', 'Billing by month', 'A table of every project', 'Overview of today, this week and what is outstanding']],
@@ -391,6 +391,7 @@ function overview() {
   <div class="wrap">
     <div class="cards">
       ${FEATURE_NAV.map((o) => `<a class="card" href="/features/${o.slug}"><span class="icon-tile tint-${o.tint}">${icon(o.icon)}</span><h2 class="serif-title">${esc(o.name)}</h2><p>${esc(o.blurb)}.</p><span class="go">See ${esc(o.name.toLowerCase())} ${arrow()}</span></a>`).join('\n      ')}
+      <a class="card" href="/ios"><span class="icon-tile tint-butter">${icon('smartphone')}</span><h2 class="serif-title">iPhone and iPad app</h2><p>The timer on your lock screen, and your invoices in your pocket.</p><span class="go">See the app ${arrow()}</span></a>
       <a class="card" href="/extension"><span class="icon-tile tint-coral">${icon('chrome')}</span><h2 class="serif-title">Chrome extension</h2><p>The timer in your toolbar, one click from any tab.</p><span class="go">Get the extension ${arrow()}</span></a>
       <a class="card" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><h2 class="serif-title">Mac app</h2><p>The timer in your menu bar, next to the clock.</p><span class="go">See the Mac app ${arrow()}</span></a>
       <a class="card" href="/pricing"><span class="icon-tile tint-sage">${icon('gift')}</span><h2 class="serif-title">Pricing</h2><p>Free for personal use. $6 a month for your company.</p><span class="go">See pricing ${arrow()}</span></a>

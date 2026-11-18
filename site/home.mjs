@@ -8,10 +8,10 @@ export const HOME_FAQ = [
   { q: 'Is Involets free?', a: '<p>Yes, for personal use. The free Personal plan has every feature, and it never asks for a card.</p>' },
   { q: 'What does the Company plan add?', a: '<p>Shared company spaces, where up to 30 people track time, run projects and invoice together. Each company has its own details, invoice branding and payment methods, every project has an owner, and roles decide who can invite. One plan covers every company you run, for $6 a month or $60 a year. <a href="/features/companies">See how companies work</a>.</p>' },
   { q: 'Is the Company plan priced per person?', a: '<p>No. $6 a month covers everyone, whether a company is two people or thirty. The people you invite join free.</p>' },
-  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole company of up to 30 instead of $9 a person. Harvest also emails invoices, takes card payments and has phone apps, which Involets doesn’t do yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
+  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole company of up to 30 instead of $9 a person. Harvest also emails invoices and takes card payments, which Involets doesn’t do yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
   { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
   { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
-  { q: 'Can I use it on my phone?', a: '<p>Yes. You can add time, create invoices and mark them paid from your phone.</p>' },
+  { q: 'Can I use it on my phone?', a: '<p>Yes. Involets has an app for iPhone and iPad, with the timer on your lock screen, and on any other phone the desk works in the browser. Either way, you can track time, create invoices and mark them paid.</p>' },
   { q: 'Can I get my data out?', a: '<p>Yes. Export everything as CSV from Settings, whenever you like.</p>' },
 ];
 
@@ -160,10 +160,11 @@ export function home() {
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:var(--space-8)">
       <h2 class="h2">The timer, wherever you work</h2>
-      <p class="lede">One clock in three places: the desk, your Chrome toolbar and the Mac menu bar. Start it in one and stop it in another.</p>
+      <p class="lede">One clock in four places: the desk, your iPhone or iPad, the Mac menu bar and your Chrome toolbar. Start it in one and stop it in another.</p>
     </div>
     ${anywhereScene()}
     <div class="scene-ctas">
+      <a class="scene-cta" href="/ios"><span class="icon-tile tint-sky">${icon('smartphone')}</span><div><b>iPhone and iPad app</b><small>The timer on your lock screen, your invoices in your pocket.</small></div><span class="go">Get it ${arrow()}</span></a>
       <a class="scene-cta" href="${CHROME_STORE}"><span class="icon-tile tint-butter">${icon('chrome')}</span><div><b>Chrome extension</b><small>The timer in your toolbar, on every tab.</small></div><span class="go">Add to Chrome ${arrow()}</span></a>
       <a class="scene-cta" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><div><b>Mac app</b><small>The running time next to your clock.</small></div><span class="go">Get it ${arrow()}</span></a>
     </div>
@@ -236,7 +237,7 @@ ${closing({ secondary: false })}
         description: 'Time tracking and invoicing for freelancers and small companies, drawn as a desktop: a timer, a timesheet, projects, clients, PDF invoices, reports and shared company spaces.',
         image: OG_IMAGE,
         publisher: { '@id': SITE + '/#org' },
-        featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Shared company spaces for up to 30 people', 'Each company\'s own details and invoice branding', 'Project owners and company roles', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
+        featureList: ['Time tracking with a timer and timesheet', 'Invoices from tracked time', 'PDF invoices with your logo', 'Hourly and fixed-price projects', 'Reports', 'Shared company spaces for up to 30 people', 'Each company\'s own details and invoice branding', 'Project owners and company roles', 'iPhone and iPad app', 'Mac menu bar app', 'Chrome extension timer', 'Two-factor sign-in', 'CSV export'],
       },
       faqLd(HOME_FAQ),
     ],
