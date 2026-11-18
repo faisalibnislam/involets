@@ -102,7 +102,7 @@ const FEATURES = {
       ['receipt', 'Billed', 'What you invoiced in the range. Drafts are left out until they go out.'],
       ['hourglass', 'Unbilled', 'Work you’ve done but haven’t invoiced yet.'],
       ['clock', 'Tracked', 'Every hour you tracked, across all projects.'],
-      ['trending-up', 'Effective rate', 'What you billed for each hour you tracked: the real hourly rate behind fixed prices and non-billable time.'],
+      ['trending-up', 'Effective rate', 'What you billed for each hour you tracked, with the hours no client paid for counted in.'],
       ['table', 'By project', 'A table of every project with its client, status, tracked time, billed and unbilled.'],
     ],
     detail: [
@@ -174,7 +174,7 @@ const FEATURES = {
     help: ['install-apps'],
     faq: [
       { q: 'Do the apps cost anything?', a: '<p>No. Every app in the store is included in Personal and in Company.</p>' },
-      { q: 'Can I install apps on my phone?', a: '<p>Not yet. Apps are installed from the App Store on the desk.</p>' },
+      { q: 'Can I install apps on my phone?', a: '<p>Yes, in your phone’s browser. Open the App Store from the home screen, and an app you install joins the home screen.</p>' },
     ],
   },
 

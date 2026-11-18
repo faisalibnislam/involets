@@ -22,7 +22,7 @@ const FAQ = [
   { q: 'What share of my hours can I bill?', a: '<p>Fewer than you think. Admin, pitching, email, invoicing and learning are work, but no client pays for them. Many freelancers bill between half and three quarters of their working week. Track a fortnight honestly, mark each entry billable or not, and use your own number.</p>' },
   { q: 'Should the income figure be before or after tax?', a: '<p>Before tax and after business costs: the money you want to pay yourself. Business costs go in their own box, so software, equipment, insurance and accounting fees are covered by the rate too.</p>' },
   { q: 'Why round up to the nearest five?', a: '<p>A rate of $57.43 looks worked out to the cent, and it was. Clients read $60 as a price. Rounding up also leaves a small margin for the weeks that go worse than planned.</p>' },
-  { q: 'How do I check what I actually earn per hour?', a: '<p>Track your time and compare it with what you billed. In Involets, Reports shows your effective hourly rate: billed income divided by tracked hours, so fixed-price work and unbilled time show what they really paid. See <a href="/help/reports-explained">Reports, explained</a>.</p>' },
+  { q: 'How do I check what I actually earn per hour?', a: '<p>Track your time and compare it with what you billed. In Involets, Reports shows your effective hourly rate: billed income divided by tracked hours, so the hours no client paid for count against it. See <a href="/help/reports-explained">Reports, explained</a>.</p>' },
 ];
 
 function field(id, label, hint, value, attrs, unit) {

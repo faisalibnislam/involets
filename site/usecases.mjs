@@ -100,10 +100,10 @@ const PAGES = {
       ['palette', 'Invoices in your own type', 'Your logo, an ink color and a choice of heading and body typefaces on every PDF. The invoice is the last thing a client sees from you.'],
       ['folder-open', 'Fixed prices, billed in parts', 'Make a project fixed price and invoice it in parts: a deposit, a milestone, the balance. The project shows what’s left to bill.'],
       ['timer', 'Revision rounds on the clock', 'Track each round as its own entry, so you can see when a project went past the rounds you quoted and bill the extra.'],
-      ['chart-column', 'Learn what projects really take', 'Reports show the hours behind every fixed price, so the next quote starts from your own history.'],
+      ['chart-column', 'Learn what projects really take', 'Reports show the hours each hourly project took, so your next fixed quote starts from your own history.'],
     ],
     sections: [
-      ['Quote from evidence', 'Most fixed prices are set from memory, and memory forgets the revisions. With every hour tracked against the project, you can see that the last three identity projects took 38, 52 and 44 hours, and quote the next one from that.'],
+      ['Quote from evidence', 'Most fixed prices are set from memory, and memory forgets the revisions. If you bill identity projects by the hour and track every hour, you can see that the last three took 38, 52 and 44 hours, and quote the next one at a fixed price from that.'],
       ['A timer that stays out of the way', 'Start the timer from the desk, from Chrome’s toolbar while you work in a browser tool, or from your Mac’s menu bar, and get back to the work. Alt+Shift+T starts and stops it from any tab.'],
       ['Clients pay you directly', 'Involets doesn’t take payments. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives.'],
     ],
@@ -117,7 +117,7 @@ const PAGES = {
 
   developers: {
     title: 'Time tracking and invoicing for developers · Involets',
-    description: 'A keyboard-friendly timer in your Chrome toolbar and Mac menu bar, invoices from tracked hours, and the real rate behind fixed bids. Free for developers.',
+    description: 'A keyboard-friendly timer in your Chrome toolbar and Mac menu bar, invoices from tracked hours, and your effective hourly rate. Free for developers.',
     eyebrow: 'For developers',
     h1: 'Time tracking and invoicing for developers',
     lede: 'Start the timer with a keyboard shortcut, track hours per task, and turn them into an invoice when the sprint ends. Free for one person; $6 a month when you work as a company.',
@@ -129,7 +129,7 @@ const PAGES = {
       ['download', 'Your data, as CSV', 'Export time entries, invoices, projects and clients whenever you want them.'],
     ],
     sections: [
-      ['Fixed bids, measured', 'A fixed bid that ran long is a pay cut nobody announced. Track the hours against the project and Reports show what the bid really paid per hour, so the next estimate is better than the last.'],
+      ['Estimates from real hours', 'A fixed bid that ran long is a pay cut nobody announced. Track your hourly work and Reports show the hours each project took, so your next fixed bid starts from real numbers.'],
       ['Offline is normal', 'The extension’s clock keeps going without a connection, and an entry made offline reaches the desk when you’re back online.'],
       ['Secure by default', 'Two-factor sign-in works with any authenticator app, Settings lists every device that’s signed in, and a sign-in ends after 90 days unused.'],
     ],
@@ -146,7 +146,7 @@ const PAGES = {
     description: 'Track writing and editing time per client, bill by the hour or a fixed fee per piece, and send branded PDF invoices. Free for freelance writers and editors.',
     eyebrow: 'For writers and editors',
     h1: 'Time tracking and invoicing for writers and editors',
-    lede: 'Keep every commission, edit and rewrite on the clock, bill a fixed fee or an hourly rate, and send a clean invoice when the piece is filed. Free for one person.',
+    lede: 'Keep edits and rewrites on the clock, bill commissions at a fixed fee or by the hour, and send a clean invoice when the piece is filed. Free for one person.',
     plan: 'personal',
     points: [
       ['pencil-line', 'Every piece, its own project', 'An article, a manuscript or a monthly retainer: each is a project with its own rate or fee.'],
@@ -155,13 +155,13 @@ const PAGES = {
       ['file-text', 'Your terms on every invoice', 'Your tax, terms and payment details go on every invoice, and overdue ones flag themselves.'],
     ],
     sections: [
-      ['See what a word rate really pays', 'If you quote per word, put the total on a fixed-price project and track the hours. Reports then show what the piece paid per hour, which is how you know whether that rate is worth taking again.'],
+      ['Bill a word rate as a fixed fee', 'If you quote per word, put the agreed total on a fixed-price project and invoice it in one go or in parts. The project shows what’s billed and what’s left, and hourly editing sits beside it on a project of its own.'],
       ['Clients in other countries', 'Each invoice can be in its own currency, chosen from every ISO 4217 code, and Reports state mixed currencies in the one you pick.'],
       ['Nothing between you and your editor', 'Involets doesn’t email invoices or take payments. The invoice comes from you, and the money goes straight to you.'],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/guides/rounding-time-for-billing', 'Rounding time'], ['/guides/how-to-invoice-as-a-freelancer', 'How to invoice'], ['/tools/hourly-rate-calculator', 'Rate calculator']],
     faq: [
-      { q: 'Can I bill per word?', a: '<p>Not as a unit. Put the agreed total on a fixed-price project and invoice it; tracking your hours alongside shows what the piece paid per hour.</p>' },
+      { q: 'Can I bill per word?', a: '<p>Not as a unit. Put the agreed total on a fixed-price project and invoice it.</p>' },
       { q: 'Can I invoice in another currency?', a: '<p>Yes. Each invoice has its own currency, from every ISO 4217 code.</p>' },
       { q: 'Is it free?', a: '<p>Yes. Personal is free with every feature and no card.</p>' },
     ],
@@ -172,7 +172,7 @@ const PAGES = {
     description: 'Track translation and proofreading time per client, bill hourly or a fixed price per job, and invoice in your client’s currency. Free for freelance translators.',
     eyebrow: 'For translators',
     h1: 'Time tracking and invoicing for translators',
-    lede: 'Keep each job, proofread and glossary check on the clock, bill a fixed price or an hourly rate, and invoice agencies and direct clients in their own currency. Free for one person.',
+    lede: 'Keep proofreading and glossary checks on the clock, bill each job at a fixed price or an hourly rate, and invoice agencies and direct clients in their own currency. Free for one person.',
     plan: 'personal',
     points: [
       ['languages', 'Every job, its own project', 'A brochure, a localisation retainer, an agency job: each is a project under its client, with its own rate or price.'],
@@ -181,14 +181,14 @@ const PAGES = {
       ['file-text', 'Agency-ready invoices', 'Invoice numbers that never repeat, due dates, your tax details and how to pay you, on a branded PDF.'],
     ],
     sections: [
-      ['Know what a job really paid', 'If you quote per word or per page, put the job’s total on a fixed-price project and track the time alongside. Reports show what each job paid per hour, so you can see which clients and which kinds of text are worth the most.'],
+      ['Per-word jobs at a fixed price', 'If you quote per word or per page, put the job’s total on a fixed-price project and invoice it on delivery or in parts. Proofreading and other hourly work goes on an hourly project, tracked and billed by the hour.'],
       ['Many clients, many terms', 'Agencies often want 30 or 60 days; direct clients may pay faster. Every invoice carries its own due date, and sent invoices flag themselves when they pass it.'],
       ['Your records, exportable', 'Export time entries, invoices, projects and clients as CSV for your accountant, in whatever country they work.'],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/help/invoice-numbers-and-due-dates', 'Numbers and due dates'], ['/help/payment-details', 'Payment details'], ['/guides/effective-hourly-rate', 'Effective hourly rate']],
     faq: [
       { q: 'Can I invoice an agency abroad in euros?', a: '<p>Yes. Each invoice has its own currency, from every ISO 4217 code, and your payment details can include IBAN and SWIFT. See <a href="/help/payment-details">Tell clients how to pay you</a>.</p>' },
-      { q: 'Can I bill per word?', a: '<p>Not as a unit. Put the job’s agreed total on a fixed-price project; tracking your hours alongside shows what it paid per hour.</p>' },
+      { q: 'Can I bill per word?', a: '<p>Not as a unit. Put the job’s agreed total on a fixed-price project and invoice it.</p>' },
       { q: 'Is it free for translators?', a: '<p>Yes. Personal is free with every feature and no card.</p>' },
     ],
   },

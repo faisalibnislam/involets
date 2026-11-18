@@ -42,11 +42,11 @@ export const ARTICLES = [
 <h2>From an empty desk to an invoice</h2>
 <p>A new account opens on the Overview, which lists three steps to your first invoice:</p>
 <ol>
-  <li><strong>Create a project.</strong> Give it a client and decide whether it bills by the hour or at a fixed price. See <a href="/help/create-a-project">Create a project</a>.</li>
+  <li><strong>Create a project.</strong> Give it a client and decide whether it bills by the hour, at a fixed price or on a recurring schedule. See <a href="/help/create-a-project">Create a project</a>.</li>
   <li><strong>Track some time.</strong> Start the timer, or add hours you have already worked. See <a href="/help/start-and-stop-the-timer">Start and stop the timer</a>.</li>
   <li><strong>Send an invoice.</strong> Tick the hours to bill, review it and download the PDF. See <a href="/help/create-an-invoice">Create an invoice</a>.</li>
 </ol>
-<div class="note tint-sky"><b>Try it before you sign up</b>The desk at <a href="/app">involets.com/app</a> runs on sample data when you are signed out. Open any app from the dock; nothing you do there is saved.</div>`,
+<div class="note tint-sky"><b>Try it before you sign up</b>The live desk on the <a href="/#demo">home page</a> runs on sample data, on a computer or a tablet. Open any app from its dock; nothing you do there is saved.</div>`,
   },
   {
     slug: 'find-your-way-around-the-desk', topic: 'start',
@@ -189,8 +189,8 @@ export const ARTICLES = [
   {
     slug: 'create-a-project', topic: 'projects',
     title: 'Create a project',
-    summary: 'Hourly or fixed price, a client, a color, and what each choice means for invoices.',
-    keywords: 'new project create hourly fixed price rate value client colour folder',
+    summary: 'Hourly, fixed price or recurring, a client, a color, and what each choice means for invoices.',
+    keywords: 'new project create hourly fixed price recurring retainer rate value client colour folder',
     body: `
 <ol>
   <li>Open ${ui('Projects')} and press ${ui('New project')}.</li>
@@ -198,10 +198,11 @@ export const ARTICLES = [
   <li>Pick a folder colour. There are twenty.</li>
   <li>Choose how it bills.</li>
 </ol>
-<h2>Hourly or fixed price</h2>
+<h2>Hourly, fixed price or recurring</h2>
 <ul>
   <li><strong>Hourly</strong> bills tracked time at a rate. Set the hourly rate, track time against the project, and invoice the hours.</li>
   <li><strong>Fixed price</strong> bills against a total project value. You do not track time against it; you invoice amounts until the value is used up.</li>
+  <li><strong>Recurring</strong> bills a set amount on a schedule (weekly, monthly or every few days) and drafts each invoice for you. You do not track time against it either. See <a href="/help/recurring-invoices">Set up recurring invoices</a>.</li>
 </ul>
 <p>A project's page shows what is unbilled on an hourly project, or what remains on a fixed-price one, with ${ui('Create invoice')} beside it.</p>
 <h2>Start from an existing project</h2>
@@ -601,7 +602,7 @@ export const ARTICLES = [
   <li>If it has a widget, the widget is ready for the desk too.</li>
 </ol>
 <p>To remove an app, press the bin beside it in the App Store. Currency Converter comes with every desk and stays.</p>
-<p>Every app is included, in Personal and in Company. Apps are installed from the desk; the phone layout does not install them.</p>`,
+<p>Every app is included, in Personal and in Company. On a phone, the App Store is on the home screen, and an app you install joins the home screen instead of the dock.</p>`,
   },
   {
     slug: 'use-the-chrome-extension', topic: 'apps',
@@ -678,6 +679,7 @@ export const ARTICLES = [
   <li>Signing in on a device that has not passed a code in the last 30 days.</li>
   <li>Signing in from a country your account has not been used in for 90 days.</li>
   <li>Changing your password or email address.</li>
+  <li>Deleting your account.</li>
 </ul>
 <h2>Lost your phone?</h2>
 <p>Use a recovery code where the code from the app would go. Each one works once. Once you are in, ${ui('New codes')} makes a fresh set and retires the old ones.</p>

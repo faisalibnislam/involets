@@ -349,7 +349,7 @@ const GUIDES = [
 <p>Even when you don’t bill the hours, track them. It’s the only way to know what a fixed price really paid, and the record you need to quote the next one well. See <a href="/guides/effective-hourly-rate">Your effective hourly rate</a>.</p>
 
 <h2>How Involets does it</h2>
-<p>A project in Involets is hourly, fixed price or recurring. Hourly projects bill the time you tick. Fixed-price projects bill in parts and show what is left, and Involets won’t let you bill more than the price. Recurring projects draft an invoice each week, month or few days. You can track time on any of them, and Reports show the effective hourly rate behind your fixed prices. See <a href="/features/clients-and-projects">Clients and projects</a>.</p>`,
+<p>A project in Involets is hourly, fixed price or recurring. Hourly projects bill the time you tick. Fixed-price projects bill in parts and show what is left, and Involets won’t let you bill more than the price. Recurring projects draft an invoice each week, month or few days. Only hourly projects take time: the timer and Add time leave fixed-price and recurring projects out, because they bill by amount. Reports show your effective rate across everything you bill, which is billed income for each tracked hour. See <a href="/features/clients-and-projects">Clients and projects</a>.</p>`,
   },
 ];
 

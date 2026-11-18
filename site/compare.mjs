@@ -80,7 +80,7 @@ const PRODUCTS = {
     different: [
       ['One price, not one per person', `Ten people pay Harvest $90 a month; on Involets they pay $${T.month}. Adding a freelancer for a busy month costs nothing, and the people you invite join free.`],
       ['A free plan you can run a business on', 'Harvest’s free plan stops at two projects. Personal in Involets has no limit on projects, clients or invoices, and no feature is held back for the paid plan.'],
-      ['Your real hourly rate, on every plan', 'Reports put what you billed beside the hours you worked, so fixed-price work and unbilled time show what they really paid. Harvest keeps profitability reporting for its Enterprise plan.'],
+      ['Your real hourly rate, on every plan', 'Reports put what you billed beside the hours you worked, so you see your effective hourly rate on every plan. Harvest keeps profitability reporting for its Enterprise plan.'],
     ],
     choose: `Choose Harvest if you need invoices emailed and paid by card from inside the app, a phone or Windows app, or an integration with your accounting software. Choose Involets if you want the tracking and invoicing without a per-person bill, or a free plan without a project limit.`,
     faq: [
