@@ -48,7 +48,7 @@ Key facts:
 - [Time tracking and invoicing for small agencies](https://www.involets.com/for/agencies): A shared company space for small agencies: track time together, give every project an owner and invoice from everyone’s hours on the studio’s own letterhead. $6 a month for up to 30.
 - [Time tracking and invoicing for consultants](https://www.involets.com/for/consultants): Track billable hours across clients, bill hourly or fixed fees, and send branded PDF invoices with your tax and terms. Free for independent consultants.
 - [Time tracking and invoicing for designers](https://www.involets.com/for/designers): Track design hours and revision rounds, bill fixed-price projects in parts, and send invoices with your own logo and typefaces. Free for freelance designers.
-- [Time tracking and invoicing for developers](https://www.involets.com/for/developers): A keyboard-friendly timer in your Chrome toolbar and Mac menu bar, invoices from tracked hours, and the real rate behind fixed bids. Free for developers.
+- [Time tracking and invoicing for developers](https://www.involets.com/for/developers): A keyboard-friendly timer in your Chrome toolbar and Mac menu bar, invoices from tracked hours, and your effective hourly rate. Free for developers.
 - [Time tracking and invoicing for writers](https://www.involets.com/for/writers): Track writing and editing time per client, bill by the hour or a fixed fee per piece, and send branded PDF invoices. Free for freelance writers and editors.
 - [Time tracking and invoicing for translators](https://www.involets.com/for/translators): Track translation and proofreading time per client, bill hourly or a fixed price per job, and invoice in your client’s currency. Free for freelance translators.
 
@@ -76,7 +76,7 @@ Key facts:
 - [Edit or delete a time entry](https://www.involets.com/help/edit-or-delete-time): Change an entry from its menu in the Timesheet, or from the week grid. Step-by-step help from the Involets help center.
 - [Billable time and rounding](https://www.involets.com/help/billable-time-and-rounding): Choose what new entries start as, and whether the timer rounds to 15 minutes. Step-by-step help from the Involets help center.
 - [Read the timesheet: day, week and month](https://www.involets.com/help/timesheet-views): Three ways to look at your hours, and how to move between weeks and months. Step-by-step help from the Involets help center.
-- [Create a project](https://www.involets.com/help/create-a-project): Hourly or fixed price, a client, a color, and what each choice means for invoices. Step-by-step help from the Involets help center.
+- [Create a project](https://www.involets.com/help/create-a-project): Hourly, fixed price or recurring, a client, a color, and what each choice means for invoices. Step-by-step help from the Involets help center.
 - [Add a client](https://www.involets.com/help/add-a-client): The details a client needs, and where they appear on your invoices. Step-by-step help from the Involets help center.
 - [Archive, delete and restore](https://www.involets.com/help/archive-delete-and-restore): Put finished work away, and get back something you deleted by mistake. Step-by-step help from the Involets help center.
 - [Set up recurring invoices](https://www.involets.com/help/recurring-invoices): Make a recurring project in Involets: a set amount every week, month or few days, with each invoice drafted on the first day of its period for you to review and send.
