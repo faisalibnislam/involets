@@ -12,14 +12,14 @@ export const PRICING_FAQ = [
   { q: 'Is Personal really free?', a: '<p>Yes. Personal has every feature Involets has for one person, with no limit on projects, clients or invoices, and it never asks for a card.</p>' },
   { q: 'Can I run more than one company?', a: `<p>Yes. One Company plan covers every company you create. Each has its own space, people, details, invoice branding, payment methods and numbering, and each holds up to ${T.max} people.</p>` },
   { q: 'Is the Company plan priced per person?', a: `<p>No. $${T.month} a month, or $${T.year} a year, covers everyone in your companies, whether a company is two people or ${T.max}. The people you invite join free.</p>` },
-  { q: 'Who pays for a company?', a: '<p>The person who starts it. They&rsquo;re the company&rsquo;s owner, and the plan is on their account. Everyone they invite joins free.</p>' },
-  { q: 'What happens to my personal work when I join a company?', a: '<p>Nothing. Your personal space stays as it is, and it&rsquo;s still yours alone. The company gets a space of its own, and you switch between the two from the top of your desk.</p>' },
+  { q: 'Who pays for a company?', a: '<p>The person who starts it. They’re the company’s owner, and the plan is on their account. Everyone they invite joins free.</p>' },
+  { q: 'What happens to my personal work when I join a company?', a: '<p>Nothing. Your personal space stays as it is, and it’s still yours alone. The company gets a space of its own, and you switch between the two from the top of your desk.</p>' },
   { q: 'Can I pay yearly?', a: `<p>Yes. $${T.year} a year is the same plan, and it costs two months less than paying monthly. You can switch between monthly and yearly from billing.</p>` },
   { q: 'How do I cancel?', a: '<p>In your personal space, open Settings, Plan, Manage billing. Your companies stay open until the end of the period you paid for. After that their spaces become read-only. Nothing is deleted, and they open again if you renew.</p>' },
-  { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe&rsquo;s own checkout page. Involets never sees your card number.</p>' },
+  { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe’s own checkout page. Involets never sees your card number.</p>' },
   { q: 'How does this compare with Harvest?', a: `<p>Harvest charges $9 a person each month on its Teams plan and limits its free plan to one person and two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole company of up to ${T.max}. Harvest emails invoices and takes card payments, which Involets does not. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>` },
   { q: 'Are the App Store apps extra?', a: '<p>No. All thirty are included in Personal and in Company.</p>' },
-  { q: 'Do you show ads or sell my data?', a: '<p>No. There&rsquo;s no advertising in Involets, and your data isn&rsquo;t sold. The <a href="/privacy">privacy policy</a> says what is stored and why.</p>' },
+  { q: 'Do you show ads or sell my data?', a: '<p>No. There’s no advertising in Involets, and your data isn’t sold. The <a href="/privacy">privacy policy</a> says what is stored and why.</p>' },
 ];
 
 export function pricing() {
