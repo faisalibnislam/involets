@@ -30,11 +30,11 @@ export const ARTICLES = [
     summary: 'Sign up, confirm your email, and go from an empty desk to an invoice in three steps.',
     keywords: 'sign up register new account start begin first setup onboarding google',
     body: `
-<p>Signing up takes four short steps, and then the desk itself shows you the way to your first invoice.</p>
+<p>Signing up takes five short steps, and then the desk shows you the way to your first invoice.</p>
 <h2>Sign up</h2>
 <ol>
   <li>Go to <a href="/app">involets.com/app</a> and press ${ui('Sign up')}.</li>
-  <li>Enter your name, your email address and a password of at least eight characters. Or press ${ui('Continue with Google')} and choose your Google account: Involets takes your name and your confirmed address from Google, and you go straight to the picture.</li>
+  <li>Enter your name, your email address and a password of at least eight characters. Or press ${ui('Continue with Google')} and choose your Google account: Involets takes your name and your confirmed address from Google, and you go straight to choosing a picture.</li>
   <li>Check your email for an eight-digit code and type it in. The code works for an hour; if it runs out, ask for another from the same screen.</li>
   <li>Pick a picture: one of sixteen drawn avatars, or a photo of your own.</li>
   <li>Choose the currency you invoice in, and the name and rate of your tax if you charge one. You can change both later in ${path('Settings', 'Invoicing')}.</li>
@@ -42,11 +42,11 @@ export const ARTICLES = [
 <h2>From an empty desk to an invoice</h2>
 <p>A new account opens on the Overview, which lists three steps to your first invoice:</p>
 <ol>
-  <li><strong>Create a project.</strong> Give it a client and decide whether it bills by the hour or at a fixed price. See <a href="/help/create-a-project">Create a project</a>.</li>
+  <li><strong>Create a project.</strong> Give it a client and decide whether it bills by the hour, at a fixed price or on a recurring schedule. See <a href="/help/create-a-project">Create a project</a>.</li>
   <li><strong>Track some time.</strong> Start the timer, or add hours you have already worked. See <a href="/help/start-and-stop-the-timer">Start and stop the timer</a>.</li>
   <li><strong>Send an invoice.</strong> Tick the hours to bill, review it and download the PDF. See <a href="/help/create-an-invoice">Create an invoice</a>.</li>
 </ol>
-<div class="note tint-sky"><b>Try it before you sign up</b>The desk at <a href="/app">involets.com/app</a> runs on sample data when you are signed out. Open any app from the dock; nothing you do there is saved.</div>`,
+<div class="note tint-sky"><b>Try it before you sign up</b>The live desk on the <a href="/#demo">home page</a> runs on sample data, on a computer or a tablet. Open any app from its dock; nothing you do there is saved.</div>`,
   },
   {
     slug: 'find-your-way-around-the-desk', topic: 'start',
@@ -76,7 +76,7 @@ export const ARTICLES = [
     summary: 'Open a ticket from the Support app on your desk and follow the reply by email.',
     keywords: 'support help contact ticket email question bug problem human',
     body: `
-<p>Questions go to a person, not a bot. The quickest way to reach one is from your own desk, where your ticket and every reply stay together.</p>
+<p>A person answers your questions. The quickest way to reach one is from your own desk, where your ticket and every reply stay together.</p>
 <h2>Open a ticket</h2>
 <ol>
   <li>Open ${ui('Support')} on your desk. You can find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>.</li>
@@ -102,7 +102,7 @@ export const ARTICLES = [
 <h2>Start it</h2>
 <ul>
   <li>Click the time in the menu bar at the top of the desk. Its panel lists the week's work: press play on a row to pick it up again, or start something new from the same panel.</li>
-  <li>In the Timesheet, press ${ui('Add time')}, choose the project, write what you are working on, and leave the duration empty. An empty duration starts the clock.</li>
+  <li>In the Timesheet, press ${ui('Add time')}, choose the project, write what you are working on, and leave the duration empty, which starts the clock.</li>
   <li>Press play on any entry in the Timesheet (see below).</li>
   <li>From any tab in Chrome, use the <a href="/help/use-the-chrome-extension">extension</a>.</li>
   <li>From your Mac's menu bar, use the <a href="/help/use-the-mac-app">Mac app</a>.</li>
@@ -189,8 +189,8 @@ export const ARTICLES = [
   {
     slug: 'create-a-project', topic: 'projects',
     title: 'Create a project',
-    summary: 'Hourly or fixed price, a client, a color, and what each choice means for invoices.',
-    keywords: 'new project create hourly fixed price rate value client colour folder',
+    summary: 'Hourly, fixed price or recurring, a client, a color, and what each choice means for invoices.',
+    keywords: 'new project create hourly fixed price recurring retainer rate value client colour folder',
     body: `
 <ol>
   <li>Open ${ui('Projects')} and press ${ui('New project')}.</li>
@@ -198,10 +198,11 @@ export const ARTICLES = [
   <li>Pick a folder colour. There are twenty.</li>
   <li>Choose how it bills.</li>
 </ol>
-<h2>Hourly or fixed price</h2>
+<h2>Hourly, fixed price or recurring</h2>
 <ul>
   <li><strong>Hourly</strong> bills tracked time at a rate. Set the hourly rate, track time against the project, and invoice the hours.</li>
   <li><strong>Fixed price</strong> bills against a total project value. You do not track time against it; you invoice amounts until the value is used up.</li>
+  <li><strong>Recurring</strong> bills a set amount on a schedule (weekly, monthly or every few days) and drafts each invoice for you. You do not track time against it either. See <a href="/help/recurring-invoices">Set up recurring invoices</a>.</li>
 </ul>
 <p>A project's page shows what is unbilled on an hourly project, or what remains on a fixed-price one, with ${ui('Create invoice')} beside it.</p>
 <h2>Start from an existing project</h2>
@@ -247,7 +248,7 @@ export const ARTICLES = [
     keywords: 'recurring invoice retainer subscription monthly weekly maintenance automatic draft schedule repeat',
     meta: 'Make a recurring project in Involets: a set amount every week, month or few days, with each invoice drafted on the first day of its period for you to review and send.',
     body: `
-<p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. Involets drafts each invoice for you. It never sends one: every invoice waits as a draft until you review it and send it yourself.</p>
+<p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. Involets drafts each invoice for you and never sends one: every invoice waits as a draft until you review it and send it yourself.</p>
 <h2>Set one up</h2>
 <ol>
   <li>Press ${ui('New project')} in Projects, name it and choose the client.</li>
@@ -456,7 +457,7 @@ export const ARTICLES = [
   <li>Switch to the company's space from the space menu at the top left of the desk.</li>
   <li>Open ${path('Settings', 'Company')}.</li>
 </ol>
-<p>A company's details are seen from its own space. To change another company's, switch to it first.</p>
+<p>You see a company's details only from its own space, so to change another company's, switch to it first.</p>
 <h2>What is printed on its invoices</h2>
 <p>The company's name and picture, its address, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
 <h2>The contact person on each invoice</h2>
@@ -601,7 +602,7 @@ export const ARTICLES = [
   <li>If it has a widget, the widget is ready for the desk too.</li>
 </ol>
 <p>To remove an app, press the bin beside it in the App Store. Currency Converter comes with every desk and stays.</p>
-<p>Every app is included, in Personal and in Company. Apps are installed from the desk; the phone layout does not install them.</p>`,
+<p>Every app is included, in Personal and in Company. On a phone, the App Store is on the home screen, and an app you install joins the home screen instead of the dock.</p>`,
   },
   {
     slug: 'use-the-chrome-extension', topic: 'apps',
@@ -625,8 +626,7 @@ export const ARTICLES = [
   <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
   <li>In a company, the switcher under the head moves between Personal and the company's space, the way the desk's does.</li>
-</ul>
-<p>Chrome keeps the extension up to date by itself.</p>`,
+</ul>`,
   },
   {
     slug: 'use-the-mac-app', topic: 'apps',
@@ -679,6 +679,7 @@ export const ARTICLES = [
   <li>Signing in on a device that has not passed a code in the last 30 days.</li>
   <li>Signing in from a country your account has not been used in for 90 days.</li>
   <li>Changing your password or email address.</li>
+  <li>Deleting your account.</li>
 </ul>
 <h2>Lost your phone?</h2>
 <p>Use a recovery code where the code from the app would go. Each one works once. Once you are in, ${ui('New codes')} makes a fresh set and retires the old ones.</p>

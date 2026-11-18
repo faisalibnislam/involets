@@ -101,7 +101,7 @@ function support() {
     <div style="max-width:46rem">
       <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon('life-buoy', 'style="width:14px;height:14px"')} Support</span>
       <h1 class="display">How can we help?</h1>
-      <p class="lede">One person answers these, usually within a working day. Tell us what you were doing and what happened instead. That is almost always enough to fix it.</p>
+      <p class="lede">One person answers these, usually within a working day. Tell us what you were doing and what happened instead. That’s almost always enough for us to fix it.</p>
     </div>
   </div>
 </header>
@@ -159,27 +159,27 @@ function support() {
 
 /* -------------------------------------------------------------- extension */
 const EXT_FAQ = [
-  { q: 'Is the Involets Chrome extension free?', a: '<p>Yes. It is part of Involets on both plans, and works with a free Personal account.</p>' },
+  { q: 'Is the Involets Chrome extension free?', a: '<p>Yes. It’s part of Involets on both plans, and works with a free Personal account.</p>' },
   { q: 'Which browsers does it work in?', a: '<p>Chrome, Edge and Brave: any browser that installs Chrome extensions.</p>' },
   { q: 'Where do I get it?', a: '<p>From the <a href="' + CHROME_STORE + '">Chrome Web Store</a>. Edge and Brave install it from there too, and it keeps itself up to date.</p>' },
-  { q: 'Does the extension read the pages I visit?', a: '<p>No. It shows your own projects and the day’s entries, and starts and stops your timer. It reads the page you are on for nothing at all.</p>' },
+  { q: 'Does the extension read the pages I visit?', a: '<p>No. It shows your own projects and the day’s entries, and starts and stops your timer. It doesn’t read the page you’re on at all.</p>' },
 ];
 
 function extension() {
   const route = '/extension';
   const trail = [['/', 'Home'], [route, 'Chrome extension']];
   const notes = [
-    ['keyboard', 'A shortcut, not a hunt', 'Alt+Shift+T opens the popup with the field focused, and the same keys stop a running timer.'],
-    ['badge-check', 'The toolbar wears the clock', 'While something is running the button carries the elapsed time, so whatever tab you are on is enough to see it.'],
+    ['keyboard', 'One shortcut', 'Alt+Shift+T opens the popup with the field focused, and the same keys stop a running timer.'],
+    ['badge-check', 'The toolbar wears the clock', 'While something is running the button carries the elapsed time, so you can see it from whatever tab you’re on.'],
     ['cloud-off', 'Offline is normal', 'The clock keeps going. An entry made offline lands on the desk when the connection comes back.'],
-    ['folder', 'It never invents a project', 'You start from work already on your desk. There is no way to make a project, a client or an invoice from here.'],
-    ['user', 'It says whose desk it is', 'Your name, your address and your picture sit in the head, so two accounts are never mistaken for one.'],
-    ['bell-off', 'It does not interrupt', 'No notifications, no nudges, no prompts about idle time. The one thing it will do is keep counting.'],
+    ['folder', 'It never invents a project', 'You start from work already on your desk. There’s no way to make a project, a client or an invoice from here.'],
+    ['user', 'It says whose desk it is', 'Your name, your address and your picture sit in the head, so you can’t mistake one account for another.'],
+    ['bell-off', 'It doesn’t interrupt', 'It sends no notifications or nudges and never asks about idle time. It just keeps counting.'],
   ];
   const steps = [
     ['Add it to Chrome', 'Open Involets on the <a href="' + CHROME_STORE + '">Chrome Web Store</a> and press <strong>Add to Chrome</strong>. Edge and Brave install it from the same page.'],
-    ['Pin it', 'Involets appears in your toolbar. If it is hiding under the puzzle piece, pin it there.'],
-    ['Sign in', 'Open the popup and sign in with your Involets email and password, or press <strong>Connect to your desk</strong> to take the session from the desk you are already signed in to, with no password at all.'],
+    ['Pin it', 'Involets appears in your toolbar. If it’s hiding under the puzzle piece, pin it.'],
+    ['Sign in', 'Open the popup and sign in with your Involets email and password, or press <strong>Connect to your desk</strong> to take the session from the desk you’re already signed in to, with no password at all.'],
   ];
   const body = `
 <header class="page-head">
@@ -189,12 +189,12 @@ function extension() {
       <div>
         <span class="eyebrow eyebrow-accent">${icon('chrome', 'style="width:14px;height:14px"')} Involets for Chrome</span>
         <h1 class="display">A time tracker in your Chrome toolbar</h1>
-        <p class="lede">Start and stop the clock without leaving what you are doing, and see what today comes to. It is the same timer as the one on your desk, with the same projects and the same figures.</p>
+        <p class="lede">Start and stop the clock without leaving what you’re doing, and see what today comes to. It’s the same timer as the one on your desk, with the same projects and the same figures.</p>
         <div class="btn-row">
           <a class="btn btn-primary btn-lg" href="${CHROME_STORE}">${icon('chrome')} Add to Chrome</a>
           <a class="btn btn-paper btn-lg" href="${SIGNUP}" data-auth="signup">Make a free account</a>
         </div>
-        <p class="muted small" style="margin-top:var(--space-4)">Free, and works in Chrome, Edge and Brave. You will need an Involets account.</p>
+        <p class="muted small" style="margin-top:var(--space-4)">It’s free and works in Chrome, Edge and Brave. You’ll need an Involets account.</p>
       </div>
       <div class="feature-art tint-sage grain ext-art">${extensionMock()}</div>
     </div>
@@ -249,10 +249,10 @@ ${closing()}`;
    address; the desk's user menu links to the same file. */
 export const MAC_DMG = '/downloads/Involets.dmg';
 const MAC_FAQ = [
-  { q: 'Is the Involets Mac app free?', a: '<p>Yes. It is part of Involets on both plans, and works with a free Personal account.</p>' },
-  { q: 'Which Macs does it run on?', a: '<p>Any Mac with macOS 13 Ventura or later, Apple silicon or Intel. It is one download for both.</p>' },
-  { q: 'Do I need the Chrome extension as well?', a: '<p>No. Either one is enough, and they are the same timer: start it in the menu bar and stop it in Chrome, or the other way round.</p>' },
-  { q: 'Does it track a company’s time?', a: '<p>Yes. If you are in a company, switch to its space under the panel’s head and the timer tracks against the company’s projects.</p>' },
+  { q: 'Is the Involets Mac app free?', a: '<p>Yes. It’s part of Involets on both plans, and works with a free Personal account.</p>' },
+  { q: 'Which Macs does it run on?', a: '<p>Any Mac with macOS 13 Ventura or later, Apple silicon or Intel. It’s one download for both.</p>' },
+  { q: 'Do I need the Chrome extension as well?', a: '<p>No. Either one is enough, and they’re the same timer: start it in the menu bar and stop it in Chrome, or the other way round.</p>' },
+  { q: 'Does it track a company’s time?', a: '<p>Yes. If you’re in a company, switch to its space under the panel’s head and the timer tracks against the company’s projects.</p>' },
   { q: 'How do I remove it?', a: '<p>Quit it from its menu, then drag Involets from your Applications folder to the Bin. Your time is in your account, not on the Mac, so nothing is lost.</p>' },
 ];
 
@@ -260,11 +260,11 @@ function mac() {
   const route = '/mac';
   const trail = [['/', 'Home'], [route, 'Mac app']];
   const notes = [
-    ['clock', 'The menu bar wears the clock', 'While something runs, the time sits beside your Mac’s own clock, so any app you are in is enough to see it.'],
+    ['clock', 'The menu bar wears the clock', 'While something runs, the time sits beside your Mac’s own clock, so you can see it from any app you’re in.'],
     ['keyboard', 'A shortcut from anywhere', 'Option+Shift+T starts and stops the timer whichever app is in front. Turn it on in Settings.'],
     ['pin', 'Keep it open', 'Pin the panel and it stays in a small window above your work, instead of closing when you click away.'],
     ['coffee', 'It notices when you were away', 'If your Mac sat idle or locked with the clock running, it asks whether to keep that time or stop the clock when you left.'],
-    ['cloud-off', 'Offline is normal', 'The clock keeps going without a connection. What you start and stop is sent when you are back.'],
+    ['cloud-off', 'Offline is normal', 'The clock keeps going without a connection. What you start and stop is sent when you’re back.'],
     ['folder', 'It never invents a project', 'You start from work already on your desk. Projects, clients and invoices are made on the desk.'],
   ];
   const steps = [
@@ -280,12 +280,12 @@ function mac() {
       <div>
         <span class="eyebrow eyebrow-accent">${icon('laptop', 'style="width:14px;height:14px"')} Involets for Mac</span>
         <h1 class="display">A time tracker in your Mac’s menu bar</h1>
-        <p class="lede">The running time beside your clock, and today’s entries one click away. It is the same timer as the one on your desk and in Chrome, with the same projects and the same figures.</p>
+        <p class="lede">The running time sits beside your clock, and today’s entries are one click away. It’s the same timer as the one on your desk and in Chrome, with the same projects and the same figures.</p>
         <div class="btn-row">
           <a class="btn btn-primary btn-lg" href="${MAC_DMG}" download data-download="mac">${icon('download')} Download for Mac</a>
           <a class="btn btn-paper btn-lg" href="${SIGNUP}" data-auth="signup">Make a free account</a>
         </div>
-        <p class="muted small" style="margin-top:var(--space-4)">Free. macOS 13 Ventura or later, Apple silicon and Intel. You will need an Involets account.</p>
+        <p class="muted small" style="margin-top:var(--space-4)">It’s free, and runs on macOS 13 Ventura or later, on Apple silicon and Intel. You’ll need an Involets account.</p>
       </div>
       <div class="feature-art tint-sky grain ext-art">${macMock()}</div>
     </div>
@@ -337,7 +337,7 @@ function notFound() {
   <div class="wrap">
     <div style="max-width:46rem;margin-top:var(--space-6)">
       <span class="eyebrow eyebrow-accent">Page not found</span>
-      <h1 class="display">That page is not here</h1>
+      <h1 class="display">That page isn’t here</h1>
       <p class="lede">The address may be mistyped, or the page has moved. These are the places people usually mean.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="/">Go to the home page ${arrow()}</a>

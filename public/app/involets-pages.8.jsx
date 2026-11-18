@@ -265,7 +265,7 @@ function Privacy({ embedded, onOpen }) {
           <P>Everything in the App Store is made by us and runs inside Involets. An installed app reads and writes your working record through the same rules the rest of the product follows. Nothing is sent to a third party, and no app can reach data on somebody else's desk.</P>
 
           <H2>The browser extension</H2>
-          <P>The extension shows your own projects and the week's entries, and starts and stops a timer. It reads the page you are on for nothing at all. It holds only what it needs to talk to your account: its sign-in, the space you chose, a copy of the week so it opens at once, and any timer changes made offline until they can be sent.</P>
+          <P>The extension shows your own projects and the week's entries, and starts and stops a timer. It does not read the page you are on. It holds only what it needs to talk to your account: its sign-in, the space you chose, a copy of the week so it opens at once, and any timer changes made offline until they can be sent.</P>
 
           <H2>The Mac app</H2>
           <P>The Mac app keeps the same things as the extension, in its own folder on your Mac. To notice when your Mac has been left idle or locked while a timer runs, it asks macOS how long since you last touched the keyboard or mouse; it does not record what you type or where. It checks www.involets.com for a newer version of itself, and that check sends nothing about you.</P>
@@ -297,7 +297,7 @@ function Privacy({ embedded, onOpen }) {
           />
 
           <H2>Cookies</H2>
-          <P>None. Your sign-in is kept in your browser's own storage on this device. No advertising trackers, no analytics that follow you off the site.</P>
+          <P>Involets sets none. Your sign-in is kept in your browser's own storage on this device, and there are no advertising trackers and no analytics that follow you off the site.</P>
 
           <H2>Changes</H2>
           <P>If this policy changes in a way that affects you, we will say so in the app before it takes effect, not quietly on this page.</P>
@@ -385,11 +385,11 @@ function Terms({ embedded, onOpen }) {
 const TOPICS = ['Invoices', 'Time tracking', 'Projects and clients', 'Apps and widgets', 'My account', 'Something is broken', 'Something else'];
 
 const FAQ = [
-  { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash, which is on your dock. Open it and put the item back. Everything is restored with it.' },
+  { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash, which is on your dock. Open it and put the item back, and everything that went with it comes back too.' },
   { q: 'How do I bill only part of a project?', a: 'Open the project, start an invoice, and pick the time entries you want to bill. On a fixed-price project you type the amount instead, and the project keeps track of what is left.' },
   { q: 'Can I change an invoice after making it?', a: 'Roll it back from its menu in Invoices. The hours go back to unbilled, and you can make a corrected invoice from them.' },
   { q: 'Does the timer keep running if I close the tab?', a: 'Yes. The timer belongs to your account, not to the browser window, and the time is still there when you come back.' },
-  { q: 'How do I export everything?', a: 'Settings, then Account, then Export, then Everything. You get CSV files of your time entries, invoices, invoice lines, projects and clients.' },
+  { q: 'How do I export everything?', a: 'Go to Settings, then Account, then Export, then Everything. You get CSV files of your time entries, invoices, invoice lines, projects and clients.' },
   { q: 'Who can see my work?', a: 'In your personal space, only you. In a company\'s space, the people in that company. Support staff see counts and account state, not what your projects or invoices say.' },
   { q: 'What does Involets cost?', a: 'Personal use is free, with every feature and no card. The Company plan is $6 a month or $60 a year, with up to 30 people in each company, not per person. Everything in the App Store is included in both.' },
   { q: 'How do I invite the people I work with?', a: 'Take the Company plan in Settings, then Plan, in your personal space, and start a company from the space menu. Then, in the company\'s space, open Settings, then Company, and invite people by email. They join free, and the company appears in the space menu at the top of their desk.' },

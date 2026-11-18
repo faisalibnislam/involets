@@ -9,17 +9,17 @@ import { planCards, compareTable } from './plans.mjs';
 const T = PLANS.team;
 
 export const PRICING_FAQ = [
-  { q: 'Is Personal really free?', a: '<p>Yes. Personal has every feature Involets has for one person, with no limit on projects, clients or invoices, and you never enter a card.</p>' },
+  { q: 'Is Personal really free?', a: '<p>Yes. Personal has every feature Involets has for one person, with no limit on projects, clients or invoices, and it never asks for a card.</p>' },
   { q: 'Can I run more than one company?', a: `<p>Yes. One Company plan covers every company you create. Each has its own space, people, details, invoice branding, payment methods and numbering, and each holds up to ${T.max} people.</p>` },
   { q: 'Is the Company plan priced per person?', a: `<p>No. $${T.month} a month, or $${T.year} a year, covers everyone in your companies, whether a company is two people or ${T.max}. The people you invite join free.</p>` },
-  { q: 'Who pays for a company?', a: '<p>The person who starts it. They are the company&rsquo;s owner, and the plan is on their account. Everybody they invite joins without paying anything.</p>' },
-  { q: 'What happens to my personal work when I join a company?', a: '<p>Nothing. Your personal space stays exactly as it is and stays yours alone. A company has its own space, and you switch between them from the top of your desk.</p>' },
-  { q: 'Can I pay yearly?', a: `<p>Yes. $${T.year} a year is the same plan for two months less than paying monthly. You can switch between monthly and yearly from billing.</p>` },
-  { q: 'How do I cancel?', a: '<p>In your personal space, open Settings, Plan, Manage billing. Your companies stay open until the end of the period you paid for. After that their spaces become read-only: nothing is deleted, and they open again if you renew.</p>' },
-  { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe&rsquo;s own checkout page. Involets never sees your card number.</p>' },
+  { q: 'Who pays for a company?', a: '<p>The person who starts it. They’re the company’s owner, and the plan is on their account. Everyone they invite joins free.</p>' },
+  { q: 'What happens to my personal work when I join a company?', a: '<p>Nothing. Your personal space stays as it is, and it’s still yours alone. The company gets a space of its own, and you switch between the two from the top of your desk.</p>' },
+  { q: 'Can I pay yearly?', a: `<p>Yes. $${T.year} a year is the same plan, and it costs two months less than paying monthly. You can switch between monthly and yearly from billing.</p>` },
+  { q: 'How do I cancel?', a: '<p>In your personal space, open Settings, Plan, Manage billing. Your companies stay open until the end of the period you paid for. After that their spaces become read-only. Nothing is deleted, and they open again if you renew.</p>' },
+  { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe’s own checkout page. Involets never sees your card number.</p>' },
   { q: 'How does this compare with Harvest?', a: `<p>Harvest charges $9 a person each month on its Teams plan and limits its free plan to one person and two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole company of up to ${T.max}. Harvest emails invoices and takes card payments, which Involets does not. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>` },
   { q: 'Are the App Store apps extra?', a: '<p>No. All thirty are included in Personal and in Company.</p>' },
-  { q: 'Do you show ads or sell my data?', a: '<p>No. There is no advertising in Involets and your data is not sold. The <a href="/privacy">privacy policy</a> says what is stored and why.</p>' },
+  { q: 'Do you show ads or sell my data?', a: '<p>No. There’s no advertising in Involets, and your data isn’t sold. The <a href="/privacy">privacy policy</a> says what is stored and why.</p>' },
 ];
 
 export function pricing() {
@@ -44,7 +44,7 @@ export function pricing() {
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:0">
       <h2 class="h2">Personal and Company, feature by feature</h2>
-      <p class="lede">Company is Personal with shared spaces added. Nothing in Personal is held back to make you upgrade.</p>
+      <p class="lede">Company is Personal plus shared spaces. Nothing in Personal is held back to make you upgrade.</p>
     </div>
     ${compareTable()}
   </div>
@@ -62,7 +62,7 @@ export function pricing() {
   <div class="wrap">
     <div class="card cmp-band">
       <div>
-        <h2 class="h3" style="margin-top:var(--space-3)">Ten people pay Harvest $90 a month. They pay Involets $${T.month}.</h2>
+        <h2 class="h3" style="margin-top:var(--space-3)">Ten people on Harvest pay $90 a month. On Involets they pay $${T.month}.</h2>
         <p style="margin-top:var(--space-3)">See how Involets compares on features as well as price, including what the others do that Involets does not.</p>
       </div>
       <div class="btn-row" style="margin-top:0">
@@ -81,7 +81,7 @@ export function pricing() {
     ${faq(PRICING_FAQ)}
   </div>
 </section>
-${closing({ title: 'Start on your own. Bring your company when you are ready.', lede: 'Make an account and start the timer. Personal is free; the Company plan is one click away in Settings when you need it.' })}`;
+${closing({ title: 'Start on your own, and bring your company when you’re ready.', lede: 'Make an account and start the timer. Personal is free, and when you need the Company plan, it’s one click away in Settings.' })}`;
 
   return {
     route,
