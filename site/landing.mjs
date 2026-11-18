@@ -35,7 +35,7 @@ const CHECKLIST = [
   ['Your logo and typefaces on the PDF', true],
   ['Numbering, due dates and overdue invoices', true],
   ['Free for one person with no client or invoice limit', true],
-  [`One price for a team of up to ${T.max}`, true],
+  [`One price for a company of up to ${T.max}`, true],
   ['Emails invoices and sends reminders', false],
   ['Takes card or bank payments', false],
   ['Estimates, quotes and proposals', false],
@@ -44,11 +44,11 @@ const CHECKLIST = [
 ];
 
 const FAQ = [
-  { q: 'Is Involets really free?', a: '<p>Yes, for one person. Personal includes every feature, with no limit on clients, projects or invoices, and you never enter a card. The Company plan, for shared spaces of up to 30 people, is $6 a month or $60 a year.</p>' },
-  { q: 'Can I send invoices from Involets?', a: '<p>You download the PDF and send it from your own email, then mark it sent. Involets does not email invoices for you, so every invoice comes from your own address.</p>' },
+  { q: 'Is Involets really free?', a: '<p>Yes, for one person. Personal includes every feature, with no limit on clients, projects or invoices, and it never asks for a card. The Company plan, for shared spaces of up to 30 people, is $6 a month or $60 a year.</p>' },
+  { q: 'Can I send invoices from Involets?', a: '<p>You download the PDF and send it from your own email, then mark it sent. Involets doesn’t email invoices for you, so every invoice comes from your own address.</p>' },
   { q: 'How do clients pay?', a: '<p>Directly to you, by whatever you print on the invoice: bank details, PayPal, Wise, or a Stripe or Payoneer link. Involets never handles the money and takes no fee. See <a href="/help/payment-details">Tell clients how to pay you</a>.</p>' },
   { q: 'Can I invoice in euros, pounds or any other currency?', a: '<p>Yes. Each invoice has its own currency, from every ISO 4217 code, and your tax can be called VAT, GST or sales tax.</p>' },
-  { q: 'Does it work on my phone?', a: '<p>Yes, in your phone’s browser: you can add time, make invoices and mark them paid. There is no app in the phone app stores yet.</p>' },
+  { q: 'Does it work on my phone?', a: '<p>Yes, in your phone’s browser. You can add time, make invoices and mark them paid there. There’s no app in the phone app stores yet.</p>' },
   { q: 'Is it good for a small business with a few people?', a: `<p>Yes. The Company plan gives up to ${T.max} people one shared space for clients, projects, time and invoices, with the company’s own details and branding on every invoice, for $${T.month} a month in all, not per person.</p>` },
 ];
 
@@ -62,7 +62,7 @@ export function invoicingApp() {
     <div style="max-width:52rem">
       <span class="eyebrow eyebrow-accent" style="margin-top:var(--space-6)">${icon('file-text', 'style="width:14px;height:14px"')} Invoicing app</span>
       <h1 class="display">A free invoicing app for freelancers and small businesses</h1>
-      <p class="lede">Involets turns the hours you track and the prices you agree into invoices your clients can pay. It is free for one person, with no limit on clients or invoices, and $${T.month} a month for a company of up to ${T.max}.</p>
+      <p class="lede">Involets turns the hours you track and the prices you agree into invoices your clients can pay. It’s free for one person, with no limit on clients or invoices, and $${T.month} a month for a company of up to ${T.max}.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
         <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>
@@ -93,7 +93,7 @@ export function invoicingApp() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head center"><h2 class="h3">What Involets does, and what it does not</h2></div>
+    <div class="section-head center"><h2 class="h3">What Involets does, and what it doesn’t</h2></div>
     <div class="compare-wrap">
       <table class="compare">
         <caption class="sr-only">What Involets does as an invoicing app</caption>
@@ -103,7 +103,7 @@ export function invoicingApp() {
         </tbody>
       </table>
     </div>
-    <p class="center muted" style="margin-top:var(--space-6)">Need the things Involets does not do? <a href="/compare">See how it compares</a> with Harvest, FreshBooks, Wave and others, including when to choose them.</p>
+    <p class="center muted" style="margin-top:var(--space-6)">Need something Involets doesn’t do? <a href="/compare">See how it compares</a> with Harvest, FreshBooks, Wave and others, including when to choose them.</p>
   </div>
 </section>
 <section class="section-tight">
@@ -111,8 +111,8 @@ export function invoicingApp() {
     <div class="feature" style="align-items:start">
       <div class="prose">
         <h2>Made for people who bill their time</h2>
-        <p>Most invoicing software starts from accounting and adds a timer later. Involets starts from the hours: a timer, a timesheet by day, week and month, and projects that know what is billed, unbilled and left. The invoice is the last step of work you already recorded, so nothing is retyped and no hour is forgotten.</p>
-        <p>Reports then put what you billed beside the hours you worked, so you see your effective hourly rate, not only your quoted one.</p>
+        <p>Most invoicing software starts from accounting and adds a timer later. Involets starts from the hours: a timer, a timesheet by day, week and month, and projects that know what’s billed, unbilled and left. The invoice is the last step of work you’ve already recorded, so you don’t retype anything or forget an hour.</p>
+        <p>Reports then put what you billed beside the hours you worked, so you can see your effective hourly rate as well as the one you quote.</p>
         <p>Read more: <a href="/features/invoicing">Invoicing</a>, <a href="/features/time-tracking">Time tracking</a>, <a href="/guides/how-to-invoice-as-a-freelancer">How to invoice as a freelancer</a>.</p>
       </div>
       <div class="card" style="padding:var(--space-7)">
@@ -137,7 +137,7 @@ ${closing()}`;
     html: page({
       route,
       title: 'Free invoicing app for freelancers and small businesses · Involets',
-      description: 'A free invoicing app: invoices from tracked hours, fixed prices and retainers, in any currency, as a branded PDF. No client limit; $6 a month for a team of up to 30.',
+      description: 'A free invoicing app: invoices from tracked hours, fixed prices and retainers, in any currency, as a branded PDF. No client limit; $6 a month for a company of up to 30.',
       ld: [crumbsLd(trail), faqLd(FAQ), { '@type': 'WebPage', '@id': 'https://www.involets.com/invoicing-app', about: { '@id': APP_LD['@id'] } }],
       body,
     }),

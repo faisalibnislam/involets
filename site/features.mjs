@@ -11,19 +11,19 @@ const FEATURES = {
     title: 'Free time tracker for freelancers · Involets',
     description: 'Track hours with a one-click timer or type them in afterwards. See every day, week and month, mark time billable, and bill it on an invoice. Free.',
     h1: 'A time tracker that turns into invoices',
-    lede: 'Start the timer when you begin and stop it when you finish. The hours wait under the right project until you bill them, and there is nothing to set up first.',
+    lede: 'Start the timer when you begin and stop it when you finish. The hours wait under the right project until you bill them, and there’s nothing to set up first.',
     shot: ['timesheet', 'The Timesheet window showing a week, with the day grouped by project'],
     blocks: [
       ['timer', 'One timer, one click', 'Start it from the desk, the timer widget or the Chrome extension. Starting a new task stops the one that was running, so no hour is counted twice.'],
       ['play', 'Pick up where you were', 'Press play on an entry from today and it carries on. Press play on one from another day and a fresh entry starts today with the same description.'],
-      ['pencil-line', 'Add time by hand', 'Forgot the timer? Type the length as 1:30, 1h 30m or 1.5, choose the date and project, and it files a finished entry.'],
-      ['calendar-days', 'Day, week and month', 'The day grouped by project, the week as a grid with totals on both edges, and the month as a calendar of the days you worked.'],
+      ['pencil-line', 'Add time by hand', 'Forgot the timer? Type the length as 1:30, 1h 30m or 1.5, choose the date and project, and it’s filed as a finished entry.'],
+      ['calendar-days', 'Day, week and month', 'The day view groups your time by project. The week is a grid with totals along both edges, and the month is a calendar of the days you worked.'],
       ['circle-dollar-sign', 'Billable or not', 'Each entry is billable or non-billable, and the day shows both. Choose in Settings which one new entries start as.'],
       ['clock-arrow-up', 'Rounding, if you want it', 'Turn on rounding and the desk timer rounds to 15 minutes when it stops. Time you type yourself is never rounded.'],
     ],
     detail: [
       ['Time stays on the day you did the work', 'Every entry has a date. Add Tuesday\'s hours on Thursday and they stay on Tuesday: in the timesheet, in the week\'s totals and on the invoice line.'],
-      ['Built around hourly billing', 'The timer tracks against hourly projects, because those are the ones billed by the hour. A fixed-price project is invoiced by amount, so it stays out of the timer\'s list and never collects hours it cannot bill.'],
+      ['Built around hourly billing', 'The timer tracks against hourly projects, because those are the ones billed by the hour. A fixed-price project is invoiced by amount, so it stays out of the timer\'s list and never collects hours it can’t bill.'],
       ['Always in view', 'The timer widget sits on the desk with the running clock and a stop button. The Overview shows today and this week, and how this week compares with the last one up to the same day. In Chrome the toolbar icon shows the running time, and on a Mac the menu bar does.'],
     ],
     help: ['start-and-stop-the-timer', 'add-time-by-hand', 'edit-or-delete-time', 'billable-time-and-rounding', 'timesheet-views'],
@@ -42,24 +42,24 @@ const FEATURES = {
     shot: ['invoices', 'The Invoices window with outstanding, overdue and paid totals and a list of invoices'],
     blocks: [
       ['list-checks', 'Lines from tracked time', 'Each billable entry you tick becomes one line: what you did, the date, the hours and the amount at the project\'s rate.'],
-      ['circle-dollar-sign', 'Fixed prices, in parts', 'On a fixed-price project, type an amount or press Bill the rest or Half. Involets will not let you bill more than is left.'],
-      ['repeat', 'Recurring invoices', 'A retainer or a maintenance plan bills itself: set the amount and how often, weekly, monthly or every few days, and each invoice is drafted for you to review and send.'],
+      ['circle-dollar-sign', 'Fixed prices, in parts', 'On a fixed-price project, type an amount or press Bill the rest or Half. Involets won’t let you bill more than is left.'],
+      ['repeat', 'Recurring invoices', 'Set the amount for a retainer or a maintenance plan and how often to bill it: weekly, monthly or every few days. Each invoice is drafted for you to review and send.'],
       ['percent', 'Your tax', 'Name it VAT, GST or sales tax, set the rate once in Settings, and add it to an invoice with one switch.'],
       ['hash', 'Numbers that never repeat', 'Your own prefix and a running number. A number is never used twice, even after an invoice is deleted.'],
-      ['calendar-clock', 'Due dates and overdue', 'Payment terms of on receipt, 14 days or 30 days set the due date. Once a sent invoice passes it, it shows as overdue with the days late.'],
+      ['calendar-clock', 'Due dates and overdue', 'Your payment terms (on receipt, 14 days or 30 days) set the due date. When a sent invoice passes it, it shows as overdue, with the number of days late.'],
       ['file-down', 'A PDF with your brand', 'A vector PDF with the fonts built in, your logo, your ink color and your choice of 15 typefaces.'],
       ['landmark', 'How to pay you', 'Bank transfer, PayPal, Wise, Stripe, Payoneer or your own instructions, printed near the bottom of every invoice.'],
       ['undo-2', 'Every step can be undone', 'Unmark an invoice as sent, mark a paid one unpaid, or roll it back so its hours can be billed again.'],
     ],
     detail: [
-      ['Draft, sent, paid', 'An invoice starts as a draft. Mark it sent when it goes out, and paid when the money arrives. In between, Involets watches the due date and moves it to overdue on its own, so the Invoices window always shows what is outstanding, what is late and what you have been paid.'],
-      ['You send it, in your own words', 'Involets does not email invoices and never handles money. Download the PDF and send it the way you already write to that client, then mark it sent. The money goes straight from your client to you.'],
+      ['Draft, sent, paid', 'An invoice starts as a draft. Mark it sent when it goes out, and paid when the money arrives. In between, Involets watches the due date and moves it to overdue on its own, so the Invoices window always shows what’s outstanding, what’s late and what you’ve been paid.'],
+      ['You send it, in your own words', 'Involets doesn’t email invoices and never handles money. Download the PDF, send it the way you already write to that client, and mark it sent. The money goes straight from your client to you.'],
       ['Roll back or delete', 'Rolling back undoes the billing: the hours go back to unbilled and a fixed-price project gets its value back, ready to invoice again. Deleting removes only the document. Both go to the Trash, and both can be put back.'],
     ],
     help: ['create-an-invoice', 'recurring-invoices', 'invoice-numbers-and-due-dates', 'send-an-invoice-and-get-paid', 'roll-back-an-invoice', 'payment-details', 'brand-your-invoices'],
     faq: [
       { q: 'Does Involets send the invoice to my client?', a: '<p>No. You download the PDF and send it yourself, then mark the invoice as sent. That way it comes from your address, in your words.</p>' },
-      { q: 'Can Involets make recurring invoices?', a: '<p>Yes. Make a recurring project with an amount and a schedule, weekly, monthly or every few days, and Involets drafts each invoice on the first day of its period. It stays a draft until you review it and send it yourself, and you are told by email and on the desk when one is ready.</p>' },
+      { q: 'Can Involets make recurring invoices?', a: '<p>Yes. Make a recurring project with an amount and a schedule, weekly, monthly or every few days, and Involets drafts each invoice on the first day of its period. It stays a draft until you review it and send it yourself, and you’re told by email and on the desk when one is ready.</p>' },
       { q: 'Can one invoice cover several projects?', a: '<p>No. An invoice bills one project, so your client can see exactly what it is for. Make one invoice per project.</p>' },
       { q: 'Can I put my logo on invoices?', a: '<p>Yes. The Brand app takes a PNG, JPEG, SVG or WebP logo up to 500 KB, an ink color and a heading and body typeface, and shows a live preview of the invoice as you change them.</p>' },
     ],
@@ -69,18 +69,18 @@ const FEATURES = {
     title: 'Client and project tracking for freelancers · Involets',
     description: 'Every client and project in one place: hourly rates or fixed prices, billed and unbilled, archive and trash. Free project tracking for freelancers.',
     h1: 'Clients and projects, with the money attached',
-    lede: 'Every project knows its client, how it bills and how much of it you have invoiced. Every client holds the details an invoice needs.',
+    lede: 'Each project knows its client, how it bills and how much of it you’ve invoiced, and each client holds the details an invoice needs.',
     shot: ['projects', 'The Projects window with folders grouped by client'],
     blocks: [
       ['clock', 'Hourly projects', 'Set a rate. Tracked billable time is worth that rate, and the project shows how much of it is still unbilled.'],
-      ['circle-dollar-sign', 'Fixed-price projects', 'Set a total value and invoice it in as many parts as you like. The project shows what is left to bill.'],
+      ['circle-dollar-sign', 'Fixed-price projects', 'Set a total value and invoice it in as many parts as you like. The project shows what’s left to bill.'],
       ['folder-open', 'Folders in twenty colors', 'See projects as folders or as a table, grouped by client, and filter them by unbilled, partly billed or fully billed.'],
       ['building-2', 'Client details', 'A contact person, an email address and a billing address, kept with the client and used on its invoices.'],
-      ['archive', 'Archive', 'Move finished projects out of the way. Their time and invoices stay, and you can restore them whenever you like.'],
+      ['archive', 'Archive', 'Move finished projects out of the way. Their time and invoices stay with them, and you can restore them whenever you like.'],
       ['trash-2', 'A Trash that gives things back', 'A deleted project takes its time and invoices with it to the Trash. Put it back and everything returns together.'],
     ],
     detail: [
-      ['One page per project', 'Open a project and its window has three tabs: the time tracked on it, its invoices and its details. A card at the top shows what is unbilled on an hourly project, or what remains on a fixed-price one, with a button to create the invoice.'],
+      ['One page per project', 'Open a project and its window has three tabs: the time tracked on it, its invoices and its details. A card at the top shows what’s unbilled on an hourly project, or what remains on a fixed-price one, with a button to create the invoice.'],
       ['Duplicate the ones you repeat', 'Doing the same kind of job for a new client? Duplicate a project and change what differs, instead of setting it up again.'],
     ],
     shot2: ['clients', 'The Clients window listing clients with their projects and amounts'],
@@ -100,13 +100,13 @@ const FEATURES = {
     blocks: [
       ['calendar-range', 'Any range', 'The last 30 days, six months, a year, or dates you pick.'],
       ['receipt', 'Billed', 'What you invoiced in the range. Drafts are left out until they go out.'],
-      ['hourglass', 'Unbilled', 'Work you have done and not invoiced yet, ready for its invoice.'],
+      ['hourglass', 'Unbilled', 'Work you’ve done but haven’t invoiced yet.'],
       ['clock', 'Tracked', 'Every hour you tracked, across all projects.'],
       ['trending-up', 'Effective rate', 'What you billed for each hour you tracked: the real hourly rate behind fixed prices and non-billable time.'],
       ['table', 'By project', 'A table of every project with its client, status, tracked time, billed and unbilled.'],
     ],
     detail: [
-      ['Billed, month by month', 'A chart shows billing month by month across the range. Unbilled hourly time is placed on the day it was tracked, so a busy month shows up as busy even before it is invoiced.'],
+      ['Billed, month by month', 'A chart shows billing month by month across the range. Unbilled hourly time is placed on the day it was tracked, so a busy month shows up as busy even before it’s invoiced.'],
       ['The overview, every morning', 'The Overview window answers the daily questions: time tracked today and this week, how much is ready to invoice, what is outstanding and which invoices need attention.'],
     ],
     shot2: ['overview', 'The Overview window with today, this week, unbilled and outstanding'],
@@ -120,12 +120,12 @@ const FEATURES = {
     title: 'A desktop for your freelance business · Involets',
     description: 'Involets is drawn as a desktop: windows you drag and keep side by side, a dock, widgets and ⌘K search. Time tracking and invoicing in your browser.',
     h1: 'Your business, laid out like a desktop',
-    lede: 'Windows, a dock and widgets, the way your computer already works. Open the timesheet beside an invoice and leave them there: the desk remembers where you put things.',
+    lede: 'Involets has windows, a dock and widgets, and works the way your computer already does. Open the timesheet beside an invoice and leave them there. The desk remembers where you put things.',
     shot: ['desk', 'The Involets desk with widgets, a window and the dock'],
     blocks: [
       ['app-window', 'Windows', 'Every app and every record opens in a window you can drag, resize and maximise. Open two invoices side by side.'],
       ['panel-bottom', 'A dock', 'The six core apps live in the dock with the ones you install. Drag tiles to reorder them.'],
-      ['layout-grid', 'Widgets', 'A timer, today\'s total and what is unbilled, on the desk. Apps from the App Store bring widgets of their own.'],
+      ['layout-grid', 'Widgets', 'Keep a timer, today\'s total and what’s unbilled on the desk. Apps from the App Store bring widgets of their own.'],
       ['search', 'Search everything', 'Press ⌘K to find a project, a client, an invoice or an app and open it.'],
       ['image', 'A meadow under a wide sky', 'The desk sits on a photograph of rolling hills, with the sky left clear where your windows go.'],
       ['keyboard', 'Shortcuts', 'Press ? for the list: search, close, reset a window\'s size, open a project in a new window.'],
@@ -136,7 +136,7 @@ const FEATURES = {
     ],
     help: ['find-your-way-around-the-desk', 'install-apps'],
     faq: [
-      { q: 'Does it need installing?', a: '<p>No. Involets runs in your browser. If you would like it in your dock, Chrome and Edge can install it as an app from the address bar.</p>' },
+      { q: 'Does it need installing?', a: '<p>No. Involets runs in your browser. If you’d like it in your dock, Chrome and Edge can install it as an app from the address bar.</p>' },
     ],
   },
 
@@ -144,7 +144,7 @@ const FEATURES = {
     title: 'Free add-on apps for freelancers · Involets App Store',
     description: 'Thirty apps for the Involets desk, all included: expenses, rate calculator, mileage log, payment reminders, tax set-aside, focus timer and more.',
     h1: 'Thirty small apps for freelancers and small companies',
-    lede: 'The core of Involets stays small. The App Store holds the rest: install what you would use and leave the others on the shelf. Every app is included, in Personal and in Company.',
+    lede: 'The core of Involets stays small. The App Store holds the rest. Install the ones you’d use and leave the others on the shelf. Every app is included, in Personal and in Company.',
     shot: ['appstore', 'The App Store window with featured apps'],
     catalog: [
       ['Finance', [
@@ -168,7 +168,7 @@ const FEATURES = {
       ['Fun and games', [['Quotes', 'One line, once a day'], ['Terminal', 'Your invoices, on a command line'], ['Solitaire', 'Klondike, one card turned'], ['Minesweeper', 'Ten mines, nine by nine']]],
     ],
     detail: [
-      ['Installed in a click, removed in one', 'Open the App Store from the dock, pick an app and install it. It lands in the dock and opens in a window like the core apps. Uninstall it the same way when you no longer use it.'],
+      ['Installed in a click, removed in one', 'Open the App Store from the dock, pick an app and install it. It lands in the dock and opens in a window like the core apps. Uninstall it the same way when you’re done with it.'],
       ['Widgets come with them', 'Many apps bring a widget for the desk: the month\'s expenses, the next reminder, a world clock, a game of Solitaire for the end of the day.'],
     ],
     help: ['install-apps'],
@@ -189,13 +189,13 @@ const FEATURES = {
       ['building-2', 'Its own details', 'Name, picture, address, contact person, email, phone, website, tax ID and registration number, printed on the company\'s invoices. The owner and admins edit them in Settings, Company.'],
       ['palette', 'Its own invoices', 'Each company has its own invoice branding, payment methods, numbering and defaults, kept apart from your personal ones.'],
       ['user-plus', 'Invite by email', 'Type an address and Involets sends the invitation. People join free with their own account, and the company shows up at the top of their desk.'],
-      ['crown', 'An owner on every project', 'Pick the member a project belongs to when you make it, and change it later. Everyone can still track time on it.'],
-      ['clock', 'Who tracked what', 'Every entry in the company\'s timesheet carries the face of the person who tracked it, so a week\'s hours read at a glance.'],
+      ['crown', 'An owner on every project', 'Pick the member a project belongs to when you make it, and change it whenever you need to. Everyone can still track time on it.'],
+      ['clock', 'Who tracked what', 'Every entry in the company\'s timesheet carries the face of the person who tracked it, so you can read a week\'s hours at a glance.'],
       ['file-text', 'Invoices from everyone\'s time', 'Make an invoice from the company\'s tracked hours, on its own letterhead and numbering, and download the PDF.'],
       ['shield-check', 'Owner, admin and member', 'The owner starts the company and decides who are admins. The owner and admins edit its details and invite and remove people. Members do the work and see the details read-only.'],
     ],
     detail: [
-      ['Your own space stays yours', 'Joining a company does not touch your personal space. They sit side by side and you switch between them from the top of the desk. Nobody in a company sees your personal work, and nothing moves between them unless you put it there.'],
+      ['Your own space stays yours', 'Joining a company doesn’t touch your personal space. The two sit side by side, and you switch between them from the top of the desk. Nobody in a company sees your personal work, and nothing moves between them unless you put it there.'],
       ['Run more than one company', 'One Company plan covers every company you start, each with its own people, details and invoices. Switch between them, and your personal space, from the menu bar.'],
       ['One price, not per seat', 'The Company plan is $6 a month, or $60 a year. A company of two or of thirty pays the same, and the people you invite join free.'],
       ['If the plan ends, nothing is lost', 'Cancel and your companies stay open until the end of the period paid for. Then their spaces become read-only: everything in them can still be read and exported, and they open again when the plan is renewed.'],
@@ -203,11 +203,11 @@ const FEATURES = {
     help: ['plans-and-pricing', 'start-a-company', 'company-details', 'invite-people-to-your-company', 'company-roles', 'switch-between-spaces'],
     faq: [
       { q: 'Is it priced per person?', a: '<p>No. $6 a month or $60 a year covers everyone, up to 30 people in each company. The people you invite join free.</p>' },
-      { q: 'Can people in my company see my personal projects?', a: '<p>No. Your personal space is yours alone. A company only sees what is in the company\'s space.</p>' },
+      { q: 'Can people in my company see my personal projects?', a: '<p>No. Your personal space is yours alone. A company only sees what’s in the company\'s space.</p>' },
       { q: 'Can I be in more than one company?', a: '<p>Yes. You can be a member of every company that invites you, and with the Company plan you can run more than one of your own. One plan covers every company you run.</p>' },
       { q: 'Where do I change the plan?', a: '<p>In your personal space, under Settings, Plan. A company\'s own settings are about the company: its details, branding, people and invitations.</p>' },
       { q: 'Does the Chrome extension track a company\'s time?', a: '<p>Yes. The extension and the Mac app have the same switcher as the desk: choose a company and the timer tracks against its projects, or Personal for your own.</p>' },
-      { q: 'What happens to my work if I leave a company?', a: '<p>What you tracked and wrote in the company\'s space stays with the company. Your personal space is not affected.</p>' },
+      { q: 'What happens to my work if I leave a company?', a: '<p>What you tracked and wrote in the company\'s space stays with the company. Your personal space isn’t affected.</p>' },
     ],
   },
 
@@ -215,24 +215,24 @@ const FEATURES = {
     title: 'Security and privacy · Involets',
     description: 'Two-factor sign-in with recovery codes, every signed-in device listed, verified email changes and CSV export. How Involets protects your data.',
     h1: 'Security you can see and switch on',
-    lede: 'Your account holds your clients, your rates and what you earn. Involets gives you the tools to keep it yours, and shows you what is signed in.',
+    lede: 'Your account holds your clients, your rates and what you earn. You can protect it with two-factor sign-in, and see every device that’s signed in to it.',
     blocks: [
       ['key-round', 'Two-factor sign-in', 'Scan a QR code with any authenticator app, or type the setup key. You get ten single-use recovery codes to download and keep.'],
-      ['map-pin', 'Unusual sign-ins', 'With two-factor on, Involets asks for a code when a device has not passed one in 30 days, or when you sign in from a country it has not seen in 90.'],
-      ['monitor-smartphone', 'Every device, listed', 'Settings lists each browser and app you are signed in on, with where it is. Sign one out, or every one except this.'],
-      ['mail-check', 'Codes, not links', 'A new account is confirmed with an eight-digit code. A new email address must be confirmed from that address before anything changes.'],
+      ['map-pin', 'Unusual sign-ins', 'With two-factor on, Involets asks for a code when a device hasn’t passed one in 30 days, or when you sign in from a country it hasn’t seen in 90.'],
+      ['monitor-smartphone', 'Every device, listed', 'Settings lists each browser and app you’re signed in on, and where it is. Sign one out, or all of them except this one.'],
+      ['mail-check', 'Confirmed by code', 'A new account is confirmed with an eight-digit code. A new email address must be confirmed from that address before anything changes.'],
       ['lock', 'Password changes', 'Passwords are at least eight characters. On an account with two-factor, changing the password or email needs a session that has passed a code.'],
-      ['download', 'Your data, any time', 'Export your time entries, invoices, projects and clients as CSV from Settings, whenever you want them.'],
+      ['download', 'Your data, any time', 'Export your time entries, invoices, projects and clients as CSV from Settings, whenever you like.'],
     ],
     detail: [
-      ['No advertising, nothing sold', 'Involets shows no ads and does not sell your data. The <a href="/privacy">privacy policy</a> says what is stored and why.'],
-      ['You are told when it matters', 'Turning two-factor on or off sends an email to your address, so a change you did not make does not go unnoticed.'],
-      ['Signed in for as long as you use it', 'A sign-in lasts up to a year and ends after 90 days without use, so the desk, the extension and your phone do not ask for your password every week.'],
+      ['No advertising, nothing sold', 'Involets shows no ads and doesn’t sell your data. The <a href="/privacy">privacy policy</a> says what is stored and why.'],
+      ['You hear about changes', 'Turning two-factor on or off sends an email to your address, so you’ll notice a change you didn’t make.'],
+      ['Signed in for as long as you use it', 'A sign-in lasts up to a year and ends after 90 days without use, so the desk, the extension and your phone don’t ask for your password every week.'],
     ],
     help: ['turn-on-two-factor', 'devices-and-signing-out', 'change-your-email-or-password', 'export-your-data', 'delete-your-account', 'reset-your-password'],
     faq: [
-      { q: 'What if I lose my phone?', a: '<p>Sign in with one of your ten recovery codes instead of a code from the app. Each works once. Make a new set in Settings when you are back in.</p>' },
-      { q: 'Does Involets ask for a code every time I sign in?', a: '<p>No. With two-factor on, it asks when a device has not passed a code in 30 days or the sign-in comes from a new country, and when you change your password or email.</p>' },
+      { q: 'What if I lose my phone?', a: '<p>Sign in with one of your ten recovery codes instead of a code from the app. Each works once. Make a new set in Settings once you’re back in.</p>' },
+      { q: 'Does Involets ask for a code every time I sign in?', a: '<p>No. With two-factor on, it asks when a device hasn’t passed a code in 30 days or the sign-in comes from a new country, and when you change your password or email.</p>' },
     ],
   },
 };
@@ -379,7 +379,7 @@ function overview() {
     <div style="max-width:52rem">
       <span class="eyebrow" style="margin-top:var(--space-6)">Features</span>
       <h1 class="display">Everything a freelancer or a small company bills with</h1>
-      <p class="lede">Track the time, keep the clients and projects straight, invoice them and see how it adds up. All of it is free for personal use, and the Company plan adds shared spaces for up to 30 people each.</p>
+      <p class="lede">Track the time, keep the clients and projects straight, invoice them and see how it adds up. It’s all free for personal use, and the Company plan adds shared spaces for up to 30 people each.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP}" data-auth="signup">Start free ${arrow()}</a>
         <a class="btn btn-paper btn-lg" href="/#demo">Try the live desk</a>

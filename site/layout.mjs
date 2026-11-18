@@ -296,7 +296,7 @@ export const tick = () => icon('circle-check');
 export const arrow = () => icon('arrow-right');
 
 /* The closing band most pages end on. */
-export function closing({ title = 'Start with the timer. The invoice follows.', lede = 'Make an account, start the clock, and send your first invoice when the work is done. Free for personal use; bring your company in when you are ready.', secondary = true } = {}) {
+export function closing({ title = 'Start the timer now, and invoice when the work is done.', lede = 'Make an account and start the clock. It’s free for personal use, and you can bring your company in when you’re ready.', secondary = true } = {}) {
   return `
 <section class="section closing">
   <div class="wrap">

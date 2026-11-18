@@ -5,10 +5,10 @@ import { planCards } from './plans.mjs';
 import { teamScene, securityMock, anywhereScene, deskMock, phoneMock, timesheetMock, invoicesMock, projectsMock, reportsMock, storeMock, timesheetPhone, invoicesPhone, projectsPhone, reportsPhone, storePhone, securityPhone, storeIcon, STORE_APPS } from './mocks.mjs';
 
 export const HOME_FAQ = [
-  { q: 'Is Involets free?', a: '<p>Yes, for personal use. Every feature is in the free Personal plan, and you never enter a card.</p>' },
-  { q: 'What does the Company plan add?', a: '<p>Companies: shared spaces where up to 30 people track time, run projects and invoice together, each with its own details, invoice branding and payment methods, an owner on every project and roles for who can invite. One plan covers every company you run, for $6 a month or $60 a year. <a href="/features/companies">See how companies work</a>.</p>' },
+  { q: 'Is Involets free?', a: '<p>Yes, for personal use. The free Personal plan has every feature, and it never asks for a card.</p>' },
+  { q: 'What does the Company plan add?', a: '<p>Shared company spaces, where up to 30 people track time, run projects and invoice together. Each company has its own details, invoice branding and payment methods, every project has an owner, and roles decide who can invite. One plan covers every company you run, for $6 a month or $60 a year. <a href="/features/companies">See how companies work</a>.</p>' },
   { q: 'Is the Company plan priced per person?', a: '<p>No. $6 a month covers everyone, whether a company is two people or thirty. The people you invite join free.</p>' },
-  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole company of up to 30 instead of $9 a person. Harvest emails invoices, takes card payments and has phone apps, which Involets does not yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
+  { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole company of up to 30 instead of $9 a person. Harvest also emails invoices, takes card payments and has phone apps, which Involets doesn&rsquo;t do yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
   { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
   { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
   { q: 'Can I use it on my phone?', a: '<p>Yes. You can add time, create invoices and mark them paid from your phone.</p>' },
@@ -102,7 +102,7 @@ export function home() {
     <div class="tour" data-tour>
       <div class="tour-side">
       <div class="tour-head">
-        <h2 class="h2">The work, the hours and the money</h2>
+        <h2 class="h2">What you track, and what it earns</h2>
       </div>
       <div class="tour-list" role="tablist" aria-label="What is in it">
         ${FEATURES.map((f, i) => `<div class="tour-item${i === 0 ? ' on' : ''}" data-tint="${f.tint}">
@@ -121,8 +121,8 @@ export function home() {
     </div>
     <div class="store-in" id="app-store">
     <div class="store-copy">
-        <h3 class="h2">App Store, always growing.</h3>
-        <p class="lede">Add only what you need. Each app opens in a window, and many bring a widget for the desk.</p>
+        <h3 class="h2">An App Store of add-ons</h3>
+        <p class="lede">Add only the apps you&rsquo;ll use. Each one opens in its own window, and many bring a widget for the desk.</p>
         <ul class="chips">
           <li>Finance</li><li>Clients</li><li>Time</li><li>Productivity</li><li>Utilities</li><li>Games</li>
         </ul>
@@ -142,14 +142,14 @@ export function home() {
     <div class="sec-band">
       <div class="sec-copy">
         <h2 class="h2">Your books stay yours</h2>
-        <p class="lede">Your clients, rates and invoices sit behind a sign-in only you can pass, and all of it leaves with you whenever you like.</p>
+        <p class="lede">Your clients, rates and invoices are behind your own sign-in, and you can take all of it with you whenever you like.</p>
         <ul class="sec-points">
           <li><span class="icon-tile tint-lavender">${icon('key-round')}</span><div><b>Two-factor sign-in</b><small>An authenticator code, and ten recovery codes.</small></div></li>
-          <li><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><div><b>Every device, listed</b><small>See where you are signed in and sign any of it out.</small></div></li>
-          <li><span class="icon-tile tint-butter">${icon('mail-check')}</span><div><b>Codes, not links</b><small>A new email address is confirmed with a code.</small></div></li>
+          <li><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><div><b>Every device, listed</b><small>See where you&rsquo;re signed in, and sign any of them out.</small></div></li>
+          <li><span class="icon-tile tint-butter">${icon('mail-check')}</span><div><b>Email changes by code</b><small>A new email address is confirmed with a code.</small></div></li>
           <li><span class="icon-tile tint-sage">${icon('download')}</span><div><b>Your data, as CSV</b><small>Export everything, any time.</small></div></li>
         </ul>
-        <div class="btn-row"><a class="btn btn-paper" href="/features/security">How it is kept safe ${arrow()}</a></div>
+        <div class="btn-row"><a class="btn btn-paper" href="/features/security">How it&rsquo;s kept safe ${arrow()}</a></div>
       </div>
       <div class="sec-stage tint-lavender grain"><div class="only-wide">${securityMock()}</div>${securityPhone()}</div>
     </div>
@@ -178,7 +178,7 @@ export function home() {
         <p class="lede">A company space holds the company&rsquo;s clients, projects, time and invoices, with its own details and branding on every invoice. Every project has an owner, everybody sees who tracked what, and your personal space stays your own.</p>
         <div class="team-price">
           <b><sup>$</sup>6</b>
-          <span><strong>a month, not per person</strong>Up to 30 people in each company. Inviting is by email, and joining is free.</span>
+          <span><strong>a month, not per person</strong>Up to 30 people in each company. You invite them by email, and they join free.</span>
         </div>
         <div class="btn-row"><a class="btn btn-primary" href="/features/companies">How companies work ${arrow()}</a><a class="btn btn-paper" href="/pricing">Compare plans</a></div>
       </div>
@@ -193,7 +193,7 @@ export function home() {
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:var(--space-8)">
       <h2 class="h2">Free for you. $6 for your company.</h2>
-      <p class="lede">Personal is everything Involets does, free. Company adds shared spaces for up to 30 people each, for one price.</p>
+      <p class="lede">Personal has everything Involets does, free. Company adds shared spaces, up to 30 people in each, for one price.</p>
     </div>
     ${planCards({ compact: true })}
     <ul class="plan-promises">
