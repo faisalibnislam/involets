@@ -5,7 +5,7 @@
 Key facts:
 
 - Price: Personal is free with no limit on clients, projects or invoices. Company is $6 a month or $60 a year, one price for up to 30 people, not per user.
-- Where it runs: in the browser (drawn as a desktop of windows, a dock and widgets, and laid out for phones), a Chrome extension (https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma) and a Mac menu bar app.
+- Where it runs: in the browser (drawn as a desktop of windows, a dock and widgets, and laid out for phones), an iPhone and iPad app (https://apps.apple.com/app/involets/id0000000000), a Mac menu bar app and a Chrome extension (https://chromewebstore.google.com/detail/involets/nfpnodnmfkdggjkoabhlpjnllkikemma).
 - What it does not do: it does not email invoices to clients or take card payments. You download the PDF, send it yourself, and the client pays you directly by the method printed on the invoice (bank transfer, PayPal, Wise, or a Stripe or Payoneer link). It has no integrations with accounting software yet, and no importer from other tools.
 - Good alternative to: Harvest, Toggl Track, Clockify, FreshBooks, Wave, Invoice Ninja, Zoho Invoice and Bonsai, for people who want time tracking and invoicing together without a per-seat price.
 - Support: support@involets.com.
@@ -24,6 +24,7 @@ Key facts:
 - [Free add-on apps for freelancers](https://www.involets.com/features/app-store): Thirty apps for the Involets desk, all included: expenses, rate calculator, mileage log, payment reminders, tax set-aside, focus timer and more.
 - [Security and privacy](https://www.involets.com/features/security): Two-factor sign-in with recovery codes, every signed-in device listed, verified email changes and CSV export. How Involets protects your data.
 - [Time tracker Chrome extension, free](https://www.involets.com/extension): The Involets timer in your Chrome toolbar: start and stop it from any tab with Alt+Shift+T, and see today’s total. Free; works in Chrome, Edge and Brave.
+- [Time tracking and invoicing app for iPhone and iPad, free](https://www.involets.com/ios): Involets for iPhone and iPad: the timer on your lock screen, a home screen widget, and your projects, clients, invoices and reports. Free; iOS 26 and iPadOS 26.
 - [Time tracker for the Mac menu bar, free](https://www.involets.com/mac): The Involets timer in your Mac menu bar: the running time beside your clock, today’s entries a click away, and Option+Shift+T from any app. Free; Apple silicon and Intel.
 
 ## Pricing
@@ -67,7 +68,7 @@ Key facts:
 
 ## Help
 
-- [Help center: time tracking, invoicing and companies](https://www.involets.com/help): Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the Chrome extension and two-factor.
+- [Help center: time tracking, invoicing and companies](https://www.involets.com/help): Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the iPhone, iPad, Mac and Chrome apps, and two-factor.
 - [Get started: account to first invoice](https://www.involets.com/help/getting-started): Sign up, confirm your email, and go from an empty desk to an invoice in three steps. Step-by-step help from the Involets help center.
 - [Find your way around the desk](https://www.involets.com/help/find-your-way-around-the-desk): The menu bar, the dock, windows, widgets, search and the keyboard shortcuts. Step-by-step help from the Involets help center.
 - [Get help from a person](https://www.involets.com/help/contact-support): Open a ticket from the Support app on your desk and follow the reply by email. Step-by-step help from the Involets help center.
@@ -100,9 +101,10 @@ Key facts:
 - [Leave a company, or remove someone from it](https://www.involets.com/help/leave-or-remove-company-members): Leave a company yourself, or remove someone from yours: what happens to the time, projects and invoices they wrote, and who is allowed to remove whom.
 - [Install apps from the App Store](https://www.involets.com/help/install-apps): Find, install, open and remove the add-on apps and their widgets. Step-by-step help from the Involets help center.
 - [Install and use the Chrome extension](https://www.involets.com/help/use-the-chrome-extension): Put the timer in your toolbar, connect it to your desk, and start it with a shortcut. Step-by-step help from the Involets help center.
+- [Install and use the iPhone and iPad app](https://www.involets.com/help/use-the-iphone-and-ipad-app): Install Involets on your iPhone or iPad, sign in, and use the timer, the lock screen Live Activity, the home screen widget, invoices and reports.
 - [Install and use the Mac app](https://www.involets.com/help/use-the-mac-app): Install the Involets Mac app, connect it to your desk without a password, and use the timer from your menu bar: start, stop, add time and see the week.
 - [Turn on two-factor sign-in](https://www.involets.com/help/turn-on-two-factor): Use an authenticator app, keep your recovery codes, and know when a code is asked for. Step-by-step help from the Involets help center.
-- [See your devices and sign them out](https://www.involets.com/help/devices-and-signing-out): See every browser, Chrome extension and Mac app signed in to your Involets account, roughly where each one is, and sign any of them out from Settings.
+- [See your devices and sign them out](https://www.involets.com/help/devices-and-signing-out): See every browser and app signed in to your Involets account, from the iPhone and iPad app to the Chrome extension and the Mac app, roughly where each one is, and sign any of them out from Settings.
 - [Change your email address or password](https://www.involets.com/help/change-your-email-or-password): Both are in Settings, and a new email address is confirmed with a code. Step-by-step help from the Involets help center.
 - [Delete your account](https://www.involets.com/help/delete-your-account): Delete your Involets account from Settings: what is removed, why we ask you to type your address, and why to export your data first. It cannot be undone.
 - [Reset a forgotten password](https://www.involets.com/help/reset-your-password): Forgot your Involets password? Ask for an 8-digit code by email on the sign-in screen, type it in, and choose a new password. It takes about a minute.

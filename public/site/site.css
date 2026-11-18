@@ -1907,6 +1907,57 @@ body:has(.hero) .nav-shell { margin-bottom: calc(-1 * var(--nav-h)); }
 .pm-cards span { font-size: 13px; color: var(--text-secondary); }
 .pm-cards .un { background: var(--paper-butter); }
 
+/* The iPad, drawn (iosPadMock in site/mocks.mjs): landscape, 1180 by 820
+   scaled to the frame's 560px screen, one app full screen under its bar
+   with the list beside the open invoice. */
+.ip-device {
+  width: 576px; padding: 8px; border-radius: 30px; background: var(--p-black);
+  box-shadow: var(--shadow-float), 0 50px 100px -40px rgb(var(--accent-rgb) / .35);
+}
+.ip-screen { position: relative; width: 560px; height: 389px; border-radius: 22px; overflow: hidden; }
+.ip-in {
+  position: absolute; left: 0; top: 0; width: 1180px; height: 820px; transform: scale(.4746); transform-origin: 0 0;
+  background: var(--surface-sunken); font-size: 15px; color: var(--text-title);
+}
+.ip-in svg { width: 1em; height: 1em; flex: 0 0 auto; }
+.ip-status { display: flex; justify-content: space-between; height: 32px; padding: 8px 28px 0; font-size: 15px; }
+.ip-status b { font-weight: var(--fw-semibold); }
+.ip-status span { display: flex; gap: 6px; }
+.ip-bar { display: flex; align-items: center; justify-content: space-between; height: 56px; margin: 6px 20px 0; padding: 0 22px; border-radius: 28px; background: var(--p-white); box-shadow: var(--shadow-md); }
+.ip-bar span { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+.ip-bar b { font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 20px; }
+.ip-split { display: grid; grid-template-columns: 420px 1fr; gap: 20px; padding: 20px; height: calc(100% - 94px); }
+.ip-list, .ip-doc { padding: 20px; border-radius: 18px; background: var(--p-white); box-shadow: var(--shadow-sm); overflow: hidden; }
+.ip-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px; border-top: 1px solid var(--border-hairline); }
+.ip-row.on { border-radius: 12px; border-color: transparent; background: color-mix(in srgb, var(--p-sky) 35%, var(--p-white)); }
+.ip-row span { display: flex; flex-direction: column; gap: 3px; }
+.ip-row span:last-child { align-items: flex-end; }
+.ip-row b { font-weight: var(--fw-medium); }
+.ip-row small, .ip-dates small, .ip-line small, .ip-doc-head small { color: var(--text-secondary); font-size: 13px; }
+.ip-row em { font-style: normal; font-variant-numeric: tabular-nums; }
+.ip-doc-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.ip-doc-head span { display: flex; flex-direction: column; gap: 4px; }
+.ip-doc-head b { font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 32px; }
+.ip-doc .pill { font-size: 12px; padding: 4px 10px; }
+.ip-dates { display: flex; gap: 40px; margin: 22px 0 18px; }
+.ip-dates span { display: flex; flex-direction: column; gap: 3px; }
+.ip-line { display: grid; grid-template-columns: 1fr 90px 100px; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--border-hairline); font-variant-numeric: tabular-nums; }
+.ip-line span { display: flex; flex-direction: column; gap: 3px; }
+.ip-line span:not(:first-child) { text-align: right; }
+.ip-total { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--border-subtle); }
+.ip-total b { font-family: var(--font-serif); font-weight: var(--fw-medium); font-size: 28px; }
+.ip-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.ip-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--p-white); }
+.ip-btn.dark { background: var(--p-black); color: var(--p-white); border-color: var(--p-black); }
+/* The iPhone and the iPad side by side, the phone over the tablet's corner. */
+.ios-pair { position: relative; display: flex; justify-content: center; align-items: flex-end; padding: 24px 0 8px; }
+.ios-pair .ip-device { flex: 0 0 auto; }
+.ios-pair .pm-device { position: relative; z-index: 2; flex: 0 0 auto; margin-left: -12px; transform: scale(.82); transform-origin: bottom left; }
+@media (max-width: 900px) {
+  .ios-pair .ip-device { display: none; }
+  .ios-pair .pm-device { margin-left: 0; transform: none; }
+}
+
 /* The button over the live desk breathes: a ring that leaves it and fades,
    so the eye finds it without the button itself jumping about. */
 .btn-pulse { position: relative; }
@@ -2824,7 +2875,7 @@ img.av { display: block; flex: 0 0 auto; object-fit: cover; border-radius: 50%; 
 .scene-kbd { left: 7%; bottom: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 999px; background: var(--p-black); color: var(--p-white); font-size: 13px; box-shadow: var(--shadow-float); z-index: 2; }
 .scene-kbd .kbd { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .22); box-shadow: none; color: var(--p-white); }
 .scene-kbd span { margin-left: 6px; }
-.scene-ctas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); margin-top: var(--space-5); }
+.scene-ctas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
 .scene-cta { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 18px 22px; border-radius: 18px; background: var(--surface-paper); border: 1px solid var(--border-hairline); box-shadow: var(--highlight-soft), var(--shadow-sm); color: var(--text-body); transition: transform var(--dur-base) var(--ease-out-soft), box-shadow var(--dur-base) var(--ease-standard); }
 .scene-cta:hover { transform: translateY(-3px); box-shadow: var(--highlight-soft), var(--shadow-md); color: var(--text-body); }
 .scene-cta .icon-tile { width: 44px; height: 44px; margin: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
