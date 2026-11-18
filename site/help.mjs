@@ -30,11 +30,11 @@ export const ARTICLES = [
     summary: 'Sign up, confirm your email, and go from an empty desk to an invoice in three steps.',
     keywords: 'sign up register new account start begin first setup onboarding google',
     body: `
-<p>Signing up takes four short steps, and then the desk itself shows you the way to your first invoice.</p>
+<p>Signing up takes five short steps, and then the desk shows you the way to your first invoice.</p>
 <h2>Sign up</h2>
 <ol>
   <li>Go to <a href="/app">involets.com/app</a> and press ${ui('Sign up')}.</li>
-  <li>Enter your name, your email address and a password of at least eight characters. Or press ${ui('Continue with Google')} and choose your Google account: Involets takes your name and your confirmed address from Google, and you go straight to the picture.</li>
+  <li>Enter your name, your email address and a password of at least eight characters. Or press ${ui('Continue with Google')} and choose your Google account: Involets takes your name and your confirmed address from Google, and you go straight to choosing a picture.</li>
   <li>Check your email for an eight-digit code and type it in. The code works for an hour; if it runs out, ask for another from the same screen.</li>
   <li>Pick a picture: one of sixteen drawn avatars, or a photo of your own.</li>
   <li>Choose the currency you invoice in, and the name and rate of your tax if you charge one. You can change both later in ${path('Settings', 'Invoicing')}.</li>
@@ -76,7 +76,7 @@ export const ARTICLES = [
     summary: 'Open a ticket from the Support app on your desk and follow the reply by email.',
     keywords: 'support help contact ticket email question bug problem human',
     body: `
-<p>Questions go to a person, not a bot. The quickest way to reach one is from your own desk, where your ticket and every reply stay together.</p>
+<p>A person answers your questions. The quickest way to reach one is from your own desk, where your ticket and every reply stay together.</p>
 <h2>Open a ticket</h2>
 <ol>
   <li>Open ${ui('Support')} on your desk. You can find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>.</li>
@@ -102,7 +102,7 @@ export const ARTICLES = [
 <h2>Start it</h2>
 <ul>
   <li>Click the time in the menu bar at the top of the desk. Its panel lists the week's work: press play on a row to pick it up again, or start something new from the same panel.</li>
-  <li>In the Timesheet, press ${ui('Add time')}, choose the project, write what you are working on, and leave the duration empty. An empty duration starts the clock.</li>
+  <li>In the Timesheet, press ${ui('Add time')}, choose the project, write what you are working on, and leave the duration empty, which starts the clock.</li>
   <li>Press play on any entry in the Timesheet (see below).</li>
   <li>From any tab in Chrome, use the <a href="/help/use-the-chrome-extension">extension</a>.</li>
   <li>From your Mac's menu bar, use the <a href="/help/use-the-mac-app">Mac app</a>.</li>
@@ -247,7 +247,7 @@ export const ARTICLES = [
     keywords: 'recurring invoice retainer subscription monthly weekly maintenance automatic draft schedule repeat',
     meta: 'Make a recurring project in Involets: a set amount every week, month or few days, with each invoice drafted on the first day of its period for you to review and send.',
     body: `
-<p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. Involets drafts each invoice for you. It never sends one: every invoice waits as a draft until you review it and send it yourself.</p>
+<p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. Involets drafts each invoice for you and never sends one: every invoice waits as a draft until you review it and send it yourself.</p>
 <h2>Set one up</h2>
 <ol>
   <li>Press ${ui('New project')} in Projects, name it and choose the client.</li>
@@ -456,7 +456,7 @@ export const ARTICLES = [
   <li>Switch to the company's space from the space menu at the top left of the desk.</li>
   <li>Open ${path('Settings', 'Company')}.</li>
 </ol>
-<p>A company's details are seen from its own space. To change another company's, switch to it first.</p>
+<p>You see a company's details only from its own space, so to change another company's, switch to it first.</p>
 <h2>What is printed on its invoices</h2>
 <p>The company's name and picture, its address, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
 <h2>The contact person on each invoice</h2>
@@ -625,8 +625,7 @@ export const ARTICLES = [
   <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
   <li>In a company, the switcher under the head moves between Personal and the company's space, the way the desk's does.</li>
-</ul>
-<p>Chrome keeps the extension up to date by itself.</p>`,
+</ul>`,
   },
   {
     slug: 'use-the-mac-app', topic: 'apps',
