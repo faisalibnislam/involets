@@ -803,7 +803,7 @@ function ConnectPhone({ onClose }) {
       open
       width={560}
       title="Connect a phone"
-      description="Sign in Involets on your iPhone, iPad or Android phone without typing a password."
+      description="Sign in Involets on your iPhone or iPad without typing a password."
       onClose={onClose}
       footer={(
         <React.Fragment>

@@ -2915,6 +2915,13 @@ function Desk(props) {
     try { window.open(CHROME_STORE, '_blank', 'noopener,noreferrer'); } catch (e) {}
     setToast({ tone: 'neutral', message: 'The Chrome Web Store opened in a new tab' });
   };
+  /* The iPhone and iPad app's App Store page. PLACEHOLDER until the listing
+     is public: the same address is APP_STORE in site/layout.mjs; change both. */
+  const APP_STORE = 'https://apps.apple.com/app/involets/id0000000000';
+  const getIos = () => {
+    try { window.open(APP_STORE, '_blank', 'noopener,noreferrer'); } catch (e) {}
+    setToast({ tone: 'neutral', message: 'The App Store opened in a new tab' });
+  };
   /* The Mac app is one file (macos/build.sh --dmg, MAC_DMG in
      site/legal.mjs), so this downloads it rather than sending you to a page
      to press another button. The page is a click away in the toast. */
@@ -2969,6 +2976,7 @@ function Desk(props) {
     { id: 'overview', label: 'Window overview', icon: 'layout-grid', onSelect: () => setOverview(true) },
     { id: 'widgets', label: 'Widgets…', icon: 'layout-dashboard', onSelect: () => setGallery(true) },
     { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'command', hint: '?', onSelect: () => setShortcuts(true) },
+    { id: 'ios', label: 'Get the iPhone and iPad app', icon: 'smartphone', onSelect: getIos },
     { id: 'mac', label: 'Download for Mac', icon: 'laptop', onSelect: getMac },
     { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
     { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => open('settings') },
@@ -3112,6 +3120,7 @@ function Desk(props) {
         onToast={setToast}
         onGetExtension={getExtension}
         onGetMac={getMac}
+        onGetIos={getIos}
         tab={settingsTab}
         onTab={setSettingsTab}
         biz={biz}
@@ -3241,7 +3250,10 @@ function Desk(props) {
         items={[
           { id: 'settings', label: 'Settings', icon: 'settings', onSelect: () => (onPhone ? phoneGo('settings') : open('settings')) },
           { divider: true },
-        ].concat(onPhone ? [] : [
+        ].concat(onPhone ? [
+          { id: 'ios', label: 'Get the iPhone and iPad app', icon: 'smartphone', onSelect: getIos },
+        ] : [
+          { id: 'ios', label: 'Get the iPhone and iPad app', icon: 'smartphone', onSelect: getIos },
           { id: 'mac', label: 'Download for Mac', icon: 'laptop', onSelect: getMac },
           { id: 'ext', label: 'Get Chrome extension', icon: 'chrome', onSelect: getExtension },
         ], [

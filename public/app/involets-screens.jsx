@@ -3940,7 +3940,7 @@ function MailRecurringToggle() {
   );
 }
 
-function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetMac, tab: tabProp, onTab, brand, onBrand, wallpaper , track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
+function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetMac, onGetIos, tab: tabProp, onTab, brand, onBrand, wallpaper , track, onTrack, notif: notifProp, onNotif, payMethods, onPayAdd, onPayEdit, onPayDelete, onPayDefault, avatar, avatarPhoto, onAvatar, onAvatarPhoto, biz, onBiz }) {
   const photoInput = React.useRef(null);
   const IV = window.IV;
   const [, bumpDefaults] = React.useReducer((n) => n + 1, 0);
@@ -4382,19 +4382,23 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 </div>
               </Card>
             ) : null}
-            {/* The phone apps (ios/, android/), once they can be installed:
-                api/config.js says so (PHONE_APPS). A phone signs in with its
-                own email and password too; this is the way without typing. */}
-            {auth && auth.phonesOn && auth.phonesOn() ? (
+            {/* The iPhone and iPad app (ios/), from the App Store. Connect a
+                phone, the way in without typing, shows only when api/config.js
+                says phones can sign in that way (PHONE_APPS); a phone signs in
+                with its own email and password too. */}
+            {onGetIos || (auth && auth.phonesOn && auth.phonesOn()) ? (
               <Card padding="lg" tint="sky">
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, flexWrap: 'wrap' }}>
                   <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 52, height: 52, flex: '0 0 auto', borderRadius: 'var(--radius-md)', background: 'var(--surface-paper)', border: '1px solid rgb(var(--shadow-ink) / .10)', boxShadow: 'var(--highlight-soft), var(--shadow-sm)' }}>
                     <Icon name="smartphone" size={28} color="var(--ink-sky)" />
                   </span>
                   <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                    <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Phone and tablet</h2>
-                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>The same timer on iPhone, iPad and Android, with the running time on your lock screen. Sign in there with your email, or connect it from here with a code.</p>
-                    <Button size="md" iconLeft="qr-code" onClick={() => setConnectPhone(true)}>Connect a phone</Button>
+                    <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>iPhone and iPad app</h2>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>The same timer, projects and invoices on your iPhone and iPad, with the running time on your lock screen. Sign in there with your email{auth && auth.phonesOn && auth.phonesOn() ? ', or connect it from here with a code' : ''}.</p>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                      {onGetIos ? <Button size="md" iconLeft="download" onClick={onGetIos}>Get it on the App Store</Button> : null}
+                      {auth && auth.phonesOn && auth.phonesOn() ? <Button size="md" variant={onGetIos ? 'secondary' : undefined} iconLeft="qr-code" onClick={() => setConnectPhone(true)}>Connect a phone</Button> : null}
+                    </div>
                   </div>
                 </div>
               </Card>
