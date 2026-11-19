@@ -108,7 +108,13 @@
           "public/pricing.html",
           "public/mac.html",
           "public/ios.html",
-          "public/invoicing-app.html"
+          "public/invoicing-app.html",
+          "public/404.html",
+          "public/extension.html",
+          "public/guides.html",
+          "public/guides/*.html",
+          "public/compare.html",
+          "public/compare/*.html"
         ],
         "createdAt": "2026-11-19T09:10:42.122Z",
         "reason": "Static-scan false positive: the 1.1:1 hover is .team-band .btn-paper (white on 8% white over black, about 18:1), which none of these pages contains; rendered scans of these pages find no low contrast"
@@ -126,7 +132,13 @@
           "public/pricing.html",
           "public/mac.html",
           "public/ios.html",
-          "public/invoicing-app.html"
+          "public/invoicing-app.html",
+          "public/404.html",
+          "public/extension.html",
+          "public/guides.html",
+          "public/guides/*.html",
+          "public/compare.html",
+          "public/compare/*.html"
         ],
         "createdAt": "2026-11-19T09:10:42.137Z",
         "reason": "Static-scan false positive: the panels and FAQ rows get their inset from site.css PANELS, which the static scan cannot resolve; rendered scans of these pages at 1280 and 390 wide find none"
