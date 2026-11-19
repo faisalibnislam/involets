@@ -161,10 +161,14 @@ struct AccountApp: View {
         HStack(spacing: 14) {
           AvatarView(who: session.who, size: 64)
           VStack(alignment: .leading, spacing: 8) {
-            PhotosPicker(me?.avatarPhoto == nil ? "Add a photo" : "Change the photo", selection: $photo, matching: .images)
-              .font(Face.sans(15)).foregroundStyle(Paper.title)
-              .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
-              .buttonStyle(Press())
+            /* the pill is the label, so all of it answers a tap, not only the words */
+            PhotosPicker(selection: $photo, matching: .images) {
+              Text(me?.avatarPhoto == nil ? "Add a photo" : "Change the photo")
+                .font(Face.sans(15)).foregroundStyle(Paper.title)
+                .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(Press())
             if me?.avatarPhoto != nil {
               Button("Remove the photo") { Task { await update(["avatarPhoto": NSNull()]) } }
                 .font(Face.sans(14)).foregroundStyle(Paper.coral).buttonStyle(Press())

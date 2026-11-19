@@ -105,6 +105,7 @@ struct InvoicesApp: View {
         .foregroundStyle(Paper.title)
         .padding(.horizontal, 14).frame(height: 36)
         .background(Capsule().fill(Paper.raised)).overlay(Capsule().strokeBorder(Paper.border))
+        .reach(36)
       }
       MemberPicker()
       }
@@ -424,6 +425,7 @@ struct InvoiceBody: View {
           }) {
             Text("Change").font(Face.sans(14)).foregroundStyle(Paper.title)
               .padding(.horizontal, 14).frame(height: 36).overlay(Capsule().strokeBorder(Paper.border))
+              .reach(36)
           }
         }
       }

@@ -132,6 +132,7 @@ extension EnvironmentValues {
 
 private struct FloatingLayer: ViewModifier {
   @State private var floater = Floater()
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
     content
@@ -155,7 +156,7 @@ private struct FloatingLayer: ViewModifier {
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Paper.hairline))
                 .shadow(color: .black.opacity(0.16), radius: 22, y: 10)
                 .offset(x: frame.minX, y: frame.minY)
-                .transition(.scale(scale: 0.94, anchor: frame.midY > s.anchor.midY - origin.y ? .top : .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.94, anchor: frame.midY > s.anchor.midY - origin.y ? .top : .bottom).combined(with: .opacity))
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
           }
@@ -317,7 +318,7 @@ struct DateField: View {
     } label: {
       HStack(spacing: 8) {
         Glyph(name: "calendar", size: 15, color: Paper.secondary)
-        Text(text).font(Face.sans(16)).foregroundStyle(Paper.title).monospacedDigit()
+        Text(text).font(Face.sans(16)).foregroundStyle(Paper.title)
       }
       .padding(.horizontal, 16).frame(minHeight: 44)
       .background(Capsule().fill(Paper.sunken))
@@ -363,7 +364,7 @@ struct TimeField: View {
         DatePicker("", selection: $date, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden().padding(10),
         from: frame, size: CGSize(width: 280, height: 230))
     } label: {
-      Text(date.formatted(date: .omitted, time: .shortened)).font(Face.sans(16)).foregroundStyle(Paper.title).monospacedDigit()
+      Text(date.formatted(date: .omitted, time: .shortened)).font(Face.sans(16)).foregroundStyle(Paper.title)
         .padding(.horizontal, 16).frame(minHeight: 44)
         .background(Capsule().fill(Paper.sunken))
     }

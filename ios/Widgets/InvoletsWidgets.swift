@@ -86,7 +86,7 @@ struct TimerWidgetView: View {
           Text(clock.anchor, style: .timer).font(.title3).monospacedDigit()
         } else {
           Text("Today").font(.headline)
-          Text(hhmm(entry.todayMinutes)).font(.title3).monospacedDigit()
+          Text(hhmm(entry.todayMinutes)).font(.title3)
         }
       }
     } else {
@@ -107,7 +107,7 @@ struct TimerWidgetView: View {
           Text(clock.anchor, style: .timer).font(Face.figure(26)).monospacedDigit().foregroundStyle(Paper.title)
         } else {
           Text("Today").font(Face.sans(12, .medium)).foregroundStyle(Paper.muted)
-          Text(hhmm(entry.todayMinutes)).font(Face.figure(28)).monospacedDigit().foregroundStyle(Paper.title)
+          Text(hhmm(entry.todayMinutes)).font(Face.figure(28)).foregroundStyle(Paper.title)
           if let latest = entry.latest, family == .systemMedium {
             Text(latest).font(Face.sans(13)).foregroundStyle(Paper.secondary).lineLimit(1)
           }
@@ -172,9 +172,14 @@ struct TimerLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           Button(intent: StopTimerIntent()) {
-            Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity)
+            HStack(spacing: 6) {
+              Glyph(name: "square", size: 13, color: Paper.title)
+              Text("Stop").font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Capsule().fill(Paper.accent))
           }
-          .tint(Paper.accent)
+          .buttonStyle(.plain)
         }
       } compactLeading: {
         Circle().fill(Paper.accent).frame(width: 10, height: 10)

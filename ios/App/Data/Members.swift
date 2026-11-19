@@ -91,6 +91,7 @@ struct MemberPicker: View {
         .padding(.horizontal, 14).frame(height: 36)
         .background(Capsule().fill(Paper.raised))
         .overlay(Capsule().strokeBorder(Paper.border))
+        .reach(36)
       }
       .accessibilityLabel("Whose work: " + desk.memberName)
     }

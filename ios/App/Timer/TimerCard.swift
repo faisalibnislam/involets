@@ -30,7 +30,8 @@ struct TimerCard: View {
             /* both glyphs stay drawn and cross-fade, so Start and Stop
                change places rather than blink */
             ZStack {
-              Glyph(name: "play", size: 20, color: Paper.title).modifier(IconSwap(shown: !timer.isRunning))
+              /* the triangle's weight sits left of its box; nudge it to look centred */
+              Glyph(name: "play", size: 20, color: Paper.title).offset(x: 1.5).modifier(IconSwap(shown: !timer.isRunning))
               Glyph(name: "square", size: 20, color: .white).modifier(IconSwap(shown: timer.isRunning))
             }
             .animation(.spring(duration: 0.3, bounce: 0), value: timer.isRunning)

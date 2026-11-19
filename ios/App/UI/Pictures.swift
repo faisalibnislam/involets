@@ -56,6 +56,7 @@ struct Mark: View {
     }
     .frame(width: size, height: size)
     .clipShape(Circle())
+    .overlay(Circle().strokeBorder(Color.black.opacity(0.1), lineWidth: 1))
     .accessibilityHidden(true)
   }
 }

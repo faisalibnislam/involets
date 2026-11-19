@@ -11,6 +11,7 @@ struct Shell: View {
   @Environment(TimerModel.self) private var timer
   @Environment(SessionModel.self) private var session
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     @Bindable var router = router
@@ -20,7 +21,8 @@ struct Shell: View {
       HomeScreen()
       if let app = router.app {
         AppFrame(app: app)
-          .transition(.move(edge: .bottom).combined(with: .opacity))
+          /* Reduce Motion keeps the fade and drops the rise */
+          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
           .zIndex(1)
       }
     }
@@ -183,7 +185,7 @@ struct IconPress: ButtonStyle {
     configuration.label
       .scaleEffect(configuration.isPressed ? 0.96 : 1)
       .brightness(configuration.isPressed ? -0.06 : 0)
-      .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+      .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
   }
 }
 

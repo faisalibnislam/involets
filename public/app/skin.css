@@ -314,6 +314,10 @@
 }
 .iv-title-lg, h1[style*="font-serif"] { letter-spacing: var(--ls-title-lg) !important; line-height: var(--lh-title-lg) !important; }
 [style*="font-serif"]:not(h1) { letter-spacing: -.01em !important; }
+/* A title that wraps in a narrow window breaks evenly; running text keeps
+   its last word company. An inline textWrap still wins. */
+#dc-root :is(h1, h2, h3) { text-wrap: balance; }
+#dc-root p { text-wrap: pretty; }
 
 /* Figures: Medium and tight. A card's value outranks its label and its
    description by size, tracking and colour, not by being bold. */
@@ -372,7 +376,14 @@ section[data-part="window"] > header[data-part="titlebar"] {
 /* the close control is a pill, like every other small control on the desk */
 [data-part="titlebar"] button[aria-label="Close"] {
   border-radius: 999px !important;
+  position: relative;
 }
+/* Drawn 22 by 15, answered over 34 by 31: still clear of Back beside it, and
+   the window's resize corner sits above it. A tab's close grows the same way,
+   inside its own tab. */
+[data-part="titlebar"] button[aria-label="Close"]::after { content: ""; position: absolute; inset: -8px -6px; }
+[data-part="tabstrip"] [role="tab"] button { position: relative; }
+[data-part="tabstrip"] [role="tab"] button::after { content: ""; position: absolute; inset: -5px -2px -5px -5px; }
 
 /* The dock is solid white with a light shadow, and the menu bar nearly so, as
    in the reference's top navigation, rather than frosted glass that takes on
@@ -736,8 +747,10 @@ nav[aria-label="Admin sections"] button {
   height: 28px !important;
   padding: 0 10px !important;
   border-radius: 999px !important;
-  transition: background var(--dur-fast) var(--ease-standard) !important;
+  transition: background var(--dur-fast) var(--ease-standard), scale var(--dur-fast) var(--ease-standard) !important;
 }
+/* and settles a little under a click, as every other button does */
+html [data-part="menubar"] button:active:not([data-part="panel"] *) { scale: .96; }
 /* app.html paints a menu bar hover in --surface-paper (white) with a more
    specific selector, which on the white bar showed nothing; this one matches
    it and adds the html element, so the grey pill wins. Menus that open from
@@ -754,6 +767,11 @@ html [data-part="menubar"] button[aria-expanded="true"]:not([data-part="panel"] 
 #dc-root, #dc-root * {
   font-variant-numeric: proportional-nums !important;
   font-feature-settings: normal !important;   /* the kit also asks for "tnum" directly */
+}
+/* The one exception: a clock that is running. Natural digits made the menu
+   bar's timer change width every minute and nudge the items beside it. */
+#dc-root .iv-timer, #dc-root [data-live-timer], #dc-root [data-live-timer] * {
+  font-variant-numeric: tabular-nums !important;
 }
 
 /* Small uppercase labels ("THIS WEEK", "OUTSTANDING") stay on one line:

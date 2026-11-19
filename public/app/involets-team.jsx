@@ -112,7 +112,7 @@ function AllFace({ size }) {
 
 function TeamMark({ name, size, src }) {
   const s = size || 18;
-  if (src) return <img src={src} alt="" width={s} height={s} style={{ display: 'block', width: s, height: s, flex: '0 0 auto', borderRadius: Math.round(s * 0.3), objectFit: 'cover' }} />;
+  if (src) return <img src={src} alt="" width={s} height={s} style={{ display: 'block', width: s, height: s, flex: '0 0 auto', borderRadius: Math.round(s * 0.3), objectFit: 'cover', outline: '1px solid rgb(var(--shadow-ink) / .1)', outlineOffset: -1 }} />;
   return (
     <span aria-hidden="true" style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: s, height: s, flex: '0 0 auto',

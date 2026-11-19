@@ -38,7 +38,7 @@ struct TrashApp: View {
               if !desk.readOnly {
                 Button { desk.restore(t) } label: {
                   Text("Put back").font(Face.sans(14)).foregroundStyle(Paper.title)
-                    .padding(.horizontal, 14).frame(height: 36).overlay(Capsule().strokeBorder(Paper.border)).contentShape(Capsule())
+                    .padding(.horizontal, 14).frame(height: 36).overlay(Capsule().strokeBorder(Paper.border)).reach(36)
                 }
                 .buttonStyle(Press())
                 MoreButton(label: "More for " + t.name) { menu(t) }

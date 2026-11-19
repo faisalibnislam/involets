@@ -66,6 +66,17 @@ struct Press: ButtonStyle {
   }
 }
 
+extension View {
+  /* A pill drawn shorter than a finger answers over 44pt anyway: the target
+     grows up and down by the difference and the layout keeps the drawn
+     height, the way Strip's close button reaches past its line. Vertical
+     only, so side-by-side pills never share a target. */
+  func reach(_ drawn: CGFloat) -> some View {
+    let extra = max(0, 44 - drawn) / 2
+    return padding(.vertical, extra).contentShape(Rectangle()).padding(.vertical, -extra)
+  }
+}
+
 struct IconButton: View {
   var icon: String
   var label: String
@@ -184,8 +195,14 @@ struct SearchField: View {
       Glyph(name: "search", size: 16, color: Paper.muted)
       TextField(placeholder, text: $text).font(Face.sans(15)).textInputAutocapitalization(.never).autocorrectionDisabled()
       if !text.isEmpty {
-        Button { text = "" } label: { Glyph(name: "x", size: 14, color: Paper.muted) }
-          .buttonStyle(Press()).accessibilityLabel("Clear")
+        Button { text = "" } label: {
+          /* drawn 14pt, answered over 44: the extra reaches into the
+             field's own right padding, so the cross stays where it was */
+          Glyph(name: "x", size: 14, color: Paper.muted)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(Press()).accessibilityLabel("Clear")
+        .padding(.trailing, -15)
       }
     }
     .padding(.horizontal, 16).frame(height: 44)
@@ -211,7 +228,7 @@ struct Segments<T: Hashable>: View {
             .background(Capsule().fill(on ? Paper.raised : .clear).shadow(color: .black.opacity(on ? 0.08 : 0), radius: 2, y: 1))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Press())
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
@@ -231,13 +248,16 @@ struct Chips<T: Hashable>: View {
         ForEach(options, id: \.0) { opt in
           let on = value == opt.0
           Button { value = opt.0 } label: {
-            Text(opt.1).font(Face.sans(14, on ? .medium : .regular))
-              .foregroundStyle(on ? .white : Paper.title)
+            /* sized by the Medium cut, so picking a chip never nudges the
+               ones after it */
+            Text(opt.1).font(Face.sans(14, .medium)).hidden()
+              .overlay(Text(opt.1).font(Face.sans(14, on ? .medium : .regular))
+                .foregroundStyle(on ? .white : Paper.title).fixedSize())
               .padding(.horizontal, 14).frame(height: 36)
               .background(Capsule().fill(on ? Paper.title : Paper.raised))
               .overlay(Capsule().strokeBorder(on ? .clear : Paper.border))
           }
-          .buttonStyle(.plain)
+          .buttonStyle(Press())
           .accessibilityAddTraits(on ? .isSelected : [])
         }
       }
@@ -275,10 +295,10 @@ struct PaperStepper: View {
       Text(label).font(Face.sans(15)).foregroundStyle(Paper.title)
       Spacer()
       HStack(spacing: 0) {
-        Button { if value > range.lowerBound { value -= 1 } } label: { Glyph(name: "minus", size: 15).frame(width: 44, height: 36) }
+        Button { if value > range.lowerBound { value -= 1 } } label: { Glyph(name: "minus", size: 15).frame(width: 44, height: 36).reach(36) }
           .buttonStyle(Press()).disabled(value <= range.lowerBound).accessibilityLabel("Less")
         Paper.hairline.frame(width: 1, height: 20)
-        Button { if value < range.upperBound { value += 1 } } label: { Glyph(name: "plus", size: 15).frame(width: 44, height: 36) }
+        Button { if value < range.upperBound { value += 1 } } label: { Glyph(name: "plus", size: 15).frame(width: 44, height: 36).reach(36) }
           .buttonStyle(Press()).disabled(value >= range.upperBound).accessibilityLabel("More")
       }
       .background(Capsule().fill(Paper.sunken))
@@ -453,7 +473,7 @@ struct SheetHeader: View {
       /* a sheet with nothing to save is closed, not cancelled */
       Button(action: onCancel) {
         Text(onDone == nil ? "Close" : "Cancel").font(Face.sans(15)).foregroundStyle(Paper.title)
-          .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border)).contentShape(Capsule())
+          .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border)).reach(38)
       }
       .buttonStyle(Press())
       Spacer()
@@ -462,7 +482,7 @@ struct SheetHeader: View {
       if let onDone {
         Button(action: onDone) {
           Text(done).font(Face.sans(15, .medium)).foregroundStyle(.white)
-            .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted)).contentShape(Capsule())
+            .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted)).reach(38)
         }
         .buttonStyle(Press())
         .disabled(!canDone)

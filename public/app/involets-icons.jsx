@@ -2070,7 +2070,8 @@ function UserAvatar({ id, photo, size, round, style }) {
         src={src}
         alt=""
         onError={() => setFailed(true)}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        /* the box's inset ring is under the picture, so the picture carries its own edge */
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: 'inherit', outline: '1px solid rgb(var(--shadow-ink) / .1)', outlineOffset: -1 }}
       />
     </span>
   );

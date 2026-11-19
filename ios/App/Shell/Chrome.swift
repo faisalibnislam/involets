@@ -33,12 +33,15 @@ struct Wallpaper: View {
 struct WallCard<Content: View>: View {
   @ViewBuilder var content: () -> Content
   @State private var shown = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /* Reduce Motion: no zoom or blur, the card only fades in */
+  private var settled: Bool { shown || reduceMotion }
 
   var body: some View {
     ZStack {
       Wallpaper()
-        .scaleEffect(shown ? 1 : 1.14)
-        .blur(radius: shown ? 0 : 18)
+        .scaleEffect(settled ? 1 : 1.14)
+        .blur(radius: settled ? 0 : 18)
         .animation(.easeOut(duration: 1.3), value: shown)
       GeometryReader { geo in
         ScrollView(showsIndicators: false) {
@@ -52,7 +55,7 @@ struct WallCard<Content: View>: View {
           .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised)
             .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
             .shadow(color: .black.opacity(0.16), radius: 30, y: 16))
-          .scaleEffect(shown ? 1 : 0.86)
+          .scaleEffect(settled ? 1 : 0.86)
           .opacity(shown ? 1 : 0)
           .animation(.spring(response: 0.62, dampingFraction: 0.82).delay(0.35), value: shown)
           .padding(.horizontal, 16)

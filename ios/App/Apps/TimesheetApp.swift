@@ -66,7 +66,7 @@ private struct WeekStrip: View {
       HStack {
         Text("This week").font(Face.sans(13)).foregroundStyle(Paper.muted)
         Spacer()
-        Text(hhmm(timer.weekMinutes(at: now))).font(Face.figure(15, .medium)).monospacedDigit().foregroundStyle(Paper.title)
+        Text(hhmm(timer.weekMinutes(at: now))).font(Face.figure(15, .medium)).foregroundStyle(Paper.title)
       }
       .padding(.horizontal, 6)
       HStack(spacing: 2) {
@@ -82,7 +82,7 @@ private struct WeekStrip: View {
                 .background(Circle().fill(on ? Paper.accent : .clear))
                 .overlay(Circle().strokeBorder(!on && isToday ? Paper.accent : .clear, lineWidth: 1.5))
               Text(hhmm(timer.total(d, at: now)))
-                .font(Face.figure(12)).monospacedDigit()
+                .font(Face.figure(12))
                 .foregroundStyle(on ? Paper.title : (d.minutes > 0 ? Paper.secondary : Paper.muted))
             }
             .padding(.vertical, 4)
@@ -114,7 +114,7 @@ private struct WeekColumn: View {
             HStack {
               Text(Clock.text(d.day, "EEEE d MMM")).font(Face.sans(15, on ? .medium : .regular)).foregroundStyle(Paper.title)
               Spacer()
-              Text(hhmm(timer.total(d, at: now))).font(Face.figure(15)).monospacedDigit()
+              Text(hhmm(timer.total(d, at: now))).font(Face.figure(15))
                 .foregroundStyle(d.minutes > 0 || on ? Paper.title : Paper.muted)
             }
             .padding(.horizontal, 10)
@@ -171,7 +171,8 @@ private struct EntryCard: View {
           if !entry.description.isEmpty {
             Text(entry.description).font(Face.sans(14)).foregroundStyle(Paper.secondary).lineLimit(2)
           }
-          Text(hhmm(timer.minutes(of: entry, at: now))).font(Face.figure(20)).monospacedDigit().foregroundStyle(Paper.title)
+          /* natural digits, as everywhere; equal-width only while this one runs */
+          Text(hhmm(timer.minutes(of: entry, at: now))).font(live ? Face.figure(20).monospacedDigit() : Face.figure(20)).foregroundStyle(Paper.title)
             .padding(.top, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,6 +185,7 @@ private struct EntryCard: View {
         if live { timer.stop() } else { timer.start(entry.project, description: entry.description, entry: entry.day == timer.today ? entry.id : nil) }
       } label: {
         Glyph(name: live ? "square" : "play", size: 15, color: live ? .white : Paper.title)
+          .offset(x: live ? 0 : 1)
           .frame(width: 44, height: 44)
           .background(Circle().fill(live ? Paper.title : Paper.raised))
           .overlay(Circle().strokeBorder(live ? .clear : Paper.border, lineWidth: 1))

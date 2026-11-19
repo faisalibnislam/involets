@@ -293,10 +293,13 @@ struct ClientEditSheet: View {
         VStack(alignment: .leading, spacing: 16) {
           HStack(spacing: 14) {
             Mark(name: c.name.isEmpty ? "?" : c.name, logo: c.logo, size: 56)
-            PhotosPicker(c.logo == nil ? "Add a logo" : "Change the logo", selection: $photo, matching: .images)
-              .font(Face.sans(15)).foregroundStyle(Paper.title)
-              .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
-              .buttonStyle(Press())
+            PhotosPicker(selection: $photo, matching: .images) {
+              Text(c.logo == nil ? "Add a logo" : "Change the logo")
+                .font(Face.sans(15)).foregroundStyle(Paper.title)
+                .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(Press())
             if c.logo != nil {
               Button("Remove") { c.logo = nil }.font(Face.sans(15)).foregroundStyle(Paper.coral).buttonStyle(Press())
             }
