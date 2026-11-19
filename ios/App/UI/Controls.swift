@@ -184,8 +184,14 @@ struct SearchField: View {
       Glyph(name: "search", size: 16, color: Paper.muted)
       TextField(placeholder, text: $text).font(Face.sans(15)).textInputAutocapitalization(.never).autocorrectionDisabled()
       if !text.isEmpty {
-        Button { text = "" } label: { Glyph(name: "x", size: 14, color: Paper.muted) }
-          .buttonStyle(Press()).accessibilityLabel("Clear")
+        Button { text = "" } label: {
+          /* drawn 14pt, answered over 44: the extra reaches into the
+             field's own right padding, so the cross stays where it was */
+          Glyph(name: "x", size: 14, color: Paper.muted)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(Press()).accessibilityLabel("Clear")
+        .padding(.trailing, -15)
       }
     }
     .padding(.horizontal, 16).frame(height: 44)
@@ -211,7 +217,7 @@ struct Segments<T: Hashable>: View {
             .background(Capsule().fill(on ? Paper.raised : .clear).shadow(color: .black.opacity(on ? 0.08 : 0), radius: 2, y: 1))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Press())
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
@@ -231,13 +237,16 @@ struct Chips<T: Hashable>: View {
         ForEach(options, id: \.0) { opt in
           let on = value == opt.0
           Button { value = opt.0 } label: {
-            Text(opt.1).font(Face.sans(14, on ? .medium : .regular))
-              .foregroundStyle(on ? .white : Paper.title)
+            /* sized by the Medium cut, so picking a chip never nudges the
+               ones after it */
+            Text(opt.1).font(Face.sans(14, .medium)).hidden()
+              .overlay(Text(opt.1).font(Face.sans(14, on ? .medium : .regular))
+                .foregroundStyle(on ? .white : Paper.title).fixedSize())
               .padding(.horizontal, 14).frame(height: 36)
               .background(Capsule().fill(on ? Paper.title : Paper.raised))
               .overlay(Capsule().strokeBorder(on ? .clear : Paper.border))
           }
-          .buttonStyle(.plain)
+          .buttonStyle(Press())
           .accessibilityAddTraits(on ? .isSelected : [])
         }
       }

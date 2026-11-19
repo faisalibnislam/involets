@@ -424,6 +424,7 @@ struct InvoiceBody: View {
           }) {
             Text("Change").font(Face.sans(14)).foregroundStyle(Paper.title)
               .padding(.horizontal, 14).frame(height: 36).overlay(Capsule().strokeBorder(Paper.border))
+              .contentShape(Capsule())
           }
         }
       }

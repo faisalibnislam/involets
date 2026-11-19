@@ -184,6 +184,7 @@ private struct EntryCard: View {
         if live { timer.stop() } else { timer.start(entry.project, description: entry.description, entry: entry.day == timer.today ? entry.id : nil) }
       } label: {
         Glyph(name: live ? "square" : "play", size: 15, color: live ? .white : Paper.title)
+          .offset(x: live ? 0 : 1)
           .frame(width: 44, height: 44)
           .background(Circle().fill(live ? Paper.title : Paper.raised))
           .overlay(Circle().strokeBorder(live ? .clear : Paper.border, lineWidth: 1))

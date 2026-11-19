@@ -172,9 +172,14 @@ struct TimerLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           Button(intent: StopTimerIntent()) {
-            Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity)
+            HStack(spacing: 6) {
+              Glyph(name: "square", size: 13, color: Paper.title)
+              Text("Stop").font(Face.sans(15, .medium)).foregroundStyle(Paper.title)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Capsule().fill(Paper.accent))
           }
-          .tint(Paper.accent)
+          .buttonStyle(.plain)
         }
       } compactLeading: {
         Circle().fill(Paper.accent).frame(width: 10, height: 10)

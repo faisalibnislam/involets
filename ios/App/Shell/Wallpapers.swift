@@ -199,11 +199,11 @@ struct WallpaperSheet: View {
         .padding(.horizontal, 4).padding(.top, 10).padding(.bottom, 2)
       }
       .padding(8)
-      .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.raised)
+      .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Paper.raised)
         .shadow(color: .black.opacity(on ? 0.12 : 0.05), radius: on ? 10 : 5, y: on ? 4 : 2))
-      .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+      .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
         .strokeBorder(on ? Paper.title : Color.clear, lineWidth: 1.5))
-      .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
     .buttonStyle(Press())
     .accessibilityElement(children: .ignore)

@@ -132,6 +132,7 @@ extension EnvironmentValues {
 
 private struct FloatingLayer: ViewModifier {
   @State private var floater = Floater()
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
     content
@@ -155,7 +156,7 @@ private struct FloatingLayer: ViewModifier {
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Paper.hairline))
                 .shadow(color: .black.opacity(0.16), radius: 22, y: 10)
                 .offset(x: frame.minX, y: frame.minY)
-                .transition(.scale(scale: 0.94, anchor: frame.midY > s.anchor.midY - origin.y ? .top : .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.94, anchor: frame.midY > s.anchor.midY - origin.y ? .top : .bottom).combined(with: .opacity))
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
           }
