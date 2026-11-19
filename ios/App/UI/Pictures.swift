@@ -3,13 +3,19 @@ import SwiftUI
 /* A picture kept as a data URL on the account (a client's logo, a company's
    mark), drawn, and cut back to a square to store. */
 enum DataImage {
-  private static var cache: [String: UIImage] = [:]
+  /* Bounded, and emptied under memory pressure: the key is the whole data
+     URL, up to 120 KB a logo. */
+  private static let cache: NSCache<NSString, UIImage> = {
+    let c = NSCache<NSString, UIImage>()
+    c.countLimit = 64
+    return c
+  }()
 
   static func image(_ url: String?) -> UIImage? {
     guard let url, url.hasPrefix("data:"), let comma = url.firstIndex(of: ",") else { return nil }
-    if let hit = cache[url] { return hit }
+    if let hit = cache.object(forKey: url as NSString) { return hit }
     guard let data = Data(base64Encoded: String(url[url.index(after: comma)...])), let img = UIImage(data: data) else { return nil }
-    cache[url] = img
+    cache.setObject(img, forKey: url as NSString)
     return img
   }
 

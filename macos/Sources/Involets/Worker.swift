@@ -147,6 +147,8 @@ final class Worker: NSObject, WKNavigationDelegate {
     alarm = Timer.scheduledTimer(withTimeInterval: max(15, minutes * 60), repeats: true) { [weak self] _ in
       self?.web.evaluateJavaScript("window.__ivAlarm && window.__ivAlarm(\(jsString(name)));", completionHandler: nil)
     }
+    /* a few seconds' leeway lets the system fold this wake into others */
+    alarm?.tolerance = 5
   }
 
   func cancelAlarm() { alarm?.invalidate(); alarm = nil }
@@ -189,6 +191,8 @@ final class Worker: NSObject, WKNavigationDelegate {
       let state = idle ? "idle" : "active"
       self.web.evaluateJavaScript("window.__ivIdle && window.__ivIdle(\(jsString(state)));", completionHandler: nil)
     }
+    /* idle is ten minutes away; noticing it a few seconds late costs nothing */
+    idleTimer?.tolerance = 5
   }
 }
 

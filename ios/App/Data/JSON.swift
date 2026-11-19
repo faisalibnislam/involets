@@ -106,8 +106,14 @@ enum Wire {
   /* A row's identity for the sync: its encoded bytes, keys sorted, so two
      copies of the same row compare equal whatever order they were built in. */
   static func fingerprint<T: Encodable>(_ value: T) -> Data {
+    (try? sortedEncoder.encode(value)) ?? Data()
+  }
+
+  /* One encoder for every row of every save, rather than one per row; its
+     settings never change after this, which is what makes sharing it safe. */
+  private static let sortedEncoder: JSONEncoder = {
     let e = JSONEncoder()
     e.outputFormatting = [.sortedKeys]
-    return (try? e.encode(value)) ?? Data()
-  }
+    return e
+  }()
 }

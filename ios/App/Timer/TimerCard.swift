@@ -8,7 +8,9 @@ struct TimerCard: View {
   @Environment(Router.self) private var router
 
   var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+    /* The clock reads hours and minutes, so it is redrawn when a minute
+       turns over on the running entry, not every second. */
+    TimelineView(.periodic(from: timer.clock?.anchor ?? .now, by: 60)) { ctx in
       VStack(spacing: 0) {
         HStack(alignment: .center, spacing: 14) {
           VStack(alignment: .leading, spacing: 4) {

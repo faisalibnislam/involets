@@ -23,6 +23,21 @@ final class TimerModel {
   private var generation = 0
   private var inFlight = 0
 
+  /* What the home screen widget draws (InvoletsWidgets.swift, entry()): the
+     running clock, today's total and the latest project. Nil until the first
+     answer, so a launch still reloads it once. */
+  private struct WidgetShows: Equatable {
+    var clock: RunningClock?
+    var today: Int
+    var latest: String?
+    init(_ s: Snapshot) {
+      clock = RunningClock(s)
+      today = s.week.first { $0.day == s.today }?.minutes ?? 0
+      latest = s.project(s.latest?.project)?.name ?? s.trackable.first?.name
+    }
+  }
+  @ObservationIgnored private var widgetShows: WidgetShows?
+
   /* An entry being written or edited; `entryID` nil is a new one. */
   struct Draft: Identifiable, Equatable {
     var id: String { entryID ?? "new" }
@@ -101,7 +116,13 @@ final class TimerModel {
       snapshot = snap
       if let week = otherWeek, !week.week.contains(where: { $0.day == day }) { otherWeek = nil }
       await Live.sync(RunningClock(snap))
-      WidgetCenter.shared.reloadAllTimelines()
+      /* The poll comes every 25 seconds, and a reload costs the widget's
+         budget and a request of its own: only when what it draws changed. */
+      let shows = WidgetShows(snap)
+      if shows != widgetShows {
+        widgetShows = shows
+        WidgetCenter.shared.reloadAllTimelines()
+      }
       return .fresh
     } catch let e as APIError where e.status == 401 {
       return await Client.shared.signedIn ? .offline : .signedOut
