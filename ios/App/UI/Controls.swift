@@ -66,6 +66,17 @@ struct Press: ButtonStyle {
   }
 }
 
+extension View {
+  /* A pill drawn shorter than a finger answers over 44pt anyway: the target
+     grows up and down by the difference and the layout keeps the drawn
+     height, the way Strip's close button reaches past its line. Vertical
+     only, so side-by-side pills never share a target. */
+  func reach(_ drawn: CGFloat) -> some View {
+    let extra = max(0, 44 - drawn) / 2
+    return padding(.vertical, extra).contentShape(Rectangle()).padding(.vertical, -extra)
+  }
+}
+
 struct IconButton: View {
   var icon: String
   var label: String
@@ -284,10 +295,10 @@ struct PaperStepper: View {
       Text(label).font(Face.sans(15)).foregroundStyle(Paper.title)
       Spacer()
       HStack(spacing: 0) {
-        Button { if value > range.lowerBound { value -= 1 } } label: { Glyph(name: "minus", size: 15).frame(width: 44, height: 36) }
+        Button { if value > range.lowerBound { value -= 1 } } label: { Glyph(name: "minus", size: 15).frame(width: 44, height: 36).reach(36) }
           .buttonStyle(Press()).disabled(value <= range.lowerBound).accessibilityLabel("Less")
         Paper.hairline.frame(width: 1, height: 20)
-        Button { if value < range.upperBound { value += 1 } } label: { Glyph(name: "plus", size: 15).frame(width: 44, height: 36) }
+        Button { if value < range.upperBound { value += 1 } } label: { Glyph(name: "plus", size: 15).frame(width: 44, height: 36).reach(36) }
           .buttonStyle(Press()).disabled(value >= range.upperBound).accessibilityLabel("More")
       }
       .background(Capsule().fill(Paper.sunken))
@@ -462,7 +473,7 @@ struct SheetHeader: View {
       /* a sheet with nothing to save is closed, not cancelled */
       Button(action: onCancel) {
         Text(onDone == nil ? "Close" : "Cancel").font(Face.sans(15)).foregroundStyle(Paper.title)
-          .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border)).contentShape(Capsule())
+          .padding(.horizontal, 14).frame(height: 38).overlay(Capsule().strokeBorder(Paper.border)).reach(38)
       }
       .buttonStyle(Press())
       Spacer()
@@ -471,7 +482,7 @@ struct SheetHeader: View {
       if let onDone {
         Button(action: onDone) {
           Text(done).font(Face.sans(15, .medium)).foregroundStyle(.white)
-            .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted)).contentShape(Capsule())
+            .padding(.horizontal, 16).frame(height: 38).background(Capsule().fill(canDone ? Paper.title : Paper.muted)).reach(38)
         }
         .buttonStyle(Press())
         .disabled(!canDone)
