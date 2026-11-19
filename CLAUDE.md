@@ -1,5 +1,7 @@
 # Involets — project notes
 
+> **Handoff:** read [HANDOFF.md](HANDOFF.md) first. After every change, update its Current state, Next steps and Change log, and commit it.
+
 This project is built and maintained in **Claude Code** from here on. Treat the repository as
 the source of truth and keep changes reviewable: small commits, no bulk reformatting, no
 rewriting of files you were not asked to touch.

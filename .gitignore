@@ -86,3 +86,4 @@ xcuserdata/
 *.xcuserstate
 # Local Claude Code worktrees
 .claude/worktrees/
+graphify-out/
