@@ -148,7 +148,7 @@ function Who({ who, onSignOut, onOpen }) {
         onBlur={() => setHot(false)}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0,
-          padding: '3px 3px 3px 9px', border: 'none', borderRadius: 'var(--radius-sm)',
+          padding: '3px 3px 3px 9px', border: 'none', borderRadius: 999,
           background: (hot || open) ? 'var(--surface-sunken)' : 'transparent',
           textAlign: 'right',
           transition: 'background var(--dur-fast) var(--ease-standard)',
@@ -216,8 +216,8 @@ function SpaceRow({ spaces, onSpace }) {
   const cur = here ? teams.filter((t) => t.id === here)[0] : null;
   const mark = (t, size) => (t
     ? (t.mark
-      ? <img src={t.mark} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: 5, objectFit: 'cover', flex: '0 0 auto' }} />
-      : <span style={{ display: 'grid', placeItems: 'center', width: size, height: size, borderRadius: 5, flex: '0 0 auto', background: 'var(--p-black)', color: 'var(--p-white)', fontFamily: 'var(--font-sans)', fontSize: Math.round(size * 0.55), fontWeight: 'var(--fw-medium)' }}>{String(t.name || '?').slice(0, 1).toUpperCase()}</span>)
+      ? <img src={t.mark} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: 4, objectFit: 'cover', flex: '0 0 auto', outline: '1px solid rgb(var(--shadow-ink) / .1)', outlineOffset: -1 }} />
+      : <span style={{ display: 'grid', placeItems: 'center', width: size, height: size, borderRadius: 4, flex: '0 0 auto', background: 'var(--p-black)', color: 'var(--p-white)', fontFamily: 'var(--font-sans)', fontSize: Math.round(size * 0.55), fontWeight: 'var(--fw-medium)' }}>{String(t.name || '?').slice(0, 1).toUpperCase()}</span>)
     : <span style={{ display: 'flex', color: 'var(--text-muted)', flex: '0 0 auto' }}><Icon name="user" size={size - 2} /></span>);
   const pick = (id) => { setOpen(false); if (id !== here && onSpace) onSpace(id); };
   const row = (i, id, label, t, hint) => (

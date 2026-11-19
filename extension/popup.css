@@ -32,6 +32,25 @@ html, body {
    running panel it steps up a role — the design system's own remedy. */
 #root [style*="background: var(--paper-"] [style*="color: var(--text-muted)"] { color: var(--text-secondary) !important; }
 
+/* Words set in a colour meant as a fill. The desk's skin turns them into the
+   colour's text shade, but it says so under #dc-root, and this page's root is
+   #root, so here the running row's clock and stop glyph and the sign-in links
+   were the one blue on white: about 1.4:1. The same rules, for this root. */
+#root [style^="color: var(--accent)"], #root [style*="; color: var(--accent)"] { color: var(--p-blue-ink) !important; }
+#root [style^="color: var(--status-sent)"], #root [style*="; color: var(--status-sent)"] { color: var(--p-blue-ink) !important; }
+#root [style^="color: var(--status-running)"], #root [style*="; color: var(--status-running)"],
+#root [style^="color: var(--status-paid)"], #root [style*="; color: var(--status-paid)"] { color: var(--p-green-ink) !important; }
+#root [style^="color: var(--status-unbilled)"], #root [style*="; color: var(--status-unbilled)"] { color: var(--p-yellow-ink) !important; }
+#root [style^="color: var(--status-draft)"], #root [style*="; color: var(--status-draft)"],
+#root [style^="color: var(--status-archived)"], #root [style*="; color: var(--status-archived)"] { color: var(--text-muted) !important; }
+
+/* The panel's own buttons (a row's play, the week's days, the account, the
+   space) settle under a click as the Mac panel's do. The design system's
+   buttons keep their own press: their inline transform wins over this. */
+#root button:not(:disabled):not([role^="menuitem"]):active { transform: scale(.96); }
+#root button:not([style*="transition"]) { transition: transform var(--dur-instant) var(--ease-standard); }
+@media (prefers-reduced-motion: reduce) { #root button:active { transform: none; } }
+
 /* One arrow, everywhere: no pointing hand. The popup carries its own CSS and
    none of index.html's, so the desk's rule has to be said again here. */
 a, button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], summary, label,
