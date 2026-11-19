@@ -124,22 +124,28 @@ struct AvatarView: View {
   var who: Snapshot.Who?
   var size: CGFloat = 30
 
-  private static var cache: [String: UIImage] = [:]
+  /* Bounded, and emptied under memory pressure: a photo's key is its whole
+     data URL, and every changed photo or teammate added another for good. */
+  private static let cache: NSCache<NSString, UIImage> = {
+    let c = NSCache<NSString, UIImage>()
+    c.countLimit = 64
+    return c
+  }()
 
   private var image: UIImage? {
     guard let who = who else { return nil }
     if let photo = who.photo, photo.hasPrefix("data:"), let comma = photo.firstIndex(of: ",") {
-      if let hit = Self.cache[photo] { return hit }
+      if let hit = Self.cache.object(forKey: photo as NSString) { return hit }
       if let data = Data(base64Encoded: String(photo[photo.index(after: comma)...])), let img = UIImage(data: data) {
-        Self.cache[photo] = img
+        Self.cache.setObject(img, forKey: photo as NSString)
         return img
       }
     }
     let id = (who.avatar?.isEmpty == false ? who.avatar! : "av-01")
-    if let hit = Self.cache[id] { return hit }
+    if let hit = Self.cache.object(forKey: id as NSString) { return hit }
     if let url = Bundle.main.url(forResource: id, withExtension: "png", subdirectory: "avatars"),
        let img = UIImage(contentsOfFile: url.path) {
-      Self.cache[id] = img
+      Self.cache.setObject(img, forKey: id as NSString)
       return img
     }
     return nil
@@ -185,13 +191,12 @@ enum Clock {
     return f
   }()
 
-  /* Asked by the client's own actor too, so it makes its own formatter
-     rather than sharing one across threads. */
+  /* Asked by the client's own actor too, so it shares no formatter across
+     threads; and asked per invoice row (status, overdue), so it builds none
+     either: the Gregorian day in the phone's zone, as en_US_POSIX wrote it. */
   nonisolated static var localDay: String {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    f.dateFormat = "yyyy-MM-dd"
-    return f.string(from: Date())
+    let c = Calendar(identifier: .gregorian).dateComponents(in: .current, from: Date())
+    return String(format: "%04d-%02d-%02d", c.year ?? 1970, c.month ?? 1, c.day ?? 1)
   }
 
   private static var patterns: [String: DateFormatter] = [:]
