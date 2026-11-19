@@ -5,14 +5,14 @@
     <link>https://www.involets.com/mac</link>
     <language>en</language>
     <item>
-      <title>Involets 1.14.08</title>
-      <pubDate>Mon, 16 Nov 2026 12:00:00 GMT</pubDate>
-      <sparkle:version>1.14.08</sparkle:version>
-      <sparkle:shortVersionString>1.14.08</sparkle:shortVersionString>
+      <title>Involets 1.15.08</title>
+      <pubDate>Thu, 19 Nov 2026 12:00:00 GMT</pubDate>
+      <sparkle:version>1.15.08</sparkle:version>
+      <sparkle:shortVersionString>1.15.08</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
       <sparkle:criticalUpdate sparkle:version="1.1.0"></sparkle:criticalUpdate>
-      <description><![CDATA[<p>Involets 1.14.08. The week stays on screen offline, closing the lid or locking the screen with a timer running now asks what that time was, a refusal is shown in plain words, and Connect is sturdier.</p>]]></description>
-      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="VCgywh5HCodofv6KHItTxP47xLizsMEBdKKNoGx8C7jmxbEgHywu4Bo0Mj5tVaw59lu7KmRx6dpszwntV6BdDw==" length="3209905" type="application/octet-stream"/>
+      <description><![CDATA[<p>Involets 1.15.08. The panel shows a steadier running clock, follows Reduce Motion and uses less power while a timer runs.</p>]]></description>
+      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="0hY+lehlAsi0OZ0gMwiPcksc8GQc9qFxGTwLnOMkDhAowyLF3assLv5H/qFLyy1oXp7l7iMDvN/vgKggP315AQ==" length="3221404" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
