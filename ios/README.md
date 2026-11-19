@@ -26,7 +26,7 @@ Sign out), a greeting, the timer card (Start, Stop, Add time) and the apps.
 | Invoices | Status chips, client filter, an invoice's page (dates, lines, notes, contact person while a draft), sent and paid and their undo, roll back, delete, New invoice, Share PDF | The list beside the open invoice |
 | Reports | Week, month, quarter or year; tracked and invoiced; bars; by project or by client | Summary beside the split |
 | Trash | Put back, delete for good, empty | — |
-| Account | Name and photo, email and two-factor status, a new password, where you are signed in, reminders, links to the desk's other settings, sign out, and Delete your account last on the page | — |
+| Account | Name and photo, email and two-factor status, the wallpaper, a new password, where you are signed in, reminders, links to the desk's other settings, sign out, and Delete your account last on the page | — |
 
 Search, Brand, Support and every other part of Settings stay on the desk; Account
 links to them. Outside the app: a Live Activity with Stop while a timer runs, a
@@ -132,8 +132,20 @@ fetched once from the site and Fontsource and kept in Caches; Inter when a face
 cannot be had. Check it with `qlmanage -t -s 1200 -o <dir> <file>.pdf`.
 
 `scripts/assets.mjs` writes `Assets.xcassets` (glyphs and the app icon);
-`scripts/resources.sh` copies the fonts, the wallpaper and the avatars into the
+`scripts/resources.sh` copies the fonts, the five wallpapers and the avatars into the
 bundle at build time.
+
+## The wallpaper
+
+Account → Wallpaper offers the desk's five (`WALLPAPERS` in
+`public/app/involets-desktop.jsx`), each in its 4K cut, bundled (about 5 MB
+together, copied as they are). The choice is the desk's own `paper` in
+`desk:state`, written one key at a time (`DeskStore.patchState`), so a pick here
+changes the desk and the desk's pick shows here at the next refresh. The device
+keeps the last one it knew (`involet.wallpaper.v1`) for the sign-in screen and
+a start with no connection. Your own photos are not offered, as on the desk.
+Adding a wallpaper is its cut in `resources.sh`, a line in
+`App/Shell/Wallpapers.swift` and its line on the desk.
 
 ## Building and testing
 

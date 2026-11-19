@@ -3,7 +3,8 @@ import XCTest
 /* The shell, driven as a person would: every app on the home screen opens
  * under its own bar and Back brings the home screen back; New invoice opens
  * and cancels without writing anything; Delete account is found at the foot
- * of Account and closes without deleting.
+ * of Account and closes without deleting; the wallpaper picker opens from
+ * Account and closes without picking.
  *
  * They run against whatever the simulator is signed in to (the dev server in
  * a debug build) and change nothing on the account. Signed out, they check
@@ -68,5 +69,23 @@ final class ShellTests: XCTestCase {
     XCTAssertFalse(app.buttons["Delete my account"].isEnabled)
     app.buttons["Close"].tap()
     XCTAssertTrue(delete.waitForExistence(timeout: 5))
+  }
+
+  /* The wallpaper picker opens from Account with the desk's five, the one in
+     use marked, and closes without picking (a pick would change the desk). */
+  @MainActor func testWallpaperPickerOpensAndCloses() throws {
+    try home()
+    open("account", "Account")
+    let row = app.buttons["account-wallpaper"]
+    XCTAssertTrue(row.waitForExistence(timeout: 5), "no Wallpaper row in Account")
+    row.tap()
+    XCTAssertTrue(app.staticTexts["Wallpaper"].waitForExistence(timeout: 5))
+    let ids = ["bliss-mls-1", "dreamy-hills", "misty-mountains", "serene-hills", "sunny-hills"]
+    for id in ids {
+      XCTAssertTrue(app.buttons["wallpaper-" + id].waitForExistence(timeout: 5), "\(id) is not offered")
+    }
+    XCTAssertEqual(ids.filter { app.buttons["wallpaper-" + $0].isSelected }.count, 1, "exactly one wallpaper is marked")
+    app.buttons["Close"].tap()
+    XCTAssertTrue(row.waitForExistence(timeout: 5))
   }
 }

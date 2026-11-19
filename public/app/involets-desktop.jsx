@@ -736,6 +736,19 @@ function Desk(props) {
     const p = saved && saved.paper;
     return WALLPAPERS.some((w) => w.id === p) ? p : DEFAULT_WALL.id;
   });
+  /* A wallpaper picked on another device (the iPhone and iPad app writes the
+     same `paper`) arrives when this desk next saves its state and the merge
+     brings it back (involets-backend.js); taken up here, or that save's
+     successor would put this desk's old one back on the server. */
+  React.useEffect(() => {
+    const onMerged = (ev) => {
+      const d = ev && ev.detail;
+      const p = d && d.key === 'involet.desktop.v7' && d.state ? d.state.paper : null;
+      if (p && WALLPAPERS.some((w) => w.id === p)) setPaper(p);
+    };
+    window.addEventListener('involets:desk-merged', onMerged);
+    return () => window.removeEventListener('involets:desk-merged', onMerged);
+  }, []);
   const [sort, setSort] = React.useState((saved && saved.sort) || 'activity');
   const [widgetPos, setWidgetPos] = React.useState((saved && saved.widgetPos) || {});
   const [onTop, setOnTop] = React.useState((saved && saved.onTop) || {});

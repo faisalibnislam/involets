@@ -103,6 +103,7 @@ final class DeskStore {
       let desk = (o["desk"] as? [String: Any])?["state"]
       state = JSON(any: desk ?? [String: Any]())
       if case .null = state { state = .object([:]) }
+      adoptWallpaper()
     }
   }
 
@@ -185,22 +186,35 @@ final class DeskStore {
   /* The desk's own state, one key at a time: read the newest, change only
      what was asked, write it back — so a phone that touched the deleted
      projects cannot erase the payment methods a desk just saved. */
-  func patchState(_ change: @escaping (inout JSON) -> Void) {
+  func patchState(_ change: @escaping (inout JSON) -> Void, then done: ((Bool) -> Void)? = nil) {
     change(&state)
     Task {
+      /* not read, not written: a state built from nothing would replace
+         everything the desk keeps there */
+      guard let o = (try? await call("query", "desk:state")) as? [String: Any] else {
+        trouble = "That did not save. Try again."
+        done?(false)
+        return
+      }
       var theirs: JSON = .object([:])
-      if let o = (try? await call("query", "desk:state")) as? [String: Any],
-         let desk = (o["desk"] as? [String: Any])?["state"] {
+      if let desk = (o["desk"] as? [String: Any])?["state"] {
         theirs = JSON(any: desk)
         if case .null = theirs { theirs = .object([:]) }
+      }
+      /* nothing saved yet: the desk's own empty state (involets-backend.js,
+         pullDeskState), never one key alone */
+      if case .object(let held) = theirs, held.isEmpty {
+        theirs = .object(["payMethods": .array([]), "brand": .object([:]), "installed": .array([])])
       }
       change(&theirs)
       if let id = me?.id { theirs["__account"] = .string(id) }
       do {
         _ = try await call("mutation", "desk:saveState", ["desk": theirs.any])
         state = theirs
+        done?(true)
       } catch {
         trouble = "That did not save. Try again."
+        done?(false)
       }
     }
   }
