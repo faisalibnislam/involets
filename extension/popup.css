@@ -44,6 +44,30 @@ html, body {
 #root [style^="color: var(--status-draft)"], #root [style*="; color: var(--status-draft)"],
 #root [style^="color: var(--status-archived)"], #root [style*="; color: var(--status-archived)"] { color: var(--text-muted) !important; }
 
+/* The rest of the skin's #dc-root rules this panel needs, for its #root:
+   every small button a pill, icon tiles round, and natural-width figures
+   with the running row's clock the one exception (equal-width, so it does
+   not jitter as it ticks). Selectors as in skin.css. */
+#root button[style*="background-image: var(--btn-sheen"],
+#root button[style*="box-shadow: var(--btn-depth"],
+#root button[style*="background-image: none"][style*="min-height:"],
+#root button:is([style*="height: 1"], [style*="height: 2"], [style*="height: 3"]):not([role="tab"]):not([role="menuitem"]):not([role="option"]):not([style*="width: 100%"]):not([style*="height: 100%"]):not([data-part]) {
+  border-radius: 999px !important;
+}
+#root span[style*="background: var(--paper-"]:has(> [data-icon]:only-child),
+#root div[style*="background: var(--paper-"]:has(> [data-icon]:only-child),
+#root span[style*="background: var(--accent-surface)"]:has(> [data-icon]:only-child),
+#root div[style*="background: var(--accent-surface)"]:has(> [data-icon]:only-child) {
+  border-radius: 50% !important;
+}
+#root, #root * {
+  font-variant-numeric: proportional-nums !important;
+  font-feature-settings: normal !important;
+}
+#root .iv-timer, #root [style*="background: var(--accent-surface)"] .iv-duration-lg {
+  font-variant-numeric: tabular-nums !important;
+}
+
 /* The panel's own buttons (a row's play, the week's days, the account, the
    space) settle under a click as the Mac panel's do. The design system's
    buttons keep their own press: their inline transform wins over this. */

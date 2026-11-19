@@ -309,7 +309,7 @@ private struct WeekStrip: View {
           /* Blank rather than 0:00 while the week is on its way: a total of
              none and a total not yet known are different things. */
           Text(cell.pending ? "·" : hhmm(cell.minutes))
-            .font(Face.sans(10)).monospacedDigit()
+            .font(Face.sans(10))
             .foregroundStyle(on ? Paper.title : (cell.minutes > 0 ? Paper.secondary : Paper.faint))
         }
         .padding(.vertical, 4)
@@ -495,7 +495,8 @@ private struct Empty: View {
     VStack(spacing: 9) {
       Glyph(name: none ? "folder-plus" : (today ? "timer" : "calendar"), size: 17, color: Paper.title)
         .frame(width: 34, height: 34)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(none ? Paper.lavender : Paper.cream))
+        /* round, as the desk draws an icon's tile */
+        .background(Circle().fill(none ? Paper.lavender : Paper.cream))
         .rotationEffect(.degrees(-4))
       Text(none ? "No projects yet" : (today ? "Nothing tracked today" : "Nothing tracked on " + Clock.text(model.day, "d MMM")))
         .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
@@ -540,9 +541,9 @@ private struct Row: View {
           .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
           .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         /* as the popup draws a row's duration (.iv-duration-lg in the skin):
-           Inter Medium, tight */
+           Inter Medium, tight; equal-width digits only while it runs */
         Text(hhmm(entry.minutes))
-          .font(Face.sans(15, .medium)).tracking(-0.3).monospacedDigit()
+          .font(live ? Face.sans(15, .medium).monospacedDigit() : Face.sans(15, .medium)).tracking(-0.3)
           .foregroundStyle(Paper.title)
           .padding(.top, 1)
         if !entry.description.isEmpty {
