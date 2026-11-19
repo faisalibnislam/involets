@@ -1041,6 +1041,11 @@ window.IVDB = window.IVDB || {};
                reach this one too, or the next save would push it away. */
             if (JSON.stringify(merged) !== JSON.stringify(parsed)) {
               try { nativeSetItem(key, JSON.stringify(merged)); } catch (e) { /* storage blocked */ }
+              /* The desk holds its state in React, not in storage, so a key
+                 another device changed (the wallpaper, picked on the phone)
+                 is told to it as well; otherwise its next save would put
+                 its own copy back. */
+              try { window.dispatchEvent(new CustomEvent('involets:desk-merged', { detail: { key: key, state: merged } })); } catch (e) { /* old browser */ }
             }
           });
         }).catch(function (e) {

@@ -194,7 +194,9 @@ Invoices (with a native PDF in the brand's faces), Reports, Trash, Account. Noth
 rearranges; there is no dock and no home screen widget inside the app. Each app opens full screen under its
 own bar with Back and Home (`App/Shell/Router.swift`). An iPad shows the same apps wider, with list beside
 detail (Invoices, Timesheet, a project's page). Search, Brand, Support and the rest of Settings stay on the
-desk; Account links to them. In a company's space Projects, Clients, Invoices and Reports share one member
+desk; Account links to them. The wallpaper is picked in Account from the desk's five, bundled, and is the
+desk's own `paper` in `desk:state` (`App/Shell/Wallpapers.swift`), so the phone and the desk show the same
+one; an open desk takes up a pick made elsewhere when its next save merges it (`involets:desk-merged`). In a company's space Projects, Clients, Invoices and Reports share one member
 picker (`App/Data/Members.swift`, `involet.member.v1`), and a company whose plan has ended is read-only.
 
 The records go through `desk:load` and `desk:save` exactly as the desk does (`ios/App/Data/DeskStore.swift`

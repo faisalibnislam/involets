@@ -4,33 +4,26 @@ import SwiftUI
  * on it when signed out, an app's tile, and an app's screen under its own
  * white bar. */
 
-/* The desk's wallpaper, Involets Bliss, in its 4K cut (scripts/resources.sh). */
+/* The wallpaper the person chose (Wallpapers.swift), in its 4K cut, with
+   its own sky and foot colours behind it until the picture is there. A
+   change crossfades. */
 struct Wallpaper: View {
-  private static let image: UIImage? = {
-    guard let url = Bundle.main.url(forResource: "wallpaper", withExtension: "jpg") else { return nil }
-    return UIImage(contentsOfFile: url.path)
-  }()
+  private var walls = Wallpapers.shared
 
-  /* Cover, with the picture's focus 62% across on a phone (where the desk's
-     phone home puts it) and centred on a tablet. */
   var body: some View {
     GeometryReader { geo in
-      if let img = Self.image, img.size.width > 0, img.size.height > 0 {
-        let scale = max(geo.size.width / img.size.width, geo.size.height / img.size.height)
-        let w = img.size.width * scale, h = img.size.height * scale
-        let fx: CGFloat = UIDeviceShim.isPad ? 0.5 : 0.62
-        Image(uiImage: img).resizable()
-          .frame(width: w, height: h)
-          .offset(x: -(w - geo.size.width) * fx, y: -(h - geo.size.height) / 2)
-          .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-          .clipped()
-      } else {
-        /* Bliss's own sky and grass, until the picture is there */
-        LinearGradient(colors: [Color(hex: 0x50BCF6), Color(hex: 0x73A539)], startPoint: .top, endPoint: .bottom)
+      ZStack {
+        walls.current.ground
+        if let img = walls.image {
+          WallpaperFill(image: img, size: geo.size)
+            .id(walls.shownID)
+            .transition(.opacity)
+        }
       }
     }
     .ignoresSafeArea()
     .accessibilityHidden(true)
+    .onAppear { walls.prepare() }
   }
 }
 

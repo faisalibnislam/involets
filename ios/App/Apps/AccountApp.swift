@@ -23,6 +23,7 @@ struct AccountApp: View {
   @State private var saved = false
   @State private var sessions: [[String: Any]] = []
   @State private var deleting = false
+  @State private var choosingWall = false
   @State private var reminders = Reminders.shared
 
   private var me: Me? { desk.me }
@@ -40,6 +41,9 @@ struct AccountApp: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
+
+      SectionTitle(text: "Wallpaper")
+      wallpaperRow
 
       SectionTitle(text: (me?.hasPassword ?? true) ? "Change your password" : "Set a password")
       passwordCard
@@ -119,6 +123,36 @@ struct AccountApp: View {
     .onChange(of: r.longHours) { _, _ in r.changed(desk, timer.clock) }
     .onChange(of: r.dueSoon) { _, _ in r.changed(desk, timer.clock) }
     .sheet(isPresented: $deleting) { DeleteAccountSheet() }
+    .sheet(isPresented: $choosingWall) { WallpaperSheet() }
+  }
+
+  /* The one on the home screen, and the way to the other four. The same
+     choice as the desk's (Wallpapers.swift). */
+  private var wallpaperRow: some View {
+    let walls = Wallpapers.shared
+    return Button { choosingWall = true } label: {
+      HStack(spacing: 14) {
+        WallpaperPreview(info: walls.current, image: walls.preview(walls.current), sketch: false)
+          .frame(width: 44, height: 66)
+          .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        VStack(alignment: .leading, spacing: 2) {
+          Text(walls.current.label).font(Face.sans(15)).foregroundStyle(Paper.title)
+          Text("Shown here and on your desk").font(Face.sans(13)).foregroundStyle(Paper.muted)
+        }
+        Spacer()
+        Glyph(name: "chevron-right", size: 18, color: Paper.secondary)
+      }
+      .padding(12)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.raised)
+        .shadow(color: .black.opacity(0.05), radius: 5, y: 2))
+      .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+    .buttonStyle(Press())
+    .accessibilityLabel("Wallpaper, " + walls.current.label)
+    .accessibilityHint("Opens the wallpapers")
+    .accessibilityIdentifier("account-wallpaper")
+    .onAppear { walls.loadPreviews() }
   }
 
   private var profile: some View {
