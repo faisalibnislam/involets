@@ -48,7 +48,7 @@ function Attachments({ items }) {
       {items.map((f, i) => (
         <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 9px', background: 'var(--surface-paper)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' }}>
           {f.src ? (
-            <img src={f.src} alt="" style={{ display: 'block', width: 34, height: 26, objectFit: 'cover', borderRadius: 3 }} />
+            <img src={f.src} alt="" style={{ display: 'block', width: 34, height: 26, objectFit: 'cover', borderRadius: 'var(--radius-xs)', outline: '1px solid rgb(var(--shadow-ink) / .1)', outlineOffset: -1 }} />
           ) : (
             <Icon name={/^image/.test(f.type || '') ? 'image' : 'paperclip'} size={14} color="var(--text-muted)" />
           )}

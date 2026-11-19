@@ -489,7 +489,7 @@ function WallpaperScreen({ current, onPick, embedded }) {
                   cursor: 'pointer', transition: 'var(--t-tactile)',
                 }}
               >
-                <span style={{ display: 'block', position: 'relative', height: 128, borderRadius: 'var(--radius-md)', overflow: 'hidden', background: 'var(--bg-page-deep)' }}>
+                <span style={{ display: 'block', position: 'relative', height: 128, borderRadius: 'var(--radius-md)', overflow: 'hidden', background: 'var(--bg-page-deep)', outline: '1px solid rgb(var(--shadow-ink) / .1)', outlineOffset: -1 }}>
                   <WallLayers w={w} thumb />
                   <span style={{ position: 'absolute', left: 10, top: 10, width: 52, height: 34, borderRadius: 6, background: 'var(--surface-glass-strong)', border: '1px solid var(--border-glass)', zIndex: 1 }} />
                   <span style={{ position: 'absolute', left: 72, top: 16, right: 12, bottom: 26, borderRadius: 7, background: 'var(--surface-paper)', border: '1px solid var(--border-hairline)', boxShadow: 'var(--shadow-xs)', zIndex: 1 }} />
@@ -3407,7 +3407,7 @@ function Desk(props) {
               {titleFor(activeWin.app, activeWin.record)}
             </span>
             {running ? (
-              <button type="button" aria-label="Open the timesheet" onClick={() => open('time')}
+              <button type="button" aria-label="Open the timesheet" data-live-timer="" onClick={() => open('time')}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 10px', flex: '0 0 auto', border: 'none', borderRadius: 999, background: 'var(--paper-sage)', color: 'var(--text-title)', cursor: 'pointer' }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--status-running)' }} />
                 <Duration minutes={minutes} format="clock" size="sm" />
@@ -3537,7 +3537,7 @@ function Desk(props) {
             align="right"
             panelWidth={330}
             flushPanel
-            label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontVariantNumeric: 'tabular-nums', color: running ? 'var(--status-running)' : 'var(--text-secondary)' }}>
+            label={<span data-live-timer="" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontVariantNumeric: 'tabular-nums', color: running ? 'var(--status-running)' : 'var(--text-secondary)' }}>
               {running ? <span className="iv-pulse" style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} /> : <Icon name="clock" size={13} />}
               {Math.floor(minutes / 60)}:{String(minutes % 60).padStart(2, '0')}
             </span>}

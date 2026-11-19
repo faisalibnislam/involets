@@ -189,7 +189,8 @@ function MenuItems({ items, onClose, depth, panelWidth }) {
             </button>
             {sub && on ? (
               <div ref={subRef} style={Object.assign({ position: 'absolute', left: '100%', top: -6, marginLeft: 4, zIndex: 2 }, subFit)}>
-                <Panel><MenuItems items={it.items} onClose={onClose} depth={(depth || 0) + 1} /></Panel>
+                {/* no entrance: a submenu opens and closes on every pass of the pointer */}
+                <Panel style={{ animation: 'none' }}><MenuItems items={it.items} onClose={onClose} depth={(depth || 0) + 1} /></Panel>
               </div>
             ) : null}
           </div>
