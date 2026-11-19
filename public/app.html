@@ -289,7 +289,13 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (inDemo) {
       first.classList.add('is-demo');
       var demoWall = first.querySelector('.wall');
-      if (demoWall) demoWall.style.backgroundImage = 'url("app/wallpapers/bliss-mls-1-4k.jpg"), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)';
+      if (demoWall) {
+        /* the JPEG, then the same cut as AVIF where image-set types are
+           understood (an assignment the browser cannot parse is ignored);
+           only the last value is fetched, and the desk opens on the AVIF */
+        demoWall.style.backgroundImage = 'url("app/wallpapers/bliss-mls-1-4k.jpg"), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)';
+        demoWall.style.backgroundImage = 'image-set(url("app/wallpapers/bliss-mls-1-4k.avif") type("image/avif"), url("app/wallpapers/bliss-mls-1-4k.jpg") type("image/jpeg")), linear-gradient(180deg, #4DB2EF 0%, #8FD0F5 70%, #5FAE33 100%)';
+      }
     }
     run(first, ENTRY);
   } else {
