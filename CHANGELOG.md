@@ -3,6 +3,29 @@
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
 `releases.json`; change that file, never this one.
 
+## Version 1.15.08 — Big update
+
+2026-11-19 11:36 UTC · tag `v1.15.08`
+
+The iPhone and iPad app lets you change the wallpaper, every platform is faster to load and nicer to use, and the site now offers all the apps.
+
+Added:
+
+- Change the wallpaper on iPhone and iPad from Account. The choice follows you to the desk.
+- The site and the desk list the iPhone and iPad app beside the Mac app and the Chrome extension.
+
+Improved:
+
+- Wallpapers and fonts download lighter and are cached longer, so the site and the desk open faster.
+- The iPhone home screen widget refreshes only when what it shows has changed.
+- Every button on the site shows a keyboard focus ring, and small controls on the iPhone and iPad are easier to tap.
+- The extension popup and the Mac panel show a steadier running clock, and the Mac panel respects Reduce Motion.
+- The site's copy reads more plainly.
+
+Fixed:
+
+- The menu bar's timer no longer changes width every minute and nudges the items beside it.
+
 ## Version 1.14.08 — Small update
 
 2026-11-16 04:24 UTC · tag `v1.14.08`
