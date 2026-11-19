@@ -131,7 +131,8 @@ private struct Head: View {
           AvatarView(who: model.snapshot.who, size: 26)
         }
         .padding(EdgeInsets(top: 3, leading: 9, bottom: 3, trailing: 3))
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hot ? Paper.sunken : Color.clear))
+        /* a pill: 26pt avatar in 3pt of padding, so its corner follows the avatar's */
+        .background(Capsule().fill(hot ? Paper.sunken : Color.clear))
         .contentShape(Rectangle())
       }
       .onHover { hot = $0 }
@@ -217,12 +218,13 @@ private struct SpaceMark: View {
     if let team = team {
       if let image = image(team.mark) {
         Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
-          .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+          .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Color.black.opacity(0.1), lineWidth: 1))
       } else {
         Text(String(team.name.prefix(1)).uppercased())
           .font(Face.sans(size * 0.55, .medium)).foregroundStyle(Color.white)
           .frame(width: size, height: size)
-          .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.black))
+          .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.black))
       }
     } else {
       Glyph(name: "user", size: size - 2, color: Paper.muted).frame(width: size, height: size)
@@ -537,8 +539,10 @@ private struct Row: View {
         Text(project?.name ?? "Untitled project")
           .font(Face.sans(14, .medium)).foregroundStyle(Paper.title)
           .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        /* as the popup draws a row's duration (.iv-duration-lg in the skin):
+           Inter Medium, tight */
         Text(hhmm(entry.minutes))
-          .font(Face.figure(15)).monospacedDigit()
+          .font(Face.sans(15, .medium)).tracking(-0.3).monospacedDigit()
           .foregroundStyle(Paper.title)
           .padding(.top, 1)
         if !entry.description.isEmpty {
@@ -846,11 +850,22 @@ func parseDuration(_ text: String) -> Int? {
 /* THE PRESS HAS TO ANSWER. Every button here acknowledges the click before
    the network does, or a press followed by a round trip reads as missed. */
 struct Press: ButtonStyle {
+  /* ButtonStyle reads the environment through a view, not on its own */
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed ? 0.96 : 1)
-      .opacity(configuration.isPressed ? 0.75 : 1)
-      .animation(.spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
+    Pressed(configuration: configuration)
+  }
+
+  /* eases out with no overshoot; under Reduce Motion the dim alone answers */
+  private struct Pressed: View {
+    let configuration: Configuration
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+      configuration.label
+        .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+        .opacity(configuration.isPressed ? 0.75 : 1)
+        .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
   }
 }
 
@@ -869,7 +884,7 @@ struct PillButton: View {
   var body: some View {
     Button(action: { if enabled { action() } }) {
       HStack(spacing: 6) {
-        if let icon { Glyph(name: icon, size: 14, color: ink) }
+        if let icon { Glyph(name: icon, size: 15, color: ink) }
         Text(title).font(Face.sans(13, .medium)).foregroundStyle(ink).lineLimit(1)
       }
       .padding(.horizontal, style == .ghost ? 10 : 14)
@@ -918,8 +933,8 @@ struct IconFace: View {
   @State private var hot = false
 
   var body: some View {
-    Glyph(name: icon, size: 15, color: enabled ? Paper.secondary : Paper.grey2)
-      .frame(width: 28, height: 28)
+    Glyph(name: icon, size: 16, color: enabled ? Paper.secondary : Paper.grey2)
+      .frame(width: 30, height: 30)
       .background(Circle().fill(hot && enabled ? Paper.sunken : Color.clear))
       .contentShape(Circle())
       .onHover { hot = $0 }
@@ -930,6 +945,7 @@ struct IconFace: View {
    that slides, grey when it is off. */
 struct Switch: View {
   @Binding var isOn: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var enabled = true
 
   var body: some View {
@@ -942,7 +958,7 @@ struct Switch: View {
       }
       .frame(width: 36, height: 22)
       .opacity(enabled ? 1 : 0.45)
-      .animation(.spring(response: 0.25, dampingFraction: 0.8), value: isOn)
+      .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 1), value: isOn)
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(.isButton)
