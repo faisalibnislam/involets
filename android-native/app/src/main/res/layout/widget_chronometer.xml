@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The running clock inside the timer widget: a Chronometer, which the
+     launcher counts itself, so the widget needs no updates while it runs. -->
+<Chronometer xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/clock"
+  android:layout_width="wrap_content"
+  android:layout_height="wrap_content"
+  android:fontFamily="@font/inter_tight_medium"
+  android:textColor="@color/widget_ink"
+  android:textSize="30sp" />

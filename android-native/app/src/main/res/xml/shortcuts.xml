@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's long-press shortcuts: the timer, time by hand, a new
+     invoice and the Timesheet. Each opens the app with its action. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="start" android:enabled="true" android:icon="@drawable/shortcut_start"
+    android:shortcutShortLabel="@string/shortcut_start_short" android:shortcutLongLabel="@string/shortcut_start_long">
+    <intent android:action="com.airlystudio.involets.action.START"
+      android:targetPackage="com.airlystudio.involets" android:targetClass="com.airlystudio.involets.MainActivity" />
+  </shortcut>
+  <shortcut android:shortcutId="add" android:enabled="true" android:icon="@drawable/shortcut_add"
+    android:shortcutShortLabel="@string/shortcut_add_short" android:shortcutLongLabel="@string/shortcut_add_long">
+    <intent android:action="com.airlystudio.involets.action.ADD_TIME"
+      android:targetPackage="com.airlystudio.involets" android:targetClass="com.airlystudio.involets.MainActivity" />
+  </shortcut>
+  <shortcut android:shortcutId="invoice" android:enabled="true" android:icon="@drawable/shortcut_invoice"
+    android:shortcutShortLabel="@string/shortcut_invoice_short" android:shortcutLongLabel="@string/shortcut_invoice_long">
+    <intent android:action="com.airlystudio.involets.action.NEW_INVOICE"
+      android:targetPackage="com.airlystudio.involets" android:targetClass="com.airlystudio.involets.MainActivity" />
+  </shortcut>
+  <shortcut android:shortcutId="timesheet" android:enabled="true" android:icon="@drawable/shortcut_timesheet"
+    android:shortcutShortLabel="@string/shortcut_timesheet_short" android:shortcutLongLabel="@string/shortcut_timesheet_long">
+    <intent android:action="com.airlystudio.involets.action.TIMESHEET"
+      android:targetPackage="com.airlystudio.involets" android:targetClass="com.airlystudio.involets.MainActivity" />
+  </shortcut>
+</shortcuts>

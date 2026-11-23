@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Involets</string>
+  <string name="channel_timer">Running timer</string>
+  <string name="channel_timer_description">The timer while it runs, with Stop.</string>
+  <string name="channel_recurring">Recurring invoices</string>
+  <string name="channel_recurring_description">When a recurring project has drafted an invoice for you to check.</string>
+  <string name="tracking">Tracking time</string>
+  <string name="stop">Stop</string>
+  <string name="start">Start</string>
+  <string name="widget_timer">Timer</string>
+  <string name="widget_timer_description">Today\'s time, and Start or Stop.</string>
+  <string name="widget_week">This week</string>
+  <string name="widget_week_description">Your week\'s time, day by day.</string>
+  <string name="widget_money">Money</string>
+  <string name="widget_money_description">Unbilled, outstanding and overdue.</string>
+  <string name="tile_label">Involets timer</string>
+  <string name="shortcut_start_short">Start timer</string>
+  <string name="shortcut_start_long">Start the timer again</string>
+  <string name="shortcut_add_short">Add time</string>
+  <string name="shortcut_add_long">Add time by hand</string>
+  <string name="shortcut_invoice_short">New invoice</string>
+  <string name="shortcut_invoice_long">Create a new invoice</string>
+  <string name="shortcut_timesheet_short">Timesheet</string>
+  <string name="shortcut_timesheet_long">Open your timesheet</string>
+</resources>
