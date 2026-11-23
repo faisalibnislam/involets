@@ -144,8 +144,14 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 **Half-done:** iOS App Store listing (placeholder link), CSP still report-only, Convex deploy key possibly still in Vercel, Android paused.
 
+**In progress (2026-11-23), three native rewrites in parallel, each on its own branch:**
+- iPhone and iPad: `ios-native/` on branch `ios-native` (this checkout), fully Apple-native (system tab bar and sidebar, Liquid Glass, light and dark), every screen built and run against the local backend; `ios/` untouched so the owner can go back. See `ios-native/README.md`.
+- Android: `android-native/` in its own session and worktree (branch `android-native`); old `android/` untouched.
+- Mac: `macos-native/` in its own session and worktree (branch `mac-native`); old `macos/` untouched until the owner approves.
+
 ## 10. Next steps / open work
 
+1. Native rewrites: the owner reviews `ios-native/` (and later `android-native/`, `macos-native/`). If the new iPhone app is kept, point `scripts/version.mjs` at `ios-native/project.yml`, drive the iPad layout and add UI tests, then retire `ios/`. Nothing is pushed yet.
 1. Put the real App Store URL in `APP_STORE` in `site/layout.mjs` and in `involets-desktop.jsx` once the iPhone/iPad app is approved, then rebuild the site.
 2. Upload 1.15.08 to the Chrome Web Store if not done yet (images were committed 2026-11-19; whether the upload happened is unverified).
 3. When CSP report logs are clean, rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json` and `scripts/dev-server.mjs`.
@@ -174,4 +180,5 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-23 — Started the native iPhone/iPad app in `ios-native/` (branch `ios-native`); Android and Mac rewrites started in their own sessions.
 - 2026-11-19 — Handoff created.
