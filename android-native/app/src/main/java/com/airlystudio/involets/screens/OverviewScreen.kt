@@ -88,7 +88,7 @@ fun OverviewScreen() {
             title = e.description.ifEmpty { pr?.name ?: "Untitled" },
             sub = listOfNotNull(pr?.name?.takeIf { e.description.isNotEmpty() }, Clock.short(e.date)).joinToString(" · "),
             leading = { Dot(tintEdge(pr?.tint), 10.dp) },
-            trailing = { Text(hhmm(e.mins), style = Type.item, color = p.ink) },
+            trailing = { Text(if (app.timer.running?.entryID == e.id) hhmm(app.timer.runningMinutes) else hhmm(e.mins), style = Type.item, color = p.ink) },
             onClick = { app.entry = EntryDraft(e.id, e.projectId, e.description, e.mins, e.billable, e.date) },
           )
         }

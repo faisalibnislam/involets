@@ -338,6 +338,15 @@ private fun TopStrip(compact: Boolean) {
         }
       }
     }
+    if (app.timer.running == null) app.timer.snap?.elsewhere?.let { away ->
+      Row(Modifier.clip(Corner.pill).background(p.card).border(1.dp, p.line, Corner.pill).clickable {
+        app.launch { app.switchSpace(app.desk.companies?.teams?.firstOrNull { it.name == away.name }?.id ?: "") }
+      }.padding(horizontal = 12.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(p.blue))
+        Spacer(Modifier.width(8.dp))
+        Text(if (compact) "Running elsewhere" else "Running in " + away.name, style = Type.micro, color = p.ink, maxLines = 1)
+      }
+    }
     AccountButton(onWall)
   }
 }

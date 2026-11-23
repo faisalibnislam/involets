@@ -96,7 +96,6 @@ fun Modifier.sharedKey(key: String): Modifier {
 fun ProjectsScreen() {
   val app = LocalApp.current
   val desk = app.desk
-  val wide = LocalWide.current
   var archived by remember { mutableStateOf(false) }
   var editing by remember { mutableStateOf<ProjectRow?>(null) }
   LaunchedEffect(NewThing.asked) { if (NewThing.asked == Screen.Top.Projects) { NewThing.asked = null; if (!desk.readOnly) editing = desk.newProject() } }
@@ -104,6 +103,9 @@ fun ProjectsScreen() {
   val shown = all.filter { desk.inScope(it) }.sortedBy { it.name.lowercase() }
   val open = (app.nav.page as? Screen.Project)?.id
 
+  /* two columns of cards only when this pane itself is wide, not just the window */
+  androidx.compose.foundation.layout.BoxWithConstraints {
+  val columns = if (maxWidth >= 760.dp) 2 else 1
   Page(
     title = "Projects",
     subtitle = if (desk.loaded) "${shown.size} " + (if (archived) "archived" else "active") else null,
@@ -124,13 +126,13 @@ fun ProjectsScreen() {
           if (archived || desk.readOnly) null else "New project") { editing = desk.newProject() }
       }
     }
-    val columns = if (wide && app.nav.page == null) 2 else 1
     items(shown.chunked(columns).size) { i ->
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for (pr in shown.chunked(columns)[i]) ProjectCard(pr, pr.id == open, Modifier.weight(1f)) { editing = it }
         repeat(columns - shown.chunked(columns)[i].size) { Spacer(Modifier.weight(1f)) }
       }
     }
+  }
   }
   editing?.let { ProjectEditor(it) { editing = null } }
 }

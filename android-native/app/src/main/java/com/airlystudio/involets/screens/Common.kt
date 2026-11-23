@@ -102,10 +102,13 @@ fun BillingTag(desk: DeskStore, pr: ProjectRow) {
 
 fun modelLabel(model: String) = when (model) { "fixed" -> "Fixed price"; "recurring" -> "Recurring"; else -> "Hourly" }
 
-/* Two or four across, as the window allows. */
+/* Two or four across, as the pane they are in allows (a list beside a page
+   is narrower than the window). `wide` is kept for the callers' sake. */
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun FigureGrid(wide: Boolean, cells: List<@Composable (Modifier) -> Unit>) {
-  val per = if (wide) 4 else 2
+  androidx.compose.foundation.layout.BoxWithConstraints {
+  val per = if (maxWidth >= 620.dp) minOf(4, cells.size) else 2
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     for (row in cells.chunked(per)) {
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,5 +116,6 @@ fun FigureGrid(wide: Boolean, cells: List<@Composable (Modifier) -> Unit>) {
         repeat(per - row.size) { Spacer(Modifier.weight(1f)) }
       }
     }
+  }
   }
 }
