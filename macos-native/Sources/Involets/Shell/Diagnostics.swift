@@ -37,8 +37,19 @@ enum Diagnostics {
       }
     }
 
+    /* --upgrade <file with email= and password= lines>: a full sign-in
+       over whatever this Mac holds, as the window's form does it */
+    if let f = value(after: "--upgrade"), let text = try? String(contentsOfFile: f, encoding: .utf8) {
+      var kv: [String: String] = [:]
+      for line in text.split(separator: "\n") { let p = line.split(separator: "=", maxSplits: 1); if p.count == 2 { kv[String(p[0])] = String(p[1]) } }
+      let wasTimerOnly = model.timerOnly
+      let error = await model.signIn(email: kv["email"] ?? "", password: kv["password"] ?? "")
+      await model.loadDesk()
+      check(error == nil && !model.timerOnly && model.desk.loaded, "full sign-in", (wasTimerOnly ? "over a timer-only one: " : "") + (error ?? "\(model.desk.projects.count) projects readable"))
+    }
     let dir = value(after: "--shot").map { URL(fileURLWithPath: $0, isDirectory: true) }
     if let dir { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+    if args.contains("--acts"), model.phase == .ready, !model.timerOnly { await acts(model, dir: dir, check: check) }
 
     /* the panel, opened the way a click opens it */
     app.showPopover()
@@ -90,6 +101,77 @@ enum Diagnostics {
     lines.append(failed ? "Something failed." : "All good.")
     print(lines.joined(separator: "\n"))
     exit(failed ? 1 : 0)
+  }
+
+  /* Every kind of write, against whatever account the app is signed in to
+     (use a throwaway one: README). Each is read back from the server. */
+  static func acts(_ model: AppModel, dir: URL?, check: (Bool, String, String) -> Void) async {
+    let desk = model.desk, timer = model.timer
+    func settle() async { try? await Task.sleep(for: .seconds(2)); await model.refreshTimer(); await desk.load(force: true) }
+
+    if model.away.question != nil {
+      model.trimAway()
+      await settle()
+      check(!timer.isRunning && model.away.absence == nil, "trim", "the clock stopped where the absence began")
+    } else if timer.isRunning {
+      model.stop()
+      await settle()
+      check(!timer.isRunning, "stop", timer.isRunning ? "still running" : "stopped")
+    }
+
+    guard let hourly = desk.trackableProjects.first else { check(false, "acts", "no hourly project"); return }
+    model.start(hourly.id, description: "Self test")
+    await settle()
+    check(timer.snapshot.running?.project == hourly.id, "start", "running on " + hourly.name)
+
+    let before = timer.snapshot.entries.count
+    var d = timer.newDraft()
+    d.project = hourly.id; d.description = "Filed by the self test"; d.day = Clock.addDays(timer.today, -1)
+    timer.save(d, minutes: 30)
+    await settle()
+    let week = try? await Client.shared.snapshot(week: Clock.monday(d.day))
+    let filed = week?.entries.contains { $0.description == "Filed by the self test" && $0.minutes == 30 } ?? false
+    check(filed, "add time", filed ? "30m on \(d.day)" : "not found (entries before \(before))")
+
+    var c = desk.newClient(); c.name = "Self Test Client"; c.email = "selftest@example.com"
+    desk.saveClient(c)
+    var p = desk.newProject(client: c.id); p.name = "Self Test Project"; p.rate = 50
+    desk.saveProject(p)
+    await settle()
+    check(desk.client(c.id) != nil && desk.project(p.id) != nil, "new client and project", desk.project(p.id) != nil ? "saved and read back" : "missing")
+
+    if let billable = desk.activeProjects.first(where: { $0.model == "hourly" && !desk.unbilledEntries($0).isEmpty }) {
+      let spec = DeskStore.NewInvoice(project: billable, number: desk.nextNumber(), issued: Clock.localDay, due: Clock.addDays(Clock.localDay, 14),
+                                      entryIDs: desk.unbilledEntries(billable).map(\.id), amount: 0, currency: desk.business.code)
+      let inv = desk.createInvoice(spec)
+      try? await Task.sleep(for: .seconds(1))
+      desk.markSent(inv.id)
+      await settle()
+      let back = desk.invoice(inv.id)
+      check(back?.status == "sent", "invoice", back.map { $0.id + ", " + desk.money($0.total, $0.currency) + ", sent" } ?? "missing")
+      if let back, let dir, let pdf = await InvoicePDF.file(back, desk: desk) {
+        let dest = dir.appendingPathComponent("invoice.pdf")
+        try? FileManager.default.removeItem(at: dest)
+        try? FileManager.default.copyItem(at: pdf, to: dest)
+        let size = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int) ?? 0
+        check(size > 2000, "PDF", "\(size) bytes")
+      }
+    }
+
+    if let gone = desk.project(p.id) {
+      desk.deleteProject(gone)
+      await settle()
+      let item = desk.trash.first { $0.rec["id"]?.string == p.id }
+      check(item != nil && desk.deletedIDs.contains(p.id), "to the trash", item != nil ? "filed, and listed as deleted" : "no trash item")
+      if let item {
+        desk.restore(item)
+        await settle()
+        check(!desk.deletedIDs.contains(p.id) && desk.liveProjects.contains { $0.id == p.id }, "put back", "the project is live again")
+      }
+    }
+    check(desk.trouble == nil, "saves", desk.trouble ?? "the server took every save")
+    model.stop()
+    await settle()
   }
 
   /* The window as the window server composites it, materials and glass

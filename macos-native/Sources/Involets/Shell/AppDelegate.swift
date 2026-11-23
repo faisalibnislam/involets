@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     /* An item macOS has not put on a screen (a full menu bar, or one the
        person has hidden in System Settings → Menu Bar) has nothing to hang
        a popover from: the same panel opens as a small window instead. */
-    if button.window?.screen == nil {
+    if button.window?.screen == nil || (button.window?.frame.height ?? 0) < 1 {
       showPanelWindow()
       return
     }

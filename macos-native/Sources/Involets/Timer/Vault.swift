@@ -31,7 +31,9 @@ nonisolated struct PendingAct: Codable {
 nonisolated enum Vault {
   static var defaults: UserDefaults { .standard }
 
-  private static let service = "com.involets.menubar.session"
+  /* com.involets.menubar.session; a build tried under another identifier
+     keeps its own, so it can never hand the installed app a test sign-in */
+  private static var service: String { (Bundle.main.bundleIdentifier ?? "com.involets.menubar") + ".session" }
 
   private static func query() -> [String: Any] {
     [
