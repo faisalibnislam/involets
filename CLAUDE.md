@@ -1,5 +1,7 @@
 # Involets — project notes
 
+> **Handoff:** read [HANDOFF.md](HANDOFF.md) first. After every change, update its Current state, Next steps and Change log, and commit it.
+
 This project is built and maintained in **Claude Code** from here on. Treat the repository as
 the source of truth and keep changes reviewable: small commits, no bulk reformatting, no
 rewriting of files you were not asked to touch.
@@ -221,6 +223,18 @@ Debug builds talk to the dev server on `localhost:4321`, release builds to www.i
 local notifications, kept on the device. `ios/build.sh` builds, signs and packages; `xcodebuild … test` runs
 the sync tests and the UI tests (`ios/UITests`, which change nothing on the account they run against).
 Uploads to TestFlight are asked for every time.
+
+## The native rewrites (November 2026)
+
+On 2026-11-23 the owner asked for the iPhone and iPad app, the Android app and the Mac app to be rebuilt
+from scratch as fully native apps, beside the old ones, so they can go back:
+
+- **`ios-native/`**: the iPhone and iPad app, everything drawn by the system (tab bar and iPad sidebar,
+  navigation, lists, forms, menus, sheets, search, Liquid Glass, SF Symbols, light and dark), with Involets'
+  colours, tiles and wallpapers. The "no system glass" rule above is `ios/`'s and does not apply here. The
+  data layer (`DeskStore`, `DeskSync`, the client, the PDF) is the old app's, so the sync rules above hold
+  for both. Same bundle IDs, App Group and keychain group as `ios/`. `ios-native/README.md` has the rest.
+- **`android-native/`** and **`macos-native/`**: built in their own sessions; each has its own README.
 
 ## Conventions that matter
 

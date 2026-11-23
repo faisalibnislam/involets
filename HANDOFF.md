@@ -1,0 +1,185 @@
+# Involets — handoff
+
+> Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
+
+Last updated: 2026-11-19 · Written on: Faisal's MacBook Pro M5
+
+## 1. What this is
+
+Involets is time tracking and invoicing for freelancers and small companies, drawn as a desktop environment (wallpaper, menu bar, dock, widgets, draggable windows). Personal use is free with every feature; the Company plan is $6/month or $60/year per company (up to 30 people, never per seat).
+
+Status: **shipped and live**, current release **1.15.08** (2026-11-19). One version number covers every platform.
+
+| Platform | Where it lives / is sold |
+| --- | --- |
+| Web desk | https://www.involets.com/app (Vercel) |
+| Marketing site, help centre, guides, compare pages | https://www.involets.com (static HTML generated from `site/`) |
+| Staff console | https://www.involets.com/admin |
+| Chrome extension | Chrome Web Store, id `nfpnodnmfkdggjkoabhlpjnllkikemma` |
+| Mac menu bar app | Direct download, notarised DMG at `/downloads/Involets.dmg`, Sparkle auto-update (no Mac App Store build) |
+| iPhone and iPad app | Rebuilt November 2026; TestFlight. App Store link on the site is still a placeholder (`id0000000000`), so it is not public on the App Store yet |
+| Android | Exists in `android/` but is **paused**: no work, builds or Play uploads unless the owner asks by name |
+
+## 2. Where it lives
+
+- GitHub: `https://github.com/faisalibnislam/involets` (remote `origin`). Default branch `main` (squash-merged PRs).
+- Current branch on this Mac: `release-1.15.08` (same content as `origin/main` at `ea97c103 Release 1.15.08 (#304)`).
+- Path on this Mac: `/Volumes/Corsair/Github External/Airly Studio External/involets`, also reachable as `~/Documents/GitHub/Airly Studio/involets` (that folder is a symlink to the Corsair drive). On a new Mac: `git clone https://github.com/faisalibnislam/involets.git`.
+- Backend: Convex production deployment `adept-sardine-864` (public URL, referenced in `vercel.json`).
+- Related: `supabase/` is history only (the database before the move to Convex in September 2026). No shared packages with other repos.
+
+## 3. Setting up on a new Mac
+
+Toolchain seen on this Mac: Node v24.22.2 (package.json requires >= 20; CI uses Node 24), npm (lockfile is `package-lock.json`), Xcode 27.2, Swift tools 5.9+ for `macos/` (SwiftPM), XcodeGen for `ios/project.yml` (the generated `Involets.xcodeproj` is committed), `dmgbuild` (Python) for the Mac DMG, Vercel CLI, `gh`.
+
+```bash
+git clone https://github.com/faisalibnislam/involets.git
+cd involets
+npm install
+npx convex dev                         # your own Convex dev deployment; writes .env.local
+# or, without a Convex account:
+CONVEX_AGENT_MODE=anonymous npx convex dev
+node scripts/dev-server.mjs            # http://localhost:4321
+```
+
+Config: copy `.env.example` to `.env.local` for local work (names in section 7). There is no `.env.local` on this Mac right now; `.convex/local/default` holds the local anonymous deployment state.
+
+Signing: team `7K32QQ2FX8`, automatic signing for iOS. Mac app signs with "Developer ID Application: Abu Mohammad Faisal (7K32QQ2FX8)" found in the login Keychain by `macos/build.sh`.
+
+Accounts the machine needs: GitHub (`gh auth login`), Vercel CLI (project linked to the `involets` Vercel project; no `.vercel/` folder is checked out here), Convex (`npx convex login`), Xcode signed into the Apple Developer account for team 7K32QQ2FX8, Chrome Web Store developer dashboard (browser, for uploads), Stripe and Resend dashboards (browser).
+
+## 4. Architecture
+
+- **The desk** (`public/app.html`, `public/app/*.jsx`): plain React 18 scripts, no bundler. Modules publish into `window` namespaces (`IV`, `IVC`, `IVS`, `IVADD`, `IVMETA`, ...), filled in place with `Object.assign`. Since October 2026 `scripts/build-app.mjs` precompiles every `public/app/*.jsx` to `public/app/dist/*.js` with esbuild during the Vercel build (not committed); the dev server compiles on request. Below 560px the desk lays itself out as a phone. The DC runtime is `public/support.js` (has local "Involets patch" edits).
+- **Design system**: `public/_ds/involet-design-system-8d248931-.../`; style against its tokens, compose its components.
+- **Convex backend** (`convex/`): `schema.ts`, `auth.ts` (Convex Auth: password + 8-digit codes via Resend, device codes, Google, Apple), `desk.ts` (`load` live query, `save` diff with the mass-delete guard and the `graveyard` table), `teams.ts`, `billing.ts`, `support.ts`, `mail.ts`, `admin.ts`, `timer.ts`, `twofa.ts`, `sessions.ts`, `account.ts`, `server.ts` (narrow `SERVER_SECRET` entry), `lib/access.ts` (every public function starts with `requireTrusted`/`requireUser`/`requireStaff`), `lib/apple.ts`.
+- **Vercel endpoints** (`api/`): timer API for the extension and Mac app, billing (Stripe), support, inbound mail (`api/mail/inbound.js`), `api/config.js` (public config and CSP reports). They call Convex with the caller's token (`api/_lib/convex.js`).
+- **Marketing site** (`site/*.mjs`) generated into `public/` by `node scripts/build-site.mjs && node scripts/build-seo.mjs`. Output is committed.
+- **Chrome extension** (`extension/`): MV3, `background.js` is the timer logic shared with the Mac app.
+- **Mac app** (`macos/`): SwiftPM package (`Package.swift`, macOS 13+, Sparkle 2.10.0 pinned). Native SwiftUI panel (`PanelView.swift`, `Model.swift`, `Theme.swift`, `Updater.swift`) in front of the extension's own `background.js` run in a hidden web view via `Resources/chrome-shim.js`. Bundle ID `com.involets.menubar`.
+- **iOS/iPadOS app** (`ios/`): SwiftUI, iOS 26, XcodeGen. `App/Shell`, `App/Session`, `App/Timer`, `App/Data` (`DeskStore.swift`, `DeskSync.swift` mirror `desk:load`/`desk:save`), `App/Apps`, `App/UI` (own "paper" controls, no system Liquid Glass), `Shared/Client.swift` (follows `background.js` rule for rule), `Widgets` (widget + Live Activity), `Tests`, `UITests`. `ios/README.md` has the full map.
+- **Android** (`android/`): Kotlin/Gradle, paused.
+- **External services**: Convex (DB + functions + auth), Vercel (hosting + endpoints), Resend (outbound and inbound mail), Stripe (Company plan), Google and Apple sign-in, Vercel Analytics, frankfurter.dev (currency rates), jsDelivr (invoice PDF fonts).
+- **Persistence on the client**: versioned localStorage keys (`involet.data.v4`, `involet.store.meta.v1`, ...). Change the shape means bump the key.
+
+## 5. Build, run, test
+
+```bash
+node scripts/dev-server.mjs                      # local site + desk + api on :4321
+node scripts/build-site.mjs && node scripts/build-seo.mjs   # regenerate the marketing site into public/ (commit output)
+npm run build                                    # build the Chrome extension zip
+npm run vercel-build                             # what Vercel runs (also version --check)
+bash scripts/check-vercel-build.sh               # build against what Vercel is actually given (.vercelignore applied)
+npm test                                         # node --test scripts/version.test.mjs scripts/inbound.test.mjs
+node scripts/version.mjs prepare                 # what a release would contain
+node scripts/version.mjs --check                 # all version files agree
+```
+
+Mac app (from `macos/`):
+
+```bash
+./build.sh              # build/Involets.app
+./build.sh --install    # /Applications/Involets.app
+./build.sh --dmg        # universal, signed, notarised, stapled public/downloads/Involets.dmg + appcast.xml + mac.json
+```
+
+iOS (from `ios/`): `./build.sh` (build/sign), `./build.sh --export` (.ipa), `./build.sh --upload` (TestFlight; a release step, ask first). Tests: `xcodebuild ... test` on scheme `Involets` (exact destination flags unverified; see `ios/README.md`).
+
+Verify in a browser: test every edit in a **new tab**, and against both `http://localhost:4321` and `http://127.0.0.1:4321` (separate storage = first visit). Check PDFs with `qlmanage -t -s 1200 -o /tmp/out file.pdf`, not a browser.
+
+## 6. Release / deploy
+
+- **A push/merge to `main` deploys production on Vercel** (Vercel git integration; every push to any branch also builds a preview). The account is on Vercel's free plan with a 100-deployments-a-day limit, so batch pushes and push only when the owner asks.
+- **GitHub Actions**: `convex.yml` deploys `convex/` to production on pushes to `main` touching `convex/**` or the lockfile (secret `CONVEX_DEPLOY_KEY`); `extension.yml` checks the extension build; `audit.yml` runs `npm audit` (high/critical fail) on changes and weekly.
+- **Versioning**: MAJOR.UPDATE.PATCH, set only by `node scripts/version.mjs release patch|update` when the owner calls a release (major only with the owner's explicit word and `--major-authorized`). It writes `version.json`, `releases.json`, `CHANGELOG.md`, the desk, `extension/manifest.json`, `ios/project.yml`, `android/app/build.gradle.kts`. Then commit, `node scripts/version.mjs tag`, push the tag only when asked.
+- **A release ships all platforms together**: desk deploys; Mac DMG rebuilt with `macos/build.sh --dmg` and committed (Vercel cannot build it); extension packaged (`scripts/build-extension.mjs`, then `scripts/build-store-assets.mjs` with the dev server running) and uploaded by the owner from `store/chrome/involets-chrome-<version>.zip`; iOS archive uploaded to TestFlight (ask first). Android skipped while paused.
+- Never promote a preview deployment to production (env vars are production-only). If a merge does not deploy: `gh api repos/faisalibnislam/involets/commits/<sha>/status` (rate limit). `vercel --prod --yes` ships the working tree without a push.
+- Schema changes: add a field optional, backfill, then require, in separate deploys.
+
+## 7. Secrets and accounts (locations only, never values)
+
+| Secret | Where it lives | Moving to a new Mac |
+| --- | --- | --- |
+| `CONVEX_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `APP_URL`, `RESEND_WEBHOOK_SECRET`, `RESEND_READ_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SERVER_SECRET`, `GOOGLE_SIGNIN`, `PHONE_APPS`, `INVOLETS_ENV` | Vercel project env (Production only; staging branch scoped by `scripts/setup-staging-env.sh`) | Nothing to move; `vercel env pull` if a local copy is needed |
+| `CONVEX_DEPLOY_KEY` | GitHub Actions secret (repo Settings > Secrets > Actions). CLAUDE.md says Vercel may still hold it too, which it should not | Nothing to move |
+| Convex deployment env: `RESEND_API_KEY`, `JWT_PRIVATE_KEY`, `JWKS`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `APPLE_CLIENTS`, `APPLE_SIGNIN_KEY`, `APPLE_SIGNIN_KEY_ID`, `SERVER_SECRET`, `SITE_URL`, `CUSTOM_AUTH_SITE_URL` (names found in code) | Convex dashboard / `npx convex env` on deployment `adept-sardine-864`. `scripts/convex-auth-keys.mjs` regenerates the JWT pair (signs everybody out) | Nothing to move |
+| Local dev values | `.env.local` (not present on this Mac now; created by `npx convex dev`) | Recreate |
+| Notarisation | Keychain profile **`involets-notary`** (Apple ID + app-specific password, team 7K32QQ2FX8) used by `macos/build.sh --dmg` | Recreate with `xcrun notarytool store-credentials involets-notary ...`, or switch the script to the account-wide `airly-notary` profile |
+| Sparkle EdDSA private key | Login Keychain of the releasing Mac, Sparkle account `involets`. **Without it no Mac update can be published** | Export: `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account involets -x <file>`; import on the new Mac with `-f <file>`; delete the file afterwards |
+| Developer ID / Apple Development / Distribution certs | Login Keychain (team 7K32QQ2FX8) | Export .p12 from Keychain Access or let Xcode recreate |
+| App Store Connect API key `HS88CK5RQF` (issuer in global CLAUDE.md) | `~/.appstoreconnect/private_keys/AuthKey_HS88CK5RQF.p8`, used by `ios/build.sh --upload` | Copy the .p8 file securely; never read or commit it |
+| Stripe, Resend, Google Cloud OAuth, Apple Sign in key, Chrome Web Store | Their web dashboards (owner's accounts) | Sign in on the new Mac |
+
+## 8. Rules and conventions
+
+Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/README.md`, `extension/README.md`. The ones newcomers break most:
+
+- Edit `site/`, never the generated HTML in `public/`; rebuild and commit the output.
+- Never edit `CHANGELOG.md` or bump a version by hand; only `scripts/version.mjs` on the owner's call.
+- Push only when asked; batch commits; rebase onto `origin/main` before pushing (main squash-merges).
+- Never test by emptying the live store in a signed-in tab (the desk autosaves; see the save guard).
+- Every new Convex public function starts with `requireTrusted`/`requireUser`/`requireStaff`.
+- Desk globals: pre-create namespaces and fill with `Object.assign`; read shared state off `window` at call time.
+- Inline styles in DC templates; tokens not raw hex; Money and Duration helpers; no emoji; sentence case.
+- No pointing/grab hand cursors anywhere; no browser right-click menu on the desk.
+- No system Liquid Glass controls in the iOS app (use `ios/App/UI` controls).
+- Account deletion lives only at the foot of account settings, never in menus.
+- A change to how the desk stores a record also changes `ios/App/Data/DeskStore.swift`; a timer change in `background.js` also changes `ios/Shared/Client.swift`. Note Android-relevant changes in commit messages.
+- Ask before every TestFlight/App Store upload. Never commit `NOTARIZE=0` output or an appcast built with `UPDATE_BASE`.
+
+## 9. Current state (as of 2026-11-19)
+
+**Git (only on this Mac unless pushed):**
+- Branch `release-1.15.08`, tracking `origin/release-1.15.08`, nothing unpushed against its upstream. Its 3 commits differ by SHA from `origin/main` but the content is identical (squash-merged as #304).
+- Uncommitted: only `graphify-out/` (untracked, generated by the knowledge-graph tool; not project work).
+- Tag `v1.15.08` exists locally (whether it was pushed is unverified).
+- Local-only branches: `backup/ios-polish-old`, `claude/no-glass` (upstream deleted), `version-rules` (upstream deleted).
+- Stash: 1 (`stash@{0}` "fluffy-clouds-undone-2026-10-02", on `claude/fluffy-clouds`, touches site files). Exists only on this Mac.
+- Worktrees under `.claude/worktrees/`: `feel-better` (interface-polish), `humanize` (apps-everywhere), `ios-rebuild` (ios-home-polish), `ios-wallpaper`, `perf-pass`. None has uncommitted changes. `apps-everywhere` has **15 local commits not pushed** to `origin/apps-everywhere` (site copy humanizer pass and "iPhone and iPad app everywhere"); their content very likely already landed on main as #299/#300 (guess, not verified line by line).
+- Many `claude/*` branches are old feature branches already squash-merged into main.
+
+**Recent activity (last ~15 commits on main, newest first):** Release 1.15.08 with notarised Mac DMG, signed appcast and Chrome Web Store images (2026-11-19); interface polish on every platform (#303); performance pass (#302); iPhone/iPad wallpaper picker (#301); iPhone/iPad app offered on the site and desk with a placeholder App Store link (#300); humanizer pass over site/help/legal copy (#299); release 1.14.08 with a corrected privacy policy (#297); kept the App Store record's iOS bundle ID (#296); gitignore cleanup (#295); iPhone/iPad rebuild merged (#292); design skills added (#294); inbound mail filter (2026-10-31); version scheme MAJOR.UPDATE.PATCH (#291); Mac app 1.14.07 with Sparkle and Developer ID (#290); SEO and AI visibility pages (#288).
+
+**What works:** desk, site, Convex backend, Stripe Company plan, Chrome extension on the store, Mac app with Sparkle updates, iOS app on TestFlight.
+
+**Half-done:** iOS App Store listing (placeholder link), CSP still report-only, Convex deploy key possibly still in Vercel, Android paused.
+
+**In progress (2026-11-23), three native rewrites in parallel, each on its own branch:**
+- iPhone and iPad: `ios-native/` on branch `ios-native` (this checkout), fully Apple-native (system tab bar and sidebar, Liquid Glass, light and dark), every screen built and run against the local backend; `ios/` untouched so the owner can go back. See `ios-native/README.md`.
+- Android: `android-native/` in its own session and worktree (branch `android-native`); old `android/` untouched.
+- Mac: `macos-native/` in its own session and worktree (branch `mac-native`); old `macos/` untouched until the owner approves.
+
+## 10. Next steps / open work
+
+1. Native rewrites: the owner reviews `ios-native/` (and later `android-native/`, `macos-native/`). If the new iPhone app is kept, point `scripts/version.mjs` at `ios-native/project.yml`, drive the iPad layout and add UI tests, then retire `ios/`. Nothing is pushed yet.
+1. Put the real App Store URL in `APP_STORE` in `site/layout.mjs` and in `involets-desktop.jsx` once the iPhone/iPad app is approved, then rebuild the site.
+2. Upload 1.15.08 to the Chrome Web Store if not done yet (images were committed 2026-11-19; whether the upload happened is unverified).
+3. When CSP report logs are clean, rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json` and `scripts/dev-server.mjs`.
+4. Remove `CONVEX_DEPLOY_KEY` from Vercel's env now that GitHub Actions deploys Convex (CLAUDE.md, Shipping).
+5. Decide on bundle IDs per the global convention: Mac app is `com.involets.menubar`, iOS `com.airlystudio.involets` (kept deliberately because the App Store record owns it), Android `com.airlystudio.involets`. Renaming the Mac app resets its settings, keychain items and privacy permissions. Ask the owner.
+6. Consider switching the notary profile from `involets-notary` to the account-wide `airly-notary`.
+7. Mac app handoff via `involets://` URL scheme could be replaced by a loopback listener (macos README) if the app is widely distributed.
+8. Resume Android only when the owner asks; the list of changes to carry over is in commit messages since it was paused.
+9. Housekeeping (ask first): prune merged `claude/*` branches, the old stash and finished worktrees.
+10. Remind the owner in January 2027 to renew the Developer ID certificates (expire 2027-02-01); the Mac DMG cannot be signed without them.
+
+## 11. Gotchas
+
+- The repo lives on an external drive (`/Volumes/Corsair/...`); `~/Documents/GitHub/Airly Studio` is a symlink to it. Without the drive, clone fresh.
+- `public/app/dist/` is built at deploy time and not committed; locally the dev server compiles `.jsx` on request. The DC runtime caches compiled modules per tab: test in a new tab.
+- Generated site HTML in `public/` is committed and is NOT rebuilt by Vercel.
+- `public/downloads/Involets.dmg`, `appcast.xml` and `mac.json` are committed; rebuild them on Mac changes.
+- `involets.com` 308-redirects to `www`; webhooks must target `www.involets.com`.
+- Preview deployments have no backend env; never promote one.
+- The design system bundle publishes globals with the same names as app screens (`DashboardScreen`, ...): never re-export a screen by reading the global.
+- Mac `--shot` renders placeholders for TextField/Toggle; use `--shot --sheet` geometry output. Two copies of the Mac app rotate each other's refresh token.
+- Convex Auth sessions last a year and expire after 90 days unused; rerunning `scripts/convex-auth-keys.mjs --prod` signs everyone out.
+- iOS 26/27 SDK ignores `UIDesignRequiresCompatibility`; system controls draw Liquid Glass, hence the custom controls.
+- The Mac package targets macOS 13, not the newer default of 26 in the global conventions (deliberate for reach; unverified).
+- Vercel free plan: 100 deployments/day, rolling window.
+
+## 12. Change log
+
+- 2026-11-23 — Native iPhone/iPad app uploaded to TestFlight as 1.15.08 build 202611231617 (from `ios-native/`; it replaces the `ios/` build there), at the owner's request.
+- 2026-11-23 — Started the native iPhone/iPad app in `ios-native/` (branch `ios-native`); Android and Mac rewrites started in their own sessions.
+- 2026-11-19 — Handoff created.

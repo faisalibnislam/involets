@@ -86,3 +86,8 @@ xcuserdata/
 *.xcuserstate
 # Local Claude Code worktrees
 .claude/worktrees/
+graphify-out/
+
+# The native iPhone and iPad app (ios-native/project.yml, XcodeGen)
+ios-native/Involets.xcodeproj/
+ios-native/build/
