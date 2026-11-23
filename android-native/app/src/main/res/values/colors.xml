@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="paper">#FFF7F9FA</color>
+  <color name="ink">#FF000000</color>
+  <color name="widget_paper">#FFFFFFFF</color>
+  <color name="widget_ink">#FF000000</color>
+  <color name="widget_muted">#FF5B6670</color>
+  <color name="widget_pill">#FF000000</color>
+  <color name="widget_pill_ink">#FFFFFFFF</color>
+  <color name="blue">#FFB0E1F5</color>
+</resources>

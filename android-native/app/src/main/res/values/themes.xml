@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The window before Compose draws: paper, edge to edge, and the splash
+       screen's mark on it. Compose's own theme does the rest. -->
+  <style name="Theme.Involets" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/paper</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+  </style>
+  <style name="Theme.Involets.Starting" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/paper</item>
+    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+    <item name="postSplashScreenTheme">@style/Theme.Involets</item>
+  </style>
+</resources>

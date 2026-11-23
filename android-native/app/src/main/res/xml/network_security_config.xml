@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release: HTTPS only. The debug build has its own copy that also lets the
+     dev server on localhost through (src/debug). -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
