@@ -187,6 +187,18 @@ name, no builds, no Play uploads. `scripts/version.mjs` still writes the number 
 to the desk's records or to `background.js` are not mirrored into the native Android `Client` meanwhile: note
 each one in the commit message, so resuming starts with a list of what to carry over.
 
+**A native Android app was built in November 2026 in `android-native/`** (branch `claude/android-native-732823`),
+asked for by name, beside the paused timer-only `android/`, which stays untouched. Kotlin and Compose, Material 3 with
+the adaptive navigation suite (bar, rail, drawer) and Navigation 3 list-detail panes, for phones, tablets, foldables and
+Chromebooks; the desk's palette, fonts, app tiles and wallpapers, light and dark. Its scope is the native iPhone app's:
+Overview, Timesheet, Projects, Clients, Invoices (with a native PDF), Reports, Trash, Account, Settings, the space
+switcher and member picker. Records go through `desk:load`/`desk:save` exactly as the desk does (`data/DeskStore.kt`,
+`DeskSync.kt`, unit-tested), the timer through `data/Client.kt` after `background.js`; outside the app a timer
+notification with Stop, two Glance widgets, a Quick Settings tile and launcher shortcuts. Continue with Google uses
+Credential Manager through the `google-id` provider (`convex/lib/googleid.ts`, needs an Android OAuth client the
+owner creates), else the browser. `android-native/README.md` has the rest; `scripts/version.mjs` does not write it yet.
+A change to how the desk stores a record now means the same change there too.
+
 `ios/` is SwiftUI, iOS 26, bundle ID `com.airlystudio.involets` (the App Store Connect record's, which owns the
 name Involets and the testers; widgets `.widgets`), App Group `group.app.involets`, team `7K32QQ2FX8`, automatic
 signing. The rebuild tried `app.involets.Involets`, but the name was taken by the existing record, so the bundle

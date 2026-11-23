@@ -66,14 +66,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -176,7 +168,7 @@ private fun Main() {
       selectedTextColor = Color.Black, unselectedIconColor = p.muted, unselectedTextColor = p.ink, unselectedContainerColor = Color.Transparent),
   )
 
-  Box(Modifier.fillMaxSize().background(p.page).onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && shortcut(app, e) }) {
+  Box(Modifier.fillMaxSize().background(p.page)) {
     NavigationSuiteScaffold(
       layoutType = layout,
       containerColor = p.page,
@@ -275,23 +267,27 @@ private fun Placeholder(key: Screen) {
 }
 
 /* The keyboard, on a Chromebook or a tablet's: the apps by number, the timer,
-   new things, refresh and back. */
-private fun shortcut(app: AppState, e: androidx.compose.ui.input.key.KeyEvent): Boolean {
+   new things, refresh and back. Called by MainActivity before anything else
+   sees the key, so it works whether or not something has focus. */
+fun shortcut(app: AppState, e: android.view.KeyEvent): Boolean {
+  if (e.action != android.view.KeyEvent.ACTION_DOWN || e.repeatCount > 0) return false
+  if (app.session.phase != com.airlystudio.involets.model.SessionModel.Phase.Ready) return false
   val mod = e.isCtrlPressed || e.isMetaPressed
-  if (e.key == Key.Escape && !mod) return app.nav.back()
   if (!mod) return false
-  val tops = mapOf(Key.One to Screen.Top.Overview, Key.Two to Screen.Top.Timesheet, Key.Three to Screen.Top.Projects,
-    Key.Four to Screen.Top.Clients, Key.Five to Screen.Top.Invoices, Key.Six to Screen.Top.Reports, Key.Seven to Screen.Top.Trash,
-    Key.Eight to Screen.Top.Account, Key.Comma to Screen.Top.Settings)
-  tops[e.key]?.let { app.nav.open(it); return true }
-  when {
-    e.key == Key.Spacebar && e.isShiftPressed -> {
+  val tops = mapOf(android.view.KeyEvent.KEYCODE_1 to Screen.Top.Overview, android.view.KeyEvent.KEYCODE_2 to Screen.Top.Timesheet,
+    android.view.KeyEvent.KEYCODE_3 to Screen.Top.Projects, android.view.KeyEvent.KEYCODE_4 to Screen.Top.Clients,
+    android.view.KeyEvent.KEYCODE_5 to Screen.Top.Invoices, android.view.KeyEvent.KEYCODE_6 to Screen.Top.Reports,
+    android.view.KeyEvent.KEYCODE_7 to Screen.Top.Trash, android.view.KeyEvent.KEYCODE_8 to Screen.Top.Account,
+    android.view.KeyEvent.KEYCODE_COMMA to Screen.Top.Settings)
+  tops[e.keyCode]?.let { app.nav.open(it); return true }
+  when (e.keyCode) {
+    android.view.KeyEvent.KEYCODE_SPACE -> if (e.isShiftPressed) {
       app.launch { if (app.timer.running != null) app.timer.stop() else app.timer.startLatest() }
       return true
     }
-    e.key == Key.T -> { app.entry = EntryDraft(day = app.timer.today); return true }
-    e.key == Key.R -> { app.launch { app.refresh() }; return true }
-    e.key == Key.N -> {
+    android.view.KeyEvent.KEYCODE_T -> { app.entry = EntryDraft(day = app.timer.today); return true }
+    android.view.KeyEvent.KEYCODE_R -> { app.launch { app.refresh() }; return true }
+    android.view.KeyEvent.KEYCODE_N -> {
       when (app.nav.top) {
         Screen.Top.Invoices -> app.nav.push(Screen.NewInvoice(null))
         Screen.Top.Timesheet, Screen.Top.Overview -> app.entry = EntryDraft(day = app.timer.today)
@@ -473,7 +469,7 @@ fun Page(
   val p = paper
   Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-      Modifier.fillMaxSize().widthIn(max = maxWidth),
+      Modifier.widthIn(max = maxWidth).fillMaxSize(),
       contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

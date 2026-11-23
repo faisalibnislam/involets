@@ -54,6 +54,16 @@ class MainActivity : ComponentActivity() {
     app.launch { app.desk.flushNow() }
   }
 
+  /* The app's keyboard shortcuts: Ctrl or Meta with a key that nothing on the
+     screen wanted (Android asks the activity last), and Escape for back. */
+  override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean =
+    com.airlystudio.involets.shell.shortcut(app, event) || super.onKeyShortcut(keyCode, event)
+
+  override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+    if (keyCode == KeyEvent.KEYCODE_ESCAPE && app.nav.back()) return true
+    return super.onKeyUp(keyCode, event)
+  }
+
   private fun handle(intent: Intent?) {
     intent ?: return
     val data = intent.data
