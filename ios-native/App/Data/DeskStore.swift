@@ -183,6 +183,30 @@ final class DeskStore {
     }
   }
 
+  /* The business details (Settings → Company, Invoicing, Payment): the
+     space's own row, saved with the records. A member of a company reads
+     them; desk:save keeps only invoiceNext from a member. */
+  func saveBusiness(_ b: BusinessRow) {
+    guard canEditBusiness, b != business else { return }
+    business = b
+    commit()
+  }
+
+  /* The email when a recurring draft is made (IVDB.recurring.setMail). */
+  func setMailRecurring(_ on: Bool) {
+    mailRecurring = on
+    Task {
+      do { _ = try await call("mutation", "recurring:setMail", ["on": on]) }
+      catch { trouble = (error as? APIError)?.message ?? "That did not save. Try again."; mailRecurring = !on }
+    }
+  }
+
+  /* An account function outside the records (users:update, sessions:*,
+     account:*), answered as plain JSON. */
+  func account(_ kind: String, _ path: String, _ args: [String: Any] = [:]) async throws -> Any? {
+    try await call(kind, path, args)
+  }
+
   /* The desk's own state, one key at a time: read the newest, change only
      what was asked, write it back — so a phone that touched the deleted
      projects cannot erase the payment methods a desk just saved. */

@@ -77,7 +77,7 @@ final class Navigator {
   /* A Spotlight result: its identifier is "project:<id>", "client:<id>" or
      "invoice:<id>" (Intents/Spotlight.swift). */
   func continueActivity(_ activity: NSUserActivity) {
-    guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }
+    guard let id = (activity.userInfo?[CSSearchableItemActivityIdentifier] ?? activity.userInfo?["id"]) as? String else { return }
     openIdentifier(id)
   }
 

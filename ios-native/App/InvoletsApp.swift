@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreSpotlight
 
 /* Involets for iPhone and iPad, rebuilt as a native app (November 2026).
  *
@@ -28,6 +29,7 @@ struct InvoletsApp: App {
         .task { await session.start() }
         .onOpenURL(perform: open)
         .onContinueUserActivity("app.involets.open", perform: nav.continueActivity)
+        .onContinueUserActivity(CSSearchableItemActionType, perform: nav.continueActivity)
         .alert(UIDeviceShim.isPad ? "Connect this iPad?" : "Connect this phone?",
                isPresented: Binding(get: { pendingConnect != nil }, set: { if !$0 { pendingConnect = nil } })) {
           Button("Connect") {

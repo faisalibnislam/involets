@@ -56,6 +56,7 @@ targets:
         NSCameraUsageDescription: Involets uses the camera to scan the code on your desk, so you can sign in without a password.
         NSPhotoLibraryUsageDescription: Involets lets you choose a photo for your profile or a client's logo.
         NSSupportsLiveActivities: true
+        NSUserActivityTypes: [app.involets.open]
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchPaper

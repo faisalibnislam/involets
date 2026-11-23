@@ -50,6 +50,7 @@ final class SessionModel {
       await desk.refresh()
       who = timer.snapshot.who ?? who
       phase = .ready
+      Spotlight.index(desk)
       if Reminders.shared.anyOn {
         Reminders.shared.plan(desk)
         Reminders.shared.timer(timer.clock)
@@ -71,6 +72,7 @@ final class SessionModel {
 
   private func signedOut() {
     Reminders.shared.clear()
+    Spotlight.clear()
     who = nil
     timer.reset()
     desk.reset()
