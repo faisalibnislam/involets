@@ -160,10 +160,14 @@ object Vault {
     get() = prefs.getStringSet("toldDrafts", emptySet()) ?: emptySet()
     set(value) { prefs.edit().putStringSet("toldDrafts", value).apply() }
 
+  var toldOnce: Boolean
+    get() = prefs.getBoolean("toldOnce", false)
+    set(value) { prefs.edit().putBoolean("toldOnce", value).apply() }
+
   /* Signed out: the sign-in and everything read with it. The device id stays,
      so the next sign-in is the same phone to the account. */
   fun forget() {
     held = null; heldRead = true
-    prefs.edit().remove("session").remove("snapshot").remove("snapshotAt").remove("pending").remove("space").remove("toldDrafts").commit()
+    prefs.edit().remove("session").remove("snapshot").remove("snapshotAt").remove("pending").remove("space").remove("toldDrafts").remove("toldOnce").commit()
   }
 }

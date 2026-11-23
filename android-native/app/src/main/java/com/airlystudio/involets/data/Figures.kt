@@ -185,3 +185,9 @@ data class Tint(val id: String, val label: String, val base: Long, val paperShar
     }
   }
 }
+
+/* Every ISO 4217 code (IVCUR on the desk), the common ones first. */
+object CurrencyCodes {
+  private val first = listOf("USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "JPY", "INR", "SGD", "BDT", "AED", "ZAR", "SEK", "NOK", "DKK")
+  val common: List<String> by lazy { first + Currency.getAvailableCurrencies().map { it.currencyCode }.filter { it !in first }.sorted() }
+}
