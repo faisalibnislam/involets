@@ -39,6 +39,7 @@ import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials";
 import { createAccount } from "@convex-dev/auth/server";
 import { verifyAppleIdentity } from "./lib/apple";
+import { verifyGoogleIdToken } from "./lib/googleid";
 import Google from "@auth/core/providers/google";
 import type { MutationCtx, ActionCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -200,6 +201,35 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         });
         const code = params.authorizationCode ? String(params.authorizationCode) : "";
         if (code) await ctx.scheduler.runAfter(0, internal.apple.keep, { userId: user._id, sub: who.sub, code, client: who.client });
+        return { userId: user._id };
+      },
+    }),
+    /* Continue with Google from the Android app: Google's own sheet hands
+       the app an ID token, checked in convex/lib/googleid.ts, and it opens
+       the same account as the desk's Google sign-in (provider "google",
+       Google's own id for the person). */
+    ConvexCredentials({
+      id: "google-id",
+      async authorize(params, ctx) {
+        const token = String(params.idToken || "");
+        if (!token) return null;
+        let who;
+        try {
+          who = await verifyGoogleIdToken(token, String(params.nonce || ""));
+        } catch (e) {
+          console.log("google id sign-in refused: " + String((e as Error).message || e));
+          throw new ConvexError("Signing in with Google did not work. Try again.");
+        }
+        const { user } = await createAccount(ctx, {
+          provider: "google",
+          account: { id: who.sub },
+          profile: {
+            ...(who.email ? { email: who.email } : {}),
+            emailVerified: who.emailVerified,
+            ...(who.name ? { name: who.name } : {}),
+          } as never,
+          shouldLinkViaEmail: who.emailVerified,
+        });
         return { userId: user._id };
       },
     }),
