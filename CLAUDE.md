@@ -179,6 +179,20 @@ apps below it show a red strip that cannot be put off, an alert, and "Update" in
 bar, and the appcast marks the release critical for them. The macos README has the details
 and how to test an update locally.
 
+## The native Mac app (November 2026, not shipped yet)
+
+`macos-native/` is a from-scratch rewrite of `macos/` in Swift alone, waiting for the owner's approval; `macos/`
+stays the shipping app until then. It is a menu bar app and nothing more (the owner's choice): the status item
+with the running time, the panel (the clock and Stop, today, the week, the day's rows, Add Time, the away
+question, spaces), the right-click quick start, ⌥⇧T, and Settings. Records stay on the desk. No web view:
+`Timer/Client.swift` follows `background.js` rule for rule, ported from `ios/Shared/Client.swift`, so a change to
+`background.js` means the same change there. Same bundle ID (`com.involets.menubar`), feed and EdDSA key, so it
+arrives as a Sparkle update; macOS 26 and later; no Dock icon by default. On first launch it adopts the old app's
+sign-in from `~/Library/Application Support/Involets/storage.json` into the keychain, so nobody is signed out.
+Signing in is in the panel: Connect This Mac (the desk's connect page, nonce-checked), email and password, or
+Google. `build.sh --dmg` writes only into `macos-native/build/downloads/`, never `public/downloads/`.
+`macos-native/README.md` has the details, the self test, how to publish it and what is not done.
+
 ## The phone apps
 
 **The iPhone and iPad app was rebuilt in November 2026** (branch `ios-rebuild`, phases 0 to 7) as a smaller

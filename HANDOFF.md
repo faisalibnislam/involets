@@ -57,6 +57,7 @@ Accounts the machine needs: GitHub (`gh auth login`), Vercel CLI (project linked
 - **Marketing site** (`site/*.mjs`) generated into `public/` by `node scripts/build-site.mjs && node scripts/build-seo.mjs`. Output is committed.
 - **Chrome extension** (`extension/`): MV3, `background.js` is the timer logic shared with the Mac app.
 - **Mac app** (`macos/`): SwiftPM package (`Package.swift`, macOS 13+, Sparkle 2.10.0 pinned). Native SwiftUI panel (`PanelView.swift`, `Model.swift`, `Theme.swift`, `Updater.swift`) in front of the extension's own `background.js` run in a hidden web view via `Resources/chrome-shim.js`. Bundle ID `com.involets.menubar`.
+- **Native Mac app, not shipped** (`macos-native/`, November 2026): a from-scratch Swift rewrite of `macos/` as a menu bar app only (the owner's choice: no window). Status item, popover panel, right-click quick start, ⌥⇧T, Settings; `Timer/Client.swift` follows `background.js` rule for rule (no web view). Same bundle ID, feed and EdDSA key; macOS 26+. Adopts the old app's sign-in from `~/Library/Application Support/Involets/storage.json`. `macos-native/README.md` has the map, the self test and how to publish it.
 - **iOS/iPadOS app** (`ios/`): SwiftUI, iOS 26, XcodeGen. `App/Shell`, `App/Session`, `App/Timer`, `App/Data` (`DeskStore.swift`, `DeskSync.swift` mirror `desk:load`/`desk:save`), `App/Apps`, `App/UI` (own "paper" controls, no system Liquid Glass), `Shared/Client.swift` (follows `background.js` rule for rule), `Widgets` (widget + Live Activity), `Tests`, `UITests`. `ios/README.md` has the full map.
 - **Android** (`android/`): Kotlin/Gradle, paused.
 - **External services**: Convex (DB + functions + auth), Vercel (hosting + endpoints), Resend (outbound and inbound mail), Stripe (Company plan), Google and Apple sign-in, Vercel Analytics, frankfurter.dev (currency rates), jsDelivr (invoice PDF fonts).
@@ -144,6 +145,8 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 **What works:** desk, site, Convex backend, Stripe Company plan, Chrome extension on the store, Mac app with Sparkle updates, iOS app on TestFlight.
 
+**Native Mac app (2026-11-23):** built on branch `claude/mac-native-38749d` (worktree `.claude/worktrees/mac-native-38749d`), not pushed, not published. Tests and its self test pass against a local backend; a notarised DMG is in `macos-native/build/downloads/` (gitignored). `public/downloads/` still serves `macos/`'s app.
+
 **Half-done:** iOS App Store listing (placeholder link), CSP still report-only, Convex deploy key possibly still in Vercel, Android paused.
 
 **In progress (2026-11-23), three native rewrites in parallel, each on its own branch:**
@@ -163,7 +166,8 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 7. Mac app handoff via `involets://` URL scheme could be replaced by a loopback listener (macos README) if the app is widely distributed.
 8. Android: the owner asked for the native rewrite (`android-native/`, branch `claude/android-native-732823`). Still to do: the owner creates an Android OAuth client in the Google project `involets` (package and SHA-1s in `android-native/README.md`) and builds with the web client id; wire `scripts/version.mjs` to `android-native/`; check the widgets, the recurring-draft notification and a real Chromebook; Play Console record later. Old `android/` stays paused.
 9. Housekeeping (ask first): prune merged `claude/*` branches, the old stash and finished worktrees.
-10. Remind the owner in January 2027 to renew the Developer ID certificates (expire 2027-02-01); the Mac DMG cannot be signed without them.
+10. Native Mac app (`macos-native/`): owner to approve; then publish it in a release (README, "Releasing"). Before that, add a second appcast item so Macs below macOS 26 stay on the old app, and decide on Sign in with Apple (needs `com.involets.menubar` in `APPLE_CLIENTS` and a provisioning profile).
+11. Remind the owner in January 2027 to renew the Developer ID certificates (expire 2027-02-01); the Mac DMG cannot be signed without them.
 
 ## 11. Gotchas
 
@@ -186,3 +190,4 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 - 2026-11-23 — Started the native iPhone/iPad app in `ios-native/` (branch `ios-native`); Android and Mac rewrites started in their own sessions.
 - 2026-11-19 — Handoff created.
 - 2026-11-23 — Native Android app in `android-native/` (Kotlin, Compose, Material 3 adaptive, Navigation 3) with the native iPhone app's scope; Convex gains the additive `google-id` provider. Not released, nothing uploaded.
+- 2026-11-23 — Native menu bar Mac app written in `macos-native/` (branch `claude/mac-native-38749d`, not pushed or published).
