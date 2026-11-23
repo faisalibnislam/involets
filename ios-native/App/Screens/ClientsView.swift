@@ -24,6 +24,22 @@ struct ClientsSplit: View {
   }
 }
 
+/* Clients pushed from Today on iPhone, where the tab bar has no room for
+   them: the same list, opening each client in the same stack. */
+struct ClientsStack: View {
+  @State private var selection: String?
+  @Environment(Navigator.self) private var nav
+
+  var body: some View {
+    ClientsList(selection: $selection)
+      .onChange(of: selection) { _, id in
+        guard let id else { return }
+        nav.todayPath.append(id == NoClient.id ? .noClient : .client(id))
+        selection = nil
+      }
+  }
+}
+
 private struct ClientsList: View {
   @Environment(DeskStore.self) private var desk
   @Environment(SessionModel.self) private var session
@@ -178,9 +194,11 @@ struct ClientDetail: View {
             HStack(spacing: 14) {
               ClientLogo(client: c, size: 56)
               VStack(alignment: .leading, spacing: 3) {
-                if !c.contact.isEmpty { Text(c.contact).font(.headline) }
-                if c.isArchived { Text("Archived").font(.subheadline).foregroundStyle(.secondary) }
-                if let code = c.currency, !code.isEmpty { Text("Bills in \(code)").font(.subheadline).foregroundStyle(.secondary) }
+                Text(c.contact.isEmpty ? "No contact person" : c.contact)
+                  .font(.headline).foregroundStyle(c.contact.isEmpty ? .secondary : .primary)
+                Text([c.isArchived ? "Archived" : nil, "Bills in " + (present(c.currency) ?? desk.business.code)]
+                  .compactMap { $0 }.joined(separator: " · "))
+                  .font(.subheadline).foregroundStyle(.secondary)
               }
             }
             HStack(alignment: .top) {

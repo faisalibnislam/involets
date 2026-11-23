@@ -13,11 +13,15 @@ enum Route: Hashable, Codable {
   case trash
   case settings
   case noClient
+  case clientsList
 }
 
 @Observable
 final class Navigator {
   var tab: AppSection = .today
+  /* an iPhone's tab bar has no Clients, Reports, Trash or Settings tab:
+     those open on Today's stack there */
+  var compact = true
   var todayPath: [Route] = []
   var timesheetPath: [Route] = []
   var searchPath: [Route] = []
@@ -46,6 +50,15 @@ final class Navigator {
 
   /* Somewhere in the app, from anywhere: the record's own tab, selected. */
   func show(_ route: Route) {
+    if compact {
+      switch route {
+      case .client, .noClient, .clientsList, .reports, .trash:
+        tab = .today; todayPath = [route]; return
+      case .settings:
+        showingAccount = true; return
+      default: break
+      }
+    }
     switch route {
     case .project(let id): tab = .projects; project = id; projectPath = []
     case .client(let id): tab = .clients; client = id; clientPath = []
@@ -54,6 +67,7 @@ final class Navigator {
     case .reports: tab = .reports
     case .trash: tab = .trash
     case .settings: tab = .settings
+    case .clientsList: tab = .clients
     }
   }
 
@@ -111,6 +125,7 @@ struct RouteDestination: ViewModifier {
       case .reports: ReportsView()
       case .trash: TrashView()
       case .settings: SettingsView()
+      case .clientsList: ClientsStack()
       }
     }
   }

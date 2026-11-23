@@ -513,6 +513,10 @@ struct ProjectEditor: View {
           .pickerStyle(.segmented)
           .listRowBackground(Color.clear)
           .listRowInsets(EdgeInsets())
+        } header: {
+          Text("Billing")
+        }
+        Section {
           if p.model == "hourly" {
             moneyField("Hourly rate", text: $rate, prompt: "75")
           } else if p.model == "fixed" {
@@ -528,8 +532,6 @@ struct ProjectEditor: View {
             DatePicker("First invoice", selection: $start, displayedComponents: .date)
             TextField("Line on the invoice", text: $line, prompt: Text("Monthly retainer"))
           }
-        } header: {
-          Text("Billing")
         } footer: {
           if p.model == "recurring" {
             Text("Recurring projects do not track time. Each period gets a draft invoice; nothing is ever sent to your client.")

@@ -44,7 +44,9 @@ struct TodayView: View {
     .navigationTitle("Today")
     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     .toolbar {
-      ToolbarItem(placement: .topBarLeading) { SpaceMenu() }
+      if !timer.snapshot.teams.isEmpty {
+        ToolbarItem(placement: .topBarLeading) { SpaceMenu() }
+      }
       ToolbarItem(placement: .topBarTrailing) {
         Button { nav.showingAccount = true } label: {
           AvatarView(who: session.who, size: 30)
@@ -130,7 +132,8 @@ struct TodayView: View {
   }
 
   private var shortcuts: some View {
-    HStack(spacing: 12) {
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+      shortcut(.clients) { nav.todayPath.append(.clientsList) }
       shortcut(.reports) { nav.todayPath.append(.reports) }
       shortcut(.trash) { nav.todayPath.append(.trash) }
       shortcut(.settings) { nav.showingAccount = true }
@@ -141,7 +144,7 @@ struct TodayView: View {
     Button(action: action) {
       VStack(spacing: 8) {
         AppTile(section: s, size: 44)
-        Text(s.title).font(.footnote.weight(.medium)).foregroundStyle(.primary)
+        Text(s.title).font(.caption.weight(.medium)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
       }
       .frame(maxWidth: .infinity)
       .padding(.vertical, 14)
