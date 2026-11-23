@@ -1,0 +1,136 @@
+# Involets for iPhone and iPad, rebuilt as a fully native app (November 2026).
+#
+# XcodeGen describes the project; `xcodegen generate` (run by build.sh) writes
+# Involets.xcodeproj from it. Edit this, never the .xcodeproj.
+#
+# This sits beside ios/, the earlier app, which stays as it was so the owner
+# can go back to it. Both use the App Store Connect record's bundle IDs
+# (com.airlystudio.involets and .widgets), the same App Group and the same
+# keychain group, so whichever one is installed keeps the sign-in.
+#
+# Two targets share Shared/: the app, and the widget extension (widgets, the
+# Live Activity and the Control Center control). Both reach the account
+# through the same client (Shared/Client.swift).
+name: Involets
+options:
+  bundleIdPrefix: app.involets
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: 7K32QQ2FX8
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.15.08"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+  configs:
+    Debug:
+      INVOLETS_SITE: "http://localhost:4321"
+    Release:
+      INVOLETS_SITE: "https://www.involets.com"
+targets:
+  Involets:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+      - path: Assets.xcassets
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Involets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        InvoletsSite: $(INVOLETS_SITE)
+        InvoletsKeychainGroup: $(AppIdentifierPrefix)app.involets.shared
+        CFBundleURLTypes:
+          - CFBundleURLName: app.involets
+            CFBundleURLSchemes: [involets]
+        NSCameraUsageDescription: Involets uses the camera to scan the code on your desk, so you can sign in without a password.
+        NSPhotoLibraryUsageDescription: Involets lets you choose a photo for your profile or a client's logo.
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchPaper
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: App/Involets.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        com.apple.security.application-groups: [group.app.involets]
+        keychain-access-groups: [$(AppIdentifierPrefix)app.involets.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: InvoletsWidgets
+    scheme:
+      testTargets: [InvoletsTests]
+    postBuildScripts:
+      - name: The site's fonts, wallpaper and avatars
+        script: '"$SRCROOT/scripts/resources.sh"'
+        basedOnDependencyAnalysis: false
+
+  InvoletsWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+      - path: Assets.xcassets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Involets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        InvoletsSite: $(INVOLETS_SITE)
+        InvoletsKeychainGroup: $(AppIdentifierPrefix)app.involets.shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Widgets/InvoletsWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.involets]
+        keychain-access-groups: [$(AppIdentifierPrefix)app.involets.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlystudio.involets.widgets
+    postBuildScripts:
+      - name: The site's fonts
+        script: '"$SRCROOT/scripts/resources.sh"'
+        basedOnDependencyAnalysis: false
+
+  InvoletsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Involets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.involets.Involets.Tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Involets.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Involets
+        BUNDLE_LOADER: $(TEST_HOST)
+        GENERATE_INFOPLIST_FILE: YES
