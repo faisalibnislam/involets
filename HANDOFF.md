@@ -130,7 +130,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 9. Current state (as of 2026-11-19)
 
-**Native Android app (2026-11-23):** branch `claude/android-native-732823` (worktree `.claude/worktrees/android-native-732823`, not pushed) adds `android-native/`, a Kotlin and Compose rewrite with the native iPhone app's scope, beside the untouched `android/`, plus an additive Convex provider `google-id` (`convex/lib/googleid.ts`). Lint and 15 unit tests pass; it was run on phone, tablet, foldable and desktop-size emulators against a local backend. See `android-native/README.md`.
+**Native Android app (2026-11-23):** merged as #305; it adds `android-native/`, a Kotlin and Compose rewrite with the native iPhone app's scope, beside the untouched `android/`, plus an additive Convex provider `google-id` (`convex/lib/googleid.ts`). Lint and 15 unit tests pass; it was run on phone, tablet, foldable and desktop-size emulators against a local backend. See `android-native/README.md`.
 
 **Git (only on this Mac unless pushed):**
 - Branch `release-1.15.08`, tracking `origin/release-1.15.08`, nothing unpushed against its upstream. Its 3 commits differ by SHA from `origin/main` but the content is identical (squash-merged as #304).
@@ -149,14 +149,14 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 **Half-done:** iOS App Store listing (placeholder link), CSP still report-only, Convex deploy key possibly still in Vercel, Android paused.
 
-**In progress (2026-11-23), three native rewrites in parallel, each on its own branch:**
-- iPhone and iPad: `ios-native/` on branch `ios-native` (this checkout), fully Apple-native (system tab bar and sidebar, Liquid Glass, light and dark), every screen built and run against the local backend; `ios/` untouched so the owner can go back. See `ios-native/README.md`.
-- Android: `android-native/` in its own session and worktree (branch `android-native`); old `android/` untouched.
-- Mac: `macos-native/` in its own session and worktree (branch `mac-native`); old `macos/` untouched until the owner approves.
+**Native rewrites (2026-11-23), all three merged to `main` and not yet released:**
+- iPhone and iPad: `ios-native/` (#306), fully Apple-native, on TestFlight as 1.15.08 (202611231617); `ios/` kept so the owner can go back. See `ios-native/README.md`.
+- Android: `android-native/` (#305), plus the additive Convex provider `google-id` (deployed); old `android/` untouched and still paused.
+- Mac: `macos-native/` (#307), a menu bar app only; not published, `public/downloads/` still serves `macos/`.
 
 ## 10. Next steps / open work
 
-1. Native rewrites: the owner reviews `ios-native/` (and later `android-native/`, `macos-native/`). If the new iPhone app is kept, point `scripts/version.mjs` at `ios-native/project.yml`, drive the iPad layout and add UI tests, then retire `ios/`. Nothing is pushed yet.
+1. Native rewrites: the owner tries the new iPhone app on TestFlight. If it is kept, point `scripts/version.mjs` at `ios-native/project.yml`, drive the iPad layout, add UI tests, then retire `ios/`.
 1. Put the real App Store URL in `APP_STORE` in `site/layout.mjs` and in `involets-desktop.jsx` once the iPhone/iPad app is approved, then rebuild the site.
 2. Upload 1.15.08 to the Chrome Web Store if not done yet (images were committed 2026-11-19; whether the upload happened is unverified).
 3. When CSP report logs are clean, rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json` and `scripts/dev-server.mjs`.
@@ -164,7 +164,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 5. Decide on bundle IDs per the global convention: Mac app is `com.involets.menubar`, iOS `com.airlystudio.involets` (kept deliberately because the App Store record owns it), Android `com.airlystudio.involets`. Renaming the Mac app resets its settings, keychain items and privacy permissions. Ask the owner.
 6. Consider switching the notary profile from `involets-notary` to the account-wide `airly-notary`.
 7. Mac app handoff via `involets://` URL scheme could be replaced by a loopback listener (macos README) if the app is widely distributed.
-8. Android: the owner asked for the native rewrite (`android-native/`, branch `claude/android-native-732823`). Still to do: the owner creates an Android OAuth client in the Google project `involets` (package and SHA-1s in `android-native/README.md`) and builds with the web client id; wire `scripts/version.mjs` to `android-native/`; check the widgets, the recurring-draft notification and a real Chromebook; Play Console record later. Old `android/` stays paused.
+8. Android: the native rewrite is in `android-native/` (#305). Still to do: the owner creates an Android OAuth client in the Google project `involets` (package and SHA-1s in `android-native/README.md`) and builds with the web client id; wire `scripts/version.mjs` to `android-native/`; check the widgets, the recurring-draft notification and a real Chromebook; Play Console record later. Old `android/` stays paused.
 9. Housekeeping (ask first): prune merged `claude/*` branches, the old stash and finished worktrees.
 10. Native Mac app (`macos-native/`): owner to approve; then publish it in a release (README, "Releasing"). Before that, add a second appcast item so Macs below macOS 26 stay on the old app, and decide on Sign in with Apple (needs `com.involets.menubar` in `APPLE_CLIENTS` and a provisioning profile).
 11. Remind the owner in January 2027 to renew the Developer ID certificates (expire 2027-02-01); the Mac DMG cannot be signed without them.
@@ -186,8 +186,9 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-23 — Merged the three native rewrites to `main`: iPhone and iPad (#306), Android (#305, with the Convex `google-id` provider, deployed) and Mac (#307). None released.
 - 2026-11-23 — Native iPhone/iPad app uploaded to TestFlight as 1.15.08 build 202611231617 (from `ios-native/`; it replaces the `ios/` build there), at the owner's request.
 - 2026-11-23 — Started the native iPhone/iPad app in `ios-native/` (branch `ios-native`); Android and Mac rewrites started in their own sessions.
-- 2026-11-19 — Handoff created.
 - 2026-11-23 — Native Android app in `android-native/` (Kotlin, Compose, Material 3 adaptive, Navigation 3) with the native iPhone app's scope; Convex gains the additive `google-id` provider. Not released, nothing uploaded.
-- 2026-11-23 — Native menu bar Mac app written in `macos-native/` (branch `claude/mac-native-38749d`, not pushed or published).
+- 2026-11-23 — Native menu bar Mac app written in `macos-native/` (#307), not published.
+- 2026-11-19 — Handoff created.
