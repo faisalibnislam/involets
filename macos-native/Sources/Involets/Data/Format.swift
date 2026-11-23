@@ -1,8 +1,9 @@
 import SwiftUI
 
-/* Dates, durations and money, as the desk writes them. Copied from the
- * iPhone app (ios/Shared/Theme.swift and ios/App/Data/Figures.swift), so
- * the Mac, the phone and the desk say the same thing the same way. */
+/* Dates and durations as the desk writes them, and the twenty folder
+ * colours. Copied from the iPhone app (ios/Shared/Theme.swift and
+ * ios/App/Data/Figures.swift), so the Mac, the phone and the desk say the
+ * same thing the same way. */
 
 enum Clock {
   private static let utc = TimeZone(identifier: "UTC")
@@ -106,67 +107,11 @@ func parseMinutes(_ text: String) -> Int {
 
 /* Money as the desk's Money component writes it: the currency's own symbol,
  * grouped, two places. One formatter per code. */
-enum Money {
-  private static var cache: [String: NumberFormatter] = [:]
-
-  static func text(_ amount: Double, _ code: String) -> String {
-    let key = code.isEmpty ? "USD" : code
-    let f: NumberFormatter
-    if let hit = cache[key] { f = hit } else {
-      f = NumberFormatter()
-      f.numberStyle = .currency
-      f.locale = Locale(identifier: "en_US")
-      f.currencyCode = key
-      f.minimumFractionDigits = 2
-      f.maximumFractionDigits = 2
-      cache[key] = f
-    }
-    return f.string(from: NSNumber(value: amount)) ?? String(format: "%.2f", amount)
-  }
-
-  /* Whole and grouped, for a figure in a sentence ("$2,400 total"). */
-  static func plain(_ amount: Double) -> String {
-    let f = NumberFormatter()
-    f.numberStyle = .decimal
-    f.locale = Locale(identifier: "en_US")
-    f.maximumFractionDigits = amount == amount.rounded() ? 0 : 2
-    return f.string(from: NSNumber(value: amount)) ?? String(amount)
-  }
-
-  /* What a person typed into an amount: "1,250.50", "$900". */
-  static func parse(_ text: String) -> Double {
-    Double(text.filter { $0.isNumber || $0 == "." }) ?? 0
-  }
-}
-
-/* "5h 47m", the desk's Duration for a total. */
-func duration(_ minutes: Double) -> String {
-  let m = max(0, Int(minutes.rounded()))
-  if m < 60 { return "\(m)m" }
-  return m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h \(m % 60)m"
-}
-
 extension Clock {
   /* "23 Oct", the store's shortDate. */
   static func short(_ iso: String) -> String {
     guard !iso.isEmpty else { return "" }
     return text(iso, "d MMM")
-  }
-  /* "23 Oct 2026" */
-  static func long(_ iso: String?) -> String {
-    guard let iso = iso, !iso.isEmpty else { return "" }
-    return text(iso, "d MMM yyyy")
-  }
-  static func isoInstant(_ millis: Double) -> String {
-    let f = ISO8601DateFormatter()
-    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return f.string(from: Date(timeIntervalSince1970: millis / 1000))
-  }
-  static func instantMillis(_ j: JSON?) -> Double? {
-    guard let j = j else { return nil }
-    if let n = j.double, j.string == nil || Double(j.string!) != nil { return n }
-    guard let d = instant(j.string) else { return nil }
-    return d.timeIntervalSince1970 * 1000
   }
   /* The local day of a moment, as an ISO date. */
   static func localDay(_ millis: Double) -> String {

@@ -26,7 +26,7 @@ final class MacPrefs {
   static var hotkeyEnabled: Bool { shared.hotkey }
 
   init() {
-    d.register(defaults: ["showInDock": true, "showTimeInMenuBar": true, "hotkeyEnabled": true])
+    d.register(defaults: ["showInDock": false, "showTimeInMenuBar": true, "hotkeyEnabled": true])
     showInDock = d.bool(forKey: "showInDock")
     showTime = d.bool(forKey: "showTimeInMenuBar")
     hotkey = d.bool(forKey: "hotkeyEnabled")

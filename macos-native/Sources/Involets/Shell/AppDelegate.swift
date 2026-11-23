@@ -1,7 +1,11 @@
 import SwiftUI
 import AppKit
 
-/* The parts of a menu bar app that are AppKit's: the status item and its
+/* Involets is a menu bar app: the status item and its panel are the whole
+ * of it, with Settings (⌘,) beside them. Everything about your records
+ * stays on the desk, one click away.
+ *
+ * The parts of a menu bar app that are AppKit's: the status item and its
  * popover, the right-click menu, the one copy at a time, the involets://
  * links, the Dock icon. Everything drawn is SwiftUI.
  *
@@ -85,9 +89,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-  /* The Dock icon: the window, as any Mac app's. */
+  /* The Dock icon, for those who keep it: the panel. */
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    if !flag { WindowOpener.openMain() }
+    if !flag { showPopover() }
     return true
   }
 
@@ -102,12 +106,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     for url in urls where url.scheme == "involets" { handle(url) }
   }
 
-  /* A desk's code arrives as a link any page could open, so it is never
-     spent without asking: spending somebody else's would sign this Mac in
-     to their account. Google's answer is spent at once; it can only be the
-     one this Mac asked for (its verifier is here). */
+  /* The desk's answer to Connect this Mac carries the nonce this Mac made,
+     and is checked against it (AppModel.open). A bare code is a link any
+     page could open, so it is never spent without asking: spending
+     somebody else's would sign this Mac in to their account. Google's
+     answer is spent at once; only this Mac holds its verifier. */
   private func handle(_ url: URL) {
-    if url.host == "connect" {
+    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    if url.host == "connect", !items.contains(where: { $0.name == "session" }) {
       NSApp.activate()
       let alert = NSAlert()
       alert.messageText = "Connect this Mac to Involets?"
@@ -119,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     Task {
       if let error = await model.open(url) { model.trouble = error }
       paintBadge()
-      if model.phase == .ready { WindowOpener.openMain() }
+      showPopover()
     }
   }
 
@@ -144,7 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     guard let button = statusItem.button else { return }
     Updater.shared.checkIfStale()
     model.timer.goToday()
-    Task { await model.refreshTimer() }
+    Task { await model.refresh() }
     NSApp.activate()
     /* An item macOS has not put on a screen (a full menu bar, or one the
        person has hidden in System Settings → Menu Bar) has nothing to hang
@@ -183,6 +189,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
       p.isReleasedWhenClosed = false
       p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
       p.title = "Involets"
+      p.standardWindowButton(.miniaturizeButton)?.isHidden = true
+      p.standardWindowButton(.zoomButton)?.isHidden = true
       fallback = p
     }
     guard let p = fallback else { return }
@@ -284,8 +292,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
   // MARK: - the right-click menu
 
   /* Today's projects with a tick on the running one: choosing it stops,
-     choosing another switches. Then the window, Settings and Quit. */
+     choosing another switches. Then the desk, Settings and Quit. */
   func showMenu() {
+    statusItem.menu = quickMenu()
+    statusItem.button?.performClick(nil)
+    statusItem.menu = nil
+  }
+
+  /* what the right-click menu says, for the self test */
+  func quickMenuTitles() -> [String] { quickMenu().items.filter { !$0.isSeparatorItem }.map(\.title) }
+
+  private func quickMenu() -> NSMenu {
     let menu = NSMenu()
     menu.autoenablesItems = false
     let snap = model.timer.snapshot
@@ -307,21 +324,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
         menu.addItem(item)
       }
       if snap.running != nil {
-        let stop = NSMenuItem(title: "Stop the timer", action: #selector(stopTimer), keyEquivalent: "")
+        let stop = NSMenuItem(title: "Stop the Timer", action: #selector(stopTimer), keyEquivalent: "")
         stop.target = self
         menu.addItem(.separator())
         menu.addItem(stop)
       }
       menu.addItem(.separator())
     }
-    let open = NSMenuItem(title: "Open Involets", action: #selector(openWindow), keyEquivalent: "")
-    open.target = self
-    menu.addItem(open)
     if model.phase == .signedOut {
-      let sign = NSMenuItem(title: "Sign In…", action: #selector(openWindow), keyEquivalent: "")
+      let sign = NSMenuItem(title: "Connect This Mac…", action: #selector(connect), keyEquivalent: "")
       sign.target = self
       menu.addItem(sign)
     }
+    let open = NSMenuItem(title: "Open Your Desk", action: #selector(openDesk), keyEquivalent: "")
+    open.target = self
+    menu.addItem(open)
     let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
     settings.target = self
     menu.addItem(settings)
@@ -335,10 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
       menu.addItem(up)
     }
     menu.addItem(NSMenuItem(title: "Quit Involets", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-
-    statusItem.menu = menu
-    statusItem.button?.performClick(nil)
-    statusItem.menu = nil
+    return menu
   }
 
   private static func dot(_ color: Color) -> NSImage {
@@ -362,27 +376,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
   }
 
   @objc private func stopTimer() { model.stop() }
-  @objc private func openWindow() { WindowOpener.openMain() }
+  @objc private func openDesk() { NSWorkspace.shared.open(Client.siteURL("/app")) }
+  @objc private func connect() { model.connectFromDesk() }
+
+  func confirmSignOut() {
+    closePopover()
+    NSApp.activate()
+    let alert = NSAlert()
+    alert.messageText = "Sign out of this Mac?"
+    alert.informativeText = "The timer stops being shown here. Your desk and your other devices stay signed in."
+    alert.addButton(withTitle: "Sign Out")
+    alert.addButton(withTitle: "Cancel")
+    guard alert.runModal() == .alertFirstButtonReturn else { return }
+    Task { await model.signOut(); paintBadge() }
+  }
   @objc private func openSettings() { WindowOpener.openSettings() }
   @objc private func update() { Updater.shared.install() }
 }
 
-/* The window and Settings, opened from AppKit (the status item, the menu)
-   with the actions SwiftUI hands to the app's commands. */
+/* Settings, opened from AppKit (the status item, its menu, the panel) with
+   the action SwiftUI hands to the app's commands. */
 enum WindowOpener {
-  nonisolated(unsafe) static var openWindow: OpenWindowAction?
   nonisolated(unsafe) static var openSettingsAction: OpenSettingsAction?
-
-  static func openMain(_ section: Pane? = nil) {
-    AppDelegate.shared?.closePopover()
-    if let section { AppModel.shared.section = section }
-    NSApp.activate()
-    if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }), w.isVisible || w.isMiniaturized {
-      w.makeKeyAndOrderFront(nil)
-      return
-    }
-    openWindow?(id: "main")
-  }
 
   static func openSettings() {
     AppDelegate.shared?.closePopover()
@@ -391,8 +406,8 @@ enum WindowOpener {
   }
 }
 
-/* The Dock icon: on by default, turned off in Settings; the activation
-   policy changes at once, no restart. */
+/* The Dock icon: off by default (a menu bar app), turned on in Settings;
+   the activation policy changes at once, no restart. */
 enum DockPresence {
   static func apply() {
     NSApp.setActivationPolicy(MacPrefs.shared.showInDock ? .regular : .accessory)

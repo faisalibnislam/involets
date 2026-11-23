@@ -84,8 +84,22 @@ struct LegacyTests {
     let json = #"{"type":"involets:device","code":"abc123","nonce":"n"}"#
     let packed = Data(json.utf8).base64EncodedString()
       .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-    #expect(AppModel.unpack(packed) == "abc123")
+    #expect(AppModel.unpack(packed)?.code == "abc123")
+    #expect(AppModel.unpack(packed)?.nonce == "n")
     #expect(AppModel.unpack("not base64") == nil)
+  }
+
+  /* Connect this Mac: only a nonce this Mac made is honoured, and once. */
+  @Test func aNonceIsHonouredOnce() {
+    let model = AppModel()
+    let url = model.connectURL()
+    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    #expect(items.first { $0.name == "target" }?.value == "mac")
+    let nonce = items.first { $0.name == "nonce" }?.value
+    #expect(model.spendNonce(nonce))
+    #expect(!model.spendNonce(nonce))
+    #expect(!model.spendNonce("made-up"))
+    #expect(!model.spendNonce(nil))
   }
 }
 

@@ -1,15 +1,12 @@
 import SwiftUI
 import AuthenticationServices
 
-/* Who is signed in, and what this Mac may open.
+/* Who is signed in, and the two things the menu bar shows: the timer and the
+ * week (TimerModel, /api/extension) and time away (AwayWatch).
  *
  * The sign-in is the Client's: the session in the keychain, renewed once at
  * a time, ended only when the server refuses a renewal. This model follows
- * it — loading, signed out, waiting for a two-factor code, or ready — and
- * holds the three things every surface reads: the timer and the week
- * (TimerModel, /api/extension), the desk's records (DeskStore, desk:load and
- * desk:save) and time away (AwayWatch). The menu bar panel and the window
- * share this one instance, so they can never disagree. */
+ * it — loading, signed out, waiting for a two-factor code, or ready. */
 @Observable
 final class AppModel {
   static let shared = AppModel()
@@ -18,31 +15,17 @@ final class AppModel {
 
   private(set) var phase: Phase = .loading
   let timer = TimerModel()
-  let desk = DeskStore()
   let away = AwayWatch()
   private(set) var who: Snapshot.Who?
   private(set) var codeReason: String?
   var busy = false
   /* something the account refused or this Mac could not send */
   var trouble: String?
-  /* the sign-in is one a desk's code made for the old Mac app, which the
-     account answers for the timer only: the window asks for a full one */
-  private(set) var timerOnly = Vault.timerOnly
-  /* the window's open section, and the panel's entry form while it is open */
-  var section: Pane = .overview
+  /* the entry form, while it is open in the panel */
   var panelSheet: TimerModel.Draft?
-  /* the record open in its section, when one is */
-  var projectID: String?
-  var clientID: String?
-  var invoiceID: String?
-  /* the question over the window before an invoice action */
-  var ask: WindowQuestion?
-
-  func openProject(_ id: String) { projectID = id; section = .projects; WindowOpener.openMain() }
-  func openClient(_ id: String) { clientID = id; section = .clients; WindowOpener.openMain() }
-  func openInvoice(_ id: String) { invoiceID = id; section = .invoices; WindowOpener.openMain() }
 
   @ObservationIgnored private var tick: Timer?
+  @ObservationIgnored private var ticks = 0
 
   init() {
     away.isRunning = { [weak self] in self?.timer.isRunning ?? false }
@@ -69,7 +52,7 @@ final class AppModel {
   }
 
   /* The week again every minute while something runs and every five when
-     nothing does (background.js's alarm is a minute; the panel's clock
+     nothing does (background.js's alarm is a minute; the clock in the bar
      counts on its own between answers), plus on opening and on waking. */
   private func schedule() {
     tick?.invalidate()
@@ -77,22 +60,19 @@ final class AppModel {
       MainActor.assumeIsolated {
         guard let self, self.phase == .ready else { return }
         self.ticks += 1
-        if self.timer.isRunning || self.ticks % 5 == 0 { Task { await self.refreshTimer() } }
+        if self.timer.isRunning || self.ticks % 5 == 0 { Task { await self.refresh() } }
       }
     }
     t.tolerance = 10
     RunLoop.main.add(t, forMode: .common)
     tick = t
   }
-  @ObservationIgnored private var ticks = 0
 
-  /* The account, asked again: on opening, on coming back to the front. */
   func refresh() async {
     switch await timer.refresh() {
     case .fresh:
       who = timer.snapshot.who ?? who
       phase = .ready
-      await loadDesk()
     case .signedOut:
       signedOut()
     case .offline:
@@ -100,45 +80,19 @@ final class AppModel {
     }
   }
 
-  /* Only the timer: what the menu bar needs each minute. */
-  func refreshTimer() async {
-    if await timer.refresh() == .signedOut { signedOut() }
-  }
-
-  /* The records, for a sign-in that may read them. A sign-in the account
-     answers for the timer only says so, and the window asks for a full one
-     instead of showing empty lists. */
-  func loadDesk() async {
-    guard !timerOnly else { return }
-    await desk.refresh()
-    if desk.timerOnly {
-      timerOnly = true
-      Vault.timerOnly = true
-    }
-  }
-
-  func accountDeleted() async {
-    await Client.shared.signOut()
-    signedOut()
-  }
-
   private func signedOut() {
     who = nil
     timer.reset()
-    desk.reset()
     away.clear()
     codeReason = nil
     trouble = nil
-    timerOnly = false
+    panelSheet = nil
     phase = .signedOut
   }
 
   func setSpace(_ team: String) {
     guard team != Vault.space else { return }
-    Task {
-      await timer.setSpace(team)
-      await desk.load(force: true)
-    }
+    Task { await timer.setSpace(team) }
   }
 
   // MARK: - the timer, with time away settled by each act
@@ -153,16 +107,21 @@ final class AppModel {
     timer.stop()
   }
 
-  /* ⌘⏎ and ⌥⇧T: stop what runs, or pick up the last thing you were on.
+  /* ⌘↩ and ⌥⇧T: stop what runs, or pick up the last thing you were on.
      (The old app's shortcut sent a start with no project at all, which made
-     an entry nobody could bill; the panel's own button always resumed.) */
+     an entry nobody could bill; the panel's own button always resumed.)
+     With nothing to pick up, the panel opens on the form. */
   func toggle() {
     if timer.isRunning { stop(); return }
     away.clear()
     timer.startLatest()
+    if let draft = timer.sheet {
+      timer.sheet = nil
+      panelSheet = draft
+      AppDelegate.shared?.showPopover()
+    }
   }
 
-  /* The away question's two answers. */
   func keepAway() { away.clear() }
 
   func trimAway() {
@@ -176,9 +135,6 @@ final class AppModel {
   private func handle(_ result: SignInResult) async -> String? {
     switch result {
     case .signedIn:
-      desk.clearTimerOnly()
-      timerOnly = false
-      Vault.timerOnly = false
       phase = .loading
       await start()
       return nil
@@ -191,23 +147,9 @@ final class AppModel {
     }
   }
 
-  /* A full sign-in over a timer-only one: the old one ends on the server
-     first, so the account does not list this Mac twice. */
-  private func replaceTimerOnly() async {
-    guard timerOnly, await Client.shared.signedIn else { return }
-    await Client.shared.signOut()
-  }
-
   func signIn(email: String, password: String) async -> String? {
     busy = true; defer { busy = false }
-    let wasTimerOnly = timerOnly
-    if wasTimerOnly { await replaceTimerOnly() }
     return await handle(await Client.shared.signIn(email: email, password: password))
-  }
-
-  func connect(code: String) async -> String? {
-    busy = true; defer { busy = false }
-    return await handle(await Client.shared.connect(code: code))
   }
 
   func verify(_ code: String) async -> String? {
@@ -223,8 +165,76 @@ final class AppModel {
     signedOut()
   }
 
-  /* Continue with Google: the account's own page, in the system's sign-in
-     sheet, back to involets://auth with a code. */
+  // MARK: - connecting from the desk
+
+  /* "Connect this Mac", as the old app did it: the desk's connect page
+     (signed in there already, so no password is typed here) mints a code
+     for the Mac and hands it back down involets://connect?session=…, with
+     the nonce this Mac made. Only a nonce this Mac made, in the last ten
+     minutes, is honoured, so a page somebody else wrote cannot push a
+     sign-in at it. */
+  @ObservationIgnored private var nonces: [String: Date] = [:]
+
+  func connectURL() -> URL {
+    let nonce = UUID().uuidString
+    nonces[nonce] = Date()
+    var c = URLComponents(url: Client.siteURL("/connect"), resolvingAgainstBaseURL: false)
+    c?.queryItems = [URLQueryItem(name: "target", value: "mac"), URLQueryItem(name: "nonce", value: nonce)]
+    return c?.url ?? Client.siteURL("/connect")
+  }
+
+  func connectFromDesk() {
+    NSWorkspace.shared.open(connectURL())
+  }
+
+  /* True once, for a nonce this Mac made in the last ten minutes. */
+  func spendNonce(_ nonce: String?) -> Bool {
+    nonces = nonces.filter { Date().timeIntervalSince($0.value) < 600 }
+    guard let nonce, nonces[nonce] != nil else { return false }
+    nonces[nonce] = nil
+    return true
+  }
+
+  /* An involets:// link. `connect?session=` is the desk's answer to Connect
+     this Mac; `connect?code=` is a phone code from the desk, spent only after
+     asking (AppDelegate); `auth?code=` is Google's answer. */
+  func open(_ url: URL) async -> String? {
+    guard url.scheme == "involets" else { return nil }
+    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    let code = items.first { $0.name == "code" }?.value ?? ""
+    switch url.host {
+    case "connect":
+      if let packed = items.first(where: { $0.name == "session" })?.value {
+        guard let p = Self.unpack(packed), spendNonce(p.nonce) else {
+          return "That connection was not the one this Mac asked for. Choose Connect this Mac again."
+        }
+        busy = true; defer { busy = false }
+        return await handle(await Client.shared.connect(code: p.code))
+      }
+      guard !code.isEmpty else { return nil }
+      busy = true; defer { busy = false }
+      return await handle(await Client.shared.connect(code: code))
+    case "auth":
+      guard !code.isEmpty else { return nil }
+      busy = true; defer { busy = false }
+      return await handle(await Client.shared.googleFinish(code: code))
+    default:
+      return nil
+    }
+  }
+
+  /* base64url JSON { type: "involets:device", code, nonce, … } (public/connect.html) */
+  static func unpack(_ packed: String) -> (code: String, nonce: String?)? {
+    var b64 = packed.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+    while b64.count % 4 != 0 { b64 += "=" }
+    guard let data = Data(base64Encoded: b64),
+          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let code = obj["code"] as? String, !code.isEmpty else { return nil }
+    return (code, obj["nonce"] as? String)
+  }
+
+  // MARK: - Continue with Google
+
   @ObservationIgnored private var webSession: ASWebAuthenticationSession?
   @ObservationIgnored private let anchor = WindowAnchor()
 
@@ -247,45 +257,11 @@ final class AppModel {
     guard let callback,
           let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value
     else { return nil }
-    if timerOnly { await replaceTimerOnly() }
     return await handle(await Client.shared.googleFinish(code: code))
-  }
-
-  /* An involets:// link: a desk's code (connect) or Google's answer (auth).
-     A code the desk made for a phone keeps the desk, so it signs the window
-     in too; one made for the old Mac app is the timer's only. */
-  func open(_ url: URL) async -> String? {
-    guard url.scheme == "involets" else { return nil }
-    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-    let code = items.first { $0.name == "code" }?.value ?? ""
-    switch url.host {
-    case "connect":
-      if !code.isEmpty { return await connect(code: code) }
-      /* the old connect page's answer, ?session=… with a code inside */
-      if let packed = items.first(where: { $0.name == "session" })?.value, let inner = Self.unpack(packed) {
-        return await connect(code: inner)
-      }
-      return nil
-    case "auth":
-      guard !code.isEmpty else { return nil }
-      return await handle(await Client.shared.googleFinish(code: code))
-    default:
-      return nil
-    }
-  }
-
-  /* base64url JSON { type: "involets:device", code, … } (public/connect.html) */
-  static func unpack(_ packed: String) -> String? {
-    var b64 = packed.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-    while b64.count % 4 != 0 { b64 += "=" }
-    guard let data = Data(base64Encoded: b64),
-          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let code = obj["code"] as? String, !code.isEmpty else { return nil }
-    return code
   }
 }
 
-/* Where the Google sheet hangs: the key window, or any. */
+/* Where the Google sheet hangs: the panel's window, or any. */
 final class WindowAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
   nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
     MainActor.assumeIsolated { NSApp.keyWindow ?? NSApp.windows.first ?? NSWindow() }

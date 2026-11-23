@@ -26,10 +26,9 @@ struct PanelRoot: View {
         }
         .frame(maxWidth: .infinity, minHeight: 160)
       case .signedOut:
-        PanelSignedOut()
+        PanelSignIn()
       case .needsCode:
-        PanelMessage(title: "Enter your code", text: "Your account asks for a code from your authenticator for this Mac.",
-                     button: "Open Involets") { WindowOpener.openMain() }
+        PanelCode()
       case .ready:
         if let draft = model.panelSheet {
           EntryForm(draft: draft, compact: true) { model.panelSheet = nil }
@@ -43,33 +42,112 @@ struct PanelRoot: View {
   }
 }
 
-struct PanelSignedOut: View {
+/* Signed out: Connect this Mac (the desk's connect page, where you are
+   signed in already, hands this Mac a code of its own: nothing to type), or
+   email and password here, or Continue with Google. Creating an account and
+   resetting a password stay on the site, where the confirmation email is. */
+struct PanelSignIn: View {
+  @Environment(AppModel.self) private var model
+  @State private var withEmail = false
+  @State private var email = ""
+  @State private var password = ""
+  @State private var error: String?
+  @FocusState private var focus: Field?
+  private enum Field { case email, password }
+
   var body: some View {
-    VStack(spacing: 14) {
-      Image(nsImage: AppDelegate.mark ?? NSImage()).resizable().aspectRatio(contentMode: .fit).frame(height: 22)
-        .foregroundStyle(.primary)
-      Text("Sign in to Involets").font(Face.figure(20, .medium))
-      Text("Track time against the projects on your desk, from the menu bar.")
-        .multilineTextAlignment(.center).foregroundStyle(.secondary)
-      Button("Sign In…") { WindowOpener.openMain() }.buttonStyle(.pill).keyboardShortcut(.defaultAction)
+    VStack(alignment: .leading, spacing: 12) {
+      Image(nsImage: AppDelegate.mark ?? NSImage()).resizable().aspectRatio(contentMode: .fit).frame(height: 20)
+      Text("Track time from the menu bar").font(Face.figure(20, .medium))
+      Text("Against the projects on your desk. Connect this Mac from the desk, where you are already signed in, or sign in here.")
+        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      if withEmail {
+        TextField("Email", text: $email).textContentType(.username).focused($focus, equals: .email)
+          .onSubmit { focus = .password }
+        SecureField("Password", text: $password).textContentType(.password).focused($focus, equals: .password)
+          .onSubmit(signIn)
+        HStack {
+          Button("Forgot password?") { NSWorkspace.shared.open(Client.siteURL("/app#reset")) }.buttonStyle(.link)
+          Spacer()
+          Button(action: signIn) {
+            if model.busy { ProgressView().controlSize(.small) } else { Text("Sign In") }
+          }
+          .buttonStyle(.pill).keyboardShortcut(.defaultAction)
+          .disabled(model.busy || email.isEmpty || password.isEmpty)
+        }
+      } else {
+        Button { model.connectFromDesk() } label: {
+          Label("Connect This Mac", systemImage: "link").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.pill).controlSize(.large).keyboardShortcut(.defaultAction)
+        .help("Opens your desk in the browser, which hands this Mac a sign-in of its own")
+        Button { withEmail = true; focus = .email } label: {
+          Label("Sign In with Email", systemImage: "envelope").frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
+      }
+      Button { Task { error = await model.google() } } label: {
+        Label("Continue with Google", systemImage: "globe").frame(maxWidth: .infinity)
+      }
+      .controlSize(.large).disabled(model.busy)
+      if let error = error ?? model.trouble {
+        Label(error, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(Ink.red)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Divider()
+      HStack {
+        Button("Create an account") { NSWorkspace.shared.open(Client.siteURL("/app?signup")) }.buttonStyle(.link)
+        Spacer()
+        PanelMenu()
+      }
+      .font(.callout)
     }
-    .padding(24)
-    .frame(maxWidth: .infinity)
+    .textFieldStyle(.roundedBorder)
+    .padding(18)
+    .onAppear { email = Vault.session()?.email ?? "" }
+  }
+
+  private func signIn() {
+    guard !email.isEmpty, !password.isEmpty else { return }
+    error = nil
+    Task {
+      error = await model.signIn(email: email, password: password)
+      password = ""
+    }
   }
 }
 
-struct PanelMessage: View {
-  var title: String
-  var text: String
-  var button: String
-  var action: () -> Void
+/* The six-digit code, when the account asks for one for this Mac. */
+struct PanelCode: View {
+  @Environment(AppModel.self) private var model
+  @State private var code = ""
+  @State private var error: String?
+  @FocusState private var focused: Bool
+
   var body: some View {
-    VStack(spacing: 12) {
-      Text(title).font(Face.figure(18, .medium))
-      Text(text).multilineTextAlignment(.center).foregroundStyle(.secondary)
-      Button(button, action: action).buttonStyle(.pill)
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Enter your code").font(Face.figure(20, .medium))
+      Text(model.codeReason ?? "Your account asks for a code from your authenticator app to sign in on this Mac.")
+        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      TextField("Six-digit code", text: $code)
+        .textContentType(.oneTimeCode).textFieldStyle(.roundedBorder)
+        .font(Face.figure(20, .medium)).monospacedDigit()
+        .focused($focused).onSubmit(verify)
+      if let error { Text(error).font(.callout).foregroundStyle(Ink.red) }
+      HStack {
+        Button("Sign Out") { Task { await model.signOut() } }.buttonStyle(.link)
+        Spacer()
+        Button("Continue", action: verify).buttonStyle(.pill).keyboardShortcut(.defaultAction)
+          .disabled(model.busy || code.filter(\.isNumber).count < 6)
+      }
     }
-    .padding(24).frame(maxWidth: .infinity)
+    .padding(18)
+    .onAppear { focused = true }
+  }
+
+  private func verify() {
+    error = nil
+    Task { error = await model.verify(code) }
   }
 }
 
@@ -359,8 +437,8 @@ struct DayList: View {
     let rows = timer.rows
     VStack(spacing: 0) {
       if timer.snapshot.trackable.isEmpty && rows.isEmpty {
-        empty("No projects to track yet", "Make an hourly project in the window, and it is here.", button: "New Project") {
-          WindowOpener.openMain(.projects)
+        empty("No projects to track yet", "Make an hourly project on your desk, and it is here.", button: "Open Projects") {
+          NSWorkspace.shared.open(Client.siteURL("/app?app=projects"))
         }
       } else if rows.isEmpty {
         if timer.isOnToday {
@@ -377,7 +455,7 @@ struct DayList: View {
             .padding(.horizontal, 12).padding(.vertical, 6)
         }
         if rows.count > limit {
-          Button("\(rows.count - limit) more in the timesheet") { WindowOpener.openMain(.timesheet) }
+          Button("\(rows.count - limit) more in the timesheet") { NSWorkspace.shared.open(Client.siteURL("/app?app=time")) }
             .buttonStyle(.link).font(.callout).padding(.vertical, 6)
         }
       }
@@ -447,7 +525,7 @@ struct EntryRowView: View {
   @ViewBuilder private var menuItems: some View {
     Button("Edit Entry…") {
       let d = model.timer.draft(for: entry)
-      if compact { model.panelSheet = d } else { model.timer.sheet = d }
+      model.panelSheet = d
     }
     Button("Delete Entry…", role: .destructive) { confirmDelete = true }
       .disabled(entry.running)
@@ -463,18 +541,31 @@ struct PanelFooter: View {
       Button { model.panelSheet = timer.newDraft() } label: { Label("Add Time", systemImage: "plus") }
         .disabled(timer.snapshot.trackable.isEmpty)
         .help("Start a timer or add time you have spent (⌘N)")
-      Button { WindowOpener.openMain(.timesheet) } label: { Label("Timesheet", systemImage: "clock") }
+      Button { NSWorkspace.shared.open(Client.siteURL("/app?app=time")) } label: { Label("Timesheet", systemImage: "arrow.up.forward.app") }
+        .help("Opens the timesheet on your desk")
       Spacer()
-      Menu {
-        Button("Open Involets") { WindowOpener.openMain() }
-        Button("Open the Desk in Your Browser") { NSWorkspace.shared.open(Client.siteURL("/app")) }
-        Divider()
-        Button("Settings…") { WindowOpener.openSettings() }
-        Button("Quit Involets") { NSApp.terminate(nil) }
-      } label: { Image(systemName: "ellipsis.circle") }
-        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .accessibilityLabel("More")
+      PanelMenu()
     }
     .controlSize(.regular)
+  }
+}
+
+/* The panel's ⋯: the desk, Settings, Quit. */
+struct PanelMenu: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    Menu {
+      Button("Open Your Desk") { NSWorkspace.shared.open(Client.siteURL("/app")) }
+      Divider()
+      Button("Settings…") { WindowOpener.openSettings() }
+      if model.phase == .ready || model.phase == .needsCode {
+        Button("Sign Out of This Mac…") { AppDelegate.shared?.confirmSignOut() }
+      }
+      Divider()
+      Button("Quit Involets") { NSApp.terminate(nil) }
+    } label: { Image(systemName: "ellipsis.circle") }
+      .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+      .accessibilityLabel("More")
   }
 }

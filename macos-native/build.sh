@@ -1,5 +1,5 @@
 #!/bin/bash
-# Involets for the Mac, native — assembles Involets.app, and with --dmg the
+# Involets for the Mac, native: the menu bar app — assembles Involets.app, and with --dmg the
 # notarised download, into macos-native/build/. Nothing here writes to
 # public/downloads/: publishing this app to every Mac is the owner's call
 # (README, "Releasing").
@@ -41,20 +41,6 @@ R="$APP/Contents/Resources"
 mkdir -p "$R/fonts"
 for f in inter-latin-wght-normal inter-tight-latin-wght-normal; do cp "$ROOT/public/app/fonts/$f.woff2" "$R/fonts/"; done
 cp "$ROOT/public/app/fonts/Inter-OFL.txt" "$ROOT/public/app/fonts/Inter-Tight-OFL.txt" "$R/fonts/"
-
-# The desk's five wallpapers, each in its 4K cut and its 1280px preview,
-# copied as they are (about 6 MB together).
-mkdir -p "$R/wallpapers"
-for w in bliss-mls-1-4k.jpg dreamy-hills-4k.webp misty-mountains-4k.webp serene-hills-4k.webp sunny-hills-4k.webp \
-         bliss-mls-1-thumb.jpg dreamy-hills-thumb.jpg misty-mountains-thumb.jpg serene-hills-thumb.jpg sunny-hills-thumb.jpg; do
-  cp "$ROOT/public/app/wallpapers/$w" "$R/wallpapers/"
-done
-
-# The sixteen avatars, cut to 128px.
-mkdir -p "$R/avatars"
-for f in "$ROOT"/public/app/avatars/av-*.png; do
-  sips -Z 128 "$f" --out "$R/avatars/$(basename "$f")" >/dev/null 2>&1
-done
 
 # The menu bar's mark (a template: macOS tints it for the bar).
 cp Sources/Involets/Resources/menubar-icon.svg "$R/"
@@ -99,6 +85,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <!-- A menu bar app: no Dock icon and no menu bar of its own until asked
+       for (Settings → Show in the Dock switches the activation policy). -->
+  <key>LSUIElement</key><true/>
   ${SITE_KEY}
   <!-- Sparkle: the same feed and the same EdDSA public key as before. -->
   <key>SUFeedURL</key><string>https://www.involets.com/downloads/appcast.xml</string>

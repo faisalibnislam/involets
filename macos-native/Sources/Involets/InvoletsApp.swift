@@ -1,42 +1,29 @@
 import SwiftUI
 
-/* Involets for the Mac: a timer in the menu bar, and a window with the
- * desk's records in it. One model behind both (AppModel), so the panel and
- * the window can never disagree about what is running.
- *
- * Scenes: the window ("main", a sidebar of the desk's apps) and Settings
- * (what this Mac decides). The status item and its popover are AppKit's
- * (AppDelegate). The menu bar's commands: Timer (Start or Stop ⌘↩, Add
- * Time ⌘N, Timesheet ⌘T), the sidebar's sections ⌘1…⌘9 under View, and
- * Refresh ⌘R. */
+/* Involets for the Mac: a timer in the menu bar, and nothing else in the
+ * way. The status item and its panel are AppKit's (AppDelegate); this is the
+ * one scene, Settings (⌘,), and the commands the menu bar shows while the
+ * app is in front: Timer (Start or Stop ⌘↩, Start ▸, Add Time ⌘N, Open
+ * Timesheet, Show the Panel ⌘K) and Check for Updates. Projects, clients,
+ * invoices and the rest are on the desk, a click away. */
 @main
 struct InvoletsApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   private let model = AppModel.shared
 
   var body: some Scene {
-    Window("Involets", id: "main") {
-      MainWindow()
-        .environment(model)
-        .frame(minWidth: 860, minHeight: 560)
-    }
-    .defaultSize(width: 1180, height: 760)
-    .defaultLaunchBehavior(.suppressed)
-    .restorationBehavior(.disabled)
-    .commands {
-      InvoletsCommands(model: model)
-    }
-
     Settings {
       MacSettingsView()
         .environment(model)
+    }
+    .commands {
+      InvoletsCommands(model: model)
     }
   }
 }
 
 struct InvoletsCommands: Commands {
   var model: AppModel
-  @Environment(\.openWindow) private var openWindow
   @Environment(\.openSettings) private var openSettings
 
   var body: some Commands {
@@ -68,43 +55,25 @@ struct InvoletsCommands: Commands {
       Button("Add Time…") { addTime() }
         .disabled(model.phase != .ready || model.timer.snapshot.trackable.isEmpty)
       Divider()
-      Button("Open Timesheet") { WindowOpener.openMain(.timesheet) }
+      Button("Open Timesheet") { NSWorkspace.shared.open(Client.siteURL("/app?app=time")) }
         .keyboardShortcut("t")
       Button("Show the Panel") { AppDelegate.shared?.showPopover() }
         .keyboardShortcut("k")
     }
-    CommandGroup(before: .sidebar) {
-      ForEach(Pane.allCases) { s in
-        Button(s.title) { WindowOpener.openMain(s) }
-          .keyboardShortcut(s.key, modifiers: .command)
-      }
-      Divider()
-      Button("Refresh") { Task { await model.refresh() } }
-        .keyboardShortcut("r")
-        .disabled(model.phase != .ready)
-      Divider()
-    }
     CommandGroup(replacing: .help) {
       Button("Involets Help") { NSWorkspace.shared.open(Client.siteURL("/help")) }
-      Button("Open the Desk in Your Browser") { NSWorkspace.shared.open(Client.siteURL("/app")) }
+      Button("Open Your Desk") { NSWorkspace.shared.open(Client.siteURL("/app")) }
       Button("Contact Support") { NSWorkspace.shared.open(Client.siteURL("/support")) }
     }
   }
 
-  /* The actions SwiftUI hands to commands, kept for AppKit's callers (the
-     status item, its menu, the Dock). */
+  /* The action SwiftUI hands to commands, kept for AppKit's callers. */
   private func capture() {
-    WindowOpener.openWindow = openWindow
     WindowOpener.openSettingsAction = openSettings
   }
 
-  /* In the window when it is in front, in the panel otherwise. */
   private func addTime() {
-    if NSApp.keyWindow?.identifier?.rawValue.hasPrefix("main") == true {
-      model.timer.sheet = model.timer.newDraft()
-    } else {
-      AppDelegate.shared?.showPopover()
-      model.panelSheet = model.timer.newDraft()
-    }
+    AppDelegate.shared?.showPopover()
+    model.panelSheet = model.timer.newDraft()
   }
 }

@@ -3,15 +3,17 @@ import AppKit
 
 /* Checking a build without clicking it, as the old app could:
  *
- *   Involets --self-test           opens and reads its own surfaces, exits 0 or 1
- *   Involets --shot <dir>          writes a picture of the panel and of each
- *                                  section of the window, then exits
+ *   Involets --self-test [--shot <folder>] [--acts] [--signin <file>]
  *
- * Pictures come from the windows themselves (cacheDisplay of the real
- * views, after they have drawn), so they show what is on screen. */
+ * Reads the session and the week, opens the panel the way a click does,
+ * reads the right-click menu, opens Settings, and exits 0 or 1. --shot
+ * captures the panel and Settings as the window server draws them;
+ * --acts writes (use a throwaway account): stops or trims, starts, files
+ * time, and reads each back; --signin <file> (lines email= and password=)
+ * signs in through the panel's own path first. */
 enum Diagnostics {
   static var args: [String] { CommandLine.arguments }
-  static var active: Bool { args.contains("--self-test") || args.contains("--shot") }
+  static var active: Bool { args.contains("--self-test") }
 
   static func value(after flag: String) -> String? {
     guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
@@ -26,88 +28,73 @@ enum Diagnostics {
       lines.append("  " + (ok ? "✓" : "✗") + " " + what + " — " + detail)
       if !ok { failed = true }
     }
-    try? await Task.sleep(for: .seconds(2))
-    check(model.phase != .loading, "session", "\(model.phase)" + (model.timerOnly ? ", timer only" : ""))
-    if model.phase == .ready {
-      check(model.timer.snapshot.connected, "reaches the account", model.timer.snapshot.connected ? "the week came back" : "no answer")
-      check(!model.timer.snapshot.week.isEmpty, "week", "\(model.timer.snapshot.week.count) days, today \(model.timer.today)")
-      if !model.timerOnly {
-        await model.loadDesk()
-        check(model.desk.loaded, "desk", "\(model.desk.projects.count) projects, \(model.desk.clients.count) clients, \(model.desk.invoices.count) invoices")
-      }
-    }
-
-    /* --upgrade <file with email= and password= lines>: a full sign-in
-       over whatever this Mac holds, as the window's form does it */
-    if let f = value(after: "--upgrade"), let text = try? String(contentsOfFile: f, encoding: .utf8) {
-      var kv: [String: String] = [:]
-      for line in text.split(separator: "\n") { let p = line.split(separator: "=", maxSplits: 1); if p.count == 2 { kv[String(p[0])] = String(p[1]) } }
-      let wasTimerOnly = model.timerOnly
-      let error = await model.signIn(email: kv["email"] ?? "", password: kv["password"] ?? "")
-      await model.loadDesk()
-      check(error == nil && !model.timerOnly && model.desk.loaded, "full sign-in", (wasTimerOnly ? "over a timer-only one: " : "") + (error ?? "\(model.desk.projects.count) projects readable"))
-    }
     let dir = value(after: "--shot").map { URL(fileURLWithPath: $0, isDirectory: true) }
     if let dir { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
-    if args.contains("--acts"), model.phase == .ready, !model.timerOnly { await acts(model, dir: dir, check: check) }
+
+    try? await Task.sleep(for: .seconds(2))
+    if model.phase == .signedOut, let dir {
+      app.showPopover()
+      try? await Task.sleep(for: .seconds(1.2))
+      if let w = app.panelWindow { shoot(w, to: dir.appendingPathComponent("panel-signed-out.png")) }
+      app.closePopover()
+    }
+    if let f = value(after: "--signin"), let text = try? String(contentsOfFile: f, encoding: .utf8) {
+      var kv: [String: String] = [:]
+      for line in text.split(separator: "\n") { let p = line.split(separator: "=", maxSplits: 1); if p.count == 2 { kv[String(p[0])] = String(p[1]) } }
+      let error = await model.signIn(email: kv["email"] ?? "", password: kv["password"] ?? "")
+      check(error == nil && model.phase == .ready, "sign in", error ?? "with email and password")
+    }
+    check(model.phase != .loading, "session", "\(model.phase)")
+    let url = model.connectURL()
+    let nonce = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "nonce" }?.value
+    check(url.path == "/connect" && model.spendNonce(nonce) && !model.spendNonce(nonce), "connect", url.path + "?target=mac, the nonce honoured once")
+
+    if model.phase == .ready {
+      check(model.timer.snapshot.connected, "reaches the account", model.timer.snapshot.connected ? "the week came back" : "no answer")
+      check(!model.timer.snapshot.week.isEmpty, "week", "\(model.timer.snapshot.week.count) days, today \(model.timer.today), \(model.timer.snapshot.trackable.count) projects to track")
+      if args.contains("--acts") { await acts(model, check: check) }
+      let before = model.timer.day
+      model.timer.stepDay(-1)
+      try? await Task.sleep(for: .seconds(1.5))
+      let back = model.timer.day
+      model.timer.goToday()
+      check(back != before && model.timer.day == before, "day arrows", "\(before) → \(back) → today")
+    }
 
     /* the panel, opened the way a click opens it */
+    lines.append("  · status item — " + app.statusDescription)
     app.showPopover()
     try? await Task.sleep(for: .seconds(1.5))
-    let panelWindow = app.panelWindow
-    lines.append("  · status item — " + app.statusDescription)
-    check(panelWindow != nil, "panel", panelWindow.map { "\(Int($0.frame.width))×\(Int($0.frame.height)) points" } ?? "did not open")
-    if let dir, let w = panelWindow { shoot(w, to: dir.appendingPathComponent("panel.png")) }
+    let panel = app.panelWindow
+    check(panel != nil, "panel", panel.map { "\(Int($0.frame.width))×\(Int($0.frame.height)) points" } ?? "did not open")
+    if let dir, let w = panel { shoot(w, to: dir.appendingPathComponent("panel.png")) }
+    if model.phase == .ready {
+      model.panelSheet = model.timer.newDraft()
+      try? await Task.sleep(for: .seconds(1))
+      if let dir, let w = app.panelWindow { shoot(w, to: dir.appendingPathComponent("panel-add-time.png")) }
+      model.panelSheet = nil
+    }
     app.closePopover()
 
-    /* the window, every section */
-    WindowOpener.openMain()
-    try? await Task.sleep(for: .seconds(2))
-    let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true && $0.isVisible }
-    check(main != nil, "window", main.map { "\(Int($0.frame.width))×\(Int($0.frame.height))" } ?? "did not open")
-    if let main {
-      main.setContentSize(NSSize(width: 1240, height: 800))
-      main.center()
-      if model.phase == .ready && !model.timerOnly {
-        for s in Pane.allCases {
-          model.section = s
-          NSApp.activate()
-          main.makeKeyAndOrderFront(nil)
-          try? await Task.sleep(for: .seconds(s == .overview ? 2.5 : 1.2))
-          if let dir { shoot(main, to: dir.appendingPathComponent("window-\(s.rawValue).png")) }
-          if let dir, args.contains("--slow") {
-            try? await Task.sleep(for: .seconds(3))
-            shoot(main, to: dir.appendingPathComponent("window-\(s.rawValue)-later.png"))
-          }
-          let lr = main.contentLayoutRect
-          lines.append("  · " + s.title + " — layout top \(Int(main.frame.height - lr.maxY)), toolbar \(main.toolbar?.isVisible ?? false), items \(main.toolbar?.items.count ?? 0), frame \(Int(main.frame.width))×\(Int(main.frame.height)), content \(Int(main.contentView?.frame.height ?? 0)), fitting \(Int(main.contentView?.fittingSize.height ?? 0))")
-        }
-        if let first = model.desk.liveInvoices.first, let dir {
-          model.openInvoice(first.id)
-          try? await Task.sleep(for: .seconds(1.2))
-          shoot(main, to: dir.appendingPathComponent("window-invoice.png"))
-        }
-        if let p = model.desk.activeProjects.first, let dir {
-          model.openProject(p.id)
-          try? await Task.sleep(for: .seconds(1.2))
-          shoot(main, to: dir.appendingPathComponent("window-project.png"))
-          model.projectID = nil
-        }
-        model.section = .overview
-      } else if let dir {
-        shoot(main, to: dir.appendingPathComponent("window-signin.png"))
-      }
-    }
+    let menu = app.quickMenuTitles()
+    check(!menu.isEmpty, "right-click menu", menu.joined(separator: " · "))
+
+    WindowOpener.openSettings()
+    try? await Task.sleep(for: .seconds(1.5))
+    let settings = NSApp.windows.first { $0.isVisible && $0.styleMask.contains(.titled) && $0 !== app.panelWindow }
+    check(settings != nil, "settings", settings.map { "\(Int($0.frame.width))×\(Int($0.frame.height))" } ?? "did not open")
+    if let dir, let settings { shoot(settings, to: dir.appendingPathComponent("settings.png")) }
+
     lines.append(failed ? "Something failed." : "All good.")
     print(lines.joined(separator: "\n"))
     exit(failed ? 1 : 0)
   }
 
-  /* Every kind of write, against whatever account the app is signed in to
+  /* Every timer act, against whatever account the app is signed in to
      (use a throwaway one: README). Each is read back from the server. */
-  static func acts(_ model: AppModel, dir: URL?, check: (Bool, String, String) -> Void) async {
-    let desk = model.desk, timer = model.timer
-    func settle() async { try? await Task.sleep(for: .seconds(2)); await model.refreshTimer(); await desk.load(force: true) }
+  static func acts(_ model: AppModel, check: (Bool, String, String) -> Void) async {
+    let timer = model.timer
+    func settle() async { try? await Task.sleep(for: .seconds(2)); await model.refresh() }
 
     if model.away.question != nil {
       model.trimAway()
@@ -118,76 +105,41 @@ enum Diagnostics {
       await settle()
       check(!timer.isRunning, "stop", timer.isRunning ? "still running" : "stopped")
     }
-
-    guard let hourly = desk.trackableProjects.first else { check(false, "acts", "no hourly project"); return }
-    model.start(hourly.id, description: "Self test")
+    guard let p = timer.snapshot.trackable.first else { check(false, "acts", "no hourly project"); return }
+    model.start(p.id, description: "Self test")
     await settle()
-    check(timer.snapshot.running?.project == hourly.id, "start", "running on " + hourly.name)
+    check(timer.snapshot.running?.project == p.id, "start", "running on " + p.name)
+    model.toggle()
+    await settle()
+    check(!timer.isRunning, "⌘↩ stops", timer.isRunning ? "still running" : "stopped")
+    model.toggle()
+    await settle()
+    check(timer.snapshot.running?.project == p.id, "⌘↩ resumes", "the last thing: " + (timer.clock?.project ?? "nothing"))
 
-    let before = timer.snapshot.entries.count
     var d = timer.newDraft()
-    d.project = hourly.id; d.description = "Filed by the self test"; d.day = Clock.addDays(timer.today, -1)
+    d.project = p.id; d.description = "Filed by the self test"; d.day = Clock.addDays(timer.today, -1)
     timer.save(d, minutes: 30)
     await settle()
     let week = try? await Client.shared.snapshot(week: Clock.monday(d.day))
-    let filed = week?.entries.contains { $0.description == "Filed by the self test" && $0.minutes == 30 } ?? false
-    check(filed, "add time", filed ? "30m on \(d.day)" : "not found (entries before \(before))")
-
-    var c = desk.newClient(); c.name = "Self Test Client"; c.email = "selftest@example.com"
-    desk.saveClient(c)
-    var p = desk.newProject(client: c.id); p.name = "Self Test Project"; p.rate = 50
-    desk.saveProject(p)
-    await settle()
-    check(desk.client(c.id) != nil && desk.project(p.id) != nil, "new client and project", desk.project(p.id) != nil ? "saved and read back" : "missing")
-
-    if let billable = desk.activeProjects.first(where: { $0.model == "hourly" && !desk.unbilledEntries($0).isEmpty }) {
-      let spec = DeskStore.NewInvoice(project: billable, number: desk.nextNumber(), issued: Clock.localDay, due: Clock.addDays(Clock.localDay, 14),
-                                      entryIDs: desk.unbilledEntries(billable).map(\.id), amount: 0, currency: desk.business.code)
-      let inv = desk.createInvoice(spec)
-      try? await Task.sleep(for: .seconds(1))
-      desk.markSent(inv.id)
+    let filed = week?.entries.first { $0.description == "Filed by the self test" && $0.minutes == 30 }
+    check(filed != nil, "add time", filed != nil ? "30m on \(d.day)" : "not found")
+    if let filed {
+      timer.delete(filed)
       await settle()
-      let back = desk.invoice(inv.id)
-      check(back?.status == "sent", "invoice", back.map { $0.id + ", " + desk.money($0.total, $0.currency) + ", sent" } ?? "missing")
-      if let back, let dir, let pdf = await InvoicePDF.file(back, desk: desk) {
-        let dest = dir.appendingPathComponent("invoice.pdf")
-        try? FileManager.default.removeItem(at: dest)
-        try? FileManager.default.copyItem(at: pdf, to: dest)
-        let size = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int) ?? 0
-        check(size > 2000, "PDF", "\(size) bytes")
-      }
+      let again = try? await Client.shared.snapshot(week: Clock.monday(d.day))
+      check(!(again?.entries.contains { $0.id == filed.id } ?? true), "delete entry", "gone from \(d.day)")
     }
-
-    if let gone = desk.project(p.id) {
-      desk.deleteProject(gone)
-      await settle()
-      let item = desk.trash.first { $0.rec["id"]?.string == p.id }
-      check(item != nil && desk.deletedIDs.contains(p.id), "to the trash", item != nil ? "filed, and listed as deleted" : "no trash item")
-      if let item {
-        desk.restore(item)
-        await settle()
-        check(!desk.deletedIDs.contains(p.id) && desk.liveProjects.contains { $0.id == p.id }, "put back", "the project is live again")
-      }
-    }
-    check(desk.trouble == nil, "saves", desk.trouble ?? "the server took every save")
     model.stop()
     await settle()
   }
 
   /* The window as the window server composites it, materials and glass
-     included (screencapture -l); a view's own cacheDisplay leaves the
-     sidebar's material out. Falls back to that when capture is refused. */
+     included (screencapture -l). */
   static func shoot(_ window: NSWindow, to url: URL) {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
     p.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
     try? p.run()
     p.waitUntilExit()
-    if FileManager.default.fileExists(atPath: url.path) { return }
-    guard let view = window.contentView?.superview ?? window.contentView else { return }
-    let rect = view.bounds
-    guard let rep = view.bitmapImageRepForCachingDisplay(in: rect) else { return }
-    view.cacheDisplay(in: rect, to: rep)
-    try? rep.representation(using: .png, properties: [:])?.write(to: url)
   }
 }

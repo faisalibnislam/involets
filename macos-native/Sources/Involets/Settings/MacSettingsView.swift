@@ -1,7 +1,8 @@
 import SwiftUI
 
 /* Involets → Settings… (⌘,): what this Mac decides, and the account it is
- * signed in to. The account's own settings are in the window's sidebar. */
+ * signed in to. The account's own settings (rates, rounding, the working
+ * week, companies) are on the desk, where they follow you between devices. */
 struct MacSettingsView: View {
   var body: some View {
     TabView {
@@ -32,6 +33,7 @@ struct GeneralPane: View {
         }
         if let error { Text(error).font(.callout).foregroundStyle(Ink.red) }
         Toggle("Show in the Dock", isOn: $prefs.showInDock)
+          .help("Involets lives in the menu bar; the Dock icon is for those who want it there too")
       }
       Section("Timer") {
         Toggle("Start and stop with ⌥⇧T", isOn: $prefs.hotkey)
@@ -83,16 +85,14 @@ struct AccountPane: View {
       Section {
         if model.phase == .ready || model.phase == .needsCode {
           LabeledContent("Signed in as", value: model.who?.email ?? Vault.session()?.email ?? "Your account")
-          if model.timerOnly {
-            Text("This Mac is connected for the timer only. Sign in in the window to open your records.").font(.callout).foregroundStyle(.secondary)
-          }
           Button("Sign Out of This Mac…") { confirm = true }
         } else {
           LabeledContent("Signed in", value: "No")
-          Button("Sign In…") { WindowOpener.openMain() }
+          Button("Connect This Mac…") { model.connectFromDesk() }
+          Button("Sign In…") { AppDelegate.shared?.showPopover() }
         }
       } footer: {
-        Text("Rates, rounding and everything else about your time belong to your account, in the window's Settings and on the desk.")
+        Text("Rates, rounding and everything else about your time belong to your account, on the desk.")
       }
       Section {
         HStack(spacing: 16) {
