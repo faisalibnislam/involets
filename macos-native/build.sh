@@ -10,7 +10,8 @@
 #
 # Environment: SIGN_IDENTITY (default: the Developer ID Application of team
 # 7K32QQ2FX8), NOTARIZE=0 (an image for trying here only), NOTARY_PROFILE
-# (default involets-notary), UPDATE_BASE (a local server for testing an
+# (default involets-notary), DOWNLOADS (where the image and the feed go;
+# default build/downloads, never public/), UPDATE_BASE (a local server for testing an
 # update; never publish a feed made with it), VERSION_OVERRIDE (a higher
 # number for testing an update locally; never publish it), SITE (the site the
 # app talks to; default www.involets.com), BUNDLE_ID (a separate identifier
@@ -150,8 +151,10 @@ if [ "$WANTED" = "--dmg" ]; then
     python3 -m venv .build/dmgenv
     .build/dmgenv/bin/pip install -q dmgbuild
   fi
-  mkdir -p build/downloads
-  DMG="build/downloads/Involets.dmg"
+  OUT="${DOWNLOADS:-build/downloads}"
+  case "$(cd "$(dirname "$OUT")" 2>/dev/null && pwd)/" in "$ROOT/public/"*) echo "  never into public/" >&2; exit 1 ;; esac
+  mkdir -p "$OUT"
+  DMG="$OUT/Involets.dmg"
   rm -f "$DMG"
   .build/dmgenv/bin/dmgbuild -s dmg/settings.py -D app="$APP" -D art=.build/dmg "Involets" "$DMG" >/dev/null
   MNT="$(mktemp -d)"
@@ -167,7 +170,7 @@ if [ "$WANTED" = "--dmg" ]; then
     xcrun stapler staple "$DMG" >/dev/null || { echo "  Apple did not accept it: xcrun notarytool log <id> --keychain-profile involets-notary says why" >&2; exit 1; }
     spctl --assess --type open --context context:primary-signature "$DMG" 2>/dev/null && echo "  accepted by Gatekeeper"
   fi
-  node release.mjs | sed 's/^/→ /'
+  DOWNLOADS="$OUT" node release.mjs | sed 's/^/→ /'
   du -sh "$DMG" | sed 's/^/  /'
 fi
 

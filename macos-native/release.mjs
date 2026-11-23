@@ -35,13 +35,14 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const dir = path.join(here, 'build/downloads');
+const dir = path.resolve(here, process.env.DOWNLOADS || 'build/downloads');
 const dmg = path.join(dir, 'Involets.dmg');
 const out = path.join(dir, 'mac.json');
 const app = path.join(here, 'build/Involets.app/Contents/Info.plist');
 const appcast = path.join(dir, 'appcast.xml');
 const signer = path.join(here, '.build/artifacts/sparkle/Sparkle/bin/sign_update');
 
+if (path.relative(root, dir).startsWith('public')) { console.error('release.mjs never writes into public/: that is every Mac user\'s feed.'); process.exit(1); }
 if (!existsSync(dmg)) { console.error('No macos-native/build/downloads/Involets.dmg: run macos-native/build.sh --dmg first.'); process.exit(1); }
 
 const release = JSON.parse(readFileSync(path.join(here, 'release.json'), 'utf8'));
@@ -66,7 +67,7 @@ const manifest = {
   notes: release.notes || '',
 };
 writeFileSync(out, JSON.stringify(manifest, null, 2) + '\n');
-console.log('build/downloads/mac.json: ' + version + ' (minimum ' + manifest.minimum + ')');
+console.log(path.relative(here, out) + ': ' + version + ' (minimum ' + manifest.minimum + ')');
 
 /* Sparkle's feed: one item, the image above. UPDATE_BASE names another site
    for trying an update locally (README); never commit a feed made with it. */
@@ -95,4 +96,4 @@ const xml = `<?xml version="1.0" encoding="utf-8"?>
 </rss>
 `;
 writeFileSync(appcast, xml);
-console.log('build/downloads/appcast.xml: ' + version + ', signed');
+console.log(path.relative(here, appcast) + ': ' + version + ', signed');

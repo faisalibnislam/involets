@@ -179,6 +179,22 @@ apps below it show a red strip that cannot be put off, an alert, and "Update" in
 bar, and the appcast marks the release critical for them. The macos README has the details
 and how to test an update locally.
 
+## The native Mac app (November 2026, not shipped yet)
+
+`macos-native/` is a rewrite of `macos/` in Swift alone, waiting for the owner's approval; `macos/` stays the
+shipping app until then. A menu bar timer (status item and popover, right-click quick start, ⌥⇧T, the away
+question) and a window (`NavigationSplitView`: Overview, Timesheet, Projects, Clients, Invoices, Reports, Trash,
+Account, Settings; Brand, Support and the App Store link to the desk), in the system's own controls, light and
+dark, with the palette, Inter Tight figures, the FC tiles and the wallpapers kept. No web view: `Timer/Client.swift`
+follows `background.js` rule for rule (ported from `ios/Shared/Client.swift`), and the window's records go through
+`desk:load`/`desk:save` with the iPhone app's `DeskStore` and `DeskSync`, copied, so a change to how the desk stores
+a record now means the same change in `ios/` and `macos-native/`. Same bundle ID (`com.involets.menubar`), feed and
+EdDSA key, so it arrives as a Sparkle update; macOS 26 and later. On first launch it adopts the old app's sign-in
+from `~/Library/Application Support/Involets/storage.json` into the keychain; that sign-in is timer-only on the
+server, so the window asks for one full sign-in (password or Google; Sign in with Apple is not there). `build.sh
+--dmg` writes only into `macos-native/build/downloads/`, never `public/downloads/`. `macos-native/README.md` has
+the details, the self test, how to publish it and what is not done.
+
 ## The phone apps
 
 **The iPhone and iPad app was rebuilt in November 2026** (branch `ios-rebuild`, phases 0 to 7) as a smaller
