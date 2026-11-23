@@ -180,5 +180,6 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-23 — Native iPhone/iPad app uploaded to TestFlight as 1.15.08 build 202611231617 (from `ios-native/`; it replaces the `ios/` build there), at the owner's request.
 - 2026-11-23 — Started the native iPhone/iPad app in `ios-native/` (branch `ios-native`); Android and Mac rewrites started in their own sessions.
 - 2026-11-19 — Handoff created.
