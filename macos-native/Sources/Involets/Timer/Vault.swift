@@ -134,8 +134,17 @@ nonisolated enum Vault {
  * again (and, since the refresh token has moved on, is asked to connect). */
 enum LegacySession {
   static var file: URL {
-    FileManager.default.homeDirectoryForCurrentUser
+    /* for trying the migration with a file of one's own (README) */
+    if let p = Vault.defaults.string(forKey: "legacy.file") { return URL(fileURLWithPath: p) }
+    return FileManager.default.homeDirectoryForCurrentUser
       .appendingPathComponent("Library/Application Support/Involets/storage.json")
+  }
+
+  /* Only the app that replaces the old one adopts its sign-in: a build with
+     another identifier, tried beside the installed app, must not spend the
+     installed app's refresh token. */
+  static var applies: Bool {
+    Bundle.main.bundleIdentifier == "com.involets.menubar" || Vault.defaults.string(forKey: "legacy.file") != nil
   }
 
   private static let doneKey = "legacy.adopted"
@@ -173,7 +182,7 @@ enum LegacySession {
   /* At launch: only when this Mac has no sign-in of its own and has never
      adopted one, so signing out here stays signed out. */
   static func adoptIfNeeded() async {
-    guard !Vault.defaults.bool(forKey: doneKey) else { return }
+    guard applies, !Vault.defaults.bool(forKey: doneKey) else { return }
     Vault.defaults.set(true, forKey: doneKey)
     guard Vault.session() == nil, let found = read() else { return }
     if let id = found.deviceId, !id.isEmpty { Vault.defaults.set(id, forKey: "deviceId") }

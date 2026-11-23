@@ -251,3 +251,11 @@ nonisolated struct RunningClock: Equatable {
 
   func minutes(at now: Date) -> Int { max(0, Int(now.timeIntervalSince(anchor) / 60)) }
 }
+
+extension TimerModel {
+  /* the day on screen, counted on while something runs on it */
+  func dayMinutes(at now: Date) -> Int {
+    if let d = shown.week.first(where: { $0.day == day }) { return total(d, at: now) }
+    return rows.reduce(0) { $0 + minutes(of: $1, at: now) }
+  }
+}

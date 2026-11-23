@@ -28,6 +28,19 @@ final class AppModel {
   /* the sign-in is one a desk's code made for the old Mac app, which the
      account answers for the timer only: the window asks for a full one */
   private(set) var timerOnly = Vault.timerOnly
+  /* the window's open section, and the panel's entry form while it is open */
+  var section: Pane = .overview
+  var panelSheet: TimerModel.Draft?
+  /* the record open in its section, when one is */
+  var projectID: String?
+  var clientID: String?
+  var invoiceID: String?
+  /* the question over the window before an invoice action */
+  var ask: WindowQuestion?
+
+  func openProject(_ id: String) { projectID = id; section = .projects; WindowOpener.openMain() }
+  func openClient(_ id: String) { clientID = id; section = .clients; WindowOpener.openMain() }
+  func openInvoice(_ id: String) { invoiceID = id; section = .invoices; WindowOpener.openMain() }
 
   @ObservationIgnored private var tick: Timer?
 
@@ -163,6 +176,7 @@ final class AppModel {
   private func handle(_ result: SignInResult) async -> String? {
     switch result {
     case .signedIn:
+      desk.clearTimerOnly()
       timerOnly = false
       Vault.timerOnly = false
       phase = .loading

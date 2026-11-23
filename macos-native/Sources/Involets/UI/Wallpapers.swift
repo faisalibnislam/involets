@@ -124,14 +124,20 @@ extension DeskStore {
 /* The wallpaper, filling whatever it is given, its ground showing first. */
 struct WallpaperBackdrop: View {
   var walls = Wallpapers.shared
+  /* which part of the picture a short frame keeps: the hills, on Overview */
+  var alignment: Alignment = .center
 
   var body: some View {
-    ZStack {
-      walls.current.ground
-      if let img = walls.image {
-        Image(nsImage: img).resizable().aspectRatio(contentMode: .fill)
-          .transition(.opacity)
+    GeometryReader { geo in
+      ZStack(alignment: alignment) {
+        walls.current.ground
+        if let img = walls.image {
+          Image(nsImage: img).resizable().aspectRatio(contentMode: .fill)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: alignment)
+            .transition(.opacity)
+        }
       }
+      .frame(width: geo.size.width, height: geo.size.height)
     }
     .clipped()
     .onAppear { walls.prepare() }

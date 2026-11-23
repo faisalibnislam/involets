@@ -724,6 +724,38 @@ final class DeskStore {
     commit()
   }
 
+  // MARK: - the business (Settings → Company, Invoicing, Payment)
+
+  /* The space's letterhead and numbering, as the desk's Settings writes
+     them: a company's for its owner and admins, the personal space's for
+     you. A member's write is refused here as on the server. */
+  func saveBusiness(_ b: BusinessRow) {
+    guard canEditBusiness else { return }
+    business = b
+    commit()
+  }
+
+  /* The saved payment methods: a company's on its business row, the
+     personal space's in the desk's state, one key at a time. */
+  func setPayMethods(_ list: [JSON]) {
+    if inCompany {
+      guard canEditBusiness else { return }
+      business.payMethods = .array(list)
+      commit()
+    } else {
+      patchState { $0["payMethods"] = .array(list) }
+    }
+  }
+
+  /* Settings → Notifications → By email: the recurring drafts' email. */
+  func setMailRecurring(_ on: Bool) {
+    mailRecurring = on
+    Task {
+      do { _ = try await call("mutation", "recurring:setMail", ["on": on]) }
+      catch { mailRecurring = !on; trouble = "That did not save. Try again." }
+    }
+  }
+
   // MARK: - entries (marks only; the timer and time itself go through Client)
 
   func setBillable(_ id: String, _ on: Bool) {

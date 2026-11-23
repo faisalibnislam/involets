@@ -103,7 +103,7 @@ enum Face {
 /* The drawn app tiles: a colour from FC and a glyph, white on the dark
    tiles and black on the light ones (FC_LIGHT). The glyphs are SF Symbols,
    the Mac's own, standing where the desk's Phosphor ones stand. */
-enum Section: String, CaseIterable, Identifiable, Hashable {
+enum Pane: String, CaseIterable, Identifiable, Hashable {
   case overview, timesheet, projects, clients, invoices, reports, trash, account, settings
 
   var id: String { rawValue }
@@ -158,7 +158,7 @@ enum Section: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct AppTile: View {
-  var section: Section
+  var section: Pane
   var size: CGFloat = 20
 
   var body: some View {
