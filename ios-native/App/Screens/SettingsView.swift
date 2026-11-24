@@ -529,14 +529,19 @@ private struct WallpaperSettings: View {
           let on = walls.current.id == w.id
           Button { withAnimation(.smooth) { desk.pickWallpaper(w.id) } } label: {
             VStack(spacing: 8) {
-              ZStack {
-                w.ground
-                if let img = walls.preview(w) {
-                  Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)
+              /* a screen-shaped preview: the picture fills it from its
+                 overlay, so its own size never widens the cell */
+              Color.clear
+                .aspectRatio(0.62, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .background(w.ground)
+                .overlay {
+                  if let img = walls.preview(w) {
+                    Image(uiImage: img).resizable().scaledToFill()
+                  }
                 }
-              }
-              .frame(height: 220)
-              .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
               .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                   .strokeBorder(on ? Color.primary : .clear, lineWidth: 3)

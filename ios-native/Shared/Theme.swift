@@ -23,6 +23,9 @@ enum Brand {
   /* the ink every control takes: black in the light, white in the dark,
      as the desk's primary buttons are black pills */
   static let ink = Color.primary
+  /* black by day, white by night, as a fill; and the words on it */
+  static let inkSolid = Color(light: 0x111111, dark: 0xF4F4F4)
+  static let inkReversed = Color(light: 0xFFFFFF, dark: 0x111111)
 }
 
 extension Color {

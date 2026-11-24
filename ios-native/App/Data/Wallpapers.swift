@@ -45,6 +45,84 @@ struct WallpaperInfo: Identifiable, Equatable {
   }
 }
 
+/* How light the picture is where the interface stands on it, in three
+   bands: the top (the title and greeting, on the sky), the middle (the
+   cards) and the foot (the timer strip, the tab bar and the shortcut
+   labels). Each is the relative luminance (0 black, 1 white) a quarter of
+   the band's pixels are darker than, so a busy patch of grass counts, not
+   only its average. Until the picture is measured, the measured top and foot
+   colours stand in. */
+nonisolated struct WallTone: Equatable, Sendable {
+  var top: Double
+  var middle: Double
+  var foot: Double
+
+  init(top: Double, middle: Double, foot: Double) {
+    self.top = top; self.middle = middle; self.foot = foot
+  }
+
+  init(_ w: WallpaperInfo) {
+    let t = Self.luminance(w.top), f = Self.luminance(w.foot)
+    self.init(top: t, middle: (t + f) / 2, foot: f)
+  }
+
+  static func luminance(_ hex: UInt32) -> Double {
+    luminance(Double((hex >> 16) & 0xFF), Double((hex >> 8) & 0xFF), Double(hex & 0xFF))
+  }
+
+  static func luminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
+    func lin(_ c: Double) -> Double { let v = c / 255; return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  }
+
+  /* How much paper (light) or night (dark) to lay over each band so the
+     ink there reads and the system's glass settles on one look: in light,
+     the foot is lifted to about 0.62, where black glyphs on the tab bar clear
+     12:1 and the glass stays light; in dark, it is brought down to 0.09,
+     where the glass turns dark and white glyphs clear 7:1; the top only to
+     0.2, where a large white title still clears 4:1, so the picture stays. A picture that
+     is already there gets nothing (misty mountains' pale foot, say). */
+  func veil(dark: Bool) -> (top: Double, middle: Double, foot: Double) {
+    func lift(_ l: Double, to t: Double) -> Double { min(0.62, max(0, (t - l) / max(0.001, 1 - l))) }
+    func dim(_ l: Double, to t: Double) -> Double { min(0.7, max(0.25, 1 - t / max(0.001, l))) }
+    return dark
+      ? (dim(top, to: 0.2), dim(middle, to: 0.18), dim(foot, to: 0.09))
+      : (lift(top, to: 0.40), lift(middle, to: 0.36), lift(foot, to: 0.62))
+  }
+
+  /* How frosted the cards are: more over a darker or busier middle. */
+  func cardTint(dark: Bool) -> Double {
+    dark ? 0.36 : min(0.72, max(0.55, 0.72 - middle * 0.4))
+  }
+
+  /* The three bands of a small copy of the picture, as the phone crops it
+     (the desk's focus, 62% across) or the tablet (centred). */
+  static func measure(_ cg: CGImage, focus: Double) -> WallTone? {
+    let w = cg.width, h = cg.height
+    guard w > 0, h > 0, let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                            space: CGColorSpaceCreateDeviceRGB(),
+                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+          let data = ctx.data else { return nil }
+    ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+    let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+    /* a portrait screen's share of a landscape picture, around the focus */
+    let span = min(w, max(1, Int(Double(h) * 0.5)))
+    let x0 = max(0, min(w - span, Int(Double(w) * focus) - span / 2))
+    func band(_ from: Double, _ to: Double) -> Double {
+      var ls: [Double] = []
+      for y in Int(Double(h) * from)..<max(Int(Double(h) * from) + 1, Int(Double(h) * to)) {
+        for x in x0..<(x0 + span) {
+          let i = (y * w + x) * 4
+          ls.append(luminance(Double(px[i]), Double(px[i + 1]), Double(px[i + 2])))
+        }
+      }
+      ls.sort()
+      return ls.isEmpty ? 0.5 : ls[ls.count / 4]
+    }
+    return WallTone(top: band(0, 0.3), middle: band(0.3, 0.65), foot: band(0.72, 1))
+  }
+}
+
 /* The wallpaper this device shows, and the pictures behind it. Only the one
    on screen is kept whole (a 4K picture is about 33 MB decoded); the
    previews are small and kept. */
@@ -57,6 +135,9 @@ final class Wallpapers {
   private(set) var image: UIImage?
   private(set) var previews: [String: UIImage] = [:]
   private(set) var shownID: String?
+  /* how light the one on screen is (WallTone), measured once per picture */
+  private(set) var tone: WallTone = WallTone(WallpaperInfo.named(Vault.defaults.string(forKey: key)))
+  private var tones: [String: WallTone] = [:]
   private var loading: String?
   /* a pick on its way to the server, which a refresh reading the old one
      meanwhile must not undo */
@@ -67,6 +148,7 @@ final class Wallpapers {
      flashing the colours behind it. */
   func prepare() {
     let want = current
+    measure(want)
     /* The first one is there from the first frame, as it always was: the
        picture is only read here and decoded as it is drawn. */
     if image == nil, loading == nil, let url = want.url, let img = UIImage(contentsOfFile: url.path) {
@@ -97,6 +179,25 @@ final class Wallpapers {
   }
 
   func preview(_ w: WallpaperInfo) -> UIImage? { previews[w.id] }
+
+  /* The bands of the one on screen: its stand-in at once, the picture's own
+     once a small copy is read (off the main thread, once per picture). */
+  private func measure(_ w: WallpaperInfo) {
+    if let known = tones[w.id] { if tone != known { withAnimation(.smooth) { tone = known } }; return }
+    if tone != WallTone(w) { withAnimation(.smooth) { tone = WallTone(w) } }
+    let focus = UIDeviceShim.isPad ? 0.5 : 0.62
+    Task {
+      guard let small = await Self.thumbnail(w.url, side: 160)?.cgImage,
+            let measured = await Self.bands(small, focus: focus) else { return }
+      self.tones[w.id] = measured
+      guard self.current.id == w.id else { return }
+      withAnimation(.smooth) { self.tone = measured }
+    }
+  }
+
+  @concurrent private static func bands(_ cg: CGImage, focus: Double) async -> WallTone? {
+    WallTone.measure(cg, focus: focus)
+  }
 
   func loadPreviews() {
     for w in WallpaperInfo.all where previews[w.id] == nil {
