@@ -650,6 +650,17 @@ shows only when `GOOGLE_SIGNIN=on` in Vercel (`api/config.js`; the dev server tu
 keeps an app with a logo in "Testing", where only listed test users get through, until it has
 verified it. The privacy policy's "Signing in with Google" section is what Google's reviewers read.
 
+**Continue with Apple on the desk and the Mac (November 2026).** Apple's own sign-in page, not a native
+sheet: Apple allows Sign in with Apple in a Mac app only through the App Store, so a Developer ID app cannot
+(a Developer ID profile simply leaves the entitlement out). The page uses the Services ID `app.involets.web`
+(grouped with `com.airlystudio.involets`, so a person's Apple id is the same as on the iPhone) and posts back
+(`form_post`) to `https://www.involets.com/api/apple/return`, the only return address Apple accepts, which
+`vercel.json` rewrites to `api/config.js?apple=return`. That endpoint signs nobody in: it sends the token on
+to whoever opened the page, by the state's first letter (`d` the desk's `/app#apple:…`, `l` the dev server on
+localhost:4321, `m` the Mac's `involets://apple?…`), and the client calls `auth:signIn` with provider `apple`
+and the nonce it kept (Apple signed only its hash). `APPLE_SIGNIN=off` in Vercel hides the desk's button.
+A one-time code from the page is spent with the return address as `redirect_uri` (`convex/lib/apple.ts`).
+
 **Staff can delete an account** from the console (Users → a person → Delete…, owner and admin only):
 `admin.deleteUser` asks for the account's email typed back, ends every sign-in (`account.shutAccess`, shared
 with deleting your own), writes the audit log and schedules `account.purge`. The permanent owner and your

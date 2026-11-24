@@ -18,7 +18,7 @@ desk, a click away (the panel's Timesheet button, Open Your Desk, Help).
 | **Away** | Lid closed, screen locked or ten minutes without a key or a click, with a timer running: "The clock kept going while you were away for about 25 minutes", Keep it or Stop it at 2:14 PM. A strip, never a notification (the product promises no prompts about idle time). |
 | **Shortcuts** | ⌥⇧T anywhere (Carbon `RegisterEventHotKey`, no Accessibility needed): stop, or resume the last thing. While the app is in front: ⌘↩ Start or Stop, ⌘N Add Time, ⌘T Open Timesheet (on the desk), ⌘K Show the Panel, ⌘, Settings, and the Timer menu's Start ▸. |
 | **Settings (⌘,)** | General: Open at login (`SMAppService`; only from Applications, and it says so), Show in the Dock (off by default; switches at once), Start and stop with ⌥⇧T, Show the running time in the menu bar. Updates: the version, Check Now or Update, check and install automatically. Account: who this Mac is signed in as, Sign Out of This Mac, or Connect / Sign In. |
-| **Signing in** | In the panel. **Connect This Mac** opens the desk's connect page (`/connect?target=mac&nonce=…`), where you are signed in already; it hands this Mac a code of its own down `involets://connect?session=…`, honoured only with a nonce this Mac made in the last ten minutes, once. Or **Sign In with Email** (then the six-digit code if the account asks), or **Continue with Google** (`ASWebAuthenticationSession`, back to `involets://auth`). Or **Continue with Apple** (Apple's own button and sheet; the identity token checked by the server, which accepts `com.involets.menubar` in `APPLE_CLIENTS`), shown only in a build that carries the entitlement (see below). A phone code link from the desk (`involets://connect?code=…`) is spent only after asking. |
+| **Signing in** | In the panel. **Connect This Mac** opens the desk's connect page (`/connect?target=mac&nonce=…`), where you are signed in already; it hands this Mac a code of its own down `involets://connect?session=…`, honoured only with a nonce this Mac made in the last ten minutes, once. Or **Sign In with Email** (then the six-digit code if the account asks), or **Continue with Google** (`ASWebAuthenticationSession`, back to `involets://auth`). Or **Continue with Apple** (Apple's sign-in page in the same kind of sheet, back to `involets://apple`; see below). A phone code link from the desk (`involets://connect?code=…`) is spent only after asking. |
 
 ## How it is built
 
@@ -89,38 +89,19 @@ a local deployment needs `SITE_URL`, `JWT_PRIVATE_KEY` and `JWKS` set.
 
 ## Sign in with Apple
 
-A restricted entitlement: outside the App Store, macOS lets an app use it only
-with a **Developer ID provisioning profile** for `com.involets.menubar` that
-carries the capability, embedded in the app, and entitlements that match it.
-`build.sh` embeds `signing/Involets_Developer_ID.provisionprofile` (or
-`PROFILE=…`) and signs the app with `com.apple.application-identifier`,
-`com.apple.developer.team-identifier` and `com.apple.developer.applesignin`.
-Without the file it signs the app as before, and the app does not show the
-button (`AppModel.canSignInWithApple` reads its own entitlement), because an
-app that claims the entitlement without a profile does not open at all. An
-expired profile stops the build.
-
-The App ID `com.involets.menubar` has the capability (Xcode registered it on
-24 November 2026). The Developer ID profile itself can only be made by the
-account holder (the App Store Connect key's Developer role cannot): in
-Certificates, Identifiers & Profiles → Profiles → +, **Developer ID** under
-Distribution, App ID `com.involets.menubar`, the certificate Developer ID
-Application: Abu Mohammad Faisal, named `Involets Mac Developer ID`; download
-it to `macos-native/signing/Involets_Developer_ID.provisionprofile` and commit
-it (a profile holds no secret). Renew it before it expires, with the Developer
-ID certificate (February 2027).
-
-So that Apple's token endpoint accepts the Mac's sign-ins too (the server
-spends the one-time code for a refresh token it revokes when an account is
-deleted), the Mac App ID's Sign in with Apple configuration should be grouped
-with the iPhone app's primary App ID (`com.airlystudio.involets`), whose key is
-`APPLE_SIGNIN_KEY`. Until it is, signing in works and only that token is not
-kept (`convex/apple.ts` logs it).
-
-A local test with Xcode's development profile (this Mac is on it):
-`PROFILE=<the Mac Team Provisioning Profile> SIGN_IDENTITY="Apple Development: …" ./build.sh`.
-Delete the keychain item such a build makes (`com.involets.menubar.session`)
-before running the Developer ID build again, or macOS asks to share it.
+Apple does not let a Developer ID Mac app use Sign in with Apple itself (the
+entitlement is App Store only on macOS; a Developer ID profile for
+`com.involets.menubar` simply leaves it out, which was found on 24 November
+2026). So the panel's **Continue with Apple** opens Apple's own sign-in page in
+an `ASWebAuthenticationSession`, as the desk does: Services ID
+`app.involets.web` (grouped with the iPhone app's `com.airlystudio.involets`),
+`response_mode=form_post` to `https://www.involets.com/api/apple/return`
+(`api/config.js`), which sends the answer on to `involets://apple?…` because the
+state starts with `m.`. The app checks the state, then signs in with the
+identity token and the nonce it kept (`Client.appleSignIn`, provider `apple`).
+No provisioning profile or entitlement is needed. Apple only returns to
+www.involets.com, so even a Debug build goes through production's return
+address; the token is then spent on whichever backend the build talks to.
 
 ## Releasing
 
@@ -167,7 +148,6 @@ Never publish a feed or a build made with `UPDATE_BASE` or `VERSION_OVERRIDE`.
 
 ## What is not done
 
-- Sign in with Apple needs the Developer ID profile in `signing/` (above); until then the release build does not offer it.
 - Not published: `public/downloads/` still serves `macos/`'s app.
 - Macs below macOS 26 need the two-item appcast (above) before this ships.
 - Not verified here: the Google round trip (it needs the production client),

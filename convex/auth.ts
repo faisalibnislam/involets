@@ -27,6 +27,10 @@
  *   against Apple's keys in convex/lib/apple.ts, and an address Apple has
  *   verified opens the account that has it, as Google's does. A person who
  *   hides their address arrives with a private relay one and a new account.
+ *   Since November 2026 the desk and the Mac app sign in with Apple too,
+ *   through Apple's own page (Services ID app.involets.web): it posts back to
+ *   /api/apple/return, which hands the token to the client that opened it,
+ *   and that client sends it here the same way, with its own nonce.
  *
  * SESSIONS LAST. Convex Auth ends every session after thirty days, active or
  * not, which is the "the Mac app signs me out" complaint on a timer. A sign-

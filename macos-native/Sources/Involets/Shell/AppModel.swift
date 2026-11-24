@@ -246,6 +246,15 @@ final class AppModel {
     do { url = try await Client.shared.googleStart() } catch {
       return (error as? APIError)?.message ?? "Google sign-in is not available right now. Use your email and password instead."
     }
+    guard let callback = await webSignIn(url),
+          let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value
+    else { return nil }
+    return await handle(await Client.shared.googleFinish(code: code))
+  }
+
+  /* A sign-in page in the system's sheet, until it sends the browser to an
+     involets:// address (nil when the person closed it). */
+  func webSignIn(_ url: URL) async -> URL? {
     let callback: URL? = await withCheckedContinuation { (c: CheckedContinuation<URL?, Never>) in
       let s = ASWebAuthenticationSession(url: url, callback: .customScheme("involets")) { url, _ in
         c.resume(returning: url)
@@ -256,56 +265,61 @@ final class AppModel {
       if !s.start() { c.resume(returning: nil) }
     }
     webSession = nil
-    guard let callback,
-          let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value
-    else { return nil }
-    return await handle(await Client.shared.googleFinish(code: code))
+    return callback
   }
 }
 
 extension AppModel {
-  // MARK: - Sign in with Apple
+  // MARK: - Continue with Apple
 
-  /* Only a build signed with the entitlement can ask Apple: a Developer ID
-     build with its provisioning profile embedded (build.sh). A build without
-     one (a local build, or no profile yet) does not show the button rather
-     than show one that cannot work. */
-  static let canSignInWithApple: Bool = {
-    guard let task = SecTaskCreateFromSelf(nil) else { return false }
-    return SecTaskCopyValueForEntitlement(task, "com.apple.developer.applesignin" as CFString, nil) != nil
-  }()
+  /* Apple's own sign-in page, as the desk opens it: a Developer ID Mac app
+     may not use Sign in with Apple itself (it is App Store only on macOS).
+     The page posts back to www.involets.com/api/apple/return, the only
+     address Apple accepts, which sends it on to involets://apple because the
+     state starts with "m." (api/config.js). The state must be this one, and
+     the identity token is spent with the nonce kept here: Apple signed only
+     its hash (convex/lib/apple.ts). Nil when signed in or closed. */
+  func apple() async -> String? {
+    busy = true; defer { busy = false }
+    let nonce = Self.appleNonce()
+    let state = "m." + Self.randomHex(16)
+    var c = URLComponents(string: "https://appleid.apple.com/auth/authorize")!
+    c.queryItems = [
+      URLQueryItem(name: "client_id", value: "app.involets.web"),
+      URLQueryItem(name: "redirect_uri", value: "https://www.involets.com/api/apple/return"),
+      URLQueryItem(name: "response_type", value: "code id_token"),
+      URLQueryItem(name: "response_mode", value: "form_post"),
+      URLQueryItem(name: "scope", value: "name email"),
+      URLQueryItem(name: "state", value: state),
+      URLQueryItem(name: "nonce", value: nonce.hashed),
+    ]
+    guard let url = c.url, let callback = await webSignIn(url) else { return nil }
+    let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    let value = { (name: String) in items.first(where: { $0.name == name })?.value }
+    guard callback.host == "apple", value("s") == state else {
+      return "Signing in with Apple did not finish. Try again."
+    }
+    if let e = value("e") { return e == "user_cancelled_authorize" ? nil : "Signing in with Apple did not finish. Try again." }
+    guard let token = value("t"), !token.isEmpty else { return "Signing in with Apple did not finish. Try again." }
+    return await handle(await Client.shared.appleSignIn(identityToken: token, nonce: nonce.raw, code: value("c"), name: value("n")))
+  }
 
   /* A fresh nonce for one request: Apple signs its hash into the identity
      token, and the server checks it against this. */
   static func appleNonce() -> (raw: String, hashed: String) {
-    var bytes = [UInt8](repeating: 0, count: 32)
-    _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-    let raw = bytes.map { String(format: "%02x", $0) }.joined()
+    let raw = randomHex(32)
     let hashed = SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
     return (raw, hashed)
   }
 
-  /* Apple's answer, as the button hands it back. Nil when signed in, or
-     when the person closed Apple's sheet; otherwise what to show. */
-  func apple(_ result: Result<ASAuthorization, Error>, nonce: String) async -> String? {
-    switch result {
-    case .failure(let e):
-      if (e as? ASAuthorizationError)?.code == .canceled { return nil }
-      return "Signing in with Apple did not work. Try again."
-    case .success(let auth):
-      guard let credential = auth.credential as? ASAuthorizationAppleIDCredential,
-            let tokenData = credential.identityToken, let token = String(data: tokenData, encoding: .utf8) else {
-        return "Signing in with Apple did not work. Try again."
-      }
-      let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
-      let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }
-      busy = true; defer { busy = false }
-      return await handle(await Client.shared.appleSignIn(identityToken: token, nonce: nonce, code: code, name: name))
-    }
+  static func randomHex(_ count: Int) -> String {
+    var bytes = [UInt8](repeating: 0, count: count)
+    _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    return bytes.map { String(format: "%02x", $0) }.joined()
   }
 }
 
-/* Where the Google sheet hangs: the panel's window, or any. */
+/* Where the Google and Apple sheets hang: the panel's window, or any. */
 final class WindowAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
   nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
     MainActor.assumeIsolated { NSApp.keyWindow ?? NSApp.windows.first ?? NSWindow() }

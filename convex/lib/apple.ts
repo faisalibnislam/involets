@@ -1,10 +1,11 @@
 /* Sign in with Apple, on the server.
  *
- * The iPhone app shows Apple's own sheet and gets back an identity token: a
+ * The iPhone app shows Apple's own sheet, and the desk and the Mac app open
+ * Apple's sign-in page; either way the client gets back an identity token: a
  * JWT Apple signs, naming the person (`sub`, stable for this team) and, when
  * they shared it, their address (the real one, or a private relay address
  * that forwards to it). It is checked here against Apple's published keys:
- * the issuer, the audience (this app's bundle id), the expiry, and the nonce
+ * the issuer, the audience (one of APPLE_CLIENTS), the expiry, and the nonce
  * the app made for this one sign-in, so a token seen once cannot be replayed.
  *
  * Apple also hands over a one-time authorization code. Spent with a client
@@ -17,15 +18,22 @@
 import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from "jose";
 
 export const APPLE_TEAM = "7K32QQ2FX8";
-/* The iPhone and iPad app, by bundle id: app.involets.Involets since the
-   rebuild of November 2026, and com.airlystudio.involets before it, kept
-   while any phone still runs that build. A token names the one it was made
-   for (`aud`), and that one is the client id its refresh token is spent and
-   revoked with. A web Services ID would be another entry. The Mac menu bar
-   app (macos-native/, com.involets.menubar) signs in with Apple too since
-   November 2026; Apple's user id is the team's, so the same person reaches
-   the same account from either. */
-export const APPLE_CLIENTS = ["app.involets.Involets", "com.airlystudio.involets", "com.involets.menubar"];
+/* Who a token may be made for (`aud`), and so the client id its refresh
+   token is spent and revoked with:
+   - the iPhone and iPad app, by bundle id: app.involets.Involets since the
+     rebuild of November 2026, and com.airlystudio.involets before it (the
+     App Store record's, which the shipping app kept);
+   - APPLE_WEB, the Services ID behind Apple's own sign-in page, which the
+     desk and the Mac menu bar app open (November 2026). Apple does not let a
+     Developer ID Mac app use Sign in with Apple itself, so the Mac goes
+     through the page like the desk. It is grouped with the iPhone app's App
+     ID, and Apple's user id is the team's, so the same person reaches the
+     same account from any of them. */
+export const APPLE_WEB = "app.involets.web";
+/* Where Apple's page posts back (api/config.js, ?apple=return). A code from
+   the page is spent with this same address. */
+export const APPLE_WEB_RETURN = "https://www.involets.com/api/apple/return";
+export const APPLE_CLIENTS = ["app.involets.Involets", "com.airlystudio.involets", APPLE_WEB];
 /* What a stored token with no client was made for: the app before the rebuild. */
 export const APPLE_CLIENT_BEFORE = "com.airlystudio.involets";
 const ISSUER = "https://appleid.apple.com";
@@ -78,7 +86,13 @@ export async function refreshTokenFor(code: string, client: string): Promise<str
   const res = await fetch(ISSUER + "/auth/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: client, client_secret: secret, code, grant_type: "authorization_code" }),
+    body: new URLSearchParams({
+      client_id: client,
+      client_secret: secret,
+      code,
+      grant_type: "authorization_code",
+      ...(client === APPLE_WEB ? { redirect_uri: APPLE_WEB_RETURN } : {}),
+    }),
   });
   const body = (await res.json().catch(() => ({}))) as { refresh_token?: string; error?: string };
   if (!res.ok || !body.refresh_token) throw new Error("apple token " + res.status + " " + (body.error ?? ""));

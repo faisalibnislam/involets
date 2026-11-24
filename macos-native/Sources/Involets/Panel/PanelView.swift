@@ -1,5 +1,4 @@
 import SwiftUI
-import AuthenticationServices
 
 /* The menu bar panel: what you open a menu bar timer to find out — is it
  * running, on what, and for how long — in the largest type on the panel,
@@ -45,13 +44,11 @@ struct PanelRoot: View {
 
 /* Signed out: Connect this Mac (the desk's connect page, where you are
    signed in already, hands this Mac a code of its own: nothing to type), or
-   email and password here, Sign in with Apple (a build with its profile
-   only), or Continue with Google. Creating an account and
+   email and password here, Continue with Apple (Apple's sign-in page),
+   or Continue with Google. Creating an account and
    resetting a password stay on the site, where the confirmation email is. */
 struct PanelSignIn: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.colorScheme) private var scheme
-  @State private var appleNonce = ""
   @State private var withEmail = false
   @State private var email = ""
   @State private var password = ""
@@ -90,21 +87,10 @@ struct PanelSignIn: View {
         }
         .controlSize(.large)
       }
-      if AppModel.canSignInWithApple {
-        SignInWithAppleButton(.continue) { request in
-          let n = AppModel.appleNonce()
-          appleNonce = n.raw
-          request.requestedScopes = [.fullName, .email]
-          request.nonce = n.hashed
-        } onCompletion: { result in
-          error = nil
-          Task { error = await model.apple(result, nonce: appleNonce) }
-        }
-        .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-        .frame(height: 32)
-        .clipShape(.capsule)
-        .disabled(model.busy)
+      Button { error = nil; Task { error = await model.apple() } } label: {
+        Label("Continue with Apple", systemImage: "apple.logo").frame(maxWidth: .infinity)
       }
+      .controlSize(.large).disabled(model.busy)
       Button { Task { error = await model.google() } } label: {
         Label("Continue with Google", systemImage: "globe").frame(maxWidth: .infinity)
       }
