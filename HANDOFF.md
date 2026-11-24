@@ -188,6 +188,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-24 — Branch sync: every branch checked against `main`. The screenshot tests from `claude/festive-tharp-cff423` are merged into `claude/android-native-732823` (PR #310), where 15 unit tests and 24 screenshot checks pass; every other branch is merged or superseded. Not pushed yet.
 - 2026-11-24 — Native Android app: Compose Preview Screenshot Tests (24 references, four form factors) and a preview seam in `AppState` (`live`, a pretend `DeskBackend`); production unchanged.
 - 2026-11-24 — Native Android app made adaptive (android-skills:adaptive): no configChanges, saved state, pane-sized grids, draggable divider, scroll-hiding bars, tooltips, more shortcuts.
 - 2026-11-24 — Merged #311 (Continue with Apple; Convex deployed by Actions, production live) and #312 (native iPhone/iPad polish; ships with the next TestFlight build). Neither is released.
