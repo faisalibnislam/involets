@@ -38,6 +38,21 @@ Island with Stop, a Control Center control (also for the Action button), Siri an
 Shortcuts (Start timer on a project, Stop, Time today), and Spotlight for projects,
 clients and invoices.
 
+## Standing on the wallpaper
+
+Today is the one screen on the wallpaper, and every picture differs, so the app
+measures the one on screen (`WallTone` in `App/Data/Wallpapers.swift`): how light
+its top, middle and foot are where the phone or tablet shows them, counting the
+darker quarter of each band so busy grass counts. From that it lays a veil
+over the picture (`WallpaperBackground`): paper by day, night by night, most at
+the foot, so the timer strip and the tab bar settle on one look with clear
+glyphs; a pale picture gets none. The cards are Liquid Glass frosted to match
+(`.paperGlass()`), their buttons plain filled ones (no glass in glass), and words
+straight on the picture carry a soft halo (`.onWallpaper()`). Clients, Reports,
+Trash and Settings are the desk's icons standing on the wallpaper, as a home
+screen shows apps, on iPhone and iPad alike; the avatar has no glass circle.
+A new wallpaper needs nothing extra: it is measured when it is first shown.
+
 ## How it is put together
 
 | Folder | What |

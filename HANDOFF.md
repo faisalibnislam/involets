@@ -128,7 +128,9 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 - A change to how the desk stores a record also changes `ios/App/Data/DeskStore.swift`; a timer change in `background.js` also changes `ios/Shared/Client.swift`. Note Android-relevant changes in commit messages.
 - Ask before every TestFlight/App Store upload. Never commit `NOTARIZE=0` output or an appcast built with `UPDATE_BASE`.
 
-## 9. Current state (as of 2026-11-19)
+## 9. Current state (as of 2026-11-24)
+
+**Continue with Apple (2026-11-24, branch `mac-apple-signin`, not pushed):** the desk's sign-in cards and the Mac app's panel open Apple's sign-in page (Services ID `app.involets.web`); `/api/apple/return` hands the token back to the desk or `involets://apple`, which signs in with provider `apple`. Tested locally up to Apple's page and back with a refused test token; a real Apple sign-in needs the deploy.
 
 **Native Android app (2026-11-23):** merged as #305; it adds `android-native/`, a Kotlin and Compose rewrite with the native iPhone app's scope, beside the untouched `android/`, plus an additive Convex provider `google-id` (`convex/lib/googleid.ts`). Lint and 15 unit tests pass; it was run on phone, tablet, foldable and desktop-size emulators against a local backend. Adaptive pass (2026-11-24, branch `claude/android-native-732823`): the activity is remade on every window change with forms, dialogs and navigation kept, pane-sized card grids, a draggable list-detail divider, bars that hide on scroll on phones, tooltips and Ctrl+S / F5 / Alt+Left; no screenshot tests yet. See `android-native/README.md`.
 
@@ -166,7 +168,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 7. Mac app handoff via `involets://` URL scheme could be replaced by a loopback listener (macos README) if the app is widely distributed.
 8. Android: the native rewrite is in `android-native/` (#305). Still to do: the owner creates an Android OAuth client in the Google project `involets` (package and SHA-1s in `android-native/README.md`) and builds with the web client id; wire `scripts/version.mjs` to `android-native/`; check the widgets, the recurring-draft notification and a real Chromebook; Play Console record later. Old `android/` stays paused.
 9. Housekeeping (ask first): prune merged `claude/*` branches, the old stash and finished worktrees.
-10. Native Mac app (`macos-native/`): owner to approve; then publish it in a release (README, "Releasing"). Before that, add a second appcast item so Macs below macOS 26 stay on the old app, and decide on Sign in with Apple (needs `com.involets.menubar` in `APPLE_CLIENTS` and a provisioning profile).
+10. Native Mac app (`macos-native/`): owner to approve; then publish it in a release (README, "Releasing"). Before that, add a second appcast item so Macs below macOS 26 stay on the old app, Continue with Apple (desk and Mac, through Apple's web page) is on branch `mac-apple-signin`: push and merge it when the owner asks, then try a real Apple sign-in on www.involets.com and in the Mac app. If people choose Hide My Email, register `involets.com` (the Resend sender) under Sign in with Apple → Email Communication in the developer portal, or mail to their relay address bounces.
 11. Remind the owner in January 2027 to renew the Developer ID certificates (expire 2027-02-01); the Mac DMG cannot be signed without them.
 
 ## 11. Gotchas
@@ -187,6 +189,9 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 ## 12. Change log
 
 - 2026-11-24 — Native Android app made adaptive (android-skills:adaptive): no configChanges, saved state, pane-sized grids, draggable divider, scroll-hiding bars, tooltips, more shortcuts.
+- 2026-11-24 — Native iPhone/iPad app polish on branch `ios-native-polish` (not pushed): the wallpaper is measured and veiled per band so the tab bar, timer strip and words read on any of the five; frosted cards with plain buttons inside; the shortcut icons stand free on the wallpaper (iPad too); the avatar has no glass; equal-height iPad cards; the wallpaper picker's overflowing previews fixed; a solid Sign in button. Checked on iPhone 18 Pro (light, dark, Bliss and Dreamy hills) and Involets iPad.
+- 2026-11-24 — Continue with Apple on the desk and in the Mac app, on branch `mac-apple-signin` (not pushed). Apple allows the native Mac entitlement only for App Store apps (a Developer ID profile, made in the portal, left it out), so both open Apple's web page: Services ID `app.involets.web` (registered, grouped with `com.airlystudio.involets`), back through `/api/apple/return` (`api/config.js`). The profile-embedding in `macos-native/build.sh` was taken out again. The unused Developer ID profile "Involets Mac Developer ID" exists in the portal and can be deleted.
+- 2026-11-24 — (Superseded) Sign in with Apple for the Mac app on branch `mac-apple-signin` (not pushed): the button, `build.sh` embeds a Developer ID profile from `macos-native/signing/`, and `convex/lib/apple.ts` accepts `com.involets.menubar`. Xcode registered the App ID `com.involets.menubar` with the capability. Waiting on the owner's Developer ID profile.
 - 2026-11-24 — Release 1.16.08 (big update): native iPhone/iPad app to TestFlight, native Mac app published with a legacy feed item for macOS 13–15, extension zip built, Android built but not uploaded anywhere.
 - 2026-11-23 — Merged the three native rewrites to `main`: iPhone and iPad (#306), Android (#305, with the Convex `google-id` provider, deployed) and Mac (#307). None released.
 - 2026-11-23 — Native iPhone/iPad app uploaded to TestFlight as 1.15.08 build 202611231617 (from `ios-native/`; it replaces the `ios/` build there), at the owner's request.

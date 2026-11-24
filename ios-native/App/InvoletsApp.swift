@@ -95,7 +95,7 @@ private struct TroubleBanner: View {
       Label(text, systemImage: "exclamationmark.circle.fill")
         .font(.subheadline)
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 20, style: .continuous))
+        .paperGlass(20)
         .padding(.horizontal, 16)
         .onTapGesture(perform: dismiss)
         .transition(.move(edge: .top).combined(with: .opacity))

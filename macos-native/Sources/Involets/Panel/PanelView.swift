@@ -44,7 +44,8 @@ struct PanelRoot: View {
 
 /* Signed out: Connect this Mac (the desk's connect page, where you are
    signed in already, hands this Mac a code of its own: nothing to type), or
-   email and password here, or Continue with Google. Creating an account and
+   email and password here, Continue with Apple (Apple's sign-in page),
+   or Continue with Google. Creating an account and
    resetting a password stay on the site, where the confirmation email is. */
 struct PanelSignIn: View {
   @Environment(AppModel.self) private var model
@@ -86,6 +87,10 @@ struct PanelSignIn: View {
         }
         .controlSize(.large)
       }
+      Button { error = nil; Task { error = await model.apple() } } label: {
+        Label("Continue with Apple", systemImage: "apple.logo").frame(maxWidth: .infinity)
+      }
+      .controlSize(.large).disabled(model.busy)
       Button { Task { error = await model.google() } } label: {
         Label("Continue with Google", systemImage: "globe").frame(maxWidth: .infinity)
       }

@@ -1,9 +1,11 @@
 import SwiftUI
 
-/* Today: the one screen that stands on the wallpaper. Glass cards over it:
+/* Today: the one screen that stands on the wallpaper. Frosted glass cards
+ * over it (paperGlass, as frosted as the picture asks):
  * what needs attention, the timer, the figures that matter this week, and
- * today's entries. Reports, Trash and Settings are one tap away here on
- * iPhone, where the tab bar has no room for them. */
+ * today's entries, then Clients, Reports, Trash and Settings as icons: on
+ * iPhone the tab bar has no room for them, and on iPad they are the same
+ * places as the sidebar's. */
 struct TodayView: View {
   @Environment(SessionModel.self) private var session
   @Environment(TimerModel.self) private var timer
@@ -17,15 +19,18 @@ struct TodayView: View {
         Text(greeting)
           .font(.title3.weight(.medium))
           .foregroundStyle(.primary)
+          .onWallpaper()
           .padding(.horizontal, 4)
 
         notices
 
         if width == .regular {
+          /* side by side, the same height */
           HStack(alignment: .top, spacing: 16) {
-            TimerCard().frame(maxWidth: .infinity)
+            TimerCard(fill: true).frame(maxWidth: .infinity)
             figures.frame(maxWidth: .infinity)
           }
+          .fixedSize(horizontal: false, vertical: true)
         } else {
           TimerCard()
           figures
@@ -33,7 +38,7 @@ struct TodayView: View {
 
         todayEntries
 
-        if width == .compact { shortcuts }
+        shortcuts
       }
       .padding(.horizontal, 16)
       .padding(.bottom, 24)
@@ -47,12 +52,17 @@ struct TodayView: View {
       if !timer.snapshot.teams.isEmpty {
         ToolbarItem(placement: .topBarLeading) { SpaceMenu() }
       }
+      /* the face on its own, as on the system's own home screens, not in
+         a glass circle */
       ToolbarItem(placement: .topBarTrailing) {
         Button { nav.showingAccount = true } label: {
-          AvatarView(who: session.who, size: 30)
+          AvatarView(who: session.who, size: 34)
+            .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Account and settings")
       }
+      .sharedBackgroundVisibility(.hidden)
     }
     .refreshable { await session.refresh() }
   }
@@ -98,8 +108,9 @@ struct TodayView: View {
         Figure(label: "Paid this month", value: desk.money(paidThisMonth))
       }
     }
+    .frame(maxHeight: .infinity, alignment: .top)
     .padding(20)
-    .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
+    .paperGlass(interactive: true)
     .onTapGesture { nav.show(.reports) }
     .accessibilityAddTraits(.isButton)
     .accessibilityHint("Opens Reports")
@@ -127,31 +138,69 @@ struct TodayView: View {
         }
       }
       .padding(20)
-      .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
+      .paperGlass()
     }
   }
 
+  /* Clients, Reports, Trash and Settings as the desk's own icons standing
+     on the wallpaper, labelled underneath, the way a home screen shows
+     apps: no glass around them (glass is for controls, and four panes of it
+     under the cards were glass on glass). */
   private var shortcuts: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-      shortcut(.clients) { nav.todayPath.append(.clientsList) }
-      shortcut(.reports) { nav.todayPath.append(.reports) }
-      shortcut(.trash) { nav.todayPath.append(.trash) }
-      shortcut(.settings) { nav.showingAccount = true }
+    let wide = width == .regular
+    return HStack(alignment: .top, spacing: wide ? 28 : 0) {
+      /* on iPad each is a tab of its own in the sidebar; on iPhone they open
+         here, over Today */
+      shortcut(.clients) { wide ? (nav.tab = .clients) : nav.todayPath.append(.clientsList) }
+      shortcut(.reports) { wide ? (nav.tab = .reports) : nav.todayPath.append(.reports) }
+      shortcut(.trash) { wide ? (nav.tab = .trash) : nav.todayPath.append(.trash) }
+      shortcut(.settings) { wide ? (nav.tab = .settings) : (nav.showingAccount = true) }
+      if wide { Spacer(minLength: 0) }
     }
+    .padding(.top, 8)
+    .padding(.horizontal, wide ? 8 : 0)
   }
 
   private func shortcut(_ s: AppSection, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      VStack(spacing: 8) {
-        AppTile(section: s, size: 44)
-        Text(s.title).font(.caption.weight(.medium)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+      VStack(spacing: 7) {
+        AppTile(section: s, size: 60)
+          .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+        Text(s.title)
+          .font(.footnote.weight(.medium))
+          .foregroundStyle(.primary)
+          .lineLimit(1).minimumScaleFactor(0.8)
+          .onWallpaper()
       }
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, 14)
+      .frame(maxWidth: width == .regular ? 84 : .infinity)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+    .buttonStyle(IconPress())
+    .accessibilityLabel(s.title)
+  }
+}
+
+/* Words standing straight on the picture: a soft halo of paper by day and
+   night by night, so a bright cloud or a dark hill under a letter does not
+   take it away. */
+struct OnWallpaper: ViewModifier {
+  @Environment(\.colorScheme) private var scheme
+  func body(content: Content) -> some View {
+    content.shadow(color: (scheme == .dark ? Color.black : Color.white).opacity(0.7), radius: 4)
+  }
+}
+
+extension View {
+  func onWallpaper() -> some View { modifier(OnWallpaper()) }
+}
+
+/* A home screen icon's press: it sinks a little and comes back. */
+struct IconPress: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .scaleEffect(configuration.isPressed ? 0.9 : 1)
+      .opacity(configuration.isPressed ? 0.85 : 1)
+      .animation(.snappy(duration: 0.18), value: configuration.isPressed)
   }
 }
 

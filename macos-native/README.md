@@ -18,7 +18,7 @@ desk, a click away (the panel's Timesheet button, Open Your Desk, Help).
 | **Away** | Lid closed, screen locked or ten minutes without a key or a click, with a timer running: "The clock kept going while you were away for about 25 minutes", Keep it or Stop it at 2:14 PM. A strip, never a notification (the product promises no prompts about idle time). |
 | **Shortcuts** | ⌥⇧T anywhere (Carbon `RegisterEventHotKey`, no Accessibility needed): stop, or resume the last thing. While the app is in front: ⌘↩ Start or Stop, ⌘N Add Time, ⌘T Open Timesheet (on the desk), ⌘K Show the Panel, ⌘, Settings, and the Timer menu's Start ▸. |
 | **Settings (⌘,)** | General: Open at login (`SMAppService`; only from Applications, and it says so), Show in the Dock (off by default; switches at once), Start and stop with ⌥⇧T, Show the running time in the menu bar. Updates: the version, Check Now or Update, check and install automatically. Account: who this Mac is signed in as, Sign Out of This Mac, or Connect / Sign In. |
-| **Signing in** | In the panel. **Connect This Mac** opens the desk's connect page (`/connect?target=mac&nonce=…`), where you are signed in already; it hands this Mac a code of its own down `involets://connect?session=…`, honoured only with a nonce this Mac made in the last ten minutes, once. Or **Sign In with Email** (then the six-digit code if the account asks), or **Continue with Google** (`ASWebAuthenticationSession`, back to `involets://auth`). A phone code link from the desk (`involets://connect?code=…`) is spent only after asking. Not here: Sign in with Apple (it needs `com.involets.menubar` in `APPLE_CLIENTS` and a provisioning profile). No server change was needed. |
+| **Signing in** | In the panel. **Connect This Mac** opens the desk's connect page (`/connect?target=mac&nonce=…`), where you are signed in already; it hands this Mac a code of its own down `involets://connect?session=…`, honoured only with a nonce this Mac made in the last ten minutes, once. Or **Sign In with Email** (then the six-digit code if the account asks), or **Continue with Google** (`ASWebAuthenticationSession`, back to `involets://auth`). Or **Continue with Apple** (Apple's sign-in page in the same kind of sheet, back to `involets://apple`; see below). A phone code link from the desk (`involets://connect?code=…`) is spent only after asking. |
 
 ## How it is built
 
@@ -87,6 +87,22 @@ and resume, files 30 minutes and deletes it, each read back from the server.
 On a local backend the sign-up code is printed in the `npx convex dev` log, and
 a local deployment needs `SITE_URL`, `JWT_PRIVATE_KEY` and `JWKS` set.
 
+## Sign in with Apple
+
+Apple does not let a Developer ID Mac app use Sign in with Apple itself (the
+entitlement is App Store only on macOS; a Developer ID profile for
+`com.involets.menubar` simply leaves it out, which was found on 24 November
+2026). So the panel's **Continue with Apple** opens Apple's own sign-in page in
+an `ASWebAuthenticationSession`, as the desk does: Services ID
+`app.involets.web` (grouped with the iPhone app's `com.airlystudio.involets`),
+`response_mode=form_post` to `https://www.involets.com/api/apple/return`
+(`api/config.js`), which sends the answer on to `involets://apple?…` because the
+state starts with `m.`. The app checks the state, then signs in with the
+identity token and the nonce it kept (`Client.appleSignIn`, provider `apple`).
+No provisioning profile or entitlement is needed. Apple only returns to
+www.involets.com, so even a Debug build goes through production's return
+address; the token is then spent on whichever backend the build talks to.
+
 ## Releasing
 
 ```bash
@@ -132,7 +148,6 @@ Never publish a feed or a build made with `UPDATE_BASE` or `VERSION_OVERRIDE`.
 
 ## What is not done
 
-- Sign in with Apple (above).
 - Not published: `public/downloads/` still serves `macos/`'s app.
 - Macs below macOS 26 need the two-item appcast (above) before this ships.
 - Not verified here: the Google round trip (it needs the production client),

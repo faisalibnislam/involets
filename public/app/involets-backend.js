@@ -41,6 +41,11 @@ window.IVDB = window.IVDB || {};
   /* Continue with Google: the verifier Convex Auth hands out when the trip to
      Google starts, kept for this tab until Google sends it back with a code. */
   var OAUTH_KEY = 'involet.oauth.v1';
+  /* Continue with Apple: the state and nonce this tab made when it opened
+     Apple's page, kept until /api/apple/return sends it back (#apple:…). */
+  var APPLE_KEY = 'involet.apple.v1';
+  var APPLE_WEB = 'app.involets.web';
+  var APPLE_RETURN = 'https://www.involets.com/api/apple/return';
 
   var cfg = null;
   var client = null;      // ConvexClient: live queries, mutations, actions
@@ -217,6 +222,14 @@ window.IVDB = window.IVDB || {};
     } catch (e) { return null; }
   }
 
+  /* Which desk Apple's page goes back to (api/config.js, APPLE_BACK). */
+  function appleTarget() {
+    var o = window.location.origin;
+    if (o === 'https://www.involets.com') return 'd';
+    if (o === 'http://localhost:4321') return 'l';
+    return '';
+  }
+
   /* ------------------------------------------------------------- boot --- */
 
   var ready = (async function boot() {
@@ -261,6 +274,39 @@ window.IVDB = window.IVDB || {};
           else window.IVDB.googleError = 'Signing in with Google did not finish. Try again.';
         } catch (e) {
           window.IVDB.googleError = said(e, 'Signing in with Google did not work. Try again.');
+        }
+      }
+    } catch (e) { /* no storage or no history: the card is shown as usual */ }
+
+    /* Back from Apple (auth.apple below): Apple's page posted to
+       /api/apple/return, which sent the browser here as /app#apple:… with
+       the identity token, the state this tab made and, the first time, the
+       name. The token is spent with the nonce this tab kept, before the desk
+       draws anything; it leaves the address bar either way. Errors share the
+       spot under the buttons with Google's. */
+    try {
+      var hash = window.location.hash || '';
+      if (hash.indexOf('#apple:') === 0) {
+        var ap = new URLSearchParams(hash.slice(7));
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        var kept = null;
+        try { kept = JSON.parse(window.sessionStorage.getItem(APPLE_KEY) || 'null'); } catch (e) { kept = null; }
+        try { window.sessionStorage.removeItem(APPLE_KEY); } catch (e) { /* nothing kept */ }
+        if (ap.get('e')) {
+          if (ap.get('e') !== 'user_cancelled_authorize') window.IVDB.googleError = 'Signing in with Apple did not finish. Try again.';
+        } else if (!kept || !kept.nonce || kept.state !== ap.get('s') || !ap.get('t')) {
+          window.IVDB.googleError = 'Signing in with Apple did not finish. Try again.';
+        } else {
+          var aparams = { identityToken: ap.get('t'), nonce: kept.nonce };
+          if (ap.get('c')) aparams.authorizationCode = ap.get('c');
+          if (ap.get('n')) aparams.name = ap.get('n');
+          try {
+            var a = await authHttp.action('auth:signIn', { provider: 'apple', params: aparams });
+            if (a && a.tokens) { writeTokens(a.tokens); tokens = a.tokens; }
+            else window.IVDB.googleError = 'Signing in with Apple did not finish. Try again.';
+          } catch (e) {
+            window.IVDB.googleError = said(e, 'Signing in with Apple did not work. Try again.');
+          }
         }
       }
     } catch (e) { /* no storage or no history: the card is shown as usual */ }
@@ -1272,11 +1318,41 @@ window.IVDB = window.IVDB || {};
       }
       window.location.assign(r.redirect);
     },
+    /* Continue with Apple, for signing in and for signing up alike: Apple's
+       own page, opened with a nonce and a state this tab keeps. The page
+       posts back to /api/apple/return (Apple accepts no other address), which
+       sends the browser to the desk that asked: www.involets.com, or this
+       Mac's dev server. Inside the home page's demo frame it takes the whole
+       window, because Apple's page refuses to be framed. */
+    apple: async function () {
+      var target = appleTarget();
+      if (!target) throw new Error('Apple sign-in is not available here. Use your email and password instead.');
+      var hex = function (buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); };
+      var nonce, state, hashed;
+      try {
+        nonce = hex(window.crypto.getRandomValues(new Uint8Array(32)));
+        state = target + '.' + hex(window.crypto.getRandomValues(new Uint8Array(16)));
+        hashed = hex(await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)));
+        window.sessionStorage.setItem(APPLE_KEY, JSON.stringify({ state: state, nonce: nonce }));
+      } catch (e) {
+        throw new Error('This browser is blocking what Apple sign-in needs. Use your email and password instead.');
+      }
+      var q = new URLSearchParams({
+        client_id: APPLE_WEB, redirect_uri: APPLE_RETURN, response_type: 'code id_token',
+        response_mode: 'form_post', scope: 'name email', state: state, nonce: hashed,
+      });
+      var top = window;
+      try { if (window.top !== window && window.top.location.origin === window.location.origin) top = window.top; } catch (e) { top = window; }
+      top.location.assign('https://appleid.apple.com/auth/authorize?' + q.toString().replace(/\+/g, '%20'));
+    },
+    /* Offered where Apple can send people back to: www.involets.com, and
+       the dev server on this Mac (api/config.js, APPLE_SIGNIN). */
+    appleOn: function () { return !!(cfg && cfg.apple && appleTarget()); },
     /* Whether to offer it at all (api/config.js, GOOGLE_SIGNIN). */
     googleOn: function () { return !!(cfg && cfg.google); },
     /* Whether the phone apps exist yet (api/config.js, PHONE_APPS). */
     phonesOn: function () { return !!(cfg && cfg.phones); },
-    /* What went wrong on the way back from Google, once. */
+    /* What went wrong on the way back from Google or Apple, once. */
     takeGoogleError: function () {
       var e = window.IVDB.googleError || '';
       window.IVDB.googleError = '';

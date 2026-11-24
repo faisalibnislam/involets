@@ -69,8 +69,12 @@ struct RunningTime: View {
   }
 }
 
-/* The timer on Today: a glass card over the wallpaper. */
+/* The timer on Today: a frosted glass card over the wallpaper. Its buttons
+   are plain filled and tinted ones, not glass: glass inside glass muddies
+   both. */
 struct TimerCard: View {
+  /* stretch to the height it is given (beside the figures on iPad) */
+  var fill = false
   @Environment(TimerModel.self) private var timer
   @Environment(DeskStore.self) private var desk
 
@@ -92,12 +96,13 @@ struct TimerCard: View {
           Button { timer.stop() } label: {
             Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity)
           }
-          .buttonStyle(.glassProminent)
+          .buttonStyle(.borderedProminent)
           .tint(Brand.red)
           Button { timer.sheet = timer.newDraft() } label: {
             Label("Add time", systemImage: "plus").frame(maxWidth: .infinity)
           }
-          .buttonStyle(.glass)
+          .buttonStyle(.bordered)
+          .tint(.primary)
         }
         .controlSize(.large)
       } else {
@@ -120,15 +125,17 @@ struct TimerCard: View {
             Button { timer.startLatest() } label: {
               Label("Start \(latest.name)", systemImage: "play.fill")
                 .lineLimit(1).frame(maxWidth: .infinity)
+                .foregroundStyle(Brand.inkReversed)
             }
-            .buttonStyle(.glassProminent)
-            .tint(.black)
+            .buttonStyle(.borderedProminent)
+            .tint(Brand.inkSolid)
           }
           Button { timer.sheet = timer.newDraft() } label: {
             Label(latestProject == nil ? "Start a timer" : "More", systemImage: latestProject == nil ? "play.fill" : "ellipsis")
               .frame(maxWidth: latestProject == nil ? .infinity : nil)
           }
-          .buttonStyle(.glass)
+          .buttonStyle(.bordered)
+          .tint(.primary)
           .disabled(timer.snapshot.trackable.isEmpty || desk.readOnly)
         }
         .controlSize(.large)
@@ -139,8 +146,9 @@ struct TimerCard: View {
           .font(.footnote).foregroundStyle(.secondary)
       }
     }
+    .frame(maxHeight: fill ? .infinity : nil, alignment: .top)
     .padding(20)
-    .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
+    .paperGlass()
     .animation(.smooth, value: timer.isRunning)
     .sensoryFeedback(.impact(weight: .medium), trigger: timer.isRunning)
   }
