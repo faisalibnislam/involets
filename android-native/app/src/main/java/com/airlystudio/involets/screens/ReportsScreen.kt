@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,8 @@ import com.airlystudio.involets.shell.LocalWide
 import com.airlystudio.involets.shell.Page
 import com.airlystudio.involets.shell.Screen
 import com.airlystudio.involets.ui.AppIcon
+import com.airlystudio.involets.ui.Saved
+import com.airlystudio.involets.ui.Tip
 import com.airlystudio.involets.ui.AppTile
 import com.airlystudio.involets.ui.CardBox
 import com.airlystudio.involets.ui.ChipRow
@@ -70,9 +73,9 @@ fun ReportsScreen() {
   val desk = app.desk
   val p = paper
   val wide = LocalWide.current
-  var period by remember { mutableStateOf("month") }
-  var anchor by remember { mutableStateOf(LocalDate.parse(app.timer.today)) }
-  var split by remember { mutableStateOf("project") }
+  var period by rememberSaveable { mutableStateOf("month") }
+  var anchor by rememberSaveable(stateSaver = Saved.date) { mutableStateOf(LocalDate.parse(app.timer.today)) }
+  var split by rememberSaveable { mutableStateOf("project") }
   val (from, to) = when (period) {
     "week" -> anchor.with(java.time.DayOfWeek.MONDAY).let { it to it.plusDays(6) }
     "quarter" -> anchor.withMonth(((anchor.monthValue - 1) / 3) * 3 + 1).withDayOfMonth(1).let { it to it.plusMonths(3).minusDays(1) }
@@ -113,8 +116,8 @@ fun ReportsScreen() {
     item {
       Row(verticalAlignment = Alignment.CenterVertically) {
         ChipRow(listOf("week" to "Week", "month" to "Month", "quarter" to "Quarter", "year" to "Year"), period, { period = it }, Modifier.weight(1f))
-        IconButton(onClick = { anchor = shift(anchor, period, -1) }, modifier = Modifier.semantics { contentDescription = "Earlier" }) { Glyph(R.drawable.ic_chevron_left) }
-        IconButton(onClick = { anchor = shift(anchor, period, 1) }, modifier = Modifier.semantics { contentDescription = "Later" }) { Glyph(R.drawable.ic_chevron_right) }
+        Tip("Earlier") { IconButton(onClick = { anchor = shift(anchor, period, -1) }, modifier = Modifier.semantics { contentDescription = "Earlier" }) { Glyph(R.drawable.ic_chevron_left) } }
+        Tip("Later") { IconButton(onClick = { anchor = shift(anchor, period, 1) }, modifier = Modifier.semantics { contentDescription = "Later" }) { Glyph(R.drawable.ic_chevron_right) } }
       }
     }
     if (!desk.loaded) { item { Loading() }; return@Page }
@@ -183,8 +186,8 @@ fun TrashScreen() {
   val app = LocalApp.current
   val desk = app.desk
   val p = paper
-  var purging by remember { mutableStateOf<TrashRow?>(null) }
-  var emptying by remember { mutableStateOf(false) }
+  var purging by rememberSaveable(stateSaver = Saved.trash) { mutableStateOf<TrashRow?>(null) }
+  var emptying by rememberSaveable { mutableStateOf(false) }
   val items = desk.trash.sortedByDescending { it.removedAt }
   Page("Trash", subtitle = if (desk.loaded) "${items.size} " + if (items.size == 1) "item" else "items" else null,
     actions = { if (items.isNotEmpty() && !desk.readOnly) PillButton("Empty", { emptying = true }, style = PillStyle.Quiet, icon = R.drawable.ic_trash_2) }) {
@@ -224,23 +227,14 @@ fun MoreScreen() {
   val apps = listOf(Screen.Top.Clients, Screen.Top.Reports, Screen.Top.Trash, Screen.Top.Account, Screen.Top.Settings)
   val desk = listOf(Triple(AppIcon.Brand, "Brand", "/app?app=brand"), Triple(AppIcon.Support, "Support", "/app?app=support"),
     Triple(AppIcon.Store, "App Store", "/app?store"), Triple(AppIcon.Search, "Search", "/app?app=search"))
-  Page("More") {
-    item {
-      LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.fillMaxWidth().height(250.dp), userScrollEnabled = false,
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        items(apps.size) { i ->
-          val t = apps[i]
-          Tile(t.icon, t.label) { app.nav.open(t) }
-        }
-      }
+  Page("More", cardWidth = 96.dp) {
+    cards(apps.size) { i ->
+      val t = apps[i]
+      Tile(t.icon, t.label) { app.nav.open(t) }
     }
     item { Text("On the desk", style = Type.section, color = p.ink) }
     item { Text("Brand, Support, the App Store and Search open the desk in your browser.", style = Type.body, color = p.muted) }
-    item {
-      LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.fillMaxWidth().height(130.dp), userScrollEnabled = false) {
-        items(desk.size) { i -> val (icon, label, path) = desk[i]; Tile(icon, label) { app.openDesk(path) } }
-      }
-    }
+    cards(desk.size) { i -> val (icon, label, path) = desk[i]; Tile(icon, label) { app.openDesk(path) } }
   }
 }
 

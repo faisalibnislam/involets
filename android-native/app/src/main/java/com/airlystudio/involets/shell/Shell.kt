@@ -36,8 +36,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -46,12 +50,17 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,13 +69,26 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -106,6 +128,7 @@ import com.airlystudio.involets.ui.Mark
 import com.airlystudio.involets.ui.MenuItem
 import com.airlystudio.involets.ui.MenuLine
 import com.airlystudio.involets.ui.PaperMenu
+import com.airlystudio.involets.ui.Tip
 import com.airlystudio.involets.ui.Type
 import com.airlystudio.involets.ui.paper
 import kotlinx.coroutines.delay
@@ -115,6 +138,10 @@ import kotlinx.coroutines.launch
    cards in a row or a grid). A Chromebook window or a foldable changes it
    while the app runs. */
 val LocalWide = compositionLocalOf { false }
+/* True while a list and its page can stand side by side (the same answer the
+   list-detail scenes get): then the first page beside its list needs no back
+   arrow, because the list is right there. */
+val LocalTwoPane = compositionLocalOf { false }
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalShared = compositionLocalOf<SharedTransitionScope?> { null }
 
@@ -135,7 +162,11 @@ private fun Main() {
   val app = LocalApp.current
   val nav = app.nav
   val p = paper
-  val width = LocalConfiguration.current.screenWidthDp
+  /* the window's own width, not the screen's: a Chromebook window, split
+     screen and a foldable's half all count as what they are */
+  val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value }
+  val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
+  val twoPane = directive.maxHorizontalPartitions > 1
   val layout = when {
     width < 600 -> NavigationSuiteType.NavigationBar
     width < 1240 -> NavigationSuiteType.NavigationRail
@@ -147,7 +178,7 @@ private fun Main() {
 
   /* the first look, and whenever something outside the app changed the timer */
   LaunchedEffect(Unit) {
-    app.refresh()
+    app.look()
     Live.changes.collect { app.timer.refresh(); app.desk.load() }
   }
   /* the running clock moves once a second while it is on screen */
@@ -158,6 +189,21 @@ private fun Main() {
   AskForNotifications()
 
   BackHandler(enabled = nav.stack.size == 1 && nav.top != Screen.Top.Overview) { nav.open(Screen.Top.Overview) }
+
+  /* On a phone the bars step aside while you read down a list and come back
+     the moment you scroll up (or open another app). A rail or a drawer stays. */
+  val suite = rememberNavigationSuiteScaffoldState()
+  var isNavBarVisible by rememberSaveable { mutableStateOf(true) }
+  LaunchedEffect(nav.top, nav.stack.size) { isNavBarVisible = true }
+  LaunchedEffect(isNavBarVisible, compact) { if (isNavBarVisible || !compact) suite.show() else suite.hide() }
+  val hideOnScroll = remember {
+    object : NestedScrollConnection {
+      override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (consumed.y < -6f) isNavBarVisible = false else if (consumed.y > 6f) isNavBarVisible = true
+        return Offset.Zero
+      }
+    }
+  }
 
   val itemColors = NavigationSuiteDefaults.itemColors(
     navigationBarItemColors = NavigationBarItemDefaults.colors(indicatorColor = p.blue, selectedIconColor = Color.Black,
@@ -171,6 +217,7 @@ private fun Main() {
   Box(Modifier.fillMaxSize().background(p.page)) {
     NavigationSuiteScaffold(
       layoutType = layout,
+      state = suite,
       containerColor = p.page,
       navigationSuiteColors = NavigationSuiteDefaults.colors(
         navigationBarContainerColor = p.card, navigationRailContainerColor = p.page, navigationDrawerContainerColor = p.page,
@@ -188,18 +235,32 @@ private fun Main() {
         }
       },
     ) {
-      CompositionLocalProvider(LocalWide provides (width >= 840)) {
-        Box(Modifier.fillMaxSize()) {
+      CompositionLocalProvider(LocalWide provides (width >= 840), LocalTwoPane provides twoPane) {
+        Box(Modifier.fillMaxSize().then(if (compact) Modifier.nestedScroll(hideOnScroll) else Modifier)) {
           /* the chosen wallpaper, behind Overview only */
           if (nav.top == Screen.Top.Overview && nav.stack.size == 1) {
             AssetImage(app.wallpaper.path, Modifier.fillMaxSize(), width = 1600)
           }
           Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            TopStrip(compact)
+            AnimatedVisibility(!compact || isNavBarVisible, enter = fadeIn() + androidx.compose.animation.expandVertically(),
+              exit = fadeOut() + androidx.compose.animation.shrinkVertically()) { TopStrip(compact) }
             Notices()
             SharedTransitionLayout(Modifier.weight(1f)) {
               CompositionLocalProvider(LocalShared provides this) {
-                val strategy = rememberListDetailSceneStrategy<Screen>()
+                /* the line between a list and its page moves: drag it (the
+                   cursor says so) to give either side more room */
+                val strategy = rememberListDetailSceneStrategy<Screen>(
+                  directive = directive,
+                  paneExpansionDragHandle = { state ->
+                    val interaction = remember { MutableInteractionSource() }
+                    VerticalDragHandle(
+                      modifier = Modifier
+                        .paneExpansionDraggable(state, LocalMinimumInteractiveComponentSize.current, interaction)
+                        .pointerHoverIcon(PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)),
+                      interactionSource = interaction,
+                    )
+                  },
+                )
                 NavDisplay(
                   backStack = nav.stack,
                   onBack = { nav.back() },
@@ -218,7 +279,11 @@ private fun Main() {
 
   app.entry?.let { draft ->
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = { app.entry = null }, sheetState = sheet, containerColor = p.card, shape = Corner.sheet) {
+    /* Escape closes it, wherever the keyboard is inside it (its own window) */
+    ModalBottomSheet(onDismissRequest = { app.entry = null }, sheetState = sheet, containerColor = p.card, shape = Corner.sheet,
+      modifier = Modifier.onPreviewKeyEvent { e ->
+        if (e.key == Key.Escape && e.type == KeyEventType.KeyDown) { app.entry = null; true } else false
+      }) {
       EntrySheet(draft) { app.entry = null }
     }
   }
@@ -267,8 +332,11 @@ private fun Placeholder(key: Screen) {
 }
 
 /* The keyboard, on a Chromebook or a tablet's: the apps by number, the timer,
-   new things, refresh and back. Called by MainActivity before anything else
-   sees the key, so it works whether or not something has focus. */
+   new things, save and refresh. Called by MainActivity with Ctrl or Meta and
+   a key nothing focused wanted, so it works whether or not something has
+   focus. Back is Alt+Left and refresh F5 as well (MainActivity.onKeyDown);
+   Escape only closes what is open over the screen (a menu, a dialog, the
+   time editor), as Android's own windows do. */
 fun shortcut(app: AppState, e: android.view.KeyEvent): Boolean {
   if (e.action != android.view.KeyEvent.ACTION_DOWN || e.repeatCount > 0) return false
   if (app.session.phase != com.airlystudio.involets.model.SessionModel.Phase.Ready) return false
@@ -287,6 +355,7 @@ fun shortcut(app: AppState, e: android.view.KeyEvent): Boolean {
     }
     android.view.KeyEvent.KEYCODE_T -> { app.entry = EntryDraft(day = app.timer.today); return true }
     android.view.KeyEvent.KEYCODE_R -> { app.launch { app.refresh() }; return true }
+    android.view.KeyEvent.KEYCODE_S -> return com.airlystudio.involets.ui.SaveKey.fire()
     android.view.KeyEvent.KEYCODE_N -> {
       when (app.nav.top) {
         Screen.Top.Invoices -> app.nav.push(Screen.NewInvoice(null))
@@ -329,8 +398,10 @@ private fun TopStrip(compact: Boolean) {
           Spacer(Modifier.width(8.dp))
         }
         Text(clockText(app.timer.runningSeconds), style = Type.item, color = p.onPrimary)
-        IconButton(onClick = { scope.launch { app.timer.stop() } }, modifier = Modifier.size(36.dp).semantics { contentDescription = "Stop the timer" }) {
-          Glyph(R.drawable.ic_square, size = 15.dp, tint = p.onPrimary)
+        Tip("Stop the timer (Ctrl+Shift+Space)") {
+          IconButton(onClick = { scope.launch { app.timer.stop() } }, modifier = Modifier.size(36.dp).semantics { contentDescription = "Stop the timer" }) {
+            Glyph(R.drawable.ic_square, size = 15.dp, tint = p.onPrimary)
+          }
         }
       }
     }
@@ -453,7 +524,11 @@ private fun AskForNotifications() {
 }
 
 /* A screen's frame: its title (and a back arrow on a page), its actions, and
-   a scrolling column held to a readable width on a wide window. */
+   a scrolling grid held to a readable width on a wide window. Most of what a
+   screen puts in it spans the whole width (`item`, `items`); `cards` are laid
+   out as many across as fit at `cardWidth` or more, so a phone shows one
+   column, an open foldable two and a desktop window three, and a list beside
+   its page measures its own pane rather than the window. */
 @Composable
 fun Page(
   title: String,
@@ -461,23 +536,32 @@ fun Page(
   subtitle: String? = null,
   back: Boolean = false,
   maxWidth: Dp = 980.dp,
+  cardWidth: Dp = 340.dp,
   onWall: Boolean = false,
   actions: @Composable () -> Unit = {},
-  content: LazyListScope.() -> Unit,
+  content: PageScope.() -> Unit,
 ) {
   val app = LocalApp.current
   val p = paper
+  /* the first page beside its list (two panes) needs no back arrow */
+  val first = app.nav.stack.size == 2 && (app.nav.stack[0] as? Screen.Top)?.hasDetail == true
+  val showBack = back && !(LocalTwoPane.current && first)
   Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    LazyColumn(
-      Modifier.widthIn(max = maxWidth).fillMaxSize(),
+    LazyVerticalGrid(
+      columns = GridCells.Adaptive(cardWidth),
+      modifier = Modifier.widthIn(max = maxWidth).fillMaxSize(),
       contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      item(key = "head") {
+      val scope = PageScope(this)
+      scope.item(key = "head") {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-          if (back) {
-            IconButton(onClick = { app.nav.back() }, modifier = Modifier.semantics { contentDescription = "Back" }) {
-              Glyph(R.drawable.ic_arrow_left, size = 22.dp, tint = if (onWall) Color.White else p.ink)
+          if (showBack) {
+            Tip("Back") {
+              IconButton(onClick = { app.nav.back() }, modifier = Modifier.semantics { contentDescription = "Back" }) {
+                Glyph(R.drawable.ic_arrow_left, size = 22.dp, tint = if (onWall) Color.White else p.ink)
+              }
             }
           }
           Column(Modifier.weight(1f)) {
@@ -487,8 +571,19 @@ fun Page(
           Row(verticalAlignment = Alignment.CenterVertically) { actions() }
         }
       }
-      content()
+      scope.content()
     }
   }
 }
 
+/* What a Page holds: full-width rows, and cards that flow into columns. */
+class PageScope internal constructor(private val grid: LazyGridScope) {
+  fun item(key: Any? = null, content: @Composable LazyGridItemScope.() -> Unit) =
+    grid.item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)
+
+  fun items(count: Int, key: ((Int) -> Any)? = null, content: @Composable LazyGridItemScope.(Int) -> Unit) =
+    grid.items(count, key = key, span = { GridItemSpan(maxLineSpan) }, itemContent = content)
+
+  fun cards(count: Int, key: ((Int) -> Any)? = null, content: @Composable LazyGridItemScope.(Int) -> Unit) =
+    grid.items(count, key = key, itemContent = content)
+}

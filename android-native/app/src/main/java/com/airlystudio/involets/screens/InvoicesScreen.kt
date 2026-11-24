@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,8 @@ import com.airlystudio.involets.shell.LocalApp
 import com.airlystudio.involets.shell.Page
 import com.airlystudio.involets.shell.Screen
 import com.airlystudio.involets.ui.Banner
+import com.airlystudio.involets.ui.Saved
+import com.airlystudio.involets.ui.saveKeys
 import com.airlystudio.involets.ui.CardBox
 import com.airlystudio.involets.ui.ChipRow
 import com.airlystudio.involets.ui.ConfirmDialog
@@ -86,8 +89,8 @@ fun InvoicesScreen() {
   val app = LocalApp.current
   val desk = app.desk
   val p = paper
-  var status by remember { mutableStateOf("all") }
-  var clientPick by remember(desk.space) { mutableStateOf(Vault.invoiceClient[desk.space] ?: ALL) }
+  var status by rememberSaveable { mutableStateOf("all") }
+  var clientPick by rememberSaveable(desk.space) { mutableStateOf(Vault.invoiceClient[desk.space] ?: ALL) }
   var choosing by remember { mutableStateOf(false) }
   val open = (app.nav.page as? Screen.Invoice)?.id
   val archivedTab = status == "archived"
@@ -160,7 +163,7 @@ private fun invoiceMenu(inv: InvoiceRow): List<MenuItem> {
   val desk = app.desk
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
-  var asking by remember { mutableStateOf<String?>(null) }
+  var asking by rememberSaveable { mutableStateOf<String?>(null) }
   asking?.let { what ->
     if (what == "rollback") ConfirmDialog("Roll back ${inv.id}?", "The time it bills goes back to unbilled, the project gets its value back, and the invoice goes to the trash.",
       "Roll back", onConfirm = { desk.rollback(inv.id); app.nav.open(Screen.Top.Invoices); app.say("Rolled back", "Undo") { desk.trash.firstOrNull()?.let(desk::restore) } },
@@ -206,9 +209,9 @@ fun InvoiceScreen(id: String) {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val inv = desk.invoice(id)
-  var dateFor by remember { mutableStateOf<String?>(null) }
-  var line by remember { mutableStateOf<Pair<Int, InvoiceLine>?>(null) }
-  var notes by remember(id) { mutableStateOf(inv?.notes ?: "") }
+  var dateFor by rememberSaveable { mutableStateOf<String?>(null) }
+  var line by rememberSaveable(stateSaver = Saved.line) { mutableStateOf<Pair<Int, InvoiceLine>?>(null) }
+  var notes by rememberSaveable(id) { mutableStateOf(inv?.notes ?: "") }
   var choosingContact by remember { mutableStateOf(false) }
   if (inv == null) {
     Page("Invoice", back = true) { item { if (desk.loaded) EmptyState(R.drawable.ic_receipt_text, "This invoice is gone", "It may have been deleted or rolled back on another device.") else Loading() } }
@@ -334,18 +337,18 @@ private fun SumRow(label: String, value: String, strong: Boolean = false) {
 @Composable
 private fun LineEditor(l: InvoiceLine, isNew: Boolean, onDelete: () -> Unit, onSave: (InvoiceLine) -> Unit, onClose: () -> Unit) {
   val p = paper
-  var description by remember { mutableStateOf(l.description) }
-  var detail by remember { mutableStateOf(l.detail) }
-  var hours by remember { mutableStateOf(l.quantity ?: "") }
-  var rate by remember { mutableStateOf(l.rate?.let { Money.plain(it) } ?: "") }
-  var amount by remember { mutableStateOf(if (l.amount != 0.0) Money.plain(l.amount) else "") }
+  var description by rememberSaveable { mutableStateOf(l.description) }
+  var detail by rememberSaveable { mutableStateOf(l.detail) }
+  var hours by rememberSaveable { mutableStateOf(l.quantity ?: "") }
+  var rate by rememberSaveable { mutableStateOf(l.rate?.let { Money.plain(it) } ?: "") }
+  var amount by rememberSaveable { mutableStateOf(if (l.amount != 0.0) Money.plain(l.amount) else "") }
   val byHours = hours.toDoubleOrNull() != null && rate.isNotEmpty()
   val total = if (byHours) (hours.toDoubleOrNull() ?: 0.0) * Money.parse(rate) else Money.parse(amount)
   AlertDialog(
     onDismissRequest = onClose, shape = Corner.sheet, containerColor = p.card,
     title = { Text(if (isNew) "Add a line" else "Edit line", style = Type.section, color = p.ink) },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Column(Modifier.saveKeys(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PaperField(description, { description = it }, "Description")
         PaperField(detail, { detail = it }, "Detail")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -361,7 +364,7 @@ private fun LineEditor(l: InvoiceLine, isNew: Boolean, onDelete: () -> Unit, onS
       PillButton("Save", {
         onSave(InvoiceLine(description.trim(), detail.trim(), if (byHours) "%.2f".format(java.util.Locale.US, hours.toDouble()) else null,
           if (byHours) Money.parse(rate) else null, total))
-      }, style = PillStyle.Primary, enabled = description.isNotBlank())
+      }, style = PillStyle.Primary, enabled = description.isNotBlank(), saveKey = true)
     },
     dismissButton = { PillButton("Cancel", onClose, style = PillStyle.Quiet) },
   )
@@ -378,17 +381,17 @@ fun NewInvoiceScreen(project: String?) {
   val desk = app.desk
   val p = paper
   val candidates = desk.activeProjects.filter { it.model != "recurring" && desk.unbilledValue(it) > 0 && desk.inScope(it) }
-  var pid by remember { mutableStateOf(project?.takeIf { id -> candidates.any { it.id == id } } ?: candidates.firstOrNull()?.id) }
+  var pid by rememberSaveable { mutableStateOf(project?.takeIf { id -> candidates.any { it.id == id } } ?: candidates.firstOrNull()?.id) }
   val pr = desk.project(pid)
   var choosing by remember { mutableStateOf(false) }
   val entries = pr?.let { desk.unbilledEntries(it) } ?: emptyList()
-  var picked by remember(pid) { mutableStateOf(entries.map { it.id }.toSet()) }
-  var detail by remember { mutableStateOf(true) }
-  var tax by remember { mutableStateOf(desk.business.taxRate > 0) }
-  var amount by remember(pid) { mutableStateOf(pr?.let { Money.plain(desk.unbilledValue(it)) } ?: "") }
-  var number by remember { mutableStateOf(desk.nextNumber()) }
+  var picked by rememberSaveable(pid, stateSaver = Saved.ids) { mutableStateOf(entries.map { it.id }.toSet()) }
+  var detail by rememberSaveable { mutableStateOf(true) }
+  var tax by rememberSaveable { mutableStateOf(desk.business.taxRate > 0) }
+  var amount by rememberSaveable(pid) { mutableStateOf(pr?.let { Money.plain(desk.unbilledValue(it)) } ?: "") }
+  var number by rememberSaveable { mutableStateOf(desk.nextNumber()) }
   val today = app.timer.today
-  var notes by remember { mutableStateOf("") }
+  var notes by rememberSaveable { mutableStateOf("") }
   val due = Clock.shift(today, DeskStore.days(desk.business.paymentTerms).toLong())
   val code = desk.client(pr?.clientId)?.currency ?: desk.business.code
   val taken = desk.invoices.any { it.id == number.trim() }

@@ -41,9 +41,19 @@ class AppState(private val context: Context) {
   fun say(text: String, action: String? = null, onAction: (() -> Unit)? = null) { toast = Toast(text, action, onAction) }
   fun dismissToast() { toast = null }
 
+  /* The window made again (a resize, a fold, a turn) asks for a look as well;
+     one look every few seconds is enough. A refresh asked for is never held. */
+  private var lastLook = 0L
+  suspend fun look() {
+    val now = System.currentTimeMillis()
+    if (now - lastLook < 5_000) return
+    refresh()
+  }
+
   /* The desk's records and the timer, read again; then everything outside the
      app follows. */
   suspend fun refresh() {
+    lastLook = System.currentTimeMillis()
     timer.refresh()
     desk.refresh()
     adoptWallpaper()

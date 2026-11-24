@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +59,8 @@ import com.airlystudio.involets.shell.NewThing
 import com.airlystudio.involets.shell.Page
 import com.airlystudio.involets.shell.Screen
 import com.airlystudio.involets.ui.Avatar
+import com.airlystudio.involets.ui.Saved
+import com.airlystudio.involets.ui.saveKeys
 import com.airlystudio.involets.ui.CardBox
 import com.airlystudio.involets.ui.ChipRow
 import com.airlystudio.involets.ui.ConfirmDialog
@@ -96,16 +99,14 @@ fun Modifier.sharedKey(key: String): Modifier {
 fun ProjectsScreen() {
   val app = LocalApp.current
   val desk = app.desk
-  var archived by remember { mutableStateOf(false) }
-  var editing by remember { mutableStateOf<ProjectRow?>(null) }
+  var archived by rememberSaveable { mutableStateOf(false) }
+  var editing by rememberSaveable(stateSaver = Saved.project) { mutableStateOf<ProjectRow?>(null) }
   LaunchedEffect(NewThing.asked) { if (NewThing.asked == Screen.Top.Projects) { NewThing.asked = null; if (!desk.readOnly) editing = desk.newProject() } }
   val all = desk.liveProjects.filter { desk.isArchived(it) == archived }
   val shown = all.filter { desk.inScope(it) }.sortedBy { it.name.lowercase() }
   val open = (app.nav.page as? Screen.Project)?.id
 
-  /* two columns of cards only when this pane itself is wide, not just the window */
-  androidx.compose.foundation.layout.BoxWithConstraints {
-  val columns = if (maxWidth >= 760.dp) 2 else 1
+  /* the cards flow into as many columns as this pane (not the window) holds */
   Page(
     title = "Projects",
     subtitle = if (desk.loaded) "${shown.size} " + (if (archived) "archived" else "active") else null,
@@ -126,13 +127,7 @@ fun ProjectsScreen() {
           if (archived || desk.readOnly) null else "New project") { editing = desk.newProject() }
       }
     }
-    items(shown.chunked(columns).size) { i ->
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (pr in shown.chunked(columns)[i]) ProjectCard(pr, pr.id == open, Modifier.weight(1f)) { editing = it }
-        repeat(columns - shown.chunked(columns)[i].size) { Spacer(Modifier.weight(1f)) }
-      }
-    }
-  }
+    cards(shown.size, key = { shown[it].id }) { i -> val pr = shown[i]; ProjectCard(pr, pr.id == open, Modifier.fillMaxWidth()) { editing = it } }
   }
   editing?.let { ProjectEditor(it) { editing = null } }
 }
@@ -175,7 +170,7 @@ fun everyWord(every: String, days: Double?) = when (every) { "week" -> "week"; "
 private fun projectMenu(pr: ProjectRow, edit: (ProjectRow) -> Unit): List<MenuItem> {
   val app = LocalApp.current
   val desk = app.desk
-  var asking by remember { mutableStateOf(false) }
+  var asking by rememberSaveable { mutableStateOf(false) }
   if (asking) ConfirmDialog("Move ${pr.name} to the trash?", "It leaves your lists and figures with its time and invoices. You can put it back from the Trash.",
     "Move to trash", onConfirm = {
       desk.deleteProject(pr); app.nav.back(); app.say("Moved to the trash", "Undo") { desk.trash.firstOrNull()?.let(desk::restore) }
@@ -201,7 +196,7 @@ fun ProjectScreen(id: String) {
   val p = paper
   val wide = LocalWide.current
   val pr = desk.project(id)
-  var editing by remember { mutableStateOf<ProjectRow?>(null) }
+  var editing by rememberSaveable(stateSaver = Saved.project) { mutableStateOf<ProjectRow?>(null) }
   if (pr == null) {
     Page("Project", back = true) { item { if (desk.loaded) EmptyState(R.drawable.ic_folder, "This project is gone", "It may have been moved to the trash on another device.") else Loading() } }
     return
@@ -275,7 +270,7 @@ private fun ScheduleCard(pr: ProjectRow) {
   val scope = rememberCoroutineScope()
   val s = desk.schedule(pr.id)
   var busy by remember { mutableStateOf(false) }
-  var error by remember { mutableStateOf<String?>(null) }
+  var error by rememberSaveable { mutableStateOf<String?>(null) }
   fun run(path: String, done: String) {
     scope.launch { busy = true; error = desk.mutate(path, jobj("project" to jstr(pr.id))); busy = false; if (error == null) app.say(done) }
   }
@@ -319,22 +314,22 @@ fun ProjectEditor(start: ProjectRow, close: () -> Unit) {
   val p = paper
   val scope = rememberCoroutineScope()
   val isNew = desk.project(start.id) == null
-  var name by remember { mutableStateOf(start.name) }
-  var client by remember { mutableStateOf(start.clientId) }
-  var tint by remember { mutableStateOf(Tint.of(start.tint).id) }
-  var model by remember { mutableStateOf(start.model) }
-  var rate by remember { mutableStateOf(if (start.rate > 0) Money.plain(start.rate) else "") }
-  var price by remember { mutableStateOf(if (start.price > 0) Money.plain(start.price) else "") }
-  var owner by remember { mutableStateOf(start.owner) }
+  var name by rememberSaveable { mutableStateOf(start.name) }
+  var client by rememberSaveable { mutableStateOf(start.clientId) }
+  var tint by rememberSaveable { mutableStateOf(Tint.of(start.tint).id) }
+  var model by rememberSaveable { mutableStateOf(start.model) }
+  var rate by rememberSaveable { mutableStateOf(if (start.rate > 0) Money.plain(start.rate) else "") }
+  var price by rememberSaveable { mutableStateOf(if (start.price > 0) Money.plain(start.price) else "") }
+  var owner by rememberSaveable { mutableStateOf(start.owner) }
   val sched = desk.schedule(start.id)
-  var amount by remember { mutableStateOf(sched?.amount?.let { Money.plain(it) } ?: "") }
-  var every by remember { mutableStateOf(sched?.every ?: "month") }
-  var days by remember { mutableStateOf(sched?.days?.toInt()?.toString() ?: "30") }
-  var from by remember { mutableStateOf(sched?.start ?: app.timer.today) }
-  var line by remember { mutableStateOf(sched?.line ?: "") }
+  var amount by rememberSaveable { mutableStateOf(sched?.amount?.let { Money.plain(it) } ?: "") }
+  var every by rememberSaveable { mutableStateOf(sched?.every ?: "month") }
+  var days by rememberSaveable { mutableStateOf(sched?.days?.toInt()?.toString() ?: "30") }
+  var from by rememberSaveable { mutableStateOf(sched?.start ?: app.timer.today) }
+  var line by rememberSaveable { mutableStateOf(sched?.line ?: "") }
   var choosingClient by remember { mutableStateOf(false) }
   var choosingOwner by remember { mutableStateOf(false) }
-  var error by remember { mutableStateOf<String?>(null) }
+  var error by rememberSaveable { mutableStateOf<String?>(null) }
   var busy by remember { mutableStateOf(false) }
 
   AlertDialog(
@@ -343,7 +338,7 @@ fun ProjectEditor(start: ProjectRow, close: () -> Unit) {
     containerColor = p.card,
     title = { Text(if (isNew) "New project" else "Edit project", style = Type.section, color = p.ink) },
     text = {
-      Column(Modifier.verticalScroll(rememberScrollState()).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Column(Modifier.saveKeys().verticalScroll(rememberScrollState()).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PaperField(name, { name = it }, "Name", placeholder = "Website refresh")
         Box {
           PillButton(desk.client(client)?.name ?: "No client", { choosingClient = true }, Modifier.fillMaxWidth(), icon = R.drawable.ic_users)
@@ -399,7 +394,7 @@ fun ProjectEditor(start: ProjectRow, close: () -> Unit) {
           close()
           if (isNew) app.nav.push(Screen.Project(row.id), Screen.Top.Projects)
         }
-      }, style = PillStyle.Primary, busy = busy, enabled = name.isNotBlank() && !desk.readOnly && (model != "recurring" || Money.parse(amount) > 0))
+      }, style = PillStyle.Primary, busy = busy, enabled = name.isNotBlank() && !desk.readOnly && (model != "recurring" || Money.parse(amount) > 0), saveKey = true)
     },
     dismissButton = { PillButton("Cancel", close, style = PillStyle.Quiet) },
   )

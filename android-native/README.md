@@ -47,12 +47,34 @@ with the account.
   600dp (Overview, Timesheet, Projects, Invoices, More), a rail to 1240dp, a
   drawer above. Inside it, Navigation 3 with Material's list-detail scenes:
   Projects, Clients, Invoices and Settings show their page beside the list when
-  the window is wide enough, and cover it on a phone. Back is predictive. A
-  project's name carries from its card to its page as a shared element.
-- **Chromebooks and keyboards:** resizable windows, hover states, right-click
-  menus on every card and row (the same items as a long press and "⋯"), and
-  shortcuts: Ctrl+1…8 and Ctrl+, for the apps, Ctrl+Shift+Space start or stop,
-  Ctrl+T add time, Ctrl+N new, Ctrl+R refresh, Esc back (Meta+/ lists them).
+  the window is wide enough, and cover it on a phone; the line between them
+  drags (a resize cursor over it) to give either side more room, and the first
+  page beside its list has no back arrow. Back is predictive. A project's name
+  carries from its card to its page as a shared element.
+- **Columns follow the pane, not the window.** Every screen is a `Page`, a lazy
+  grid: rows span it, and cards (projects, clients, the More tiles) flow into
+  as many columns as fit at their `cardWidth`, so a list beside its page and a
+  list alone lay themselves out differently.
+- **On a phone the bars step aside** while you scroll down (the navigation bar
+  and the strip with the space switcher and the timer) and come back on the
+  first scroll up or when another app opens. The rail and the drawer stay.
+- **Nothing is lost when the window changes.** The activity has no
+  `configChanges`: a resize, a fold, a turn or a dark-mode switch makes it
+  again. `AppState` lives for the process, so where you are and the records
+  stay; every form and open dialog keeps what was typed (`rememberSaveable`,
+  with `ui/Saved.kt` writing records down as their own JSON); and the
+  navigation is saved with the activity, so a process Android ended in the
+  background comes back on the same page. Menus close (their anchor moved),
+  passwords are never written into saved state, and a refresh asked for by a
+  remade window waits five seconds after the last (`AppState.look`).
+- **Chromebooks and keyboards:** resizable windows, hover states, tooltips on
+  every control that is only a glyph (`Tip`), right-click menus on every card
+  and row (the same items as a long press and "⋯"), and shortcuts: Ctrl+1…8
+  and Ctrl+, for the apps, Ctrl+Shift+Space start or stop, Ctrl+T add time,
+  Ctrl+N new, Ctrl+S save the open form (`saveKey`), Ctrl+R or F5 refresh,
+  Alt+Left back, Escape closes a menu, a dialog or the time editor (Meta+/
+  lists them). Cursors stay the arrow everywhere but the divider: the
+  project's one-arrow rule outranks Android's pointing hand.
 - **The look** is the desk's, not dynamic colour: the palette and the one blue
   from `public/app/skin.css`, red only for overdue and destructive acts, Inter
   and Inter Tight, pills, the desk's drawn app tiles. Light and dark follow the
@@ -197,4 +219,9 @@ been uploaded.
   seen on the API 36 emulator image; check on an Android 16 QPR device.
 - The "desktop" emulator is a large-screen Android image with a desktop-size
   display, not ChromeOS; try it on a real Chromebook before Play.
-- No UI tests yet.
+- No UI tests or screenshot tests yet. Compose Preview Screenshot Testing
+  (`com.android.compose.screenshot` 0.0.1-alpha16 on AGP 9.4, or the AGP test
+  suites from 9.5) needs `AppState` to be made without the Keystore and the
+  network first: a preview fixture with a seeded `DeskStore`.
+- No tabletop (half-folded) layout: nothing here is media, a camera or a call,
+  which is what the posture is for.

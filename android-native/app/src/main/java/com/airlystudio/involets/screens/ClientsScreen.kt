@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import com.airlystudio.involets.shell.NewThing
 import com.airlystudio.involets.shell.Page
 import com.airlystudio.involets.shell.Screen
 import com.airlystudio.involets.ui.CardBox
+import com.airlystudio.involets.ui.Saved
+import com.airlystudio.involets.ui.saveKeys
 import com.airlystudio.involets.ui.ChipRow
 import com.airlystudio.involets.ui.ConfirmDialog
 import com.airlystudio.involets.ui.Corner
@@ -90,8 +93,8 @@ fun ClientsScreen() {
   val desk = app.desk
   val p = paper
   val wide = LocalWide.current
-  var archived by remember { mutableStateOf(false) }
-  var editing by remember { mutableStateOf<ClientRow?>(null) }
+  var archived by rememberSaveable { mutableStateOf(false) }
+  var editing by rememberSaveable(stateSaver = Saved.client) { mutableStateOf<ClientRow?>(null) }
   LaunchedEffect(NewThing.asked) { if (NewThing.asked == Screen.Top.Clients) { NewThing.asked = null; if (!desk.readOnly) editing = desk.newClient() } }
   val all = desk.clients.filter { it.isArchived == archived }
   val shown = all.filter { desk.inScope(it) }.sortedBy { it.name.lowercase() }
@@ -123,8 +126,8 @@ fun ClientsScreen() {
       EmptyState(R.drawable.ic_users, "No clients yet", "A client is who you bill: their name, contact and address go on every invoice.",
         if (desk.readOnly) null else "New client") { editing = desk.newClient() }
     }
-    items(shown.size, key = { shown[it].id }) { i -> ClientCard(shown[i], shown[i].id == open) { editing = it } }
-    if (!archived) item { NoClientCard(open == NO_CLIENT) }
+    cards(shown.size, key = { shown[it].id }) { i -> ClientCard(shown[i], shown[i].id == open) { editing = it } }
+    if (!archived) cards(1, key = { NO_CLIENT }) { NoClientCard(open == NO_CLIENT) }
   }
   editing?.let { ClientEditor(it) { editing = null } }
 }
@@ -211,7 +214,7 @@ fun ClientScreen(id: String) {
   val desk = app.desk
   val p = paper
   val wide = LocalWide.current
-  var editing by remember { mutableStateOf<ClientRow?>(null) }
+  var editing by rememberSaveable(stateSaver = Saved.client) { mutableStateOf<ClientRow?>(null) }
   val none = id == NO_CLIENT
   val c = if (none) null else desk.client(id)
   if (!none && c == null) {
@@ -289,9 +292,9 @@ fun ClientEditor(start: ClientRow, close: () -> Unit) {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val isNew = desk.client(start.id) == null
-  var c by remember { mutableStateOf(start) }
-  var asking by remember { mutableStateOf(false) }
-  var error by remember { mutableStateOf<String?>(null) }
+  var c by rememberSaveable(stateSaver = Saved.clientDraft) { mutableStateOf(start) }
+  var asking by rememberSaveable { mutableStateOf(false) }
+  var error by rememberSaveable { mutableStateOf<String?>(null) }
   val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
     uri ?: return@rememberLauncherForActivityResult
     scope.launch { Pictures.square(context, uri)?.let { c = c.copy(logo = it) } ?: run { error = "That picture would not open. Choose another." } }
@@ -302,7 +305,7 @@ fun ClientEditor(start: ClientRow, close: () -> Unit) {
     containerColor = p.card,
     title = { Text(if (isNew) "New client" else "Edit client", style = Type.section, color = p.ink) },
     text = {
-      Column(Modifier.verticalScroll(rememberScrollState()).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Column(Modifier.saveKeys().verticalScroll(rememberScrollState()).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           Mark(c.name.ifEmpty { "?" }, c.logo, 56.dp, shape = Corner.inner)
           Spacer(Modifier.width(12.dp))
@@ -326,7 +329,7 @@ fun ClientEditor(start: ClientRow, close: () -> Unit) {
         app.say(if (isNew) "Client created" else "Saved")
         close()
         if (isNew) app.nav.push(Screen.Client(row.id), Screen.Top.Clients)
-      }, style = PillStyle.Primary, enabled = c.name.isNotBlank() && !desk.readOnly)
+      }, style = PillStyle.Primary, enabled = c.name.isNotBlank() && !desk.readOnly, saveKey = true)
     },
     dismissButton = { PillButton("Cancel", close, style = PillStyle.Quiet) },
   )
