@@ -664,30 +664,31 @@ export const ARTICLES = [
     slug: 'use-the-mac-app', topic: 'apps',
     title: 'Install and use the Mac app',
     summary: 'Put the timer in your Mac menu bar, connect it to your desk, and keep it open while you work.',
-    keywords: 'mac app macos menu bar install dmg applications connect shortcut option shift t pin idle away settings',
+    keywords: 'mac app macos menu bar install dmg applications connect sign in shortcut option shift t pin idle away settings macos 26 older mac',
     meta: 'Install the Involets Mac app, connect it to your desk without a password, and use the timer from your menu bar: start, stop, add time and see the week.',
     body: `
-<p>The Mac app puts the same timer in your menu bar, with the running time beside your clock. It runs on macOS 13 Ventura or later, on Apple silicon and Intel Macs.</p>
+<p>The Mac app puts the same timer in your menu bar, with the running time beside your clock. It runs on macOS 26 or later, on Apple silicon and Intel Macs. On macOS 13 to 15, the previous version from the <a href="/mac">Mac app page</a> still works.</p>
 <h2>Install it</h2>
 <ol>
   <li>Download <strong>Involets.dmg</strong> from the <a href="/mac">Mac app page</a>, or from ${path('your picture', 'Download for Mac')} on the desk.</li>
   <li>Open it and drag Involets onto the Applications folder beside it.</li>
   <li>Open Involets from Applications. Its mark appears in the menu bar.</li>
 </ol>
-<h2>Connect it</h2>
-<p>Click the mark and press ${ui('Connect')}. Your browser opens your desk, which hands the Mac the session you already have, so there is no password to type. If you are not signed in to the desk, sign in there first.</p>
+<h2>Sign in</h2>
+<p>Click the mark. Choose ${ui('Connect This Mac')} and your browser opens your desk, which signs the Mac in with no password to type; or sign in with your email and password, or continue with Google. If you used an earlier Involets for Mac, the new one is already signed in.</p>
 <h2>Use it</h2>
 <ul>
-  <li>Click the mark for the panel: the week, the day's entries, play to pick one up again and stop to end it. It is the same panel as the Chrome extension's.</li>
-  <li>Press ${ui('Add time')} to start a timer or file time you have already worked. Leave the time empty to start the clock.</li>
-  <li>Right-click the mark to see today's projects and switch between them.</li>
-  <li>Choose ${ui('Keep the panel open')} from your name in the panel to keep it in a small window above your work.</li>
-  <li>If your Mac sat idle or locked while the clock ran, the panel asks whether to keep that time or stop the clock when you left.</li>
+  <li>Click the mark for the panel: the running clock with Stop, or today's total with Start on what you did last; then the day, the week and the day's entries, each with Start or Stop.</li>
+  <li>Press ${ui('Add Time')} to start a timer or file time you have already worked. Leave the length empty to start the clock.</li>
+  <li>Right-click the mark to start a project, switch to another or stop the clock.</li>
+  <li>Drag the panel away from the menu bar to keep it open in a small window above your work.</li>
+  <li>If your Mac sat idle, asleep or locked while the clock ran, the panel asks whether to keep that time or stop the clock when you left.</li>
+  <li>Press <kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> in any app to stop the clock, or start again on what you did last.</li>
 </ul>
 <h2>Settings</h2>
-<p>Choose ${ui('Settings')} from your name in the panel. You can open Involets at login, hide it from the Dock, start and stop the timer with <kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> from any app, and choose whether the running time shows in the menu bar. ${ui('Disconnect')} signs this Mac out.</p>
+<p>Choose ${ui('Settings')} from the ⋯ in the panel, or right-click the mark. You can open Involets at login, show it in the Dock, turn the <kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> shortcut on or off, choose whether the running time shows in the menu bar, and check for updates. ${ui('Sign Out of This Mac')} is under Account.</p>
 <h2>Personal or a company</h2>
-<p>If you are in a company, a switcher sits under the head: choose Personal or a company, and the panel shows that space's projects and your time in it. A timer still running in another space says so there, and Stop still reaches it.</p>`,
+<p>If you are in a company, a switcher in the panel lets you choose Personal or a company, and the panel shows that space's projects and your time in it. A timer still running in another space says so there, and Stop still reaches it.</p>`,
   },
 
   /* ---------------- account ---------------- */

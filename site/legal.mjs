@@ -342,9 +342,11 @@ ${closing()}`;
    and committed, since Vercel cannot build a Mac app. MAC_DMG is its one
    address; the desk's user menu links to the same file. */
 export const MAC_DMG = '/downloads/Involets.dmg';
+/* the last build of the old app (macos/, 1.15.08), for Macs below macOS 26 */
+export const MAC_DMG_LEGACY = '/downloads/Involets-legacy.dmg';
 const MAC_FAQ = [
   { q: 'Is the Involets Mac app free?', a: '<p>Yes. It’s part of Involets on both plans, and works with a free Personal account.</p>' },
-  { q: 'Which Macs does it run on?', a: '<p>Any Mac with macOS 13 Ventura or later, Apple silicon or Intel. It’s one download for both.</p>' },
+  { q: 'Which Macs does it run on?', a: `<p>Any Mac with macOS 26 or later, Apple silicon or Intel. It’s one download for both. On macOS 13 to 15, <a href="${MAC_DMG_LEGACY}" download>the previous version</a> still works and keeps your timer in step.</p>` },
   { q: 'Do I need the Chrome extension as well?', a: '<p>No. Either one is enough, and they’re the same timer: start it in the menu bar and stop it in Chrome, or the other way round.</p>' },
   { q: 'Does it track a company’s time?', a: '<p>Yes. If you’re in a company, switch to its space under the panel’s head and the timer tracks against the company’s projects.</p>' },
   { q: 'How do I remove it?', a: '<p>Quit it from its menu, then drag Involets from your Applications folder to the Bin. Your time is in your account, not on the Mac, so nothing is lost.</p>' },
@@ -356,7 +358,7 @@ function mac() {
   const notes = [
     ['clock', 'The menu bar wears the clock', 'While something runs, the time sits beside your Mac’s own clock, so you can see it from any app you’re in.'],
     ['keyboard', 'A shortcut from anywhere', 'Option+Shift+T starts and stops the timer whichever app is in front. Turn it on in Settings.'],
-    ['pin', 'Keep it open', 'Pin the panel and it stays in a small window above your work, instead of closing when you click away.'],
+    ['pin', 'Keep it open', 'Drag the panel away from the menu bar and it stays in a small window above your work, instead of closing when you click away.'],
     ['coffee', 'It notices when you were away', 'If your Mac sat idle or locked with the clock running, it asks whether to keep that time or stop the clock when you left.'],
     ['cloud-off', 'Offline is normal', 'The clock keeps going without a connection. What you start and stop is sent when you’re back.'],
     ['folder', 'It never invents a project', 'You start from work already on your desk. Projects, clients and invoices are made on the desk.'],
@@ -364,7 +366,7 @@ function mac() {
   const steps = [
     ['Download Involets', 'One disk image for every Mac, Apple silicon or Intel.'],
     ['Drag it into Applications', 'Open <strong>Involets.dmg</strong> and drag Involets onto the Applications folder beside it.'],
-    ['Open it and connect', 'Open Involets from Applications. Its mark appears in the menu bar; click it and press <strong>Connect</strong>. Your browser opens your desk and hands this Mac the session you already have, with no password to type.'],
+    ['Open it and sign in', 'Open Involets from Applications. Its mark appears in the menu bar; click it and press <strong>Connect This Mac</strong>. Your browser opens your desk and signs this Mac in, with no password to type. You can also sign in with your email or Google.'],
   ];
   const body = `
 <header class="page-head">
@@ -379,7 +381,7 @@ function mac() {
           <a class="btn btn-primary btn-lg" href="${MAC_DMG}" download data-download="mac">${icon('download')} Download for Mac</a>
           <a class="btn btn-paper btn-lg" href="${SIGNUP}" data-auth="signup">Make a free account</a>
         </div>
-        <p class="muted small" style="margin-top:var(--space-4)">It’s free, and runs on macOS 13 Ventura or later, on Apple silicon and Intel. You’ll need an Involets account.</p>
+        <p class="muted small" style="margin-top:var(--space-4)">It’s free, and runs on macOS 26 or later, on Apple silicon and Intel. You’ll need an Involets account. On an older Mac, <a href="${MAC_DMG_LEGACY}" download>download the previous version</a>.</p>
       </div>
       <div class="feature-art tint-sky grain ext-art">${macMock()}</div>
     </div>

@@ -5,14 +5,27 @@
     <link>https://www.involets.com/mac</link>
     <language>en</language>
     <item>
-      <title>Involets 1.15.08</title>
+      <title>Involets 1.16.08</title>
+      <pubDate>Tue, 24 Nov 2026 12:00:00 GMT</pubDate>
+      <sparkle:version>1.16.08</sparkle:version>
+      <sparkle:shortVersionString>1.16.08</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:criticalUpdate sparkle:version="1.1.0"></sparkle:criticalUpdate>
+      <description><![CDATA[<p>Involets 1.16.08. A new Mac app, written natively: the running clock in the menu bar, the panel with your day and week, a right-click project menu, a shortcut that works anywhere, and sign-in from the panel. It needs macOS 26 or later.</p>]]></description>
+      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="zzaQjSGS0d2W+w6FM3gFX4pjy7tfLAmWcEoZrTW6dwNCRYOmMJCZznnkvE+JKFVjNUouQtrsMuIvUb/SIq9rDg==" length="2576538" type="application/octet-stream"/>
+    </item>
+    <!-- The last build of the old app (macos/), for Macs below macOS 26, which
+         cannot run 1.16.08 and later: Sparkle offers each Mac the newest item
+         its system allows. The image is unchanged, so its signature stands. -->
+    <item>
+      <title>Involets 1.15.08 (macOS 13 to 15)</title>
       <pubDate>Thu, 19 Nov 2026 12:00:00 GMT</pubDate>
       <sparkle:version>1.15.08</sparkle:version>
       <sparkle:shortVersionString>1.15.08</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
       <sparkle:criticalUpdate sparkle:version="1.1.0"></sparkle:criticalUpdate>
       <description><![CDATA[<p>Involets 1.15.08. The panel shows a steadier running clock, follows Reduce Motion and uses less power while a timer runs.</p>]]></description>
-      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="0hY+lehlAsi0OZ0gMwiPcksc8GQc9qFxGTwLnOMkDhAowyLF3assLv5H/qFLyy1oXp7l7iMDvN/vgKggP315AQ==" length="3221404" type="application/octet-stream"/>
+      <enclosure url="https://www.involets.com/downloads/Involets-legacy.dmg" sparkle:edSignature="0hY+lehlAsi0OZ0gMwiPcksc8GQc9qFxGTwLnOMkDhAowyLF3assLv5H/qFLyy1oXp7l7iMDvN/vgKggP315AQ==" length="3221404" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>

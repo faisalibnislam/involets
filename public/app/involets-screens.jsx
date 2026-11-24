@@ -4376,7 +4376,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                   </span>
                   <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                     <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Mac app</h2>
-                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>The same timer in your Mac's menu bar, with the running time beside your clock. For macOS 13 or later, Apple silicon and Intel.</p>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>The same timer in your Mac's menu bar, with the running time beside your clock. For macOS 26 or later, Apple silicon and Intel; older Macs get the previous version from the Mac app page.</p>
                     <Button size="md" iconLeft="download" onClick={onGetMac}>Download for Mac</Button>
                   </div>
                 </div>
