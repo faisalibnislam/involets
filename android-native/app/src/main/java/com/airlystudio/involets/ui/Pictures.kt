@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,16 +58,22 @@ object Pictures {
   suspend fun asset(context: Context, path: String, width: Int = 0): ImageBitmap? {
     val key = "$path@$width"
     assets.get(key)?.let { return it }
-    return withContext(Dispatchers.IO) {
-      runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.assets.open(path).use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        if (width > 0) while (bounds.outWidth / (sample * 2) >= width) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        context.assets.open(path).use { BitmapFactory.decodeStream(it, null, opts) }?.asImageBitmap()
-      }.getOrNull()?.also { assets.put(key, it) }
-    }
+    return withContext(Dispatchers.IO) { assetNow(context, path, width) }
+  }
+
+  /* The same, on the calling thread: for a preview, which draws one frame and
+     cannot wait for a coroutine. */
+  fun assetNow(context: Context, path: String, width: Int = 0): ImageBitmap? {
+    val key = "$path@$width"
+    assets.get(key)?.let { return it }
+    return runCatching {
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      context.assets.open(path).use { BitmapFactory.decodeStream(it, null, bounds) }
+      var sample = 1
+      if (width > 0) while (bounds.outWidth / (sample * 2) >= width) sample *= 2
+      val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+      context.assets.open(path).use { BitmapFactory.decodeStream(it, null, opts) }?.asImageBitmap()
+    }.getOrNull()?.also { assets.put(key, it) }
   }
 
   /* A picture the person chose, cut to a square of `side` pixels, as a JPEG
@@ -87,8 +94,9 @@ object Pictures {
 @Composable
 fun AssetImage(path: String, modifier: Modifier = Modifier, width: Int = 0, scale: ContentScale = ContentScale.Crop, description: String? = null) {
   val context = LocalContext.current
-  var img by remember(path, width) { mutableStateOf<ImageBitmap?>(null) }
-  LaunchedEffect(path, width) { img = Pictures.asset(context, path, width) }
+  val inspecting = LocalInspectionMode.current
+  var img by remember(path, width) { mutableStateOf(if (inspecting) Pictures.assetNow(context, path, width) else null) }
+  LaunchedEffect(path, width) { if (!inspecting) img = Pictures.asset(context, path, width) }
   img?.let { Image(it, description, modifier, contentScale = scale) } ?: Box(modifier)
 }
 

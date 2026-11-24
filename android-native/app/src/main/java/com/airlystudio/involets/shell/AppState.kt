@@ -8,8 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.airlystudio.involets.data.Client
+import com.airlystudio.involets.data.DeskBackend
 import com.airlystudio.involets.data.DeskStore
 import com.airlystudio.involets.data.LiveBackend
+import com.airlystudio.involets.data.Snapshot
 import com.airlystudio.involets.data.Vault
 import com.airlystudio.involets.live.Live
 import com.airlystudio.involets.live.Widgets
@@ -21,14 +23,27 @@ import kotlinx.coroutines.launch
 
 /* Everything the screens share, made once per process so a window resized, a
    phone unfolded or a Chromebook's window dragged wider keeps its place. */
-class AppState(private val context: Context) {
+class AppState(
+  private val context: Context,
+  backend: DeskBackend,
+  phase: SessionModel.Phase,
+  snapshot: Snapshot?,
+  wallpaper: Wallpaper,
+  /* false only in a preview (src/screenshotTest): nothing is fetched and no
+     effect reaches the network, the Keystore or anything outside the app */
+  val live: Boolean = true,
+) {
+  /* The app's own: the account through the Client, and what this device
+     remembers (the sign-in, the last week fetched, the wallpaper). */
+  constructor(context: Context) : this(context, LiveBackend, SessionModel.remembered(), Client.cached(), Wallpaper.remembered)
+
   val scope = MainScope()
-  val session = SessionModel()
-  val desk = DeskStore(LiveBackend, scope)
-  val timer = TimerModel(context)
+  val session = SessionModel(phase)
+  val desk = DeskStore(backend, scope)
+  val timer = TimerModel(context, snapshot)
   val nav = Nav()
 
-  var wallpaper by mutableStateOf(Wallpaper.remembered); private set
+  var wallpaper by mutableStateOf(wallpaper); private set
   /* a line at the foot of the window: "Saved", "Moved to the trash" */
   var toast by mutableStateOf<Toast?>(null); private set
   /* the time editor, over whatever is open */

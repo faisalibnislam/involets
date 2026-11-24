@@ -4,6 +4,8 @@ import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -18,7 +20,12 @@ import kotlin.math.roundToInt
    them ("Sep", not "Sept"). */
 object Clock {
   var zone: ZoneId = ZoneId.systemDefault()
-  val localDay: String get() = LocalDate.now(zone).toString()
+  /* a moment held still, for the previews' screenshots; null (always, in
+     the app) is now */
+  var fixed: LocalDateTime? = null
+  val localDay: String get() = (fixed?.toLocalDate() ?: LocalDate.now(zone)).toString()
+  /* the hour on this device's clock, for the greeting */
+  val hour: Int get() = fixed?.hour ?: LocalTime.now().hour
 
   fun date(iso: String?): LocalDate? = iso?.takeIf { it.length >= 10 }?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
 

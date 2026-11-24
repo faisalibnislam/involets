@@ -90,7 +90,7 @@ fun SignInScreen() {
   var email by rememberSaveable { mutableStateOf("") }
   var password by remember { mutableStateOf("") }
   var google by remember { mutableStateOf(false) }
-  LaunchedEffect(Unit) { google = runCatching { Client.siteConfig().google }.getOrDefault(false) }
+  LaunchedEffect(Unit) { if (app.live) google = runCatching { Client.siteConfig().google }.getOrDefault(false) }
 
   Box(Modifier.fillMaxSize()) {
     AssetImage(app.wallpaper.path, Modifier.fillMaxSize(), width = 1600)
