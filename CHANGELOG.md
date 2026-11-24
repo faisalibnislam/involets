@@ -3,6 +3,23 @@
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
 `releases.json`; change that file, never this one.
 
+## Version 1.16.08 — Big update
+
+2026-11-24 00:34 UTC · tag `v1.16.08`
+
+New native apps: the iPhone and iPad app and the Mac menu bar app are rebuilt from scratch to feel at home on Apple's platforms.
+
+Added:
+
+- A new iPhone and iPad app built with Apple's own controls: a tab bar and an iPad sidebar, Liquid Glass, and light and dark mode.
+- On iPhone and iPad: Settings, Search, a Control Center control, Siri and Shortcuts, and Spotlight for projects, clients and invoices.
+- A new Mac menu bar app written natively: the running clock in the menu bar, a right-click project menu and a shortcut that works anywhere.
+
+Improved:
+
+- The Mac app signs in from its own panel, with your email and password, Google, or your desk's code.
+- The Mac app now needs macOS 26 or later. Older Macs keep the previous version, which still works.
+
 ## Version 1.15.08 — Big update
 
 2026-11-19 11:36 UTC · tag `v1.15.08`

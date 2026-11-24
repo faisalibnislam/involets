@@ -25,7 +25,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: 7K32QQ2FX8
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.15.08"
+    MARKETING_VERSION: "1.16.08"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "6.0"
     # Everything is on the main actor unless it says otherwise (Client is an
