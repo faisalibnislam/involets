@@ -221,10 +221,15 @@ any of this):
 login Keychain item `involets-android-upload`). `build.sh --release` makes the
 bundle.
 
-**Play, later:** create the app in the Play Console (name, the store listing,
-the data safety form: account, email, the records), enrol in Play App Signing,
-add the Play signing key's SHA-1 to Google as above, then upload. Nothing has
-been uploaded.
+**Play:** the Play Console record is the old app's (`com.airlystudio.involets`,
+developer account Airly.io). 1.16.08 (version code 26112412) went to **internal
+testing** on 24 November 2026, replacing the old timer app's 1.0.0 there; testers
+join at https://play.google.com/apps/internaltest/4701218887485696226 and see the
+temporary name "com.airlystudio.involets (unreviewed)" until the store listing and
+the data safety form are done and reviewed. Still to do before any wider track: the
+listing, data safety (account, email, the records), Play App Signing's SHA-1 added to
+Google as above, and debug symbols (Play warns they are missing). Raising the minimum
+to Android 10 dropped about 3,600 devices the old app reached.
 
 ## Not done yet
 
