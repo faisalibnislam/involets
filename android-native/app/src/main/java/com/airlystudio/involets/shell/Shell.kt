@@ -176,15 +176,17 @@ private fun Main() {
   val bar = listOf(Screen.Top.Overview, Screen.Top.Timesheet, Screen.Top.Projects, Screen.Top.Invoices, Screen.Top.More)
   val tops = if (compact) bar else Screen.Top.entries.filter { it != Screen.Top.More }
 
-  /* the first look, and whenever something outside the app changed the timer */
+  /* the first look, and whenever something outside the app changed the timer
+     (never in a preview, which brings its own records) */
   LaunchedEffect(Unit) {
+    if (!app.live) return@LaunchedEffect
     app.look()
     Live.changes.collect { app.timer.refresh(); app.desk.load() }
   }
   /* the running clock moves once a second while it is on screen */
   val running = app.timer.running
   LaunchedEffect(running?.entryID) {
-    while (running != null) { app.timer.tick(); delay(1000) }
+    while (running != null && app.live) { app.timer.tick(); delay(1000) }
   }
   AskForNotifications()
 
@@ -246,7 +248,9 @@ private fun Main() {
               exit = fadeOut() + androidx.compose.animation.shrinkVertically()) { TopStrip(compact) }
             Notices()
             SharedTransitionLayout(Modifier.weight(1f)) {
-              CompositionLocalProvider(LocalShared provides this) {
+              /* a preview draws one frame, which would catch a shared
+                 name mid-flight: it shows the settled layout instead */
+              CompositionLocalProvider(LocalShared provides if (app.live) this else null) {
                 /* the line between a list and its page moves: drag it (the
                    cursor says so) to give either side more room */
                 val strategy = rememberListDetailSceneStrategy<Screen>(
@@ -511,7 +515,7 @@ private fun ToastHost(modifier: Modifier) {
 
 @Composable
 private fun AskForNotifications() {
-  if (Build.VERSION.SDK_INT < 33) return
+  if (Build.VERSION.SDK_INT < 33 || !LocalApp.current.live) return
   val context = LocalContext.current
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
   LaunchedEffect(Unit) {

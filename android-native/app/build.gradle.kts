@@ -1,6 +1,11 @@
 plugins {
   id("com.android.application")
   id("org.jetbrains.kotlin.plugin.compose")
+  /* Compose Preview Screenshot Testing: the @PreviewTest previews in
+     src/screenshotTest, drawn by layoutlib at four form factors and checked
+     against the committed references (updateDebugScreenshotTest records
+     them, validateDebugScreenshotTest compares). */
+  id("com.android.compose.screenshot")
 }
 
 /* Every Play upload needs a version code above the last one: build.sh passes
@@ -88,6 +93,9 @@ android {
   testOptions {
     unitTests.isReturnDefaultValues = true
   }
+
+  /* the screenshot plugin asks for this here as well as in gradle.properties */
+  experimentalProperties["android.experimental.enableScreenshotTest"] = true
 }
 
 /* The site's own pictures, carried in at build time and never copied into this
@@ -153,6 +161,10 @@ dependencies {
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
   debugImplementation("androidx.compose.ui:ui-tooling")
   implementation("androidx.compose.ui:ui-tooling-preview")
+
+  screenshotTestImplementation(composeBom)
+  screenshotTestImplementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+  screenshotTestImplementation("androidx.compose.ui:ui-tooling")
 
   testImplementation("junit:junit:4.13.2")
   testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
