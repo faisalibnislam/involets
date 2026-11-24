@@ -70,7 +70,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -383,7 +382,7 @@ object NewThing {
 private fun TopStrip(compact: Boolean) {
   val app = LocalApp.current
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val onWall = app.nav.top == Screen.Top.Overview && app.nav.stack.size == 1
   Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(8.dp)) {

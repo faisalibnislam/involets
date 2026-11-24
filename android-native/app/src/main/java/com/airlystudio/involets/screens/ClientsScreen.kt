@@ -94,7 +94,7 @@ fun ClientsScreen() {
   val p = paper
   val wide = LocalWide.current
   var archived by rememberSaveable { mutableStateOf(false) }
-  var editing by rememberSaveable(stateSaver = Saved.client) { mutableStateOf<ClientRow?>(null) }
+  var editing by rememberSaveable(stateSaver = Saved.client(desk)) { mutableStateOf<ClientRow?>(null) }
   LaunchedEffect(NewThing.asked) { if (NewThing.asked == Screen.Top.Clients) { NewThing.asked = null; if (!desk.readOnly) editing = desk.newClient() } }
   val all = desk.clients.filter { it.isArchived == archived }
   val shown = all.filter { desk.inScope(it) }.sortedBy { it.name.lowercase() }
@@ -214,7 +214,7 @@ fun ClientScreen(id: String) {
   val desk = app.desk
   val p = paper
   val wide = LocalWide.current
-  var editing by rememberSaveable(stateSaver = Saved.client) { mutableStateOf<ClientRow?>(null) }
+  var editing by rememberSaveable(stateSaver = Saved.client(desk)) { mutableStateOf<ClientRow?>(null) }
   val none = id == NO_CLIENT
   val c = if (none) null else desk.client(id)
   if (!none && c == null) {
@@ -292,7 +292,7 @@ fun ClientEditor(start: ClientRow, close: () -> Unit) {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val isNew = desk.client(start.id) == null
-  var c by rememberSaveable(stateSaver = Saved.clientDraft) { mutableStateOf(start) }
+  var c by rememberSaveable(stateSaver = Saved.clientDraft(desk, start)) { mutableStateOf(start) }
   var asking by rememberSaveable { mutableStateOf(false) }
   var error by rememberSaveable { mutableStateOf<String?>(null) }
   val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->

@@ -20,7 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -138,7 +138,7 @@ private fun DayCard(day: String, entries: List<EntryRow>) {
   val desk = app.desk
   val timer = app.timer
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   CardBox(padding = PaddingValues(8.dp)) {
     Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
       Text(Clock.day(day), style = Type.section, color = p.ink, modifier = Modifier.weight(1f))

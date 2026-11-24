@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +87,9 @@ fun SignInScreen() {
   val session = app.session
   val p = paper
   val context = LocalContext.current
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
+  /* Google's sheet belongs to this activity: it ends with it */
+  val sheetScope = rememberCoroutineScope()
   var email by rememberSaveable { mutableStateOf("") }
   var password by remember { mutableStateOf("") }
   var google by remember { mutableStateOf(false) }
@@ -125,7 +128,7 @@ fun SignInScreen() {
           HorizontalDivider(Modifier.weight(1f), color = p.line)
         }
         if (google) {
-          GoogleButton { scope.launch { continueWithGoogle(context, app) } }
+          GoogleButton { sheetScope.launch { continueWithGoogle(context, app) } }
         }
         PillButton("Connect from your desk", { scanConnect(context) { app.session.connectCode = it } }, Modifier.fillMaxWidth(),
           icon = R.drawable.ic_scan_qr_code)
@@ -212,7 +215,7 @@ fun CodeScreen() {
   val app = LocalApp.current
   val session = app.session
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   var code by rememberSaveable { mutableStateOf("") }
   Box(Modifier.fillMaxSize()) {
     AssetImage(app.wallpaper.path, Modifier.fillMaxSize(), width = 1600)

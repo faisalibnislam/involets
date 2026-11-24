@@ -188,6 +188,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-25 — Review fixes for PR #310 (native Android adaptive pass), on branch `claude/android-native-review-fixes` from its tip, not pushed. Saves, stops, sign-ins and account changes now run on the process's scope (`rememberWorkScope` in `shell/AppState.kt`), so a resize, fold or turn no longer cancels them halfway (a recurring project was kept without its schedule). Saved state no longer carries pictures: client logos wait in memory and the bundle names them, the business row is saved without its brand and payment methods, a trash item as its id (`ui/Saved.kt`), so a large invoice logo cannot crash the app on leaving Settings.
 - 2026-11-24 — Native Android app 1.16.08 (26112412) uploaded to Play internal testing at the owner's request, from `claude/android-native-732823`. No version bump; nothing on production.
 - 2026-11-24 — Branch sync: every branch checked against `main`. The screenshot tests from `claude/festive-tharp-cff423` are merged into `claude/android-native-732823` (PR #310), where 15 unit tests and 24 screenshot checks pass; every other branch is merged or superseded. Not pushed yet.
 - 2026-11-24 — Native Android app: Compose Preview Screenshot Tests (24 references, four form factors) and a preview seam in `AppState` (`live`, a pretend `DeskBackend`); production unchanged.

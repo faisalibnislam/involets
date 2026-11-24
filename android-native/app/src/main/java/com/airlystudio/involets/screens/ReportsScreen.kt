@@ -186,7 +186,7 @@ fun TrashScreen() {
   val app = LocalApp.current
   val desk = app.desk
   val p = paper
-  var purging by rememberSaveable(stateSaver = Saved.trash) { mutableStateOf<TrashRow?>(null) }
+  var purging by rememberSaveable(stateSaver = Saved.trash(desk)) { mutableStateOf<TrashRow?>(null) }
   var emptying by rememberSaveable { mutableStateOf(false) }
   val items = desk.trash.sortedByDescending { it.removedAt }
   Page("Trash", subtitle = if (desk.loaded) "${items.size} " + if (items.size == 1) "item" else "items" else null,

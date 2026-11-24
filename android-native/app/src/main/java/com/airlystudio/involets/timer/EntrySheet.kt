@@ -21,7 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +59,7 @@ fun EntrySheet(draft: EntryDraft, close: () -> Unit) {
   val app = LocalApp.current
   val desk = app.desk
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val projects = desk.trackableProjects.filter { !desk.readOnly }
   var project by rememberSaveable { mutableStateOf(draft.project ?: projects.firstOrNull()?.id) }
   var description by rememberSaveable { mutableStateOf(draft.description) }

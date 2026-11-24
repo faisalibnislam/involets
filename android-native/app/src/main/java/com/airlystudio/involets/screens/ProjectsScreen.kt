@@ -30,7 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -267,7 +267,7 @@ private fun ScheduleCard(pr: ProjectRow) {
   val app = LocalApp.current
   val desk = app.desk
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val s = desk.schedule(pr.id)
   var busy by remember { mutableStateOf(false) }
   var error by rememberSaveable { mutableStateOf<String?>(null) }
@@ -312,7 +312,7 @@ fun ProjectEditor(start: ProjectRow, close: () -> Unit) {
   val app = LocalApp.current
   val desk = app.desk
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val isNew = desk.project(start.id) == null
   var name by rememberSaveable { mutableStateOf(start.name) }
   var client by rememberSaveable { mutableStateOf(start.clientId) }

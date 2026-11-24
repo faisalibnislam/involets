@@ -3,6 +3,7 @@ package com.airlystudio.involets.shell
 import android.content.Context
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +19,7 @@ import com.airlystudio.involets.live.Widgets
 import com.airlystudio.involets.model.SessionModel
 import com.airlystudio.involets.model.TimerModel
 import com.airlystudio.involets.model.Wallpaper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -129,3 +131,12 @@ data class EntryDraft(
 )
 
 val LocalApp = staticCompositionLocalOf<AppState> { error("AppState is provided by MainActivity") }
+
+/* Where a screen runs work that changes the account (a save, a stop, a sign-in,
+   a password): the app's own scope, which lives for the process. A resize, a
+   fold or a turn makes the activity again, and a composable's own scope would
+   be cancelled with it, cutting a save off halfway (a recurring project kept
+   without its schedule). Work that needs the activity, like sharing a PDF,
+   keeps rememberCoroutineScope. */
+@Composable
+fun rememberWorkScope(): CoroutineScope = LocalApp.current.scope

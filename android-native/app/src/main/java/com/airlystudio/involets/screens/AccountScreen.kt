@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +86,7 @@ fun AccountScreen() {
   val desk = app.desk
   val p = paper
   val context = LocalContext.current
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val me = desk.me
   var name by rememberSaveable(me?.name) { mutableStateOf(me?.name ?: "") }
   var choosingAvatar by rememberSaveable { mutableStateOf(false) }
@@ -274,7 +274,7 @@ private fun CodeField(code: String, onCode: (String) -> Unit) {
 private fun PasswordDialog(has: Boolean, close: () -> Unit) {
   val app = LocalApp.current
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   var current by remember { mutableStateOf("") }
   var next by remember { mutableStateOf("") }
   var code by rememberSaveable { mutableStateOf("") }
@@ -325,7 +325,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
 private fun DeleteAccountDialog(email: String, close: () -> Unit) {
   val app = LocalApp.current
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   var typed by rememberSaveable { mutableStateOf("") }
   var code by rememberSaveable { mutableStateOf("") }
   var needsCode by rememberSaveable { mutableStateOf(false) }

@@ -16,7 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,9 +93,9 @@ fun SettingsPageScreen(page: String) {
   val desk = app.desk
   val p = paper
   val context = LocalContext.current
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val canEdit = desk.canEditBusiness && !desk.readOnly
-  var b by rememberSaveable(desk.business, page, stateSaver = Saved.business) { mutableStateOf(desk.business) }
+  var b by rememberSaveable(desk.business, page, stateSaver = Saved.business(desk)) { mutableStateOf(desk.business) }
   val changed = b != desk.business
   val title = when (page) { "company" -> if (desk.inCompany) "Company" else "Your business"; "invoicing" -> "Invoicing"; "payment" -> "Payment"
     "notifications" -> "Notifications"; else -> "Wallpaper" }
