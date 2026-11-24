@@ -86,14 +86,16 @@ struct SignInView: View {
 
           Button { Task { await signIn() } } label: {
             Group {
-              if session.busy { ProgressView().tint(.white) } else { Text("Sign in") }
+              if session.busy { ProgressView().tint(Brand.inkReversed) } else { Text("Sign in").foregroundStyle(Brand.inkReversed) }
             }
             .frame(maxWidth: .infinity, minHeight: 36)
           }
-          .buttonStyle(.glassProminent)
+          /* a solid black pill, not glass: glass that is waiting for an
+             address and a password read as a muddy grey */
+          .buttonStyle(.borderedProminent)
           .buttonBorderShape(.capsule)
           .controlSize(.large)
-          .tint(.black)
+          .tint(Brand.inkSolid)
           .disabled(email.isEmpty || password.isEmpty || session.busy)
 
           HStack {

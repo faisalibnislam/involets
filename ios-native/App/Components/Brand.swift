@@ -111,16 +111,50 @@ struct WallpaperBackground: View {
           WallpaperFill(image: image, size: geo.size)
             .transition(.opacity)
         }
-        if dimmed {
-          (scheme == .dark ? Color.black.opacity(0.45) : Color.white.opacity(0.25))
-        } else if scheme == .dark {
-          Color.black.opacity(0.3)
-        }
+        veil
       }
     }
     .ignoresSafeArea()
     .onAppear { walls.prepare() }
     .accessibilityHidden(true)
+  }
+
+  /* Paper by day, night by night, as much as each band of this picture
+     needs (WallTone.veil): most at the foot, under the timer strip and the
+     tab bar, where Liquid Glass otherwise wavers over grass. Behind the
+     sign-in card (dimmed) a little more everywhere. */
+  private var veil: some View {
+    let dark = scheme == .dark
+    let v = walls.tone.veil(dark: dark)
+    let extra = dimmed ? (dark ? 0.2 : 0.25) : 0
+    let ink: Color = dark ? .black : .white
+    return LinearGradient(stops: [
+      .init(color: ink.opacity(min(0.85, v.top + extra)), location: 0),
+      .init(color: ink.opacity(min(0.85, v.middle + extra)), location: 0.45),
+      .init(color: ink.opacity(min(0.85, v.foot + extra)), location: 0.78),
+      .init(color: ink.opacity(min(0.85, v.foot + extra)), location: 1),
+    ], startPoint: .top, endPoint: .bottom)
+  }
+}
+
+/* The cards that stand on the wallpaper: Liquid Glass frosted with paper by
+   day and night by night, as much as the picture behind them asks
+   (WallTone.cardTint), so their words read like the rest of the app's. */
+struct PaperGlass: ViewModifier {
+  var radius: CGFloat = 28
+  var interactive = false
+  @Environment(\.colorScheme) private var scheme
+
+  func body(content: Content) -> some View {
+    let dark = scheme == .dark
+    let tint = (dark ? Color.black : Color.white).opacity(Wallpapers.shared.tone.cardTint(dark: dark))
+    content.glassEffect(.regular.tint(tint).interactive(interactive), in: .rect(cornerRadius: radius, style: .continuous))
+  }
+}
+
+extension View {
+  func paperGlass(_ radius: CGFloat = 28, interactive: Bool = false) -> some View {
+    modifier(PaperGlass(radius: radius, interactive: interactive))
   }
 }
 
