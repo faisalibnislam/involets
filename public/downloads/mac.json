@@ -1,9 +1,9 @@
 {
-  "version": "1.15.08",
+  "version": "1.16.08",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "ce3b3ae4947cd2e605fc78dd93de8b87532300238d755a4ddd6809f0f4ff3392",
-  "size": 3221404,
-  "released": "2026-11-19",
-  "notes": "Involets 1.15.08. The panel shows a steadier running clock, follows Reduce Motion and uses less power while a timer runs."
+  "sha256": "fa4165bb80472fe77a28a18322667d8698cc518eefa1e7fbad44730db116d705",
+  "size": 2576538,
+  "released": "2026-11-24",
+  "notes": "Involets 1.16.08. A new Mac app, written natively: the running clock in the menu bar, the panel with your day and week, a right-click project menu, a shortcut that works anywhere, and sign-in from the panel. It needs macOS 26 or later."
 }

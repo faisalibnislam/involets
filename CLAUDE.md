@@ -262,6 +262,14 @@ from scratch as fully native apps, beside the old ones, so they can go back:
   for both. Same bundle IDs, App Group and keychain group as `ios/`. `ios-native/README.md` has the rest.
 - **`android-native/`** and **`macos-native/`**: built in their own sessions; each has its own README.
 
+**Since 1.16.08 (24 November 2026) the native apps are the ones that ship.** TestFlight gets `ios-native/`
+(`scripts/version.mjs` writes its `project.yml`); the Mac download and the Sparkle feed are `macos-native/`'s
+(`macos-native/build.sh --dmg`, then its `build/downloads/` files copied into `public/downloads/`). The new Mac
+app needs macOS 26, so `public/downloads/Involets-legacy.dmg` is the last build of `macos/` (1.15.08) and
+`appcast.xml` carries a second item for it with `minimumSystemVersion` 13.0, which Sparkle offers to older Macs;
+keep that item when writing the feed (`/mac` links the legacy image). `android-native/` takes the number from
+`version.json` but is not on Play. `ios/` and `macos/` stay as they were, for going back.
+
 ## Conventions that matter
 
 - **Inline styles only.** No stylesheets or CSS classes in DC templates. The only CSS lives in

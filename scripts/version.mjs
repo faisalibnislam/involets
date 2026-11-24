@@ -39,6 +39,9 @@
  *                                    zero and allows at most 65535 a part
  *   macos/build.sh                   reads version_name for CFBundleShortVersionString
  *   ios/project.yml                  MARKETING_VERSION
+ *   ios-native/project.yml           MARKETING_VERSION (the native iPhone and
+ *                                    iPad app, November 2026; android-native/
+ *                                    and macos-native/ read version.json)
  *   android/app/build.gradle.kts     versionName
  *
  * The site's footer reads version.json itself (site/layout.mjs), and its pages
@@ -65,6 +68,7 @@ const TARGETS = (version) => [
   ['extension/manifest.json', /"version": "[^"]*",(\s*)"version_name": "[^"]*",|"version": "[^"]*",/,
     `"version": "${chromeVersion(version)}",$1"version_name": "${version}",`],
   ['ios/project.yml', /MARKETING_VERSION: "[^"]*"/, `MARKETING_VERSION: "${version}"`],
+  ['ios-native/project.yml', /MARKETING_VERSION: "[^"]*"/, `MARKETING_VERSION: "${version}"`],
   ['android/app/build.gradle.kts', /versionName = "[^"]*"/, `versionName = "${version}"`],
 ];
 

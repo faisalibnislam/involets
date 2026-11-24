@@ -149,10 +149,10 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 **Half-done:** iOS App Store listing (placeholder link), CSP still report-only, Convex deploy key possibly still in Vercel, Android paused.
 
-**Native rewrites (2026-11-23), all three merged to `main` and not yet released:**
+**Native rewrites (2026-11-23), merged; released in 1.16.08 (2026-11-24) for iPhone/iPad and Mac:**
 - iPhone and iPad: `ios-native/` (#306), fully Apple-native, on TestFlight as 1.15.08 (202611231617); `ios/` kept so the owner can go back. See `ios-native/README.md`.
 - Android: `android-native/` (#305), plus the additive Convex provider `google-id` (deployed); old `android/` untouched and still paused.
-- Mac: `macos-native/` (#307), a menu bar app only; not published, `public/downloads/` still serves `macos/`.
+- Mac: `macos-native/` (#307), a menu bar app only, is the download and the Sparkle update since 1.16.08 (macOS 26+). Macs on 13–15 get `Involets-legacy.dmg` (old 1.15.08) through a second appcast item.
 
 ## 10. Next steps / open work
 
@@ -186,6 +186,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-24 — Release 1.16.08 (big update): native iPhone/iPad app to TestFlight, native Mac app published with a legacy feed item for macOS 13–15, extension zip built, Android built but not uploaded anywhere.
 - 2026-11-23 — Merged the three native rewrites to `main`: iPhone and iPad (#306), Android (#305, with the Convex `google-id` provider, deployed) and Mac (#307). None released.
 - 2026-11-23 — Native iPhone/iPad app uploaded to TestFlight as 1.15.08 build 202611231617 (from `ios-native/`; it replaces the `ios/` build there), at the owner's request.
 - 2026-11-23 — Started the native iPhone/iPad app in `ios-native/` (branch `ios-native`); Android and Mac rewrites started in their own sessions.

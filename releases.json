@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "version": "1.16.08",
+      "date": "2026-11-24T00:34:06.269Z",
+      "type": "update",
+      "summary": "New native apps: the iPhone and iPad app and the Mac menu bar app are rebuilt from scratch to feel at home on Apple's platforms.",
+      "added": [
+        "A new iPhone and iPad app built with Apple's own controls: a tab bar and an iPad sidebar, Liquid Glass, and light and dark mode.",
+        "On iPhone and iPad: Settings, Search, a Control Center control, Siri and Shortcuts, and Spotlight for projects, clients and invoices.",
+        "A new Mac menu bar app written natively: the running clock in the menu bar, a right-click project menu and a shortcut that works anywhere."
+      ],
+      "improved": [
+        "The Mac app signs in from its own panel, with your email and password, Google, or your desk's code.",
+        "The Mac app now needs macOS 26 or later. Older Macs keep the previous version, which still works."
+      ],
+      "tag": "v1.16.08"
+    },
+    {
       "version": "1.15.08",
       "date": "2026-11-19T11:36:01.556Z",
       "type": "update",

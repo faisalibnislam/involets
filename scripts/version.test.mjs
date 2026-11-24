@@ -115,7 +115,7 @@ test('Chrome gets plain integers and its own ceiling', () => {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
 const FILES = ['version.json', 'releases.json', 'CHANGELOG.md', 'scripts/version.mjs', 'scripts/lib/version.mjs',
-  'public/app/involets-chrome.jsx', 'extension/manifest.json', 'ios/project.yml', 'android/app/build.gradle.kts'];
+  'public/app/involets-chrome.jsx', 'extension/manifest.json', 'ios/project.yml', 'ios-native/project.yml', 'android/app/build.gradle.kts'];
 const WHO = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
 
 /* a copy of the repository's version files in a git repository of its own */
@@ -157,6 +157,7 @@ test('a small and a big update release, recorded and written everywhere', (t) =>
   assert.equal(manifest.version_name, v1);
   assert.equal(manifest.version, chromeVersion(v1));
   assert.ok(s.read('ios/project.yml').includes(`MARKETING_VERSION: "${v1}"`));
+  assert.ok(s.read('ios-native/project.yml').includes(`MARKETING_VERSION: "${v1}"`));
   assert.ok(s.read('android/app/build.gradle.kts').includes(`versionName = "${v1}"`));
   const after = JSON.parse(s.read('releases.json')).releases;
   assert.equal(after[0].version, v1);
