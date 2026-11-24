@@ -130,7 +130,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 9. Current state (as of 2026-11-19)
 
-**Native Android app (2026-11-23):** merged as #305; it adds `android-native/`, a Kotlin and Compose rewrite with the native iPhone app's scope, beside the untouched `android/`, plus an additive Convex provider `google-id` (`convex/lib/googleid.ts`). Lint and 15 unit tests pass; it was run on phone, tablet, foldable and desktop-size emulators against a local backend. See `android-native/README.md`.
+**Native Android app (2026-11-23):** merged as #305; it adds `android-native/`, a Kotlin and Compose rewrite with the native iPhone app's scope, beside the untouched `android/`, plus an additive Convex provider `google-id` (`convex/lib/googleid.ts`). Lint and 15 unit tests pass; it was run on phone, tablet, foldable and desktop-size emulators against a local backend. Adaptive pass (2026-11-24, branch `claude/android-native-732823`): the activity is remade on every window change with forms, dialogs and navigation kept, pane-sized card grids, a draggable list-detail divider, bars that hide on scroll on phones, tooltips and Ctrl+S / F5 / Alt+Left; no screenshot tests yet. See `android-native/README.md`.
 
 **Git (only on this Mac unless pushed):**
 - Branch `release-1.15.08`, tracking `origin/release-1.15.08`, nothing unpushed against its upstream. Its 3 commits differ by SHA from `origin/main` but the content is identical (squash-merged as #304).
@@ -186,6 +186,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-24 — Native Android app made adaptive (android-skills:adaptive): no configChanges, saved state, pane-sized grids, draggable divider, scroll-hiding bars, tooltips, more shortcuts.
 - 2026-11-24 — Release 1.16.08 (big update): native iPhone/iPad app to TestFlight, native Mac app published with a legacy feed item for macOS 13–15, extension zip built, Android built but not uploaded anywhere.
 - 2026-11-23 — Merged the three native rewrites to `main`: iPhone and iPad (#306), Android (#305, with the Convex `google-id` provider, deployed) and Mac (#307). None released.
 - 2026-11-23 — Native iPhone/iPad app uploaded to TestFlight as 1.15.08 build 202611231617 (from `ios-native/`; it replaces the `ios/` build there), at the owner's request.
