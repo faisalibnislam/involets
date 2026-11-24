@@ -242,31 +242,50 @@ function AuthHead({ title, sub }) {
   );
 }
 
-/* Continue with Google, at the top of the sign-in and sign-up cards, with
-   "or" between it and the email fields. The secondary pill with Google's
+/* Continue with Apple and Continue with Google, at the top of the sign-in
+   and sign-up cards, with "or" between them and the email fields. The secondary pill with Google's
    own four-colour mark, which Google's brand rules ask for: the one place
    colours outside the palette appear, because they are Google's, not ours.
-   It leaves the page for Google; the trip back is involets-backend.js's. */
+   Each leaves the page for Apple's or Google's; the trip back is
+   involets-backend.js's. */
 function GoogleButton({ onError }) {
-  const [busy, setBusy] = React.useState(false);
-  /* off until Google has verified the app (api/config.js); config arrives
-     with the backend, so look again once it is ready */
-  const [on, setOn] = React.useState(() => !!(window.IVDB && window.IVDB.auth && window.IVDB.auth.googleOn && window.IVDB.auth.googleOn()));
+  const [busy, setBusy] = React.useState('');
+  /* Google is off until Google has verified the app, Apple off only where
+     Apple cannot send people back (api/config.js, involets-backend.js);
+     config arrives with the backend, so look again once it is ready */
+  const offered = () => {
+    const a = window.IVDB && window.IVDB.auth;
+    return { google: !!(a && a.googleOn && a.googleOn()), apple: !!(a && a.appleOn && a.appleOn()) };
+  };
+  const [on, setOn] = React.useState(offered);
   React.useEffect(() => {
-    if (on || !window.IVDB || !window.IVDB.ready) return undefined;
+    if (!window.IVDB || !window.IVDB.ready) return undefined;
     let live = true;
-    window.IVDB.ready.then(() => { if (live && window.IVDB.auth.googleOn && window.IVDB.auth.googleOn()) setOn(true); });
+    window.IVDB.ready.then(() => { if (live) setOn(offered()); });
     return () => { live = false; };
   }, []);
-  const go = () => {
-    if (busy || !ONLINE() || !window.IVDB.auth.google) return;
-    setBusy(true);
-    window.IVDB.auth.google().catch((e) => { setBusy(false); if (onError) onError(e.message); });
+  const go = (which) => {
+    if (busy || !ONLINE() || !window.IVDB.auth[which]) return;
+    setBusy(which);
+    window.IVDB.auth[which]().catch((e) => { setBusy(''); if (onError) onError(e.message); });
   };
-  if (!on) return null;
+  if (!on.google && !on.apple) return null;
   return (
     <React.Fragment>
-      <Button type="button" variant="secondary" fullWidth size="lg" disabled={busy} onClick={go}>
+      {/* Apple's mark in black on the white pill, as Apple's rules for a
+          custom button allow; first, as Apple asks of the buttons beside it */}
+      {on.apple ? (
+        <Button type="button" variant="secondary" fullWidth size="lg" disabled={!!busy} onClick={() => go('apple')}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <svg width="16" height="18" viewBox="0 0 814 1000" aria-hidden="true" style={{ flex: '0 0 auto', marginTop: -2 }}>
+              <path fill="currentColor" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57-155.5-127C46.7 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 66.1 0 121.2 43.4 162.7 43.4 39.5 0 101.1-46 176.3-46 28.5 0 130.9 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z" />
+            </svg>
+            {busy === 'apple' ? 'Opening Apple\u2026' : 'Continue with Apple'}
+          </span>
+        </Button>
+      ) : null}
+      {on.google ? (
+      <Button type="button" variant="secondary" fullWidth size="lg" disabled={!!busy} onClick={() => go('google')}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style={{ flex: '0 0 auto' }}>
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -274,9 +293,10 @@ function GoogleButton({ onError }) {
             <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
           </svg>
-          {busy ? 'Opening Google\u2026' : 'Continue with Google'}
+          {busy === 'google' ? 'Opening Google\u2026' : 'Continue with Google'}
         </span>
       </Button>
+      ) : null}
       <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '2px 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
         <span style={{ flex: 1, height: 1, background: 'var(--border-hairline)' }} />or<span style={{ flex: 1, height: 1, background: 'var(--border-hairline)' }} />
       </div>

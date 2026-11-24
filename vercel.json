@@ -13,6 +13,10 @@
       "destination": "/api/config?report=csp"
     },
     {
+      "source": "/api/apple/return",
+      "destination": "/api/config?apple=return"
+    },
+    {
       "source": "/api/auth/:path*",
       "destination": "https://adept-sardine-864.convex.site/api/auth/:path*"
     }

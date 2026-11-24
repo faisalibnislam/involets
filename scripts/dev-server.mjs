@@ -146,6 +146,8 @@ const handle = async (req, res) => {
 
   /* vercel.json's rewrite: the CSP reports go to the config endpoint */
   if (pathname === '/api/csp-report') { pathname = '/api/config'; url.searchParams.set('report', 'csp'); }
+  /* and Apple's sign-in page comes back to it too */
+  if (pathname === '/api/apple/return') { pathname = '/api/config'; url.searchParams.set('apple', 'return'); }
 
   if (pathname.startsWith('/api/')) {
     /* Endpoints are names, never paths. The path was decoded first and
