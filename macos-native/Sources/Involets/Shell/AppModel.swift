@@ -1,5 +1,7 @@
 import SwiftUI
 import AuthenticationServices
+import CryptoKit
+import Security
 
 /* Who is signed in, and the two things the menu bar shows: the timer and the
  * week (TimerModel, /api/extension) and time away (AwayWatch).
@@ -258,6 +260,48 @@ final class AppModel {
           let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value
     else { return nil }
     return await handle(await Client.shared.googleFinish(code: code))
+  }
+}
+
+extension AppModel {
+  // MARK: - Sign in with Apple
+
+  /* Only a build signed with the entitlement can ask Apple: a Developer ID
+     build with its provisioning profile embedded (build.sh). A build without
+     one (a local build, or no profile yet) does not show the button rather
+     than show one that cannot work. */
+  static let canSignInWithApple: Bool = {
+    guard let task = SecTaskCreateFromSelf(nil) else { return false }
+    return SecTaskCopyValueForEntitlement(task, "com.apple.developer.applesignin" as CFString, nil) != nil
+  }()
+
+  /* A fresh nonce for one request: Apple signs its hash into the identity
+     token, and the server checks it against this. */
+  static func appleNonce() -> (raw: String, hashed: String) {
+    var bytes = [UInt8](repeating: 0, count: 32)
+    _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    let raw = bytes.map { String(format: "%02x", $0) }.joined()
+    let hashed = SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
+    return (raw, hashed)
+  }
+
+  /* Apple's answer, as the button hands it back. Nil when signed in, or
+     when the person closed Apple's sheet; otherwise what to show. */
+  func apple(_ result: Result<ASAuthorization, Error>, nonce: String) async -> String? {
+    switch result {
+    case .failure(let e):
+      if (e as? ASAuthorizationError)?.code == .canceled { return nil }
+      return "Signing in with Apple did not work. Try again."
+    case .success(let auth):
+      guard let credential = auth.credential as? ASAuthorizationAppleIDCredential,
+            let tokenData = credential.identityToken, let token = String(data: tokenData, encoding: .utf8) else {
+        return "Signing in with Apple did not work. Try again."
+      }
+      let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+      let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }
+      busy = true; defer { busy = false }
+      return await handle(await Client.shared.appleSignIn(identityToken: token, nonce: nonce, code: code, name: name))
+    }
   }
 }
 

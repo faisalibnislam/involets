@@ -112,6 +112,43 @@ PLIST
 identity() { security find-identity -v -p codesigning 2>/dev/null | sed -n "s/.*\"\($1: Abu Mohammad Faisal (7K32QQ2FX8)\)\".*/\1/p" | head -1; }
 SIGN_IDENTITY="${SIGN_IDENTITY:-$(identity "Developer ID Application")}"
 SPK="$APP/Contents/Frameworks/Sparkle.framework"
+
+# Sign in with Apple is a restricted entitlement: outside the App Store it
+# needs a Developer ID provisioning profile for com.involets.menubar with the
+# capability (made by the account holder in Certificates, Identifiers &
+# Profiles; README, "Sign in with Apple"), embedded in the app, and the app
+# signed with entitlements that match it. A Mac refuses to open an app that
+# claims the entitlement without the profile, so without one the app is
+# signed exactly as before and simply does not offer Apple (AppModel checks
+# its own entitlement).
+PROFILE="${PROFILE:-signing/Involets_Developer_ID.provisionprofile}"
+APP_ID="${BUNDLE_ID:-com.involets.menubar}"
+APP_ENTITLEMENTS=()
+if [ -f "$PROFILE" ] && [[ "$SIGN_IDENTITY" == "Developer ID"* || "$SIGN_IDENTITY" == "Apple Development"* ]]; then
+  PLIST="$(security cms -D -i "$PROFILE" 2>/dev/null)"
+  APPID="$(printf '%s' "$PLIST" | plutil -extract 'Entitlements.com\.apple\.application-identifier' raw - -o - 2>/dev/null || true)"
+  EXPIRES="$(printf '%s' "$PLIST" | plutil -extract ExpirationDate raw - -o - 2>/dev/null || true)"
+  if [ "$APPID" != "7K32QQ2FX8.$APP_ID" ] || ! printf '%s' "$PLIST" | grep -q "com.apple.developer.applesignin"; then
+    echo "  $PROFILE is not a Sign in with Apple profile for $APP_ID: left out" >&2
+  elif [ "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \> "$EXPIRES" ]; then
+    echo "  $PROFILE expired on $EXPIRES: renew it in the developer portal" >&2; exit 1
+  else
+    cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+    cat > build/Involets.entitlements <<ENT
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>com.apple.application-identifier</key><string>7K32QQ2FX8.$APP_ID</string>
+  <key>com.apple.developer.team-identifier</key><string>7K32QQ2FX8</string>
+  <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
+</dict></plist>
+ENT
+    APP_ENTITLEMENTS=(--entitlements build/Involets.entitlements)
+    echo "→ Sign in with Apple: profile embedded (until $EXPIRES)"
+  fi
+elif [[ "$SIGN_IDENTITY" == "Developer ID"* ]]; then
+  echo "  (no Sign in with Apple profile at $PROFILE: the app will not offer Apple)"
+fi
 if [ -n "$SIGN_IDENTITY" ]; then
   SIGN=(codesign --force --options runtime --sign "$SIGN_IDENTITY")
   case "$SIGN_IDENTITY" in "Developer ID"*) SIGN+=(--timestamp) ;; esac
@@ -121,7 +158,7 @@ if [ -n "$SIGN_IDENTITY" ]; then
     "${SIGN[@]}" "$SPK/Versions/B/Autoupdate" &&
     "${SIGN[@]}" "$SPK/Versions/B/Updater.app" &&
     "${SIGN[@]}" "$SPK" &&
-    "${SIGN[@]}" "$APP"
+    "${SIGN[@]}" ${APP_ENTITLEMENTS[@]+"${APP_ENTITLEMENTS[@]}"} "$APP"
   } >/dev/null 2>&1 || { echo "  signing with \"$SIGN_IDENTITY\" failed" >&2; exit 1; }
   codesign --verify --strict --deep "$APP" || { echo "  the signature does not verify" >&2; exit 1; }
   echo "→ signed: $SIGN_IDENTITY"

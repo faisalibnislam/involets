@@ -166,7 +166,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 7. Mac app handoff via `involets://` URL scheme could be replaced by a loopback listener (macos README) if the app is widely distributed.
 8. Android: the native rewrite is in `android-native/` (#305). Still to do: the owner creates an Android OAuth client in the Google project `involets` (package and SHA-1s in `android-native/README.md`) and builds with the web client id; wire `scripts/version.mjs` to `android-native/`; check the widgets, the recurring-draft notification and a real Chromebook; Play Console record later. Old `android/` stays paused.
 9. Housekeeping (ask first): prune merged `claude/*` branches, the old stash and finished worktrees.
-10. Native Mac app (`macos-native/`): owner to approve; then publish it in a release (README, "Releasing"). Before that, add a second appcast item so Macs below macOS 26 stay on the old app, and decide on Sign in with Apple (needs `com.involets.menubar` in `APPLE_CLIENTS` and a provisioning profile).
+10. Native Mac app (`macos-native/`): owner to approve; then publish it in a release (README, "Releasing"). Before that, add a second appcast item so Macs below macOS 26 stay on the old app, Sign in with Apple is built (branch `mac-apple-signin`): the owner makes the Developer ID profile for `com.involets.menubar` and groups its Sign in with Apple with `com.airlystudio.involets` (macos-native README, "Sign in with Apple"); then a Mac build offers it.
 11. Remind the owner in January 2027 to renew the Developer ID certificates (expire 2027-02-01); the Mac DMG cannot be signed without them.
 
 ## 11. Gotchas
@@ -186,6 +186,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-24 — Sign in with Apple for the Mac app on branch `mac-apple-signin` (not pushed): the button, `build.sh` embeds a Developer ID profile from `macos-native/signing/`, and `convex/lib/apple.ts` accepts `com.involets.menubar`. Xcode registered the App ID `com.involets.menubar` with the capability. Waiting on the owner's Developer ID profile.
 - 2026-11-24 — Release 1.16.08 (big update): native iPhone/iPad app to TestFlight, native Mac app published with a legacy feed item for macOS 13–15, extension zip built, Android built but not uploaded anywhere.
 - 2026-11-23 — Merged the three native rewrites to `main`: iPhone and iPad (#306), Android (#305, with the Convex `google-id` provider, deployed) and Mac (#307). None released.
 - 2026-11-23 — Native iPhone/iPad app uploaded to TestFlight as 1.15.08 build 202611231617 (from `ios-native/`; it replaces the `ios/` build there), at the owner's request.

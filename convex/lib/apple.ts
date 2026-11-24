@@ -21,8 +21,11 @@ export const APPLE_TEAM = "7K32QQ2FX8";
    rebuild of November 2026, and com.airlystudio.involets before it, kept
    while any phone still runs that build. A token names the one it was made
    for (`aud`), and that one is the client id its refresh token is spent and
-   revoked with. A web Services ID would be another entry. */
-export const APPLE_CLIENTS = ["app.involets.Involets", "com.airlystudio.involets"];
+   revoked with. A web Services ID would be another entry. The Mac menu bar
+   app (macos-native/, com.involets.menubar) signs in with Apple too since
+   November 2026; Apple's user id is the team's, so the same person reaches
+   the same account from either. */
+export const APPLE_CLIENTS = ["app.involets.Involets", "com.airlystudio.involets", "com.involets.menubar"];
 /* What a stored token with no client was made for: the app before the rebuild. */
 export const APPLE_CLIENT_BEFORE = "com.airlystudio.involets";
 const ISSUER = "https://appleid.apple.com";
