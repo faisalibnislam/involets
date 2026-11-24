@@ -1,4 +1,4 @@
 {
   "minimum": "1.1.0",
-  "notes": "Involets 1.15.08. The panel shows a steadier running clock, follows Reduce Motion and uses less power while a timer runs."
+  "notes": "Involets 1.16.08. A new Mac app, written natively: the running clock in the menu bar, the panel with your day and week, a right-click project menu, a shortcut that works anywhere, and sign-in from the panel. It needs macOS 26 or later."
 }
