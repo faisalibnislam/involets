@@ -25,7 +25,6 @@ import com.airlystudio.involets.ui.ListRow
 import com.airlystudio.involets.ui.Loading
 import com.airlystudio.involets.ui.Type
 import com.airlystudio.involets.ui.paper
-import java.time.LocalTime
 
 /* Overview, on the wallpaper: today and the timer, what needs you (overdue
  * money, recurring drafts to check), the week and the money, and what you
@@ -42,7 +41,7 @@ fun OverviewScreen() {
   val weekMinutes = app.timer.snap?.week?.sumOf { it.minutes } ?: week.sumOf { desk.minutesOn(it) }
   val month = today.take(7)
   val paidThisMonth = desk.openInvoices.filter { it.status == "paid" && it.paidAt?.let { at -> Clock.localDay(at).take(7) == month } == true }.sumOf { it.total }
-  val hour = LocalTime.now().hour
+  val hour = Clock.hour
   val hello = when { hour < 12 -> "Good morning"; hour < 18 -> "Good afternoon"; else -> "Good evening" }
 
   Page(

@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +45,7 @@ fun TimerCard(modifier: Modifier = Modifier) {
   val timer = app.timer
   val desk = app.desk
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   var choosing by remember { mutableStateOf(false) }
   val run = timer.running
   val snap = timer.snap

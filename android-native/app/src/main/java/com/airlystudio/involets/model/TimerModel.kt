@@ -17,8 +17,8 @@ import com.airlystudio.involets.live.RunningClock
  * and the acts, through the Client, which keeps them in order with no
  * connection. After every act the notification, the widgets and the tile
  * follow the account (Live.refresh). */
-class TimerModel(private val context: Context) {
-  var snap by mutableStateOf(Client.cached()); private set
+class TimerModel(private val context: Context, snapshot: Snapshot? = Client.cached()) {
+  var snap by mutableStateOf(snapshot); private set
   var busy by mutableStateOf(false); private set
   var error by mutableStateOf<String?>(null)
   /* ticks once a second while something runs, so the clock moves */

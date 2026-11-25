@@ -268,7 +268,7 @@ from scratch as fully native apps, beside the old ones, so they can go back:
 app needs macOS 26, so `public/downloads/Involets-legacy.dmg` is the last build of `macos/` (1.15.08) and
 `appcast.xml` carries a second item for it with `minimumSystemVersion` 13.0, which Sparkle offers to older Macs;
 keep that item when writing the feed (`/mac` links the legacy image). `android-native/` takes the number from
-`version.json` but is not on Play. `ios/` and `macos/` stay as they were, for going back.
+`version.json`; 1.16.08 is on Play's internal testing track only (24 November 2026, see its README). `ios/` and `macos/` stay as they were, for going back.
 
 ## Conventions that matter
 

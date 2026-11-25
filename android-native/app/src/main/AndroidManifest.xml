@@ -34,15 +34,15 @@
     android:theme="@style/Theme.Involets">
 
     <!-- Resizable (a Chromebook window, split screen, a foldable opened and
-         closed); every size and fold is handled by Compose, so the activity
-         keeps running through them rather than starting again. -->
+         closed). No configChanges: the activity is made again on every
+         change, as Android means it to be, and what is on screen comes back
+         with it (AppState, the saved navigation and each form's saved state). -->
     <activity
       android:name=".MainActivity"
       android:exported="true"
       android:launchMode="singleTask"
       android:resizeableActivity="true"
       android:theme="@style/Theme.Involets.Starting"
-      android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode"
       android:windowSoftInputMode="adjustResize">
       <layout android:defaultWidth="1100dp" android:defaultHeight="760dp" android:minWidth="360dp" android:minHeight="480dp" />
       <intent-filter>

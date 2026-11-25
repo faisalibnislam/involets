@@ -15,7 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,8 @@ import com.airlystudio.involets.shell.LocalApp
 import com.airlystudio.involets.shell.Page
 import com.airlystudio.involets.shell.Screen
 import com.airlystudio.involets.ui.Banner
+import com.airlystudio.involets.ui.Saved
+import com.airlystudio.involets.ui.SaveShortcut
 import com.airlystudio.involets.ui.CardBox
 import com.airlystudio.involets.ui.Glyph
 import com.airlystudio.involets.ui.ListRow
@@ -91,14 +94,16 @@ fun SettingsPageScreen(page: String) {
   val desk = app.desk
   val p = paper
   val context = LocalContext.current
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val canEdit = desk.canEditBusiness && !desk.readOnly
-  var b by remember(desk.business, page) { mutableStateOf(desk.business) }
+  var b by rememberSaveable(desk.business, page, stateSaver = Saved.business(desk)) { mutableStateOf(desk.business) }
   val changed = b != desk.business
   val title = when (page) { "company" -> if (desk.inCompany) "Company" else "Your business"; "invoicing" -> "Invoicing"; "payment" -> "Payment"
     "notifications" -> "Notifications"; else -> "Wallpaper" }
   fun save() { desk.saveBusiness(b); app.say("Saved") }
 
+  /* Ctrl+S from anywhere on the page, the Save in its head scrolled away or not */
+  SaveShortcut(if (changed && canEdit) ({ save() }) else null)
   Page(title, back = true, actions = { if (changed && canEdit) PillButton("Save", { save() }, style = PillStyle.Primary) }) {
     if (!canEdit && page in setOf("company", "invoicing", "payment")) item {
       Banner(if (desk.readOnly) com.airlystudio.involets.data.DeskStore.READ_ONLY else "Only the company's owner and admins change its settings. You can read them here.", icon = R.drawable.ic_lock, tone = p.sunk)
@@ -170,7 +175,7 @@ fun SettingsPageScreen(page: String) {
         }
       }
       "notifications" -> item {
-        var error by remember { mutableStateOf<String?>(null) }
+        var error by rememberSaveable { mutableStateOf<String?>(null) }
         CardBox {
           SwitchRow("Email me when a recurring invoice is drafted", desk.mailRecurring, { on -> scope.launch { error = desk.setMailRecurring(on) } },
             sub = "Sent to your account's address. The desk and this device show a notice as well.")

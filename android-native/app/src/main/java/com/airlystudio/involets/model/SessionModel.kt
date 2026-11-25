@@ -8,10 +8,10 @@ import com.airlystudio.involets.data.SignInResult
 
 /* Signed out, waiting for a code, or ready: the one question the app asks
    before it draws anything else. */
-class SessionModel {
+class SessionModel(phase: Phase = remembered()) {
   enum class Phase { SignedOut, Code, Ready }
 
-  var phase by mutableStateOf(if (Client.signedIn) Phase.Ready else Phase.SignedOut); private set
+  var phase by mutableStateOf(phase); private set
   var reason by mutableStateOf<String?>(null); private set
   var busy by mutableStateOf(false); private set
   var error by mutableStateOf<String?>(null)
@@ -47,6 +47,11 @@ class SessionModel {
   suspend fun signOut() {
     Client.signOut()
     phase = Phase.SignedOut
+  }
+
+  companion object {
+    /* where this device left off: signed in if the Vault holds a sign-in */
+    fun remembered(): Phase = if (Client.signedIn) Phase.Ready else Phase.SignedOut
   }
 
   /* the sign-in ended elsewhere (a refused renewal) */

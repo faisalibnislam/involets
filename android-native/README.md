@@ -47,12 +47,39 @@ with the account.
   600dp (Overview, Timesheet, Projects, Invoices, More), a rail to 1240dp, a
   drawer above. Inside it, Navigation 3 with Material's list-detail scenes:
   Projects, Clients, Invoices and Settings show their page beside the list when
-  the window is wide enough, and cover it on a phone. Back is predictive. A
-  project's name carries from its card to its page as a shared element.
-- **Chromebooks and keyboards:** resizable windows, hover states, right-click
-  menus on every card and row (the same items as a long press and "⋯"), and
-  shortcuts: Ctrl+1…8 and Ctrl+, for the apps, Ctrl+Shift+Space start or stop,
-  Ctrl+T add time, Ctrl+N new, Ctrl+R refresh, Esc back (Meta+/ lists them).
+  the window is wide enough, and cover it on a phone; the line between them
+  drags (a resize cursor over it) to give either side more room, and the first
+  page beside its list has no back arrow. Back is predictive. A project's name
+  carries from its card to its page as a shared element.
+- **Columns follow the pane, not the window.** Every screen is a `Page`, a lazy
+  grid: rows span it, and cards (projects, clients, the More tiles) flow into
+  as many columns as fit at their `cardWidth`, so a list beside its page and a
+  list alone lay themselves out differently. Pages are held to 980dp, so the
+  340dp project and client cards stop at two columns; a desktop window gets
+  two wider cards, not three.
+- **On a phone the bars step aside** while you scroll down (the navigation bar
+  and the strip with the space switcher and the timer) and come back on the
+  first scroll up or when another app opens. The rail and the drawer stay.
+- **Nothing is lost when the window changes.** The activity has no
+  `configChanges`: a resize, a fold, a turn or a dark-mode switch makes it
+  again. `AppState` lives for the process, so where you are and the records
+  stay; every form and open dialog keeps what was typed (`rememberSaveable`,
+  with `ui/Saved.kt` writing records down as their own JSON); and the
+  navigation is saved with the activity, so a process Android ended in the
+  background comes back on the same page. Menus close (their anchor moved),
+  passwords and one-time codes (sign-in, two-factor) are never written into
+  saved state, nor are pictures (`Saved` keeps them in memory and names them),
+  saves run on the process's scope so a remade window cannot cut one off
+  (`rememberWorkScope`), and a refresh asked for by a
+  remade window waits five seconds after the last (`AppState.look`).
+- **Chromebooks and keyboards:** resizable windows, hover states, tooltips on
+  every control that is only a glyph (`Tip`), right-click menus on every card
+  and row (the same items as a long press and "⋯"), and shortcuts: Ctrl+1…8
+  and Ctrl+, for the apps, Ctrl+Shift+Space start or stop, Ctrl+T add time,
+  Ctrl+N new, Ctrl+S save the open form (`saveKey`), Ctrl+R or F5 refresh,
+  Alt+Left back, Escape closes a menu, a dialog or the time editor (Meta+/
+  lists them). Cursors stay the arrow everywhere but the divider: the
+  project's one-arrow rule outranks Android's pointing hand.
 - **The look** is the desk's, not dynamic colour: the palette and the one blue
   from `public/app/skin.css`, red only for overdue and destructive acts, Inter
   and Inter Tight, pills, the desk's drawn app tiles. Light and dark follow the
@@ -126,6 +153,29 @@ copy, a read-only company saves nothing, a state patch keeps what the desk
 saved).
 
 ```bash
+cd android-native && ./gradlew :app:validateDebugScreenshotTest
+```
+
+Compose Preview Screenshot Testing (`com.android.compose.screenshot`
+0.0.1-alpha16): the shell drawn by layoutlib, with no emulator, at four form
+factors (`@FormFactorPreviews`: phone, foldable, tablet, desktop) and compared
+with the committed references in `app/src/screenshotTestDebug/reference`.
+The previews (`app/src/screenshotTest/kotlin/…/preview`) cover Overview,
+Projects, a project open (beside its list on a tablet or desktop, over it on a
+phone), Clients, Invoices and the sign-in screen, on the account
+`seed-local.mjs` makes, written out in `Seed.kt` with the clock held at
+Tuesday 24 November 2026, 10:00. `rememberPreviewApp` builds an `AppState`
+around a pretend `DeskBackend` (`SeededAccount`) with `live = false`: no
+sign-in from the Keystore, no network, no first look or refresh, no clock
+ticking, no notification prompt, pictures decoded on the spot and no shared
+transitions caught mid-flight. After a deliberate change to how something
+looks, record new references and commit them with the change:
+
+```bash
+cd android-native && ./gradlew :app:updateDebugScreenshotTest
+```
+
+```bash
 node android-native/scripts/seed-local.mjs http://localhost:4321 <convex-dev-log>
 ```
 
@@ -176,10 +226,15 @@ any of this):
 login Keychain item `involets-android-upload`). `build.sh --release` makes the
 bundle.
 
-**Play, later:** create the app in the Play Console (name, the store listing,
-the data safety form: account, email, the records), enrol in Play App Signing,
-add the Play signing key's SHA-1 to Google as above, then upload. Nothing has
-been uploaded.
+**Play:** the Play Console record is the old app's (`com.airlystudio.involets`,
+developer account Airly.io). 1.16.08 (version code 26112412) went to **internal
+testing** on 24 November 2026, replacing the old timer app's 1.0.0 there; testers
+join at https://play.google.com/apps/internaltest/4701218887485696226 and see the
+temporary name "com.airlystudio.involets (unreviewed)" until the store listing and
+the data safety form are done and reviewed. Still to do before any wider track: the
+listing, data safety (account, email, the records), Play App Signing's SHA-1 added to
+Google as above, and debug symbols (Play warns they are missing). Raising the minimum
+to Android 10 dropped about 3,600 devices the old app reached.
 
 ## Not done yet
 
@@ -197,4 +252,13 @@ been uploaded.
   seen on the API 36 emulator image; check on an Android 16 QPR device.
 - The "desktop" emulator is a large-screen Android image with a desktop-size
   display, not ChromeOS; try it on a real Chromebook before Play.
-- No UI tests yet.
+- No UI tests (instrumented, on a device). The screenshot tests cover only
+  the shell's main lists, a project's page and the sign-in, in light mode;
+  Timesheet, Reports, Settings, the forms, dark mode and a company's space are
+  not drawn yet, and the timer card is drawn with no week fetched (no running
+  clock). They run on the standalone plugin, which is experimental; on AGP
+  9.5.0-alpha03 or later they can move to the AGP test suites.
+- The references are about 19 MB, nearly all of it the wallpaper behind
+  Overview and the sign-in.
+- No tabletop (half-folded) layout: nothing here is media, a camera or a call,
+  which is what the posture is for.

@@ -54,6 +54,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -177,13 +183,30 @@ fun PaperMenu(open: Boolean, onDismiss: () -> Unit, items: List<MenuItem>) {
 
 val MenuLine = MenuItem("-") {}
 
+/* A short name over a control that is only a glyph, shown on hover, on a long
+   press and when the keyboard reaches it: the same words as its description,
+   which it never replaces. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun Tip(text: String, content: @Composable () -> Unit) {
+  val p = paper
+  androidx.compose.material3.TooltipBox(
+    positionProvider = androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(
+      positioning = androidx.compose.material3.TooltipAnchorPosition.Above),
+    tooltip = { PlainTooltip(containerColor = p.primary, contentColor = p.onPrimary) { Text(text, style = Type.micro) } },
+    state = androidx.compose.material3.rememberTooltipState(),
+  ) { content() }
+}
+
 /* "⋯": the same list a long press or a right click opens. */
 @Composable
 fun MoreButton(items: List<MenuItem>, description: String = "More") {
   var open by remember { mutableStateOf(false) }
   Box {
-    IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
-      Glyph(R.drawable.ic_ellipsis, size = 20.dp)
+    Tip(if (description == "More") "More actions" else description) {
+      IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
+        Glyph(R.drawable.ic_ellipsis, size = 20.dp)
+      }
     }
     PaperMenu(open, { open = false }, items)
   }
@@ -200,8 +223,11 @@ fun PillButton(
   style: PillStyle = PillStyle.Secondary,
   enabled: Boolean = true,
   busy: Boolean = false,
+  saveKey: Boolean = false,
 ) {
   val p = paper
+  /* the Save of a form answers Ctrl+S while it can be pressed */
+  if (saveKey) SaveShortcut(if (enabled && !busy) onClick else null)
   val inner: @Composable RowScope.() -> Unit = {
     if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = if (style == PillStyle.Primary) p.onPrimary else p.ink)
     else icon?.let { Glyph(it, size = 17.dp, tint = when (style) { PillStyle.Primary -> p.onPrimary; PillStyle.Danger -> Color.White; else -> p.ink }) }
@@ -222,16 +248,45 @@ fun PillButton(
 }
 
 
+/* Ctrl+S: the Save of the form on top (a dialog's over its page's). The
+   activity asks it for the page; a dialog or a sheet, which has its own
+   window, asks it through `saveKeys()` on its content. */
+object SaveKey {
+  private val stack = mutableListOf<Pair<Any, () -> Boolean>>()
+  fun push(token: Any, action: () -> Boolean) { stack += token to action }
+  fun remove(token: Any) { stack.removeAll { it.first === token } }
+  fun fire(): Boolean = stack.lastOrNull()?.second?.invoke() ?: false
+}
+
+/* Ctrl+S runs `onSave` (null while it cannot) for as long as this stays
+   composed. A dialog's Save calls it through `PillButton(saveKey = true)`; a
+   page calls it from its own body, because its Save sits in the Page's head,
+   a lazy item that leaves composition once it scrolls out of sight. */
+@Composable
+fun SaveShortcut(onSave: (() -> Unit)?) {
+  val current by androidx.compose.runtime.rememberUpdatedState(onSave)
+  androidx.compose.runtime.DisposableEffect(Unit) {
+    val token = Any()
+    SaveKey.push(token) { current?.let { it(); true } ?: false }
+    onDispose { SaveKey.remove(token) }
+  }
+}
+
+fun Modifier.saveKeys(): Modifier = onPreviewKeyEvent { e ->
+  if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && e.key == androidx.compose.ui.input.key.Key.S &&
+    (e.isCtrlPressed || e.isMetaPressed) && e.nativeKeyEvent.repeatCount == 0) SaveKey.fire() else false
+}
+
 /* A small round button with a glyph, for a bar. */
 @Composable
 fun RoundButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false) {
   val p = paper
-  IconButton(onClick = onClick, modifier = modifier.semantics { contentDescription = description }) {
+  Tip(description) { IconButton(onClick = onClick, modifier = modifier.semantics { contentDescription = description }) {
     Box(Modifier.size(40.dp).clip(CircleShape).background(if (filled) p.primary else p.card).border(1.dp, if (filled) p.primary else p.line, CircleShape),
       contentAlignment = Alignment.Center) {
       Glyph(icon, size = 18.dp, tint = if (filled) p.onPrimary else p.ink)
     }
-  }
+  } }
 }
 
 @Composable
@@ -299,7 +354,7 @@ fun Banner(text: String, @DrawableRes icon: Int = R.drawable.ic_circle_alert, to
     Spacer(Modifier.width(10.dp))
     Text(text, style = Type.body, color = ink, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
     if (action != null && onAction != null) TextButton(onAction) { Text(action, style = Type.item, color = ink) }
-    if (onClose != null) IconButton(onClose) { Glyph(R.drawable.ic_x, size = 16.dp, tint = ink, description = "Dismiss") }
+    if (onClose != null) Tip("Dismiss") { IconButton(onClose) { Glyph(R.drawable.ic_x, size = 16.dp, tint = ink, description = "Dismiss") } }
   }
 }
 

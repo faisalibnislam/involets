@@ -32,6 +32,9 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) handle(intent)
+    /* a process Android ended while the app was away: back where it was */
+    else if (fresh) savedInstanceState.getStringArrayList(NAV)?.let { app.nav.restore(it) }
+    fresh = false
     setContent {
       CompositionLocalProvider(LocalApp provides app) {
         InvoletsTheme { Root() }
@@ -46,7 +49,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onResume() {
     super.onResume()
-    if (app.session.phase == com.airlystudio.involets.model.SessionModel.Phase.Ready) lifecycleScope.launch { app.refresh() }
+    if (app.session.phase == com.airlystudio.involets.model.SessionModel.Phase.Ready) lifecycleScope.launch { app.look() }
   }
 
   override fun onStop() {
@@ -59,9 +62,18 @@ class MainActivity : ComponentActivity() {
   override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean =
     com.airlystudio.involets.shell.shortcut(app, event) || super.onKeyShortcut(keyCode, event)
 
-  override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-    if (keyCode == KeyEvent.KEYCODE_ESCAPE && app.nav.back()) return true
-    return super.onKeyUp(keyCode, event)
+  /* Alt+Left goes back (a browser's and ChromeOS's own), F5 refreshes. */
+  override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+    if (event.repeatCount == 0 && app.session.phase == com.airlystudio.involets.model.SessionModel.Phase.Ready) {
+      if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && event.isAltPressed && !event.isCtrlPressed && app.nav.back()) return true
+      if (keyCode == KeyEvent.KEYCODE_F5) { app.launch { app.refresh() }; return true }
+    }
+    return super.onKeyDown(keyCode, event)
+  }
+
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    outState.putStringArrayList(NAV, ArrayList(app.nav.save()))
   }
 
   private fun handle(intent: Intent?) {
@@ -101,7 +113,12 @@ class MainActivity : ComponentActivity() {
       KeyboardShortcutInfo("Add time", KeyEvent.KEYCODE_T, ctrl),
       KeyboardShortcutInfo("New in this app", KeyEvent.KEYCODE_N, ctrl),
       KeyboardShortcutInfo("Refresh", KeyEvent.KEYCODE_R, ctrl),
-      KeyboardShortcutInfo("Back", KeyEvent.KEYCODE_ESCAPE, 0),
+      KeyboardShortcutInfo("Refresh", KeyEvent.KEYCODE_F5, 0),
+      KeyboardShortcutInfo("Back", KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.META_ALT_ON),
+    ))
+    data += KeyboardShortcutGroup("Forms", listOf(
+      KeyboardShortcutInfo("Save", KeyEvent.KEYCODE_S, ctrl),
+      KeyboardShortcutInfo("Close a menu, dialog or the time editor", KeyEvent.KEYCODE_ESCAPE, 0),
     ))
   }
 
@@ -114,5 +131,8 @@ class MainActivity : ComponentActivity() {
 
     /* one per process: see AppState */
     private var state: AppState? = null
+    /* true until the first activity of this process has been made */
+    private var fresh = true
+    private const val NAV = "involets.nav"
   }
 }

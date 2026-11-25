@@ -27,7 +27,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,14 +86,14 @@ fun AccountScreen() {
   val desk = app.desk
   val p = paper
   val context = LocalContext.current
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val me = desk.me
-  var name by remember(me?.name) { mutableStateOf(me?.name ?: "") }
-  var choosingAvatar by remember { mutableStateOf(false) }
+  var name by rememberSaveable(me?.name) { mutableStateOf(me?.name ?: "") }
+  var choosingAvatar by rememberSaveable { mutableStateOf(false) }
   var sessions by remember { mutableStateOf<List<kotlinx.serialization.json.JsonObject>>(emptyList()) }
-  var password by remember { mutableStateOf(false) }
-  var deleting by remember { mutableStateOf(false) }
-  var error by remember { mutableStateOf<String?>(null) }
+  var password by rememberSaveable { mutableStateOf(false) }
+  var deleting by rememberSaveable { mutableStateOf(false) }
+  var error by rememberSaveable { mutableStateOf<String?>(null) }
   suspend fun loadSessions() { sessions = runCatching { (desk.call("query", "sessions:mine") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it.obj } }.getOrNull() ?: emptyList() }
   LaunchedEffect(Unit) { loadSessions() }
   val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -273,13 +274,13 @@ private fun CodeField(code: String, onCode: (String) -> Unit) {
 private fun PasswordDialog(has: Boolean, close: () -> Unit) {
   val app = LocalApp.current
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   var current by remember { mutableStateOf("") }
   var next by remember { mutableStateOf("") }
-  var code by remember { mutableStateOf("") }
-  var needsCode by remember { mutableStateOf(false) }
+  var code by remember { mutableStateOf("") }  /* a one-time code: never into saved state */
+  var needsCode by rememberSaveable { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
-  var error by remember { mutableStateOf<String?>(null) }
+  var error by rememberSaveable { mutableStateOf<String?>(null) }
   AlertDialog(onDismissRequest = close, shape = Corner.sheet, containerColor = p.card,
     title = { Text(if (has) "A new password" else "Set a password", style = Type.section, color = p.ink) },
     text = {
@@ -324,12 +325,12 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
 private fun DeleteAccountDialog(email: String, close: () -> Unit) {
   val app = LocalApp.current
   val p = paper
-  val scope = rememberCoroutineScope()
-  var typed by remember { mutableStateOf("") }
-  var code by remember { mutableStateOf("") }
-  var needsCode by remember { mutableStateOf(false) }
+  val scope = rememberWorkScope()
+  var typed by rememberSaveable { mutableStateOf("") }
+  var code by remember { mutableStateOf("") }  /* a one-time code: never into saved state */
+  var needsCode by rememberSaveable { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
-  var error by remember { mutableStateOf<String?>(null) }
+  var error by rememberSaveable { mutableStateOf<String?>(null) }
   AlertDialog(onDismissRequest = close, shape = Corner.sheet, containerColor = p.card,
     title = { Text("Delete your account?", style = Type.section, color = p.ink) },
     text = {

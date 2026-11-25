@@ -20,7 +20,10 @@ sealed interface Screen {
     Trash("Trash", AppIcon.Trash, R.drawable.ic_trash_2),
     Account("Account", AppIcon.Account, R.drawable.ic_user),
     Settings("Settings", AppIcon.Settings, R.drawable.ic_settings),
-    More("More", AppIcon.Overview, R.drawable.ic_layout_grid),
+    More("More", AppIcon.Overview, R.drawable.ic_layout_grid);
+
+    /* opens its pages beside it on a wide window (a list-detail pair) */
+    val hasDetail: Boolean get() = this == Projects || this == Clients || this == Invoices || this == Settings
   }
 
   data class Project(val id: String) : Screen
@@ -49,6 +52,36 @@ class Nav {
     val last = stack.last()
     if (last.isPage && last::class == s::class) stack[stack.lastIndex] = s
     else if (last != s) stack.add(s)
+  }
+
+  /* The stack as words, for the saved state when Android ends the process
+     while the app is away, and back again. */
+  fun save(): List<String> = stack.map { s ->
+    when (s) {
+      is Screen.Top -> "top:" + s.name
+      is Screen.Project -> "project:" + s.id
+      is Screen.Client -> "client:" + s.id
+      is Screen.Invoice -> "invoice:" + s.id
+      is Screen.NewInvoice -> "new-invoice:" + (s.project ?: "")
+      is Screen.SettingsPage -> "settings:" + s.page
+    }
+  }
+
+  fun restore(words: List<String>) {
+    val screens = words.mapNotNull { w ->
+      val (kind, v) = w.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+      when (kind) {
+        "top" -> Screen.Top.entries.firstOrNull { it.name == v }
+        "project" -> Screen.Project(v)
+        "client" -> Screen.Client(v)
+        "invoice" -> Screen.Invoice(v)
+        "new-invoice" -> Screen.NewInvoice(v.ifEmpty { null })
+        "settings" -> Screen.SettingsPage(v)
+        else -> null
+      }
+    }
+    if (screens.firstOrNull() !is Screen.Top) return
+    stack.clear(); stack.addAll(screens)
   }
 
   fun back(): Boolean {

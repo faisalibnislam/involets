@@ -20,7 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.airlystudio.involets.shell.rememberWorkScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import com.airlystudio.involets.data.parseMinutes
 import com.airlystudio.involets.shell.EntryDraft
 import com.airlystudio.involets.shell.LocalApp
 import com.airlystudio.involets.ui.ConfirmDialog
+import com.airlystudio.involets.ui.saveKeys
 import com.airlystudio.involets.ui.MenuItem
 import com.airlystudio.involets.ui.Note
 import com.airlystudio.involets.ui.PaperField
@@ -57,21 +59,21 @@ fun EntrySheet(draft: EntryDraft, close: () -> Unit) {
   val app = LocalApp.current
   val desk = app.desk
   val p = paper
-  val scope = rememberCoroutineScope()
+  val scope = rememberWorkScope()
   val projects = desk.trackableProjects.filter { !desk.readOnly }
-  var project by remember { mutableStateOf(draft.project ?: projects.firstOrNull()?.id) }
-  var description by remember { mutableStateOf(draft.description) }
-  var length by remember { mutableStateOf(if (draft.minutes > 0) hhmm(draft.minutes) else "") }
-  var day by remember { mutableStateOf(draft.day) }
-  var billable by remember { mutableStateOf(draft.billable) }
-  var picking by remember { mutableStateOf(false) }
+  var project by rememberSaveable { mutableStateOf(draft.project ?: projects.firstOrNull()?.id) }
+  var description by rememberSaveable { mutableStateOf(draft.description) }
+  var length by rememberSaveable { mutableStateOf(if (draft.minutes > 0) hhmm(draft.minutes) else "") }
+  var day by rememberSaveable { mutableStateOf(draft.day) }
+  var billable by rememberSaveable { mutableStateOf(draft.billable) }
+  var picking by rememberSaveable { mutableStateOf(false) }
   var choosing by remember { mutableStateOf(false) }
-  var confirmDelete by remember { mutableStateOf(false) }
-  var error by remember { mutableStateOf<String?>(null) }
+  var confirmDelete by rememberSaveable { mutableStateOf(false) }
+  var error by rememberSaveable { mutableStateOf<String?>(null) }
   val minutes = parseMinutes(length)
 
   Column(
-    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+    Modifier.fillMaxWidth().saveKeys().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Text(if (draft.id == null) "Add time" else "Edit time", style = Type.section, color = p.ink)
@@ -101,7 +103,7 @@ fun EntrySheet(draft: EntryDraft, close: () -> Unit) {
           app.timer.saveEntry(draft.id, project, description.trim(), minutes, billable, day)
           if (app.timer.error == null) { app.desk.load(); app.say(if (draft.id == null) "Time added" else "Time saved"); close() }
         }
-      }, style = PillStyle.Primary, busy = app.timer.busy, enabled = project != null && minutes > 0 && !desk.readOnly)
+      }, style = PillStyle.Primary, busy = app.timer.busy, enabled = project != null && minutes > 0 && !desk.readOnly, saveKey = true)
     }
   }
 

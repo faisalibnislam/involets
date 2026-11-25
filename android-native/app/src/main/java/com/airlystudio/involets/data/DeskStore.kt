@@ -75,6 +75,7 @@ class DeskStore(
   var companies by mutableStateOf<Companies?>(null); private set
   var loaded by mutableStateOf(false); private set
   var trouble by mutableStateOf<String?>(null)
+  private var loadTrouble: String? = null
   var syncing by mutableStateOf(false); private set
   var spaceNow by mutableStateOf(backend.space); private set
   var memberPicks by mutableStateOf(backend.memberPicks); private set
@@ -109,6 +110,9 @@ class DeskStore(
       apply(d)
       loadedSpace = want
       loaded = true
+      /* a first look that failed (no connection yet) is answered now */
+      if (loadTrouble != null && trouble == loadTrouble) trouble = null
+      loadTrouble = null
     } catch (e: ApiError) {
       if (want.isNotEmpty() && e.status != null && e.status != 401 && e.code != "stepup") {
         /* a company this person has left: back to their own space */
@@ -116,6 +120,7 @@ class DeskStore(
         load(force = true)
       } else if (!loaded) {
         trouble = e.message
+        loadTrouble = e.message
       }
     }
   }
