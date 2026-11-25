@@ -277,7 +277,7 @@ private fun PasswordDialog(has: Boolean, close: () -> Unit) {
   val scope = rememberWorkScope()
   var current by remember { mutableStateOf("") }
   var next by remember { mutableStateOf("") }
-  var code by rememberSaveable { mutableStateOf("") }
+  var code by remember { mutableStateOf("") }  /* a one-time code: never into saved state */
   var needsCode by rememberSaveable { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
   var error by rememberSaveable { mutableStateOf<String?>(null) }
@@ -327,7 +327,7 @@ private fun DeleteAccountDialog(email: String, close: () -> Unit) {
   val p = paper
   val scope = rememberWorkScope()
   var typed by rememberSaveable { mutableStateOf("") }
-  var code by rememberSaveable { mutableStateOf("") }
+  var code by remember { mutableStateOf("") }  /* a one-time code: never into saved state */
   var needsCode by rememberSaveable { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
   var error by rememberSaveable { mutableStateOf<String?>(null) }

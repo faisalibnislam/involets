@@ -529,9 +529,10 @@ private fun AskForNotifications() {
 /* A screen's frame: its title (and a back arrow on a page), its actions, and
    a scrolling grid held to a readable width on a wide window. Most of what a
    screen puts in it spans the whole width (`item`, `items`); `cards` are laid
-   out as many across as fit at `cardWidth` or more, so a phone shows one
-   column, an open foldable two and a desktop window three, and a list beside
-   its page measures its own pane rather than the window. */
+   out as many across as fit at `cardWidth` or more within `maxWidth`. At the
+   defaults (340 within 980) that is one column on a phone or a narrow pane and
+   two from about 730dp, never more: a desktop window gets two wider cards, not
+   three. A list beside its page measures its own pane rather than the window. */
 @Composable
 fun Page(
   title: String,

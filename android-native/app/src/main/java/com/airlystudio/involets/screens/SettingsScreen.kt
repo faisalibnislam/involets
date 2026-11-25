@@ -33,6 +33,7 @@ import com.airlystudio.involets.shell.Page
 import com.airlystudio.involets.shell.Screen
 import com.airlystudio.involets.ui.Banner
 import com.airlystudio.involets.ui.Saved
+import com.airlystudio.involets.ui.SaveShortcut
 import com.airlystudio.involets.ui.CardBox
 import com.airlystudio.involets.ui.Glyph
 import com.airlystudio.involets.ui.ListRow
@@ -101,7 +102,9 @@ fun SettingsPageScreen(page: String) {
     "notifications" -> "Notifications"; else -> "Wallpaper" }
   fun save() { desk.saveBusiness(b); app.say("Saved") }
 
-  Page(title, back = true, actions = { if (changed && canEdit) PillButton("Save", { save() }, style = PillStyle.Primary, saveKey = true) }) {
+  /* Ctrl+S from anywhere on the page, the Save in its head scrolled away or not */
+  SaveShortcut(if (changed && canEdit) ({ save() }) else null)
+  Page(title, back = true, actions = { if (changed && canEdit) PillButton("Save", { save() }, style = PillStyle.Primary) }) {
     if (!canEdit && page in setOf("company", "invoicing", "payment")) item {
       Banner(if (desk.readOnly) com.airlystudio.involets.data.DeskStore.READ_ONLY else "Only the company's owner and admins change its settings. You can read them here.", icon = R.drawable.ic_lock, tone = p.sunk)
     }

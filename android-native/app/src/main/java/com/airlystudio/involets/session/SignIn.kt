@@ -216,7 +216,7 @@ fun CodeScreen() {
   val session = app.session
   val p = paper
   val scope = rememberWorkScope()
-  var code by rememberSaveable { mutableStateOf("") }
+  var code by remember { mutableStateOf("") }  /* a one-time code: never into saved state */
   Box(Modifier.fillMaxSize()) {
     AssetImage(app.wallpaper.path, Modifier.fillMaxSize(), width = 1600)
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,

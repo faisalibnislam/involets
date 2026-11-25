@@ -227,14 +227,7 @@ fun PillButton(
 ) {
   val p = paper
   /* the Save of a form answers Ctrl+S while it can be pressed */
-  if (saveKey) {
-    val current by androidx.compose.runtime.rememberUpdatedState(if (enabled && !busy) onClick else null)
-    androidx.compose.runtime.DisposableEffect(Unit) {
-      val token = Any()
-      SaveKey.push(token) { current?.let { it(); true } ?: false }
-      onDispose { SaveKey.remove(token) }
-    }
-  }
+  if (saveKey) SaveShortcut(if (enabled && !busy) onClick else null)
   val inner: @Composable RowScope.() -> Unit = {
     if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = if (style == PillStyle.Primary) p.onPrimary else p.ink)
     else icon?.let { Glyph(it, size = 17.dp, tint = when (style) { PillStyle.Primary -> p.onPrimary; PillStyle.Danger -> Color.White; else -> p.ink }) }
@@ -263,6 +256,20 @@ object SaveKey {
   fun push(token: Any, action: () -> Boolean) { stack += token to action }
   fun remove(token: Any) { stack.removeAll { it.first === token } }
   fun fire(): Boolean = stack.lastOrNull()?.second?.invoke() ?: false
+}
+
+/* Ctrl+S runs `onSave` (null while it cannot) for as long as this stays
+   composed. A dialog's Save calls it through `PillButton(saveKey = true)`; a
+   page calls it from its own body, because its Save sits in the Page's head,
+   a lazy item that leaves composition once it scrolls out of sight. */
+@Composable
+fun SaveShortcut(onSave: (() -> Unit)?) {
+  val current by androidx.compose.runtime.rememberUpdatedState(onSave)
+  androidx.compose.runtime.DisposableEffect(Unit) {
+    val token = Any()
+    SaveKey.push(token) { current?.let { it(); true } ?: false }
+    onDispose { SaveKey.remove(token) }
+  }
 }
 
 fun Modifier.saveKeys(): Modifier = onPreviewKeyEvent { e ->

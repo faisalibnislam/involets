@@ -54,7 +54,9 @@ with the account.
 - **Columns follow the pane, not the window.** Every screen is a `Page`, a lazy
   grid: rows span it, and cards (projects, clients, the More tiles) flow into
   as many columns as fit at their `cardWidth`, so a list beside its page and a
-  list alone lay themselves out differently.
+  list alone lay themselves out differently. Pages are held to 980dp, so the
+  340dp project and client cards stop at two columns; a desktop window gets
+  two wider cards, not three.
 - **On a phone the bars step aside** while you scroll down (the navigation bar
   and the strip with the space switcher and the timer) and come back on the
   first scroll up or when another app opens. The rail and the drawer stay.
@@ -65,7 +67,10 @@ with the account.
   with `ui/Saved.kt` writing records down as their own JSON); and the
   navigation is saved with the activity, so a process Android ended in the
   background comes back on the same page. Menus close (their anchor moved),
-  passwords are never written into saved state, and a refresh asked for by a
+  passwords and one-time codes (sign-in, two-factor) are never written into
+  saved state, nor are pictures (`Saved` keeps them in memory and names them),
+  saves run on the process's scope so a remade window cannot cut one off
+  (`rememberWorkScope`), and a refresh asked for by a
   remade window waits five seconds after the last (`AppState.look`).
 - **Chromebooks and keyboards:** resizable windows, hover states, tooltips on
   every control that is only a glyph (`Tip`), right-click menus on every card
