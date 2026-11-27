@@ -103,6 +103,13 @@ Then tick all three certifications:
 
 **Privacy policy URL:** https://www.involets.com/privacy
 
+## Account tab (publisher)
+
+Involets is operated by Space Cherries LLC, 5242 Elbetee Lane, Alexandria,
+VA 22312, USA (www.spacecherries.com). Where the dashboard asks for the
+publisher's or trader's name and address, use that. Support email:
+support@involets.com.
+
 ## Distribution tab
 
 - Visibility: Public

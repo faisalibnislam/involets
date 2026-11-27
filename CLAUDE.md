@@ -15,6 +15,13 @@ a signed-out landing desk, a live desk, a staff console and an in-app App Store 
 The desk lives at **`/app`** (`public/app.html`). **`/`** is a static marketing site — home,
 features, pricing and a help centre — built from `site/` (see "The marketing site" below).
 
+**Who operates it.** Involets is operated by **Space Cherries LLC**, 5242 Elbetee Lane, Alexandria,
+VA 22312, USA (www.spacecherries.com), since November 2026. The privacy policy and terms name it (with the
+address, and Virginia law in the terms), every email ends with it (`OPERATOR` in `api/_lib/email.js`), and
+the copyright line is "© <year> Space Cherries LLC" (site footer, `APP_COPYRIGHT`, the Mac apps'
+`NSHumanReadableCopyright`). The site footer and About screens name the company without the address. The
+store seller names and the `com.airlystudio.*` bundle IDs are unchanged on purpose.
+
 ## Entry points
 
 | File | What it is |
