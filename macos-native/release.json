@@ -1,4 +1,4 @@
 {
   "minimum": "1.1.0",
-  "notes": "Involets 1.16.08. A new Mac app, written natively: the running clock in the menu bar, the panel with your day and week, a right-click project menu, a shortcut that works anywhere, and sign-in from the panel. It needs macOS 26 or later."
+  "notes": "Involets 1.16.09. Sign in from the panel with Apple, and the About window names Space Cherries LLC as the operator. It needs macOS 26 or later."
 }

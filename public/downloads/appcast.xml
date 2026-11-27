@@ -5,19 +5,16 @@
     <link>https://www.involets.com/mac</link>
     <language>en</language>
     <item>
-      <title>Involets 1.16.08</title>
-      <pubDate>Tue, 24 Nov 2026 12:00:00 GMT</pubDate>
-      <sparkle:version>1.16.08</sparkle:version>
-      <sparkle:shortVersionString>1.16.08</sparkle:shortVersionString>
+      <title>Involets 1.16.09</title>
+      <pubDate>Fri, 27 Nov 2026 12:00:00 GMT</pubDate>
+      <sparkle:version>1.16.09</sparkle:version>
+      <sparkle:shortVersionString>1.16.09</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
       <sparkle:criticalUpdate sparkle:version="1.1.0"></sparkle:criticalUpdate>
-      <description><![CDATA[<p>Involets 1.16.08. A new Mac app, written natively: the running clock in the menu bar, the panel with your day and week, a right-click project menu, a shortcut that works anywhere, and sign-in from the panel. It needs macOS 26 or later.</p>]]></description>
-      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="zzaQjSGS0d2W+w6FM3gFX4pjy7tfLAmWcEoZrTW6dwNCRYOmMJCZznnkvE+JKFVjNUouQtrsMuIvUb/SIq9rDg==" length="2576538" type="application/octet-stream"/>
+      <description><![CDATA[<p>Involets 1.16.09. Sign in from the panel with Apple, and the About window names Space Cherries LLC as the operator. It needs macOS 26 or later.</p>]]></description>
+      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="LxV82sIZjbeBU3Hx3nlRf8+NaT5bXcgEMCz/S8tr+I8rUo2fvl7J2dyh6835LVnLKWZBNzKH/ctQw3lqLZF0Bg==" length="2594970" type="application/octet-stream"/>
     </item>
-    <!-- The last build of the old app (macos/), for Macs below macOS 26, which
-         cannot run 1.16.08 and later: Sparkle offers each Mac the newest item
-         its system allows. The image is unchanged, so its signature stands. -->
-    <item>
+      <item>
       <title>Involets 1.15.08 (macOS 13 to 15)</title>
       <pubDate>Thu, 19 Nov 2026 12:00:00 GMT</pubDate>
       <sparkle:version>1.15.08</sparkle:version>
