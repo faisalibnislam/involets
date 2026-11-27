@@ -3,6 +3,26 @@
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
 `releases.json`; change that file, never this one.
 
+## Version 1.16.09 — Small update
+
+2026-11-27 06:12 UTC · tag `v1.16.09`
+
+Space Cherries LLC named as the operator, Continue with Apple, and a more adaptive Android app.
+
+Added:
+
+- Continue with Apple on the desk's sign-in and in the Mac app.
+- Space Cherries LLC, of Alexandria, Virginia, is named as the operator in the legal pages, the site, the apps and the store listing.
+
+Improved:
+
+- iPhone and iPad: words, the tab bar and the timer read on any wallpaper; shortcut icons stand free; polish throughout.
+- Android: layouts follow the window on phones, tablets, foldables and Chromebooks, with a draggable list-and-page divider, bars that hide on scroll, tooltips and keyboard shortcuts (Ctrl+S, F5, Alt+Left).
+
+Fixed:
+
+- Android: a save is no longer cut off when the window is resized, folded or turned, and the app no longer closes when left on Settings with a large invoice logo.
+
 ## Version 1.16.08 — Big update
 
 2026-11-24 00:34 UTC · tag `v1.16.08`

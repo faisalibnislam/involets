@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "1.16.09",
+      "date": "2026-11-27T06:12:37.795Z",
+      "type": "patch",
+      "summary": "Space Cherries LLC named as the operator, Continue with Apple, and a more adaptive Android app.",
+      "added": [
+        "Continue with Apple on the desk's sign-in and in the Mac app.",
+        "Space Cherries LLC, of Alexandria, Virginia, is named as the operator in the legal pages, the site, the apps and the store listing."
+      ],
+      "improved": [
+        "iPhone and iPad: words, the tab bar and the timer read on any wallpaper; shortcut icons stand free; polish throughout.",
+        "Android: layouts follow the window on phones, tablets, foldables and Chromebooks, with a draggable list-and-page divider, bars that hide on scroll, tooltips and keyboard shortcuts (Ctrl+S, F5, Alt+Left)."
+      ],
+      "fixed": [
+        "Android: a save is no longer cut off when the window is resized, folded or turned, and the app no longer closes when left on Settings with a large invoice logo."
+      ],
+      "tag": "v1.16.09"
+    },
+    {
       "version": "1.16.08",
       "date": "2026-11-24T00:34:06.269Z",
       "type": "update",
