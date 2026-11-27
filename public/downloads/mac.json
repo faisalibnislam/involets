@@ -1,9 +1,9 @@
 {
-  "version": "1.16.08",
+  "version": "1.16.09",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "fa4165bb80472fe77a28a18322667d8698cc518eefa1e7fbad44730db116d705",
-  "size": 2576538,
-  "released": "2026-11-24",
-  "notes": "Involets 1.16.08. A new Mac app, written natively: the running clock in the menu bar, the panel with your day and week, a right-click project menu, a shortcut that works anywhere, and sign-in from the panel. It needs macOS 26 or later."
+  "sha256": "56d228097974a9214621d6ae27f1a8f68e1b017c86c4eb277e82f2ce533ab15d",
+  "size": 2594970,
+  "released": "2026-11-27",
+  "notes": "Involets 1.16.09. Sign in from the panel with Apple, and the About window names Space Cherries LLC as the operator. It needs macOS 26 or later."
 }
