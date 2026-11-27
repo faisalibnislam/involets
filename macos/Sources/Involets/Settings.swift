@@ -159,7 +159,7 @@ final class SettingsModel: ObservableObject {
   }
 
   var copyright: String {
-    (Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String) ?? "© 2026 Involets"
+    (Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String) ?? "© 2026 Space Cherries LLC"
   }
 }
 
