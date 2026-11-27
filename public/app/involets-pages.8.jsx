@@ -103,7 +103,7 @@ function SiteFooter() {
           ))}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 64, paddingTop: 24, borderTop: '1px solid var(--border-hairline)', color: 'var(--text-muted)' }}>
-          <span>© {new Date().getFullYear()} Involets</span>
+          <span>© {new Date().getFullYear()} Space Cherries LLC</span>
           <span>Made for people who bill by the hour.</span>
         </div>
       </div>
@@ -212,13 +212,16 @@ function Privacy({ embedded, onOpen }) {
   return (
     <Doc embedded={embedded} page="privacy">
         <article>
-          <Stamp>Last updated 18 November 2026</Stamp>
+          <Stamp>Last updated 27 November 2026</Stamp>
           <H1>Privacy policy</H1>
           <Lede>
             Involets holds the record of your work and what you billed for it. That is
             sensitive material, so this page says plainly what we keep, what we never
             look at, and what you can take away.
           </Lede>
+
+          <H2>Who we are</H2>
+          <P>Involets is operated by Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA (www.spacecherries.com). Space Cherries LLC is responsible for the information described on this page. Where this policy says we, us or Involets, it means Space Cherries LLC.</P>
 
           <H2>What we hold</H2>
           <P>Your account, and the working record you create in it.</P>
@@ -306,7 +309,7 @@ function Privacy({ embedded, onOpen }) {
           <P>If this policy changes in a way that affects you, we will say so in the app before it takes effect, not quietly on this page.</P>
 
           <H2>Asking us something</H2>
-          <P>Write to support@involets.com, or open a ticket in the Support app. A person will answer.</P>
+          <P>Write to support@involets.com, or open a ticket in the Support app. A person will answer. You can also write to Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA.</P>
         </article>
 
       <Divider />
@@ -323,13 +326,16 @@ function Terms({ embedded, onOpen }) {
   return (
     <Doc embedded={embedded} page="terms">
         <article>
-          <Stamp>Last updated 4 October 2026</Stamp>
+          <Stamp>Last updated 27 November 2026</Stamp>
           <H1>Terms of service</H1>
           <Lede>
-            The agreement between you and Involets. It is short on purpose: personal use
+            The agreement between you and Space Cherries LLC, which operates Involets. It is short on purpose: personal use
             is free, the Company plan is a subscription you can cancel, you own what you put
             in it, and either of us can walk away.
           </Lede>
+
+          <H2>Who we are</H2>
+          <P>Involets is operated by Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA (www.spacecherries.com). Where these terms say we, us or Involets, they mean Space Cherries LLC.</P>
 
           <H2>The service</H2>
           <P>Involets is time tracking and invoicing for freelancers and small companies. We provide it as it is described on involets.com, and we try to keep it available and working.</P>
@@ -372,8 +378,11 @@ function Terms({ embedded, onOpen }) {
           <H2>Where we stand</H2>
           <P>We are not liable for lost profits or lost business. Nothing here limits liability we cannot limit by law.</P>
 
+          <H2>Governing law</H2>
+          <P>These terms are governed by the laws of the Commonwealth of Virginia, USA.</P>
+
           <H2>Questions</H2>
-          <P>Write to support@involets.com, or open a ticket in the Support app.</P>
+          <P>Write to support@involets.com, or open a ticket in the Support app. By post: Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA.</P>
         </article>
 
       <Divider />
