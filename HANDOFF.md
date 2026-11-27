@@ -2,7 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-11-19 · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-11-27 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -128,7 +128,9 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 - A change to how the desk stores a record also changes `ios/App/Data/DeskStore.swift`; a timer change in `background.js` also changes `ios/Shared/Client.swift`. Note Android-relevant changes in commit messages.
 - Ask before every TestFlight/App Store upload. Never commit `NOTARIZE=0` output or an appcast built with `UPDATE_BASE`.
 
-## 9. Current state (as of 2026-11-24)
+## 9. Current state (as of 2026-11-27)
+
+**Operator named (2026-11-27):** Involets is operated by Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA (www.spacecherries.com). The privacy policy and terms name it with the address (terms add Virginia governing law), every email ends with it (`OPERATOR` in `api/_lib/email.js`), the copyright line is "© <year> Space Cherries LLC" (site footer, desk About, both Mac apps' Info.plist), the site's Organization data has it as `parentOrganization`, and `store/chrome/listing.md` gives it for the Chrome dashboard's publisher fields. Store seller names (Apple: Abu Mohammad Faisal; Play: Airly.io) and the `com.airlystudio.*` bundle IDs are unchanged on purpose. The Mac copyright reaches users only with the next Mac build; the extension's next upload needs nothing new.
 
 **Continue with Apple (2026-11-24, merged as #311, live on the desk):** the desk's sign-in cards and the Mac app's panel open Apple's sign-in page (Services ID `app.involets.web`); `/api/apple/return` hands the token back to the desk or `involets://apple`, which signs in with provider `apple`. Production answers `apple: true` and `/api/apple/return` routes correctly; nobody has yet completed a real Apple sign-in. The Mac app gets the button with the next release.
 
@@ -158,6 +160,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 10. Next steps / open work
 
+1. If wanted, change the seller or developer names in App Store Connect, Play Console and the Chrome Web Store dashboard to Space Cherries LLC (none of it can be done from the repo).
 1. Native rewrites: the owner tries the new iPhone app on TestFlight. If it is kept, point `scripts/version.mjs` at `ios-native/project.yml`, drive the iPad layout, add UI tests, then retire `ios/`.
 1. Put the real App Store URL in `APP_STORE` in `site/layout.mjs` and in `involets-desktop.jsx` once the iPhone/iPad app is approved, then rebuild the site.
 2. Upload 1.15.08 to the Chrome Web Store if not done yet (images were committed 2026-11-19; whether the upload happened is unverified).
@@ -188,6 +191,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-11-27 — Named Space Cherries LLC as the operator: privacy and terms (Who we are, postal contact, Virginia law in the terms), email footers, copyright lines on the site, desk and Mac apps, structured data, Chrome listing notes and CLAUDE.md. Site rebuilt.
 - 2026-11-25 — PR #310's three minor review points: Ctrl+S saves a settings page however far it is scrolled (`SaveShortcut`), sign-in and two-factor codes are no longer kept in saved state, and the README and `Page` comment say cards stop at two columns.
 - 2026-11-25 — Review fixes for PR #310 (native Android adaptive pass), on branch `claude/android-native-review-fixes` from its tip, not pushed. Saves, stops, sign-ins and account changes now run on the process's scope (`rememberWorkScope` in `shell/AppState.kt`), so a resize, fold or turn no longer cancels them halfway (a recurring project was kept without its schedule). Saved state no longer carries pictures: client logos wait in memory and the bundle names them, the business row is saved without its brand and payment methods, a trash item as its id (`ui/Saved.kt`), so a large invoice logo cannot crash the app on leaving Settings.
 - 2026-11-24 — Native Android app 1.16.08 (26112412) uploaded to Play internal testing at the owner's request, from `claude/android-native-732823`. No version bump; nothing on production.

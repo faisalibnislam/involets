@@ -220,7 +220,7 @@ function footer() {
       </div>${col('Product', [['/features', 'All features'], ['/invoicing-app', 'Invoicing app'], ...FEATURE_NAV.slice(0, 5).map((f) => ['/features/' + f.slug, f.name]), ['/pricing', 'Pricing']])}${col('More', [...FEATURE_NAV.slice(5).map((f) => ['/features/' + f.slug, f.name]), ['/ios', 'iPhone and iPad app'], ['/mac', 'Mac app'], ['/extension', 'Chrome extension']])}${col('Who it is for', FOR_NAV.map((f) => ['/for/' + f.slug, f.name]))}${col('Resources', [['/guides', 'Guides'], ['/tools/hourly-rate-calculator', 'Hourly rate calculator'], ...COMPARE_NAV.slice(0, 3).map((c) => ['/compare/' + c.slug, 'Involets vs ' + c.name]), ['/compare', 'All comparisons']])}${col('Help', [['/help', 'Help center'], ['/help/getting-started', 'Getting started'], ['/help/plans-and-pricing', 'Plans and billing'], ['/support', 'Contact support'], [APP, 'Open your desk']])}
     </div>
     <div class="footer-base">
-      <span>© ${new Date().getFullYear()} Involets · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version ${VERSION}</span>
+      <span>© ${new Date().getFullYear()} Space Cherries LLC · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Version ${VERSION}</span>
       <span>Made for people who bill by the hour.</span>
     </div>
   </div>
@@ -234,7 +234,7 @@ export function page({ route, title, description, body, ld = [], preloadShot, ty
   const url = SITE + (route === '/' ? '/' : route);
   const hasApp = ld.some((n) => n && n['@id'] === APP_LD['@id']);
   const graph = [
-    { '@type': 'Organization', '@id': SITE + '/#org', name: 'Involets', url: SITE + '/', logo: SITE + '/icons/icon-512.png', email: 'support@involets.com', sameAs: [CHROME_STORE] },
+    { '@type': 'Organization', '@id': SITE + '/#org', name: 'Involets', url: SITE + '/', logo: SITE + '/icons/icon-512.png', email: 'support@involets.com', sameAs: [CHROME_STORE], parentOrganization: { '@type': 'Organization', name: 'Space Cherries LLC', url: 'https://www.spacecherries.com/' } },
     { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'Involets', inLanguage: 'en-US', publisher: { '@id': SITE + '/#org' } },
     ...(hasApp ? [] : [APP_LD]),
     ...ld,

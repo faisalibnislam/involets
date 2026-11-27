@@ -66,6 +66,10 @@ function codeBlock(code, sans) {
   </table>`;
 }
 
+/* Who runs Involets, with the postal address commercial email should carry.
+   The same line ends every email, HTML and plain. */
+const OPERATOR = 'Involets is operated by Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA.';
+
 export function render({ subject, name, lines = [], action = null, appUrl, footnote, code = null }) {
   const greeting = name ? `Hello ${esc(name.split(' ')[0])},` : 'Hello,';
 
@@ -112,6 +116,9 @@ export function render({ subject, name, lines = [], action = null, appUrl, footn
       <p style="margin:10px 0 0;font:400 12px/1.5 ${SANS};color:${T.faint};">
         ${esc(footnote || 'You are getting this because of something that happened on your desk. Manage what Involets sends you in Settings.')}
       </p>
+      <p style="margin:10px 0 0;font:400 12px/1.5 ${SANS};color:${T.faint};">
+        ${esc(OPERATOR)}
+      </p>
     </td></tr>
   </table>
 </td></tr></table>
@@ -146,5 +153,6 @@ export function plain({ subject, name, lines = [], action = null, appUrl, code =
   if (action) out.push(`${action.label}: ${actionUrl(action, appUrl)}`, '');
   if (code) out.push(`Or type this code instead: ${code}`, '');
   out.push('Involets is time tracking and invoicing for freelancers and small companies. Free for personal use; the Company plan is $6 a month for every company you run.');
+  out.push('', OPERATOR);
   return out.join('\n');
 }

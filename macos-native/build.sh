@@ -78,7 +78,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>${BUNDLE_ID:-com.involets.menubar}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-  <key>NSHumanReadableCopyright</key><string>© 2026 Involets</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Space Cherries LLC</string>
   <key>CFBundleExecutable</key><string>Involets</string>
   <key>CFBundleIconFile</key><string>Involets</string>
   <key>CFBundlePackageType</key><string>APPL</string>

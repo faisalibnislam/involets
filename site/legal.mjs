@@ -45,7 +45,7 @@ function article(fn) {
     else if (m[1] === 'H1') out.h1 = text;
     else if (m[1] === 'Lede') out.lede = text;
     else if (m[1] === 'H2') out.html += `<h2>${esc(text)}</h2>\n`;
-    else out.html += `<p>${esc(text).replace(/support@involets\.com/g, '<a href="mailto:support@involets.com">support@involets.com</a>')}</p>\n`;
+    else out.html += `<p>${esc(text).replace(/support@involets\.com/g, '<a href="mailto:support@involets.com">support@involets.com</a>').replace(/www\.spacecherries\.com/g, '<a href="https://www.spacecherries.com">www.spacecherries.com</a>')}</p>\n`;
   }
   if (n < 5 || !out.h1) throw new Error('Could not read ' + fn + ' from involets-pages.8.jsx');
   return out;
