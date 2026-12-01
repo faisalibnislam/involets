@@ -133,6 +133,29 @@ October 2026 the Convex client, `qrcode-generator`, `pdf-lib` and fontkit are th
 versions in `package.json` and in the file names, which the build checks); only the invoice PDF's
 Fontsource faces still come from jsDelivr.
 
+**Errors go to Sentry (December 2026), each part off until its DSN is set.** The owner's own Sentry
+account, one project per part; nothing is sent from a part whose DSN is empty:
+
+- **Browser** (the desk, the console, `connect.html`, every site page): `scripts/sentry-browser.mjs`, bundled
+  with `@sentry/browser` by `build-app.mjs` into `/app/dist/sentry.js` (dist, because `/app/vendor/` is cached
+  for a year), with `SENTRY_DSN_BROWSER` from Vercel's environment written in at build time. Without it the
+  file is 56 bytes and defines a `window.IVSentry` that does nothing. The desk calls `IVSentry.user(id)` on
+  signing in and `user(null)` on signing out (`involets-backend.js`).
+- **API** (`/api/*`): `api/_lib/sentry.js`, `SENTRY_DSN_API`. Every handler is `withSentry(handler, name)`,
+  and `fail()` in `api/_lib/convex.js` reports a 500 (never a 4xx, which is the caller's).
+- **Apps**: `CrashReports.swift` (Mac, iPhone and iPad; the iPhone's widget extension has no Sentry) and
+  `CrashReports.kt` (Android), each with its DSN as a constant in that file (DSNs only send, so they may be
+  committed). They reach people with the next release.
+- **Convex**: no code. A Sentry log stream in the Convex dashboard (Settings → Integrations, a Pro plan
+  feature) with the API project's DSN or one of its own.
+
+What a report may carry, everywhere: the error, its stack, the path (never a query or hash), the browser or
+device, the release (`involets@<version>`) and the account's opaque id (the apps read it from the token's
+`sub`). Never an email, a name, an IP address, a token, a body, what was typed, a screenshot or a replay:
+`sendDefaultPii` is off and every `beforeSend` keeps only the user's id. The privacy policy says so (Who else
+handles your data); keep it true if a report starts carrying more. In each Sentry project, turn on "Prevent
+Storing of IP Addresses" as well. The CSP allows `*.ingest.sentry.io` (and the US and EU hosts).
+
 **A Content Security Policy, report-only for now (October 2026).** `vercel.json` sends
 `Content-Security-Policy-Report-Only` on every page, and browsers post what it would block to
 `/api/csp-report` (rewritten to `api/config.js?report=csp`, so it costs no function), one `[csp]` line each
