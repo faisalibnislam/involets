@@ -289,6 +289,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="preload" href="/app/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${preloadShot ? `<link rel="preload" href="${preloadShot}" as="image" fetchpriority="high">\n` : ''}<link rel="stylesheet" href="/site/site.css?v=__CSS_VERSION__">
+<script defer src="/app/dist/sentry.js"></script>
 <script defer src="/site/site.js?v=__JS_VERSION__"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>

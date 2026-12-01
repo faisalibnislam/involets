@@ -283,6 +283,7 @@ function Privacy({ embedded, onOpen }) {
             'Vercel hosts the site and the desk and runs our web functions. Its analytics count page views without cookies and without following you to other sites.',
             'Resend sends the emails Involets writes to you, and to the people you invite to a company.',
             'Stripe takes payment for the Company plan, as described above.',
+            'Sentry receives a report when the desk, the site, our web functions or one of the apps hits an error or crashes: what went wrong and where, your browser or device and its system version, the Involets version, and your account’s id. Never your name, your email address, what you typed or your IP address.',
             'Google and Apple, only if you choose to sign in with them.',
             'Google Fonts, only if you pick one of its typefaces for your invoices; your browser then fetches the font from Google. The typefaces printed on a PDF are fetched from jsDelivr.',
             'Frankfurter, for exchange rates, only if you use the Currency app.',

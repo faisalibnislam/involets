@@ -386,6 +386,8 @@ window.IVDB = window.IVDB || {};
 
     me = profileOf(u);
     session = { token: tokens && tokens.token, user: { id: u.id, email: u.email }, sessionId: u.sessionId };
+    /* error reports carry the account's opaque id, never the email or name */
+    if (window.IVSentry) window.IVSentry.user(u.id);
     publishIdentity();
 
     /* THE SECOND STEP, WHEN THIS SIGN-IN LOOKS UNUSUAL. The server decides
@@ -422,6 +424,7 @@ window.IVDB = window.IVDB || {};
     writeTokens(null);
     session = null; me = null;
     window.IV_SESSION = null;
+    if (window.IVSentry) window.IVSentry.user(null);
     window.IVDB.needs2fa = null;
     window.IVDB.recovering = false;
     if (client) client.setAuth(function () { return Promise.resolve(null); });

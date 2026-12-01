@@ -9,7 +9,7 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR, LIBS, libFile } from './build-app.mjs';
+import { compileJsx, LUCIDE_SRC, LUCIDE_PATH, VENDOR, LIBS, libFile, SENTRY_FILE, sentryBundle } from './build-app.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -185,6 +185,12 @@ const handle = async (req, res) => {
   /* The desk's compiled modules (scripts/build-app.mjs), compiled here on
      request from the .jsx beside them, unminified, so a local edit is what the
      next new tab runs and a stale dist/ left by a build can never shadow it. */
+  /* Sentry, bundled on request as the build does (off without SENTRY_DSN_BROWSER) */
+  if (pathname === '/app/dist/' + SENTRY_FILE) {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(await sentryBundle({ minify: false }));
+    return;
+  }
   const dist = /^\/app\/dist\/([\w.-]+)\.js$/.exec(pathname);
   if (dist) {
     try {

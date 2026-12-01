@@ -32,7 +32,7 @@ import { readdir, readFile, writeFile, mkdir, copyFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { transform } from 'esbuild';
+import { transform, build } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const APP = path.join(ROOT, 'public/app');
@@ -65,6 +65,31 @@ export async function libFile(name) {
   const version = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8')).version;
   if (!name.includes('-' + version + '.')) throw new Error(name + ' is asked for, but ' + pkg + ' ' + version + ' is installed');
   return path.join(dir, file);
+}
+
+/* Sentry for the browser (scripts/sentry-browser.mjs): @sentry/browser has no
+   ready-made file in its package, so esbuild bundles it here, one IIFE with
+   SENTRY_DSN_BROWSER, the release and the environment written in, at
+   /app/dist/sentry.js: dist is revalidated on every load, where /app/vendor is
+   cached for a year and would keep a copy made before a DSN was set. The
+   installed SDK must be SENTRY_SDK. No DSN, no Sentry: the file then only
+   defines window.IVSentry, which does nothing (56 bytes). */
+export const SENTRY_FILE = 'sentry.js';
+const SENTRY_SDK = '11.21.0';
+export async function sentryBundle({ minify = true } = {}) {
+  const version = JSON.parse(await readFile(path.join(ROOT, 'node_modules/@sentry/browser/package.json'), 'utf8')).version;
+  if (version !== SENTRY_SDK) throw new Error('@sentry/browser ' + SENTRY_SDK + ' is asked for, but ' + version + ' is installed');
+  const release = 'involets@' + JSON.parse(await readFile(path.join(ROOT, 'version.json'), 'utf8')).version;
+  const out = await build({
+    entryPoints: [path.join(ROOT, 'scripts/sentry-browser.mjs')],
+    bundle: true, format: 'iife', minify, write: false, target: 'es2020', legalComments: 'none',
+    define: {
+      __IV_DSN__: JSON.stringify(process.env.SENTRY_DSN_BROWSER || ''),
+      __IV_RELEASE__: JSON.stringify(release),
+      __IV_ENV__: JSON.stringify(process.env.VERCEL_ENV || 'development'),
+    },
+  });
+  return out.outputFiles[0].text;
 }
 
 export async function compileJsx(src, file, { minify = true } = {}) {
@@ -118,6 +143,8 @@ async function main() {
   }
   for (const name of Object.keys(LIBS)) await copyFile(await libFile(name), path.join(APP, 'vendor', name));
   console.log(`${Object.keys(VENDOR).length + Object.keys(LIBS).length} vendor files copied to public/app/vendor`);
+  await writeFile(path.join(DIST, SENTRY_FILE), await sentryBundle());
+  console.log(SENTRY_FILE + (process.env.SENTRY_DSN_BROWSER ? ' (reporting to Sentry)' : ' (no SENTRY_DSN_BROWSER: off)'));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
