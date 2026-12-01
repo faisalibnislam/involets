@@ -8,6 +8,7 @@ design_handoff_involets/
 # with MODULE_NOT_FOUND and took the whole deploy with it.
 scripts/*
 !scripts/build-app.mjs
+!scripts/sentry-browser.mjs
 !scripts/build-extension.mjs
 !scripts/vercel-build.mjs
 !scripts/version.mjs

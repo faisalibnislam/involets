@@ -4,6 +4,7 @@
    desk then runs on local storage, as the prototype did, and the console
    stays silent. */
 import { send, configured } from './_lib/convex.js';
+import { withSentry } from './_lib/sentry.js';
 
 /* POST /api/csp-report (vercel.json rewrites it here, so it costs no
    function of its own): what the browser says the Content-Security-Policy-
@@ -76,7 +77,7 @@ function appleReturn(req, res) {
   return res.end();
 }
 
-export default function handler(req, res) {
+function handler(req, res) {
   if (req.method === 'POST' && req.query && req.query.report === 'csp') return cspReport(req, res);
   if (req.query && req.query.apple === 'return') {
     if (req.method !== 'POST') { res.statusCode = 303; res.setHeader('Location', '/app'); return res.end(); }
@@ -109,3 +110,5 @@ export default function handler(req, res) {
     env: process.env.INVOLETS_ENV === 'staging' ? 'staging' : 'production',
   });
 }
+
+export default withSentry(handler, '/api/config');

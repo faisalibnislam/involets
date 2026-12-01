@@ -98,6 +98,7 @@ object Vault {
 
   fun setSession(session: Session?) {
     held = session; heldRead = true
+    com.airlystudio.involets.CrashReports.signedIn(session?.accessToken)
     if (session == null) { prefs.edit().remove("session").commit(); return }
     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
     cipher.init(Cipher.ENCRYPT_MODE, key())

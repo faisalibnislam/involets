@@ -17,7 +17,8 @@ struct InvoletsApp: App {
   /* a connect link that came from outside the app, waiting for a yes */
   @State private var pendingConnect: URL?
 
-  init() { Face.register() }
+  /* crash reports first, so a crash while the app starts is caught too */
+  init() { CrashReports.start(); Face.register() }
 
   var body: some Scene {
     WindowGroup {
@@ -45,6 +46,8 @@ struct InvoletsApp: App {
         }
         .onChange(of: session.phase) { _, phase in
           if phase == .signedOut { nav.reset() }
+          /* crash reports name the account now signed in, or nobody */
+          CrashReports.signedIn(Vault.session()?.accessToken)
         }
     }
   }

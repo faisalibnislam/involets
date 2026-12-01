@@ -24,6 +24,7 @@
 import crypto from 'node:crypto';
 import { send, asServer } from '../_lib/convex.js';
 import { addresses, addressOf, forInvolets } from '../_lib/inbound.js';
+import { withSentry } from '../_lib/sentry.js';
 
 /* The signature covers the bytes as sent. A parsed and re-serialised body is
    a different string and will not verify. */
@@ -75,7 +76,7 @@ const API_KEY = process.env.RESEND_READ_KEY || process.env.RESEND_API_KEY || '';
    replay. */
 const TOLERANCE_MS = 5 * 60 * 1000;
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
 
   /* Unconfigured means closed. A deployment missing either secret must refuse
@@ -309,3 +310,5 @@ async function rawBody(req) {
     return null;
   }
 }
+
+export default withSentry(handler, '/api/mail/inbound');

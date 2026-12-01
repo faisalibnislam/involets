@@ -34,6 +34,12 @@ settings:
       INVOLETS_SITE: "http://localhost:4321"
     Release:
       INVOLETS_SITE: "https://www.involets.com"
+# Sentry reports the app's crashes and errors (App/CrashReports.swift), off
+# until its DSN is filled in. The app only: the widget extension stays without it.
+packages:
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.36.0
 targets:
   Involets:
     type: application
@@ -83,6 +89,7 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     dependencies:
       - target: InvoletsWidgets
+      - package: Sentry
     scheme:
       testTargets: [InvoletsTests]
     postBuildScripts:

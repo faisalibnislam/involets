@@ -129,6 +129,8 @@ androidComponents {
 
 dependencies {
   val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+  /* crash and error reports (CrashReports.kt), off until its DSN is filled in */
+  implementation("io.sentry:sentry-android:8.66.0")
   implementation(composeBom)
   implementation("androidx.compose.ui:ui")
   implementation("androidx.compose.foundation:foundation")

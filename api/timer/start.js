@@ -6,8 +6,9 @@
  * a second start is answered 409 with what is already running, because two
  * surfaces pressing start at once is ordinary, not exceptional. */
 import { asCaller, send, body, fail } from '../_lib/convex.js';
+import { withSentry } from '../_lib/sentry.js';
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
   const me = asCaller(req);
   if (!me) return send(res, 401, { error: 'Sign in first' });
@@ -28,3 +29,5 @@ export default async function handler(req, res) {
     return send(res, 200, rest);
   } catch (e) { return fail(res, e); }
 }
+
+export default withSentry(handler, '/api/timer/start');

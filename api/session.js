@@ -12,6 +12,7 @@
  * password, minting a device's sign-in — is a Convex function the apps call
  * directly now (convex/twofa.ts, account.ts, devices.ts). */
 import { asCaller, asServer, send, body, fail } from './_lib/convex.js';
+import { withSentry } from './_lib/sentry.js';
 
 function place(req) {
   const h = req.headers || {};
@@ -25,7 +26,7 @@ function place(req) {
   return { city, country, code };
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
   const action = String((req.query && req.query.action) || 'register');
   if (action !== 'register') return send(res, 400, { error: 'Unknown action' });
@@ -58,3 +59,5 @@ export default async function handler(req, res) {
     });
   } catch (e) { return fail(res, e); }
 }
+
+export default withSentry(handler, '/api/session');
