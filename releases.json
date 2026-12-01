@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "1.16.10",
+      "date": "2026-12-01T13:42:45.166Z",
+      "type": "patch",
+      "summary": "Error reporting to Sentry on the desk, the site, the API and Convex, and crash reports from the Mac, iPhone, iPad and Android apps. Reports carry only an anonymous account id.",
+      "added": [
+        "Crash and error reports from the Mac, iPhone, iPad and Android apps, carrying no email, name, IP address or screenshot",
+        "Error reports from the desk, the website and the server, so problems are found and fixed sooner"
+      ],
+      "improved": [
+        "The privacy policy names Sentry and says exactly what a report carries"
+      ],
+      "tag": "v1.16.10"
+    },
+    {
       "version": "1.16.09",
       "date": "2026-11-27T06:12:37.795Z",
       "type": "patch",

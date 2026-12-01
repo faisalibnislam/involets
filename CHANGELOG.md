@@ -3,6 +3,21 @@
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
 `releases.json`; change that file, never this one.
 
+## Version 1.16.10 — Small update
+
+2026-12-01 13:42 UTC · tag `v1.16.10`
+
+Error reporting to Sentry on the desk, the site, the API and Convex, and crash reports from the Mac, iPhone, iPad and Android apps. Reports carry only an anonymous account id.
+
+Added:
+
+- Crash and error reports from the Mac, iPhone, iPad and Android apps, carrying no email, name, IP address or screenshot
+- Error reports from the desk, the website and the server, so problems are found and fixed sooner
+
+Improved:
+
+- The privacy policy names Sentry and says exactly what a report carries
+
 ## Version 1.16.09 — Small update
 
 2026-11-27 06:12 UTC · tag `v1.16.09`
