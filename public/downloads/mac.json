@@ -1,9 +1,9 @@
 {
-  "version": "1.16.09",
+  "version": "1.16.10",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "56d228097974a9214621d6ae27f1a8f68e1b017c86c4eb277e82f2ce533ab15d",
-  "size": 2594970,
-  "released": "2026-11-27",
-  "notes": "Involets 1.16.09. Sign in from the panel with Apple, and the About window names Space Cherries LLC as the operator. It needs macOS 26 or later."
+  "sha256": "acd07f670e4c9b97a5452b65a4759d9c6a68b5f5370399bf0da90fbfbd4f3c3c",
+  "size": 5182617,
+  "released": "2026-12-01",
+  "notes": "Involets 1.16.10. Crash reports go to Involets' error tracker, carrying only an anonymous account id, so problems are found and fixed sooner. It needs macOS 26 or later."
 }
