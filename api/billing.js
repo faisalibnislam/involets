@@ -24,6 +24,7 @@
 import crypto from 'node:crypto';
 import { asCaller, asServer, send, fail } from './_lib/convex.js';
 import { KEY, WEBHOOK_SECRET, APP, PRICES, stripe } from './_lib/stripe.js';
+import { withSentry } from './_lib/sentry.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -160,7 +161,7 @@ async function webhook(req, res, raw) {
   }
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
   const action = String((req.query && req.query.action) || new URL(req.url, 'http://x').searchParams.get('action') || '');
   const raw = await rawBody(req);
@@ -169,3 +170,5 @@ export default async function handler(req, res) {
   if (action === 'webhook') return webhook(req, res, raw);
   return send(res, 404, { error: 'No such billing action.' });
 }
+
+export default withSentry(handler, '/api/billing');

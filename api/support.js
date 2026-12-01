@@ -13,10 +13,11 @@
  * and is thanked and ignored. */
 import crypto from 'node:crypto';
 import { asCaller, asServer, send, body, fail } from './_lib/convex.js';
+import { withSentry } from './_lib/sentry.js';
 
 const clip = (s, n) => String(s || '').trim().slice(0, n);
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST' });
   const b = body(req);
   if (b.website) return send(res, 200, { id: null });
@@ -61,3 +62,5 @@ export default async function handler(req, res) {
     return fail(res, e);
   }
 }
+
+export default withSentry(handler, '/api/support');

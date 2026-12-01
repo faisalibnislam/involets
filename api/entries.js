@@ -4,10 +4,11 @@
  * An entry written or removed in the extension's or the Mac app's sheet.
  * `day` is a date; an edit never stops the clock (convex/timer.ts). */
 import { asCaller, send, body, fail } from './_lib/convex.js';
+import { withSentry } from './_lib/sentry.js';
 
 const TEAM = /^[a-z0-9]{8,64}$/;
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   const me = asCaller(req);
   if (!me) return send(res, 401, { error: 'Sign in first' });
 
@@ -32,3 +33,5 @@ export default async function handler(req, res) {
   if (b.team && TEAM.test(String(b.team))) args.team = String(b.team);
   try { return send(res, 200, await me.mutation('timer:saveEntry', args)); } catch (e) { return fail(res, e); }
 }
+
+export default withSentry(handler, '/api/entries');

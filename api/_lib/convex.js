@@ -18,6 +18,7 @@
  *   falls back to the deployment's key, which opens everything.
  */
 import { ConvexHttpClient } from 'convex/browser';
+import { report } from './sentry.js';
 
 const URL = process.env.CONVEX_URL;
 const SECRET = process.env.SERVER_SECRET;
@@ -70,5 +71,8 @@ export function fail(res, e) {
   const code = d && typeof d === 'object' ? d.code : null;
   const message = d && typeof d === 'object' ? d.message : typeof d === 'string' ? d : 'Something went wrong';
   const status = STATUS[code] || (d ? 400 : 500);
-  return send(res, status, { error: message, ...(code === 'needs2fa' ? { needs2fa: true } : {}) });
+  send(res, status, { error: message, ...(code === 'needs2fa' ? { needs2fa: true } : {}) });
+  /* a 500 is ours, not the caller's: Sentry hears of it (the handler returns
+     this promise, which keeps the function alive until the report has left) */
+  if (status >= 500) return report(e, res.req && res.req.url ? res.req.url.split('?')[0] : '');
 }
