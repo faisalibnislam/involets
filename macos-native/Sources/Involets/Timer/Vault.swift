@@ -65,6 +65,7 @@ nonisolated enum Vault {
   }
 
   static func setSession(_ session: Session?) {
+    CrashReports.signedIn(session?.accessToken)
     lock.lock(); defer { lock.unlock() }
     cache = .some(session)
     SecItemDelete(query() as CFDictionary)

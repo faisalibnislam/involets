@@ -11,6 +11,9 @@ struct InvoletsApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   private let model = AppModel.shared
 
+  /* crash reports first, so a crash while the app starts is caught too */
+  init() { CrashReports.start() }
+
   var body: some Scene {
     Settings {
       MacSettingsView()

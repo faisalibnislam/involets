@@ -22,7 +22,10 @@ import java.util.concurrent.TimeUnit
 class InvoletsApp : Application() {
   override fun onCreate() {
     super.onCreate()
+    /* crash reports first, so a crash while the app starts is caught too */
+    CrashReports.start(this)
     Vault.init(this)
+    CrashReports.signedIn(Vault.session()?.accessToken)
     val c = resources.configuration
     Client.deviceKind = when {
       packageManager.hasSystemFeature("org.chromium.arc") || packageManager.hasSystemFeature("android.hardware.type.pc") -> "desktop"

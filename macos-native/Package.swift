@@ -26,11 +26,17 @@ let package = Package(
      feed as the app this one replaces. Exact, like every other dependency. */
   dependencies: [
     .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
+    /* Sentry reports crashes and errors (Shell/CrashReports.swift), off until
+       its DSN is filled in */
+    .package(url: "https://github.com/getsentry/sentry-cocoa", exact: "9.36.0"),
   ],
   targets: [
     .executableTarget(
       name: "Involets",
-      dependencies: [.product(name: "Sparkle", package: "Sparkle")],
+      dependencies: [
+        .product(name: "Sparkle", package: "Sparkle"),
+        .product(name: "Sentry", package: "sentry-cocoa"),
+      ],
       path: "Sources/Involets",
       exclude: ["Resources"],
       swiftSettings: swift,
