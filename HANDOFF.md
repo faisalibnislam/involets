@@ -130,7 +130,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 9. Current state (as of 2026-12-01)
 
-**Sentry (2026-12-01), wired in and switched off:** the browser (desk, console, connect page, site), the `/api` functions, and the Mac, iPhone/iPad and Android apps can report errors to the owner's own Sentry account. Nothing is sent until each part's DSN is set: `SENTRY_DSN_BROWSER` and `SENTRY_DSN_API` in Vercel (Production), the `dsn`/`DSN` constant in each app's `CrashReports` file. Reports carry the account's opaque id and no IP, email, query, body, screenshot or session ping (checked against a local listener). The privacy policy names Sentry. Convex is a dashboard log stream, not code. See CLAUDE.md, "Errors go to Sentry".
+**Sentry (2026-12-01), on:** the owner's Sentry organization `faisal-islam` (US region) has six projects, each with "Prevent Storing of IP Addresses" on: `involets-web` (browser), `involets-api` (Vercel functions), `involets-mac`, `involets-ios`, `involets-android` and `involets-convex`. `SENTRY_DSN_BROWSER` and `SENTRY_DSN_API` are set in Vercel Production; the three apps carry their DSNs in `CrashReports` (they report from the next release); Convex production (`adept-sardine-864`) has the Sentry exception-reporting integration active. Reports carry the account's opaque id and no IP, email, query, body, screenshot or session ping. See CLAUDE.md, "Errors go to Sentry".
 
 **Release 1.16.09 (2026-11-27, small update, tag `v1.16.09`):** the desk is live at 1.16.09 (#314). The native Mac app 1.16.09 is the download and the Sparkle update (#315), notarised and stapled, with the feed's legacy item for macOS 13 to 15 kept. The iPhone/iPad app 1.16.09 (build 202611270615) is uploaded to App Store Connect for TestFlight. The Chrome extension package `store/chrome/involets-chrome-1.16.09.zip` is built (not committed) and waits for the owner to upload it in the developer dashboard. The owner chose not to send Android 1.16.09 to Play, so Play's internal testing track still has 1.16.08.
 
@@ -164,7 +164,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 10. Next steps / open work
 
-1. Turn Sentry on: in the owner's Sentry account make the projects (browser JavaScript, Node for the API, Apple for the Mac and the iPhone/iPad, Android), turn on "Prevent Storing of IP Addresses" in each, then set `SENTRY_DSN_BROWSER` and `SENTRY_DSN_API` in Vercel's Production environment and redeploy, and fill the DSN constants in `macos-native/Sources/Involets/Shell/CrashReports.swift`, `ios-native/App/CrashReports.swift` and `android-native/.../CrashReports.kt` (they ship with the next release). For Convex, add a Sentry log stream in the Convex dashboard. Check the privacy policy against the plan's retention.
+1. Sentry is on (2026-12-01). The Mac, iPhone/iPad and Android apps report from the next release. Check the privacy policy against the Sentry plan's retention.
 1. If wanted, change the seller or developer names in App Store Connect, Play Console and the Chrome Web Store dashboard to Space Cherries LLC (none of it can be done from the repo).
 1. Native rewrites: the owner tries the new iPhone app on TestFlight. If it is kept, point `scripts/version.mjs` at `ios-native/project.yml`, drive the iPad layout, add UI tests, then retire `ios/`.
 1. Put the real App Store URL in `APP_STORE` in `site/layout.mjs` and in `involets-desktop.jsx` once the iPhone/iPad app is approved, then rebuild the site.
@@ -196,6 +196,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-12-01 — Sentry turned on: six projects in `faisal-islam` with IP storage off, the browser and API DSNs in Vercel Production, the app DSNs in `CrashReports`, and Convex's Sentry integration on production.
 - 2026-12-01 — Sentry error reporting wired into the browser, the API and the three native apps, off until DSNs are set; CSP allows Sentry's ingest hosts; the privacy policy names Sentry.
 - 2026-11-27 — Release 1.16.09 (small update): Space Cherries LLC as operator, Continue with Apple, iPhone/iPad polish, the Android adaptive pass and its review fixes. Shipped: the desk (#314), the notarised Mac app and feed (#315), the iPhone/iPad build to App Store Connect (202611270615); the extension zip built for the owner to upload; Android not sent to Play (the owner's choice).
 - 2026-11-27 — Named Space Cherries LLC as the operator: privacy and terms (Who we are, postal contact, Virginia law in the terms), email footers, copyright lines on the site, desk and Mac apps, structured data, Chrome listing notes and CLAUDE.md. Site rebuilt.

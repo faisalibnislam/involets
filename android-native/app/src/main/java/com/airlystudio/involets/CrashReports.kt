@@ -21,7 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * token, a screenshot or what was typed. */
 object CrashReports {
   /* the "involets-android" project in Sentry; empty = off */
-  const val DSN = ""
+  const val DSN = "https://966b5eb15f367ee37d3b604fcecfeb22@o4512269877641216.ingest.us.sentry.io/4512523634016256"
 
   fun start(context: Context) {
     if (DSN.isEmpty()) return

@@ -133,8 +133,9 @@ October 2026 the Convex client, `qrcode-generator`, `pdf-lib` and fontkit are th
 versions in `package.json` and in the file names, which the build checks); only the invoice PDF's
 Fontsource faces still come from jsDelivr.
 
-**Errors go to Sentry (December 2026), each part off until its DSN is set.** The owner's own Sentry
-account, one project per part; nothing is sent from a part whose DSN is empty:
+**Errors go to Sentry (December 2026).** The owner's Sentry organization `faisal-islam` (US region), one
+project per part: `involets-web`, `involets-api`, `involets-mac`, `involets-ios`, `involets-android`,
+`involets-convex`. A part whose DSN is empty sends nothing:
 
 - **Browser** (the desk, the console, `connect.html`, every site page): `scripts/sentry-browser.mjs`, bundled
   with `@sentry/browser` by `build-app.mjs` into `/app/dist/sentry.js` (dist, because `/app/vendor/` is cached
@@ -146,8 +147,8 @@ account, one project per part; nothing is sent from a part whose DSN is empty:
 - **Apps**: `CrashReports.swift` (Mac, iPhone and iPad; the iPhone's widget extension has no Sentry) and
   `CrashReports.kt` (Android), each with its DSN as a constant in that file (DSNs only send, so they may be
   committed). They reach people with the next release.
-- **Convex**: no code. A Sentry log stream in the Convex dashboard (Settings → Integrations, a Pro plan
-  feature) with the API project's DSN or one of its own.
+- **Convex**: no code. The production deployment's Sentry integration (Settings → Integrations,
+  Exception Reporting) with `involets-convex`'s DSN.
 
 What a report may carry, everywhere: the error, its stack, the path (never a query or hash), the browser or
 device, the release (`involets@<version>`) and the account's opaque id (the apps read it from the token's

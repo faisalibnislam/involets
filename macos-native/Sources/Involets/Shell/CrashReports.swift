@@ -13,7 +13,7 @@ import Sentry
  * off and beforeSend keeps only the user's id. */
 nonisolated enum CrashReports {
   /* the "involets-mac" project in Sentry; empty = off */
-  static let dsn = ""
+  static let dsn = "https://e9fe4de3ba7c2a546fc787ba7289bf5e@o4512269877641216.ingest.us.sentry.io/4512523629625344"
 
   static func start() {
     guard !dsn.isEmpty else { return }
