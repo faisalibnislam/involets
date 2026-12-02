@@ -198,6 +198,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 - 2026-12-01 — Sentry turned on: six projects in `faisal-islam` with IP storage off, the browser and API DSNs in Vercel Production, the app DSNs in `CrashReports`, and Convex's Sentry integration on production.
 - 2026-12-01 — Sentry error reporting wired into the browser, the API and the three native apps, off until DSNs are set; CSP allows Sentry's ingest hosts; the privacy policy names Sentry.
+- 2026-12-02 — The Mac installer window redesigned in Involets' look (`macos-native/dmg/`): the Bliss wallpaper, the desk's hanging menu bar with the wordmark, a frosted paper tray for the two 128-point icons, a dotted hop, Inter Tight and Inter, the app's icon on the volume. Ships with the next Mac build; the live download keeps the old window until then.
 - 2026-12-02 — Release 1.16.11 (small update): the iPhone and iPad app light only. Shipped: the desk, the notarised Mac app and feed, the iPhone/iPad build to App Store Connect; the extension zip built for the owner to upload; Android not sent to Play.
 - 2026-12-02 — iPhone and iPad app made light only (#320): dark mode removed from `ios-native/` (UIUserInterfaceStyle Light, dark colour variants gone). Released in 1.16.11.
 - 2026-12-01 — Release 1.16.10 (small update): Sentry error and crash reporting on every platform. Shipped: the desk, the notarised Mac app and feed, the iPhone/iPad build to App Store Connect; the extension zip built for the owner to upload; Android not sent to Play.
