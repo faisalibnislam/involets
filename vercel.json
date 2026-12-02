@@ -23,6 +23,12 @@
   ],
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "involets.com" }],
+      "destination": "https://www.involets.com/:path*",
+      "permanent": true
+    },
+    {
       "source": "/console",
       "destination": "/admin",
       "permanent": false
