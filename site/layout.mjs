@@ -286,6 +286,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#EDF1F3">
+<meta name="msvalidate.01" content="FCCECBDB996BB72F41EFB53A38B1B192">
 <link rel="preload" href="/app/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${preloadShot ? `<link rel="preload" href="${preloadShot}" as="image" fetchpriority="high">\n` : ''}<link rel="stylesheet" href="/site/site.css?v=__CSS_VERSION__">

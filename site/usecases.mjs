@@ -39,7 +39,7 @@ const PAGES = {
 
   agencies: {
     title: 'Time tracking and invoicing for small agencies · Involets',
-    description: `A shared space for small agencies: track time together, give each project an owner and invoice everyone’s hours on your own letterhead. $${T.month} a month for up to ${T.max}.`,
+    description: `A shared company space for small agencies: track time together, give every project an owner and invoice from everyone’s hours on the studio’s own letterhead. $${T.month} a month for up to ${T.max}.`,
     eyebrow: 'For small agencies and studios',
     h1: 'One desk for a small studio',
     lede: `Put the studio’s clients, projects, time and invoices in one shared space. Everyone tracks against the same projects, every project has an owner, and $${T.month} a month covers up to ${T.max} people.`,

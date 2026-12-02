@@ -801,11 +801,7 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 | `scripts/build-seo.mjs` | Then robots.txt and the sitemap, which lists these pages with `lastmod` from git. |
 
 Run `node scripts/build-site.mjs && node scripts/build-seo.mjs` after any change in `site/`, and commit
-the output — nothing in the Vercel build regenerates it. Once that deploy is live, tell the search engines:
-`node scripts/indexnow.mjs --since <the day of the change>` (IndexNow, which Bing uses; the key is
-`public/37085580910ece1fb27dade0c79be6f7.txt`, which must stay served). The sitemap's `lastmod` is the last
-commit to a page's own sources, ignoring the shared layout and release commits (December 2026), so a release
-no longer marks every page changed. Keep titles to 60 characters and descriptions to 160, suffix included.
+the output — nothing in the Vercel build regenerates it.
 
 **The layout is panels.** The page is `#E9F5FB`; every section is a rounded panel
 20px in from the window's edges with 20px between panels (12px and 12px on a phone), in its own
