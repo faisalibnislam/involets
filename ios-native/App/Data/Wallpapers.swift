@@ -82,17 +82,14 @@ nonisolated struct WallTone: Equatable, Sendable {
      where the glass turns dark and white glyphs clear 7:1; the top only to
      0.2, where a large white title still clears 4:1, so the picture stays. A picture that
      is already there gets nothing (misty mountains' pale foot, say). */
-  func veil(dark: Bool) -> (top: Double, middle: Double, foot: Double) {
+  func veil() -> (top: Double, middle: Double, foot: Double) {
     func lift(_ l: Double, to t: Double) -> Double { min(0.62, max(0, (t - l) / max(0.001, 1 - l))) }
-    func dim(_ l: Double, to t: Double) -> Double { min(0.7, max(0.25, 1 - t / max(0.001, l))) }
-    return dark
-      ? (dim(top, to: 0.2), dim(middle, to: 0.18), dim(foot, to: 0.09))
-      : (lift(top, to: 0.40), lift(middle, to: 0.36), lift(foot, to: 0.62))
+    return (lift(top, to: 0.40), lift(middle, to: 0.36), lift(foot, to: 0.62))
   }
 
   /* How frosted the cards are: more over a darker or busier middle. */
-  func cardTint(dark: Bool) -> Double {
-    dark ? 0.36 : min(0.72, max(0.55, 0.72 - middle * 0.4))
+  func cardTint() -> Double {
+    min(0.72, max(0.55, 0.72 - middle * 0.4))
   }
 
   /* The three bands of a small copy of the picture, as the phone crops it

@@ -180,13 +180,11 @@ struct TodayView: View {
   }
 }
 
-/* Words standing straight on the picture: a soft halo of paper by day and
-   night by night, so a bright cloud or a dark hill under a letter does not
-   take it away. */
+/* Words standing straight on the picture: a soft halo of paper, so a dark
+   hill under a letter does not take it away. */
 struct OnWallpaper: ViewModifier {
-  @Environment(\.colorScheme) private var scheme
   func body(content: Content) -> some View {
-    content.shadow(color: (scheme == .dark ? Color.black : Color.white).opacity(0.7), radius: 4)
+    content.shadow(color: Color.white.opacity(0.7), radius: 4)
   }
 }
 

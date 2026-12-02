@@ -140,12 +140,9 @@ struct Tint: Identifiable, Hashable {
     }
   }
 
-  /* A card in the project's colour: the desk's light paper in the light,
-     the colour sunk into the dark background in the dark. */
+  /* A card in the project's colour: the desk's light paper. */
   var surface: Color {
-    let light = id == "cream" ? UIColor(hex: 0xEDF1F3) : Self.mixUI(base, paperShare, toward: 0xFFFFFF)
-    let dark = Self.mixUI(id == "ink" ? 0x8E8E93 : base, 0.22, toward: 0x1C1C1E)
-    return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    Color(uiColor: id == "cream" ? UIColor(hex: 0xEDF1F3) : Self.mixUI(base, paperShare, toward: 0xFFFFFF))
   }
 
   private static func mixUI(_ hex: UInt32, _ share: Double, toward: UInt32) -> UIColor {

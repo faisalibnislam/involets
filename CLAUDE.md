@@ -287,7 +287,7 @@ On 2026-11-23 the owner asked for the iPhone and iPad app, the Android app and t
 from scratch as fully native apps, beside the old ones, so they can go back:
 
 - **`ios-native/`**: the iPhone and iPad app, everything drawn by the system (tab bar and iPad sidebar,
-  navigation, lists, forms, menus, sheets, search, Liquid Glass, SF Symbols, light and dark), with Involets'
+  navigation, lists, forms, menus, sheets, search, Liquid Glass, SF Symbols; light only since December 2026, `UIUserInterfaceStyle` `Light`), with Involets'
   colours, tiles and wallpapers. The "no system glass" rule above is `ios/`'s and does not apply here. The
   data layer (`DeskStore`, `DeskSync`, the client, the PDF) is the old app's, so the sync rules above hold
   for both. Same bundle IDs, App Group and keychain group as `ios/`. `ios-native/README.md` has the rest.

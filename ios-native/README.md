@@ -3,7 +3,7 @@
 A from-scratch rebuild of the iPhone and iPad app, started on 2026-11-23 because
 the earlier one (`ios/`) did not feel like a native app. Everything you see is the
 system's own: the tab bar and the iPad sidebar, navigation, lists, forms, menus,
-swipe actions, sheets, search, Liquid Glass, SF Symbols, light and dark. What is
+swipe actions, sheets, search, Liquid Glass, SF Symbols, light only (dark mode was removed in December 2026: `UIUserInterfaceStyle` is `Light` in both Info.plists). What is
 Involets' own: the colours (the one blue `#B0E1F5`, the yellow and green, red only
 for overdue and destructive), the desk's drawn app tiles, the project colours, the
 wordmark and the five wallpapers.
@@ -44,7 +44,7 @@ Today is the one screen on the wallpaper, and every picture differs, so the app
 measures the one on screen (`WallTone` in `App/Data/Wallpapers.swift`): how light
 its top, middle and foot are where the phone or tablet shows them, counting the
 darker quarter of each band so busy grass counts. From that it lays a veil
-over the picture (`WallpaperBackground`): paper by day, night by night, most at
+over the picture (`WallpaperBackground`): paper, most at
 the foot, so the timer strip and the tab bar settle on one look with clear
 glyphs; a pale picture gets none. The cards are Liquid Glass frosted to match
 (`.paperGlass()`), their buttons plain filled ones (no glass in glass), and words
@@ -57,7 +57,7 @@ A new wallpaper needs nothing extra: it is measured when it is first shown.
 
 | Folder | What |
 | --- | --- |
-| `App/Data` | Carried over from `ios/` unchanged in what they do: `DeskStore` (desk:load and desk:save, the shadow and diff, the mass-delete guard, trash before every delete), `DeskSync`, the rows, `Figures` (money, dates, the twenty project colours, now with a swatch and a dark surface), `Members`, `Reminders`, `InvoicePDF`, `Wallpapers`. New: `saveBusiness`, `setMailRecurring`, `account()`. |
+| `App/Data` | Carried over from `ios/` unchanged in what they do: `DeskStore` (desk:load and desk:save, the shadow and diff, the mass-delete guard, trash before every delete), `DeskSync`, the rows, `Figures` (money, dates, the twenty project colours, now with a swatch), `Members`, `Reminders`, `InvoicePDF`, `Wallpapers`. New: `saveBusiness`, `setMailRecurring`, `account()`. |
 | `App/Session`, `App/Timer` | `SessionModel` and `TimerModel` from `ios/`; the sign-in, code and scanner screens and every timer view are new. |
 | `App/Screens` | One file per section, plus `MainView` (the tab view). |
 | `App/Components` | `Brand` (tiles, badges, wallpaper background, pictures), `Navigator` (tabs, selections, deep links). |

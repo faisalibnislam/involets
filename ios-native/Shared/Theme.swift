@@ -2,36 +2,30 @@ import SwiftUI
 import UIKit
 import CoreText
 
-/* Involets' colours, for a native app that follows the system's light and
- * dark appearance. Text, backgrounds and separators are the system's own
+/* Involets' colours, for a native app that is light only (UIUserInterfaceStyle
+ * Light in both Info.plists, December 2026). Text, backgrounds and separators are the system's own
  * (label, secondary label, grouped backgrounds), so the app reads like any
  * iPhone app; the brand comes in as fills: the one blue (#B0E1F5, never
  * words), the yellow and green of the palette, and red only for what is
  * overdue or what removes something (app/skin.css). */
 enum Brand {
-  /* the one blue, light; a deep, quiet version of it in the dark */
-  static let blue = Color(light: 0xB0E1F5, dark: 0x1F4A5C)
+  /* the one blue */
+  static let blue = Color(hex: 0xB0E1F5)
   /* the blue mixed toward the page, for a selected or running surface */
-  static let blueSurface = Color(light: 0xD8F0FA, dark: 0x173643)
+  static let blueSurface = Color(hex: 0xD8F0FA)
   static let yellow = Color(hex: 0xFDCA41)
   static let green = Color(hex: 0x1DCB78)
   /* overdue money and destructive actions */
-  static let red = Color(light: 0xC2362B, dark: 0xFF6B5E)
-  static let redSurface = Color(light: 0xFDECEB, dark: 0x3A1714)
-  static let greenSurface = Color(light: 0xE5F8EE, dark: 0x123323)
-  static let yellowSurface = Color(light: 0xFEF3D5, dark: 0x3A2F0E)
-  /* the ink every control takes: black in the light, white in the dark,
-     as the desk's primary buttons are black pills */
+  static let red = Color(hex: 0xC2362B)
+  static let redSurface = Color(hex: 0xFDECEB)
+  static let greenSurface = Color(hex: 0xE5F8EE)
+  static let yellowSurface = Color(hex: 0xFEF3D5)
+  /* the ink every control takes: black, as the desk's primary buttons
+     are black pills */
   static let ink = Color.primary
-  /* black by day, white by night, as a fill; and the words on it */
-  static let inkSolid = Color(light: 0x111111, dark: 0xF4F4F4)
-  static let inkReversed = Color(light: 0xFFFFFF, dark: 0x111111)
-}
-
-extension Color {
-  init(light: UInt32, dark: UInt32) {
-    self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
-  }
+  /* black as a fill, and the words on it */
+  static let inkSolid = Color(hex: 0x111111)
+  static let inkReversed = Color(hex: 0xFFFFFF)
 }
 
 extension UIColor {
