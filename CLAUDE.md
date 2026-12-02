@@ -164,7 +164,10 @@ in Vercel's runtime logs; `scripts/dev-server.mjs` sends the same policy locally
 the desk talks to (a script, a font host, an API) goes into that policy in the same change. It allows
 `'unsafe-eval'` because `support.js` compiles templates with `new Function`, and inline scripts because
 every page has them. Once the logs are clean, rename the header to `Content-Security-Policy`. HSTS is
-explicit there too.
+explicit there too: `max-age=63072000; includeSubDomains; preload` since December 2026, and involets.com is
+submitted to the browsers' HSTS preload list (hstspreload.org), so a browser never asks for `http://involets.com`
+and Vercel's two redirects (to https, then to www) become one. Every subdomain must therefore serve HTTPS;
+coming off the list takes months, so do not drop `preload` or `includeSubDomains` casually.
 
 **`public/support.js` (the DC runtime) carries local patches,** each marked "Involets patch": the
 helmet manager no longer runs the helmet's scripts a second time, and React is loaded from
