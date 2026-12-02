@@ -23,9 +23,9 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/:path+",
       "has": [{ "type": "host", "value": "involets.com" }],
-      "destination": "https://www.involets.com/:path*",
+      "destination": "https://www.involets.com/:path+",
       "permanent": true
     },
     {

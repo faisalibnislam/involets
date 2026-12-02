@@ -933,7 +933,12 @@ the Convex and Resend credentials. The MCP `create_deployment` tool rejects its 
 body; use the CLI.
 
 **`involets.com` redirects to `www` with a 308.** `curl` without `-L` reports 308 for
-everything, which reads as a missing deploy. Webhooks must target `www.involets.com` — the
+everything, which reads as a missing deploy. Since December 2026 the bare domain is served by the project, not
+Vercel's domain-level redirect: every path but the root is a 308 from `vercel.json`'s first redirect, and the
+root answers 200 (Vercel attaches `vercel.json` headers only to answers, not redirects, and the HSTS preload
+list needs `includeSubDomains; preload` on the root) and moves the visitor with the one-line script at the top
+of `head()` in `site/layout.mjs`; its canonical link already names www. Do not switch the domain back to a
+Vercel redirect while involets.com is on the preload list. Webhooks must target `www.involets.com` — the
 Resend inbound one is `https://www.involets.com/api/mail/inbound`.
 
 **The schema ships with the functions, beside the site.** `convex/` is deployed by GitHub on every merge
