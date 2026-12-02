@@ -1,9 +1,9 @@
 {
-  "version": "1.16.10",
+  "version": "1.16.11",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "acd07f670e4c9b97a5452b65a4759d9c6a68b5f5370399bf0da90fbfbd4f3c3c",
-  "size": 5182617,
-  "released": "2026-12-01",
-  "notes": "Involets 1.16.10. Crash reports go to Involets' error tracker, carrying only an anonymous account id, so problems are found and fixed sooner. It needs macOS 26 or later."
+  "sha256": "9cac037cb5ba88d3a782abb75d7059da45671f1ab1148e0b1bc805ed029d53ed",
+  "size": 5182618,
+  "released": "2026-12-02",
+  "notes": "Involets 1.16.11. Small fixes and the same number as the other apps. It needs macOS 26 or later."
 }
