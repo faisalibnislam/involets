@@ -326,7 +326,7 @@ ${closing()}`;
     file: 'ios.html',
     html: page({
       route,
-      title: 'Time tracking and invoicing for iPhone and iPad · Involets',
+      title: 'Time tracking and invoicing app for iPhone and iPad, free · Involets',
       description: 'Involets for iPhone and iPad: the timer on your lock screen, a home screen widget, and your projects, clients, invoices and reports. Free; iOS 26 and iPadOS 26.',
       ld: [crumbsLd(trail), faqLd(IOS_FAQ), {
         '@type': 'SoftwareApplication', name: 'Involets for iPhone and iPad', applicationCategory: 'BusinessApplication',
@@ -419,7 +419,7 @@ ${closing()}`;
     html: page({
       route,
       title: 'Time tracker for the Mac menu bar, free · Involets',
-      description: 'The Involets timer in your Mac menu bar: the running time beside your clock, today’s entries a click away, and Option+Shift+T from any app. Free.',
+      description: 'The Involets timer in your Mac menu bar: the running time beside your clock, today’s entries a click away, and Option+Shift+T from any app. Free; Apple silicon and Intel.',
       ld: [crumbsLd(trail), faqLd(MAC_FAQ)],
       body,
     }),

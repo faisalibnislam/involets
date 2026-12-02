@@ -229,7 +229,7 @@ ${closing({ secondary: false })}
 
   return { route: '/', file: 'index.html', html: page({
     route: '/',
-    title: 'Free invoicing and time tracking for freelancers · Involets',
+    title: 'Free invoicing app and time tracker for freelancers · Involets',
     description: 'A free invoicing app and time tracker for freelancers and small businesses. Track hours, make branded PDF invoices in any currency. $6 a month for companies.',
     ld: [
       {

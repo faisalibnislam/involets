@@ -247,7 +247,7 @@ export const ARTICLES = [
     title: 'Set up recurring invoices',
     summary: 'Bill a retainer or a maintenance plan on a schedule, with each invoice drafted for you to review.',
     keywords: 'recurring invoice retainer subscription monthly weekly maintenance automatic draft schedule repeat',
-    meta: 'Make a recurring project in Involets: a set amount every week, month or few days, each invoice drafted on the first day of its period for you to send.',
+    meta: 'Make a recurring project in Involets: a set amount every week, month or few days, with each invoice drafted on the first day of its period for you to review and send.',
     body: `
 <p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. Involets drafts each invoice for you and never sends one: every invoice waits as a draft until you review it and send it yourself.</p>
 <h2>Set one up</h2>
@@ -411,7 +411,7 @@ export const ARTICLES = [
 
   /* ---------------- companies and billing ---------------- */
   {
-    meta: 'Personal is free with every feature. The Company plan is $6 a month or $60 a year per company, up to 30 people, not per seat. What each plan includes.', slug: 'plans-and-pricing', topic: 'companies',
+    meta: 'Personal is free with every feature. The Company plan is $6 a month or $60 a year for every company you run, up to 30 people in each, not per person. What each plan includes and how billing works.', slug: 'plans-and-pricing', topic: 'companies',
     title: 'Personal and Company plans',
     summary: 'What is free, what the Company plan adds, and what it costs.',
     keywords: 'price pricing plan plans free paid company companies team cost how much subscription billing seats per seat personal upgrade',
@@ -448,7 +448,7 @@ export const ARTICLES = [
 <p>Next: <a href="/help/invite-people-to-your-company">invite your people</a>.</p>`,
   },
   {
-    seoTitle: 'Company details, branding and payments', meta: 'Each Involets company has its own name, address, tax ID and registration number on its invoices, plus its own branding, payment methods and numbering.', slug: 'company-details', topic: 'companies',
+    seoTitle: 'Your company’s details, branding and payment methods', meta: 'Each Involets company has its own name, picture, address, contact, tax ID and registration number, printed on its invoices, plus its own branding, payment methods and numbering.', slug: 'company-details', topic: 'companies',
     title: 'Your company’s details',
     summary: 'The name, address and numbers printed on its invoices, its branding, how clients pay it, and its numbering.',
     keywords: 'company details business name picture logo address contact person designation email phone website tax id vat registration number letterhead branding colours payment methods numbering defaults delete remove company',
@@ -506,7 +506,7 @@ export const ARTICLES = [
 <p>The invitation is for the address it was sent to. If you have an account with another address, sign in with the invited one, or ask for an invitation to the address you use.</p>`,
   },
   {
-    seoTitle: 'Switch between personal and company spaces', meta: 'Move between your personal space and a company’s from the menu bar, and see what changes: the clients, projects, time, invoices and settings you see.', slug: 'switch-between-spaces', topic: 'companies',
+    seoTitle: 'Switch between personal and company spaces', meta: 'Move between your personal space and a company’s from the menu bar, and see what changes: which clients, projects, time, invoices and settings you are looking at.', slug: 'switch-between-spaces', topic: 'companies',
     title: 'Switch between your personal space and a company',
     summary: 'The space menu, and what changes when you switch.',
     keywords: 'switch space personal company team change workspace menu top left separate',
@@ -720,7 +720,7 @@ export const ARTICLES = [
 <p>Press ${ui('Turn it off')} in the same place and confirm.</p>`,
   },
   {
-    meta: 'See every browser and app signed in to your Involets account, from the iPhone app to the Chrome extension and the Mac app, and sign any of them out.', slug: 'devices-and-signing-out', topic: 'account',
+    meta: 'See every browser and app signed in to your Involets account, from the iPhone and iPad app to the Chrome extension and the Mac app, roughly where each one is, and sign any of them out from Settings.', slug: 'devices-and-signing-out', topic: 'account',
     title: 'See your devices and sign them out',
     summary: 'Check where you are signed in and end any of those sign-ins.',
     keywords: 'devices sessions signed in sign out log out everywhere browser lost stolen',
@@ -839,8 +839,8 @@ function index() {
     file: 'help.html',
     html: page({
       route,
-      title: 'Help center: time tracking and invoicing · Involets',
-      description: 'Step-by-step help for Involets: time, invoices, projects, clients, reports, companies and billing, the iPhone, iPad, Mac and Chrome apps, and two-factor.',
+      title: 'Help center: time tracking, invoicing and companies · Involets',
+      description: 'Step-by-step help for Involets: tracking time, invoices, projects and clients, reports, companies and billing, the iPhone, iPad, Mac and Chrome apps, and two-factor.',
       ld: [crumbsLd(trail)],
       body,
     }),

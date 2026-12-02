@@ -88,7 +88,7 @@ ${closing({ title: 'Start on your own, and bring your company when you’re read
     file: 'pricing.html',
     html: page({
       route,
-      title: 'Pricing: free for you, $6 a month per company · Involets',
+      title: 'Pricing: free for you, $6 a month for your company · Involets',
       description: `Involets is free for personal use, with every feature. The Company plan is $${T.month} a month or $${T.year} a year, with up to ${T.max} people in each company, not per seat.`,
       ld: [
         crumbsLd(trail),

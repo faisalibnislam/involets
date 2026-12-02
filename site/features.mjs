@@ -179,8 +179,8 @@ const FEATURES = {
   },
 
   companies: {
-    title: 'Time tracking and invoicing for companies · Involets',
-    description: 'A shared space for up to 30 people to track time, run projects and invoice together, with the company\'s own branding on every invoice. $6 a month, not per seat.',
+    title: 'Company time tracking and invoicing for small businesses · Involets',
+    description: 'A shared space for up to 30 people to track time, run projects and invoice together, with the company\'s own details, branding and payment methods on every invoice. $6 a month, not per person.',
     h1: 'Companies: one desk for everyone you work with',
     lede: 'A company is a shared space for its clients, projects, time and invoices, with its own details on every invoice. Everyone in it works from the same record, every project has an owner, and $6 a month covers up to 30 people.',
     art: 'team',

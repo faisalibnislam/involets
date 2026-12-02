@@ -143,20 +143,14 @@ fs.writeFileSync(path.join(PUBLIC, 'robots.txt'),
   + '\n'
   + 'Sitemap: ' + SITE + '/sitemap.xml\n');
 
-/* lastmod is when the page's own words last changed, from git — not the day
-   this script ran, which told every crawler that every page changed every
-   time. A page built from several sources takes the newest of them. The
-   shared layout (nav, footer) is not the page's content, and a release only
-   rewrites the version in every footer, so neither counts: before December
-   2026 every page carried the last release's date, and a lastmod that is
-   always the same is one search engines stop trusting. */
-const CHROME = new Set(['site/layout.mjs']);
+/* lastmod is when the page last changed, from git — not the day this script
+   ran, which told every crawler that every page changed every time. A page
+   built from several sources takes the newest of them. */
 function lastmod(files) {
   let newest = '';
   for (const f of files) {
-    if (CHROME.has(f) && files.length > 1) continue;
     try {
-      const d = execFileSync('git', ['log', '-1', '--format=%cs', '--invert-grep', '--grep=^Release [0-9]', '--', f], { cwd: ROOT, encoding: 'utf8' }).trim();
+      const d = execFileSync('git', ['log', '-1', '--format=%cs', '--', f], { cwd: ROOT, encoding: 'utf8' }).trim();
       if (d > newest) newest = d;
     } catch { /* not a checkout: fall through to today */ }
   }
