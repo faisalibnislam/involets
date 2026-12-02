@@ -805,7 +805,9 @@ the output — nothing in the Vercel build regenerates it. Once that deploy is l
 `node scripts/indexnow.mjs --since <the day of the change>` (IndexNow, which Bing uses; the key is
 `public/37085580910ece1fb27dade0c79be6f7.txt`, which must stay served). The sitemap's `lastmod` is the last
 commit to a page's own sources, ignoring the shared layout and release commits (December 2026), so a release
-no longer marks every page changed. Keep titles to 60 characters and descriptions to 160, suffix included.
+no longer marks every page changed. Keep titles to 60 characters and descriptions to 160, suffix included. The `msvalidate.01` meta tag near the top of `head()` in `site/layout.mjs` verifies the site in Bing
+Webmaster Tools; Bing did not find it lower down, so keep it there. Mark a commit that touches every page
+without changing what it says with `[not content]` in its subject, so the sitemap dates ignore it.
 
 **The layout is panels.** The page is `#E9F5FB`; every section is a rounded panel
 20px in from the window's edges with 20px between panels (12px and 12px on a phone), in its own
