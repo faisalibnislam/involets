@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.16.11",
+      "date": "2026-12-02T14:22:24.637Z",
+      "type": "patch",
+      "summary": "The iPhone and iPad app is light only: it keeps Involets' paper look whatever the phone's appearance.",
+      "improved": [
+        "The iPhone and iPad app, its home screen widget and its Lock Screen timer stay light when the phone is in dark mode"
+      ],
+      "tag": "v1.16.11"
+    },
+    {
       "version": "1.16.10",
       "date": "2026-12-01T13:42:45.166Z",
       "type": "patch",

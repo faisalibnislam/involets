@@ -3,6 +3,16 @@
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
 `releases.json`; change that file, never this one.
 
+## Version 1.16.11 — Small update
+
+2026-12-02 14:22 UTC · tag `v1.16.11`
+
+The iPhone and iPad app is light only: it keeps Involets' paper look whatever the phone's appearance.
+
+Improved:
+
+- The iPhone and iPad app, its home screen widget and its Lock Screen timer stay light when the phone is in dark mode
+
 ## Version 1.16.10 — Small update
 
 2026-12-01 13:42 UTC · tag `v1.16.10`
