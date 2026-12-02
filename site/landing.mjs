@@ -136,8 +136,8 @@ ${closing()}`;
     file: 'invoicing-app.html',
     html: page({
       route,
-      title: 'Free invoicing app for freelancers and small businesses · Involets',
-      description: 'A free invoicing app: invoices from tracked hours, fixed prices and retainers, in any currency, as a branded PDF. No client limit; $6 a month for a company of up to 30.',
+      title: 'Free invoicing app for freelancers and companies · Involets',
+      description: 'A free invoicing app: invoices from tracked hours, fixed prices and retainers, in any currency, as a branded PDF. No client limit; $6 a month per company.',
       ld: [crumbsLd(trail), faqLd(FAQ), { '@type': 'WebPage', '@id': 'https://www.involets.com/invoicing-app', about: { '@id': APP_LD['@id'] } }],
       body,
     }),
