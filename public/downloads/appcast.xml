@@ -12,7 +12,7 @@
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
       <sparkle:criticalUpdate sparkle:version="1.1.0"></sparkle:criticalUpdate>
       <description><![CDATA[<p>Involets 1.16.11. Small fixes and the same number as the other apps. It needs macOS 26 or later.</p>]]></description>
-      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="jSDwwCKINh8aneaon16LSzPYAguUPXD0fE9RAToJNQNO9D6I/DcHShi69z51SKrNXBODa3l6xOhd9BwCxlLjAQ==" length="5182618" type="application/octet-stream"/>
+      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="/GFSanBZnonkyoK6Km2ByAXHrLmMe0VWzcDHEvwRL99TyHOaSb07ykCalLq/X8jyrS3q+wEeaushOQyw1Gn8AQ==" length="7271065" type="application/octet-stream"/>
     </item>
       <item>
       <title>Involets 1.15.08 (macOS 13 to 15)</title>
