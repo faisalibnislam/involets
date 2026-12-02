@@ -1,4 +1,4 @@
 {
   "minimum": "1.1.0",
-  "notes": "Involets 1.16.10. Crash reports go to Involets' error tracker, carrying only an anonymous account id, so problems are found and fixed sooner. It needs macOS 26 or later."
+  "notes": "Involets 1.16.11. Small fixes and the same number as the other apps. It needs macOS 26 or later."
 }
