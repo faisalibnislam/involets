@@ -96,11 +96,9 @@ struct TileLabel: View {
 }
 
 /* The chosen wallpaper, filling whatever it is behind. `dimmed` lays a
-   wash over it so the grouped controls on top stay readable in both
-   appearances. */
+   wash over it so the grouped controls on top stay readable. */
 struct WallpaperBackground: View {
   var dimmed = false
-  @Environment(\.colorScheme) private var scheme
   private var walls: Wallpapers { Wallpapers.shared }
 
   var body: some View {
@@ -119,15 +117,14 @@ struct WallpaperBackground: View {
     .accessibilityHidden(true)
   }
 
-  /* Paper by day, night by night, as much as each band of this picture
-     needs (WallTone.veil): most at the foot, under the timer strip and the
-     tab bar, where Liquid Glass otherwise wavers over grass. Behind the
-     sign-in card (dimmed) a little more everywhere. */
+  /* Paper, as much as each band of this picture needs (WallTone.veil):
+     most at the foot, under the timer strip and the tab bar, where Liquid
+     Glass otherwise wavers over grass. Behind the sign-in card (dimmed) a
+     little more everywhere. */
   private var veil: some View {
-    let dark = scheme == .dark
-    let v = walls.tone.veil(dark: dark)
-    let extra = dimmed ? (dark ? 0.2 : 0.25) : 0
-    let ink: Color = dark ? .black : .white
+    let v = walls.tone.veil()
+    let extra = dimmed ? 0.25 : 0
+    let ink: Color = .white
     return LinearGradient(stops: [
       .init(color: ink.opacity(min(0.85, v.top + extra)), location: 0),
       .init(color: ink.opacity(min(0.85, v.middle + extra)), location: 0.45),
@@ -137,17 +134,15 @@ struct WallpaperBackground: View {
   }
 }
 
-/* The cards that stand on the wallpaper: Liquid Glass frosted with paper by
-   day and night by night, as much as the picture behind them asks
-   (WallTone.cardTint), so their words read like the rest of the app's. */
+/* The cards that stand on the wallpaper: Liquid Glass frosted with paper,
+   as much as the picture behind them asks (WallTone.cardTint), so their
+   words read like the rest of the app's. */
 struct PaperGlass: ViewModifier {
   var radius: CGFloat = 28
   var interactive = false
-  @Environment(\.colorScheme) private var scheme
 
   func body(content: Content) -> some View {
-    let dark = scheme == .dark
-    let tint = (dark ? Color.black : Color.white).opacity(Wallpapers.shared.tone.cardTint(dark: dark))
+    let tint = Color.white.opacity(Wallpapers.shared.tone.cardTint())
     content.glassEffect(.regular.tint(tint).interactive(interactive), in: .rect(cornerRadius: radius, style: .continuous))
   }
 }

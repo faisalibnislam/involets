@@ -62,6 +62,7 @@ struct TimerWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "app.involets.timer", provider: TimerProvider()) { entry in
       TimerWidgetView(entry: entry)
+        .modifier(LightOnHomeScreen())
         .containerBackground(for: .widget) { Brand.blueSurface }
         .widgetURL(URL(string: "involets://open/timesheet"))
     }
@@ -184,7 +185,9 @@ struct TimerLiveActivity: Widget {
         .accessibilityLabel("Stop the timer")
       }
       .padding(16)
-      .activityBackgroundTint(nil)
+      .environment(\.colorScheme, .light)
+      .activityBackgroundTint(.white)
+      .activitySystemActionForegroundColor(.black)
       .widgetURL(URL(string: "involets://open/timesheet"))
     } dynamicIsland: { context in
       DynamicIsland {
@@ -249,5 +252,20 @@ struct TimerControlValue: ControlValueProvider {
     var snap = await Client.shared.cached()
     if snap == nil { snap = try? await Client.shared.snapshot() }
     return snap.map { RunningClock($0) != nil } ?? false
+  }
+}
+
+/* The app is light only. A home screen widget draws its own blue paper, so its
+   words stay dark in every appearance; the Lock Screen's accessory families
+   are tinted by the system and keep its scheme. */
+private struct LightOnHomeScreen: ViewModifier {
+  @Environment(\.widgetFamily) private var family
+  func body(content: Content) -> some View {
+    switch family {
+    case .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge:
+      content.environment(\.colorScheme, .light)
+    default:
+      content
+    }
   }
 }

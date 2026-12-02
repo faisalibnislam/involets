@@ -64,6 +64,7 @@ targets:
         NSSupportsLiveActivities: true
         NSUserActivityTypes: [app.involets.open]
         ITSAppUsesNonExemptEncryption: false
+        UIUserInterfaceStyle: Light
         UILaunchScreen:
           UIColorName: LaunchPaper
         UIApplicationSceneManifest:
@@ -112,6 +113,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         InvoletsSite: $(INVOLETS_SITE)
         InvoletsKeychainGroup: $(AppIdentifierPrefix)app.involets.shared
+        UIUserInterfaceStyle: Light
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSAppTransportSecurity:
