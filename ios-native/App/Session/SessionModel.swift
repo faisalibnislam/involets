@@ -45,6 +45,9 @@ final class SessionModel {
 
   /* The account, asked again: on opening, on coming back to the front. */
   func refresh() async {
+    #if DEBUG
+    if Self.sample { return }
+    #endif
     switch await timer.refresh() {
     case .fresh:
       await desk.refresh()
@@ -160,3 +163,19 @@ final class SessionModel {
     }
   }
 }
+
+#if DEBUG
+extension SessionModel {
+  /* The simulator's way in without an account (IV_SAMPLE=1): ready, with the
+     sample records. Never in a release build. */
+  static var sample = false
+
+  func startSample() {
+    Self.sample = true
+    who = try? JSONDecoder().decode(Snapshot.Who.self, from: Data(#"{"name":"Mira Holm","email":"mira@studio.com","avatar":"av-03"}"#.utf8))
+    desk.loadSample()
+    timer.loadSample()
+    phase = .ready
+  }
+}
+#endif

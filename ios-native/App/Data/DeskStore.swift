@@ -901,3 +901,58 @@ struct Companies: Decodable, Equatable {
 extension Wire {
   static func json<T: Encodable>(_ value: T) -> JSON { JSON(any: object(value)) }
 }
+
+#if DEBUG
+/* Sample records for the simulator, which has no account: the web app's own
+   seed in spirit (data.9.js), small and dense. Debug builds only, opened by
+   the IV_SAMPLE environment variable (SessionModel.startSample). */
+extension DeskStore {
+  func loadSample() {
+    let today = Clock.localDay
+    func day(_ back: Int) -> String {
+      let d = Calendar.current.date(byAdding: .day, value: -back, to: Date())!
+      return Clock.localFormatter.string(from: d)
+    }
+    func client(_ id: String, _ name: String, _ contact: String, _ email: String) -> ClientRow {
+      var c = ClientRow(id: id); c.name = name; c.contact = contact; c.email = email; return c
+    }
+    func project(_ id: String, _ name: String, _ client: String, _ tint: String, _ model: String, rate: Double = 0, price: Double = 0) -> ProjectRow {
+      var p = ProjectRow(id: id); p.name = name; p.clientId = client; p.tint = tint; p.model = model; p.rate = rate; p.price = price; return p
+    }
+    func entry(_ id: String, _ project: String, _ text: String, _ d: String, _ start: String, _ mins: Double, billed: Bool = false) -> EntryRow {
+      var e = EntryRow(id: id); e.projectId = project; e.description = text; e.day = d; e.startTime = start; e.minutes = mins; e.billed = billed; return e
+    }
+    func invoice(_ id: String, _ client: String, _ project: String, _ name: String, _ status: String, issued: String, due: String, total: Double, paid: Bool = false) -> InvoiceRow {
+      var i = InvoiceRow(id: id); i.clientId = client; i.projectId = project; i.project = name; i.status = status
+      i.issued = issued; i.due = due; i.subtotal = total; i.total = total
+      if paid { i.paidAt = Date().timeIntervalSince1970 * 1000 }
+      return i
+    }
+    clients = [
+      client("c1", "Northgate Studio", "Sam Reyes", "sam@northgate.co"),
+      client("c2", "Lumen & Co", "Ava Chen", "ava@lumen.co"),
+      client("c3", "Fieldwork", "Noah Patel", "noah@fieldwork.io"),
+    ]
+    projects = [
+      project("p101", "Website Rewrite", "c1", "sky", "hourly", rate: 95),
+      project("p102", "Brand Refresh", "c2", "butter", "fixed", price: 4800),
+      project("p103", "App Prototype", "c3", "sage", "hourly", rate: 110),
+      project("p104", "Retainer", "c2", "peach", "recurring", price: 1200),
+    ]
+    entries = [
+      entry("e1", "p101", "Homepage layout", today, "09:00", 135),
+      entry("e2", "p103", "Onboarding flow", today, "13:10", 70),
+      entry("e3", "p101", "Design review", day(1), "10:00", 95),
+      entry("e4", "p103", "Prototype polish", day(2), "11:30", 180),
+      entry("e5", "p101", "CMS setup", day(3), "09:30", 240, billed: true),
+    ]
+    invoices = [
+      invoice("INV-0142", "c1", "p101", "Website Rewrite", "sent", issued: day(40), due: day(10), total: 2280),
+      invoice("INV-0143", "c2", "p102", "Brand Refresh", "paid", issued: day(20), due: day(6), total: 2400, paid: true),
+      invoice("INV-0144", "c3", "p103", "App Prototype", "draft", issued: today, due: day(-14), total: 1650),
+      invoice("INV-0145", "c2", "p104", "Retainer", "sent", issued: day(3), due: day(-11), total: 1200),
+    ]
+    loaded = true
+  }
+}
+#endif
