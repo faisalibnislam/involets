@@ -325,15 +325,19 @@ struct ScheduleInfo: Decodable, Equatable {
   var missed: [String] = []
   var line = ""
   var terms: Double?
+  /* when it ends: after so many invoices, or by a date (nil: never) */
+  var endAfter: Double?
+  var endOn: String?
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     projectId = c.get(.projectId, c.get(.project, "")); every = c.get(.every, "month"); days = c.opt(.days)
     amount = c.get(.amount, 0); start = c.get(.start, ""); paused = c.get(.paused, false); done = c.get(.done, false)
     next = c.opt(.next); made = c.get(.made, 0); line = c.get(.line, ""); terms = c.opt(.terms)
+    endAfter = c.opt(.endAfter); endOn = present(c.opt(.endOn))
     if let list: [String] = c.opt(.missed) { missed = list } else if let n: Double = c.opt(.missed) { missed = Array(repeating: "", count: Int(n)) }
   }
-  enum CodingKeys: String, CodingKey { case projectId, project, every, days, amount, start, paused, done, next, made, missed, line, terms }
+  enum CodingKeys: String, CodingKey { case projectId, project, every, days, amount, start, paused, done, next, made, missed, line, terms, endAfter, endOn }
 }
 
 /* Everything desk:load answers with, for one space. */

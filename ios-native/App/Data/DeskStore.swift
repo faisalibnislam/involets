@@ -964,6 +964,24 @@ extension DeskStore {
     invoices[0].lines = InvoiceRow.linesJSON([line("Homepage design", Clock.short(day(44)), 10, 95), line("Template build", Clock.short(day(42)), 14, 95)])
     invoices[0].notes = "Purchase order NG-2291. Thank you for the work together."
     invoices[2].lines = InvoiceRow.linesJSON([line("Onboarding flow", Clock.short(day(2)), 15, 110)])
+    /* the Work screens' cases: a project with no client, an archived one, one
+       in the trash (and an invoice), and the retainer's schedule */
+    var loose = project("p105", "Logo Sketches", "", "lilac", "hourly", rate: 80)
+    loose.clientId = nil
+    var old = project("p106", "Old Site Audit", "c1", "cream", "fixed", price: 900)
+    old.archived = true; old.billed = 900
+    projects += [loose, old, project("p107", "Pitch Deck", "c3", "tomato", "hourly", rate: 90)]
+    entries.append(entry("e6", "p105", "First sketches", day(1), "15:00", 50))
+    state = .object(["projectState": .object(["archived": .array([.string("p106")]), "deleted": .array([.string("p107")])])])
+    let now = Date().timeIntervalSince1970 * 1000
+    trash = [
+      TrashRow(id: "t1", kind: "project", payload: .object(["rec": .object(["id": .string("p107"), "name": .string("Pitch Deck"), "client": .string("Fieldwork")])]), removedAt: now - 3 * 3_600_000),
+      TrashRow(id: "t2", kind: "invoice", payload: .object(["rec": .object(["id": .string("INV-0139"), "name": .string("INV-0139"), "client": .string("Lumen & Co"), "total": .number(640)])]), removedAt: now - 2 * 86_400_000),
+    ]
+    if let s = Wire.decode(ScheduleInfo.self, from: ["projectId": "p104", "every": "month", "amount": 1200.0, "start": day(70), "next": day(-20),
+                                                       "made": 2.0, "missed": [day(40)], "line": "{project}, {month}"] as [String: Any]) {
+      schedules = [s]
+    }
     loaded = true
   }
 }

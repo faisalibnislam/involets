@@ -25,7 +25,7 @@ struct MoneyMemberPicker: View {
         overlay.showMenu(items, title: "Whose work to show")
       } label: {
         HStack(spacing: 8) {
-          if let cur { PersonFace(name: cur.name, size: 20) } else {
+          if let cur { InitialFace(name: cur.name, size: 20) } else {
             Circle().fill(P.accentSurface).frame(width: 20, height: 20).overlay { Icon("users", size: 12).foregroundStyle(P.ink) }
           }
           Text(cur.map(label) ?? "All members").font(Typo.body).foregroundStyle(P.ink).lineLimit(1)
@@ -48,7 +48,7 @@ struct MoneyMemberPicker: View {
 
 /* A person's round face with their initial, as the desk draws one with no
    photo. */
-struct PersonFace: View {
+struct InitialFace: View {
   var name: String
   var size: CGFloat = 24
 

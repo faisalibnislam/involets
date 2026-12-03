@@ -294,6 +294,13 @@ struct PhoneAppFrame: View {
   }
 }
 
+/* the room the bar takes: 8 above it, 56 of bar, 12 under it */
+private struct UnderBar: ViewModifier {
+  func body(content: Content) -> some View {
+    content.safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 76) }
+  }
+}
+
 private struct AppBar: View {
   var app: DeskApp
   @Environment(DeskNav.self) private var nav

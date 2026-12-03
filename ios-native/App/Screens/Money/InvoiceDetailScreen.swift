@@ -261,7 +261,7 @@ struct ContactPicker: View {
           }, title: "Contact person")
         } label: {
           HStack(spacing: 9) {
-            if let contact { PersonFace(name: contact.name, size: 22) }
+            if let contact { InitialFace(name: contact.name, size: 22) }
             Text(contact?.name ?? "Pick someone").font(Typo.input).foregroundStyle(contact == nil ? P.muted : P.ink).lineLimit(1)
             Spacer(minLength: 6)
             Icon("chevron-down", size: 16).foregroundStyle(P.muted)
