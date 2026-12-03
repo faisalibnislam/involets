@@ -109,7 +109,10 @@ struct FlowRow: Layout {
       maxX = max(maxX, x - spacing)
       line = max(line, size.height)
     }
-    return CGSize(width: proposal.width ?? maxX, height: y + line)
+    /* never claim an infinite width: offered unlimited room, report what the
+       row really uses (an infinite answer froze a parent that asked) */
+    let w = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? maxX
+    return CGSize(width: w, height: y + line)
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

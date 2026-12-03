@@ -28,6 +28,8 @@ struct InvoletsApp: App {
         .environment(overlay)
         .environment(notes)
         .task {
+          /* the notification centre works out its notices from these */
+          notes.attach(session.desk, session.timer)
           #if DEBUG
           let env = ProcessInfo.processInfo.environment
           if env["IV_SAMPLE"] != nil {
