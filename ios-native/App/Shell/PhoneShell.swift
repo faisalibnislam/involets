@@ -273,9 +273,13 @@ struct PhoneAppFrame: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Route.self) { route in
           RouteScreen(route: route).toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
         }
+        /* inside the stack, on each page: an inset on the stack itself
+           reached its scroll views only after their first layout, so a
+           page opened from a link started under the bar */
+        .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
     }
-    .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
     .background(P.page.ignoresSafeArea())
   }
 }
