@@ -271,11 +271,14 @@ struct PhoneAppFrame: View {
     NavigationStack(path: nav.path(app)) {
       AppScreen(app: app)
         .toolbar(.hidden, for: .navigationBar)
+        /* on each screen, inside the stack: put outside it, the inset never
+           reached the screens' scroll views, and their tops sat under the bar */
+        .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
         .navigationDestination(for: Route.self) { route in
           RouteScreen(route: route).toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
         }
     }
-    .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
     .background(P.page.ignoresSafeArea())
   }
 }
