@@ -271,12 +271,23 @@ struct PhoneAppFrame: View {
     NavigationStack(path: nav.path(app)) {
       AppScreen(app: app)
         .toolbar(.hidden, for: .navigationBar)
+        .modifier(UnderBar())
         .navigationDestination(for: Route.self) { route in
-          RouteScreen(route: route).toolbar(.hidden, for: .navigationBar)
+          RouteScreen(route: route).toolbar(.hidden, for: .navigationBar).modifier(UnderBar())
         }
     }
-    .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
+    /* drawn over the stack: a NavigationStack does not pass an outer
+       safeAreaInset on to its screens' scroll views, so each screen keeps
+       the bar's room itself (UnderBar) */
+    .overlay(alignment: .top) { AppBar(app: app) }
     .background(P.page.ignoresSafeArea())
+  }
+}
+
+/* the room the bar takes: 8 above it, 56 of bar, 12 under it */
+private struct UnderBar: ViewModifier {
+  func body(content: Content) -> some View {
+    content.safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 76) }
   }
 }
 
