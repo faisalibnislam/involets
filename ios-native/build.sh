@@ -33,7 +33,10 @@ if [ -z "$WANTED" ]; then
 fi
 
 ARCHIVE="build/Involets.xcarchive"
-if [ "$WANTED" = "--archive" ] || [ ! -d "$ARCHIVE" ]; then
+# An upload always archives anew: reusing an archive left from an earlier run
+# once re-sent an old build (December 2026), which Apple refused only because
+# its build number was taken. --export may still package the last archive.
+if [ "$WANTED" = "--archive" ] || [ "$WANTED" = "--upload" ] || [ ! -d "$ARCHIVE" ]; then
   # Every upload needs a build number above the last one; the time of the
   # archive always is, and says when it was made.
   BUILD="$(date -u +%Y%m%d%H%M)"
