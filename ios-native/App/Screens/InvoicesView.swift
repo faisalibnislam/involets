@@ -12,7 +12,7 @@ struct InvoicesSplit: View {
   var body: some View {
     @Bindable var nav = nav
     NavigationSplitView {
-      InvoicesList(selection: $nav.invoice)
+      InvoicesList(selection: $nav.invoice).homeButton()
     } detail: {
       NavigationStack(path: $nav.invoicePath) {
         if let id = nav.invoice {

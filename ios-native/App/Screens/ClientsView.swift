@@ -10,7 +10,7 @@ struct ClientsSplit: View {
   var body: some View {
     @Bindable var nav = nav
     NavigationSplitView {
-      ClientsList(selection: $nav.client)
+      ClientsList(selection: $nav.client).homeButton()
     } detail: {
       NavigationStack(path: $nav.clientPath) {
         if let id = nav.client {

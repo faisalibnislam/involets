@@ -294,9 +294,10 @@ from scratch as fully native apps, beside the old ones, so they can go back:
   colours, tiles and wallpapers. **Its frame is the desk's, not the system's** (December 2026, the owner's
   design): no tab bar or sidebar and no Liquid Glass on Home. Home (`TodayView`) is the wallpaper with no wash
   over it, a white pill bar (space switcher, Search, account), the date and greeting, the white timer card and the
-  eight apps as round icons (`RoundIcon`) on white label pills; every screen has the desk's white dock (`Dock` in
-  `MainView.swift`: Home, Timesheet, Projects, Invoices) and, inside apps while the timer runs, a white `TimerPill`
-  above it. White surfaces use `.paperCard()`. Search fields sit at the top (`.navigationBarDrawer`), since the
+  eight apps as round icons (`RoundIcon`) on white label pills. On iPad every screen has the desk's white dock
+  (`Dock` in `MainView.swift`: Home, Timesheet, Projects, Invoices); on iPhone there is no dock and each app's first
+  screen has Home at its top left (`.homeButton()`). Inside apps while the timer runs, a white `TimerPill` sits at
+  the bottom. White surfaces use `.paperCard()`. Search fields sit at the top (`.navigationBarDrawer`), since the
   dock covers the bottom. Overview (`OverviewView`) holds the figures and today's entries; the home screen
   widget is white paper too. The "no system glass" rule above is `ios/`'s and does not apply here. The
   data layer (`DeskStore`, `DeskSync`, the client, the PDF) is the old app's, so the sync rules above hold

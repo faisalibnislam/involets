@@ -11,7 +11,7 @@ struct ProjectsSplit: View {
   var body: some View {
     @Bindable var nav = nav
     NavigationSplitView {
-      ProjectsList(selection: $nav.project)
+      ProjectsList(selection: $nav.project).homeButton()
     } detail: {
       NavigationStack(path: $nav.projectPath) {
         if let id = nav.project {
