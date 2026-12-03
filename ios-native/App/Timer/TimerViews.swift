@@ -1,57 +1,45 @@
 import SwiftUI
 
-/* The timer, wherever it shows: above the tab bar (the bottom accessory),
- * as the card on Today, and the entry form. Everything here goes through
- * TimerModel, which follows background.js through Shared/Client.swift. */
+/* The timer, wherever it shows: the card on Home, the white pill above the
+ * dock inside every other app while it runs, and the entry form. Everything
+ * here goes through TimerModel, which follows background.js through
+ * Shared/Client.swift. */
 
-/* The running clock above the tab bar, like Music's mini player: the
-   project and the time with Stop, or Start on the latest project. */
-struct TimerAccessory: View {
+/* Inside an app, while the timer runs: a white pill above the dock with the
+   dot, the project, the time and Stop. Tapping it opens Timesheet. */
+struct TimerPill: View {
   @Environment(TimerModel.self) private var timer
   @Environment(Navigator.self) private var nav
-  @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
   var body: some View {
-    HStack(spacing: 12) {
-      Button { nav.tab = .timesheet } label: {
-        HStack(spacing: 10) {
-          Image(systemName: timer.isRunning ? "record.circle" : "clock")
-            .symbolEffect(.pulse, options: .repeating, isActive: timer.isRunning)
-            .foregroundStyle(timer.isRunning ? Brand.red : .secondary)
-          if let clock = timer.clock {
-            VStack(alignment: .leading, spacing: 0) {
-              Text(clock.project).font(.subheadline.weight(.medium)).lineLimit(1)
-              if placement != .inline, !clock.client.isEmpty {
-                Text(clock.client).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-              }
-            }
+    if let clock = timer.clock {
+      HStack(spacing: 12) {
+        Button { nav.tab = .timesheet } label: {
+          HStack(spacing: 10) {
+            Circle().fill(Brand.green).frame(width: 8, height: 8)
+            Text(clock.project).font(.subheadline.weight(.medium)).lineLimit(1)
             Spacer(minLength: 4)
             RunningTime(anchor: clock.anchor).font(.subheadline.monospacedDigit().weight(.medium))
-          } else {
-            TimelineView(.periodic(from: .now, by: 60)) { ctx in
-              Text("Today \(hm(timer.todayMinutes(at: ctx.date)))")
-                .font(.subheadline).monospacedDigit()
-            }
-            Spacer(minLength: 4)
           }
+          .contentShape(.rect)
         }
-        .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens Timesheet")
 
-      if timer.isRunning {
-        Button("Stop", systemImage: "stop.fill") { timer.stop() }
-          .labelStyle(.iconOnly)
-          .accessibilityLabel("Stop the timer")
-      } else {
-        Button("Start", systemImage: "play.fill") { timer.startLatest() }
-          .labelStyle(.iconOnly)
-          .disabled(timer.snapshot.trackable.isEmpty)
-          .accessibilityLabel("Start the timer")
+        Button { timer.stop() } label: {
+          Image(systemName: "stop.fill")
+            .font(.footnote.weight(.semibold))
+            .frame(width: 32, height: 32)
+            .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Stop the timer")
       }
+      .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
+      .paperCard(24)
+      .sensoryFeedback(.impact(weight: .light), trigger: timer.isRunning)
     }
-    .padding(.horizontal, 16)
-    .sensoryFeedback(.impact(weight: .light), trigger: timer.isRunning)
   }
 }
 
@@ -69,88 +57,91 @@ struct RunningTime: View {
   }
 }
 
-/* The timer on Today: a frosted glass card over the wallpaper. Its buttons
-   are plain filled and tinted ones, not glass: glass inside glass muddies
-   both. */
+/* The timer on Home, as the desk's home screen draws it: white paper with
+   a green dot and Running, the time large, the project under it and a round
+   Stop beside it; idle, today's time with Start on the latest project. Under
+   a hairline, Add time and Timesheet. */
 struct TimerCard: View {
-  /* stretch to the height it is given (beside the figures on iPad) */
-  var fill = false
   @Environment(TimerModel.self) private var timer
   @Environment(DeskStore.self) private var desk
+  @Environment(Navigator.self) private var nav
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      if let clock = timer.clock {
-        HStack(alignment: .firstTextBaseline) {
-          Label("Running", systemImage: "record.circle")
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Brand.red)
-            .symbolEffect(.pulse, options: .repeating)
-          Spacer()
-          if !clock.client.isEmpty { Text(clock.client).font(.subheadline).foregroundStyle(.secondary) }
-        }
-        Text(clock.project).font(.title3.weight(.semibold)).lineLimit(2)
-        RunningTime(anchor: clock.anchor)
-          .font(.system(size: 44, weight: .semibold, design: .rounded))
-        HStack {
-          Button { timer.stop() } label: {
-            Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity)
-          }
-          .buttonStyle(.borderedProminent)
-          .tint(Brand.red)
-          Button { timer.sheet = timer.newDraft() } label: {
-            Label("Add time", systemImage: "plus").frame(maxWidth: .infinity)
-          }
-          .buttonStyle(.bordered)
-          .tint(.primary)
-        }
-        .controlSize(.large)
-      } else {
-        TimelineView(.periodic(from: .now, by: 30)) { ctx in
-          HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-              Text("Today").font(.subheadline).foregroundStyle(.secondary)
-              Text(hm(timer.todayMinutes(at: ctx.date)))
-                .font(.system(size: 44, weight: .semibold, design: .rounded)).monospacedDigit()
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .center, spacing: 16) {
+        VStack(alignment: .leading, spacing: 6) {
+          if let clock = timer.clock {
+            HStack(spacing: 8) {
+              Circle().fill(Brand.green).frame(width: 8, height: 8)
+              Text("Running").font(.subheadline.weight(.medium))
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-              Text("This week").font(.subheadline).foregroundStyle(.secondary)
-              Text(hm(timer.weekMinutes(at: ctx.date))).font(.title3.weight(.semibold)).monospacedDigit()
+            RunningTime(anchor: clock.anchor)
+              .font(.system(size: 46, weight: .regular))
+              .lineLimit(1).minimumScaleFactor(0.6)
+            Text(clock.client.isEmpty ? clock.project : "\(clock.project) · \(clock.client)")
+              .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+          } else {
+            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+              VStack(alignment: .leading, spacing: 6) {
+                Text("Today").font(.subheadline.weight(.medium))
+                Text(hm(timer.todayMinutes(at: ctx.date)))
+                  .font(.system(size: 46, weight: .regular)).monospacedDigit()
+                  .lineLimit(1).minimumScaleFactor(0.6)
+                Text(latestProject.map { "Start \($0.name)" } ?? "This week \(hm(timer.weekMinutes(at: ctx.date)))")
+                  .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+              }
             }
           }
         }
-        HStack {
-          if let latest = latestProject {
-            Button { timer.startLatest() } label: {
-              Label("Start \(latest.name)", systemImage: "play.fill")
-                .lineLimit(1).frame(maxWidth: .infinity)
-                .foregroundStyle(Brand.inkReversed)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Brand.inkSolid)
-          }
-          Button { timer.sheet = timer.newDraft() } label: {
-            Label(latestProject == nil ? "Start a timer" : "More", systemImage: latestProject == nil ? "play.fill" : "ellipsis")
-              .frame(maxWidth: latestProject == nil ? .infinity : nil)
-          }
-          .buttonStyle(.bordered)
-          .tint(.primary)
-          .disabled(timer.snapshot.trackable.isEmpty || desk.readOnly)
-        }
-        .controlSize(.large)
-        .disabled(desk.readOnly)
+        Spacer(minLength: 0)
+        roundButton
       }
+      .padding(.bottom, 16)
+
+      Divider()
+
+      HStack {
+        Button { timer.sheet = timer.newDraft() } label: {
+          Label("Add time", systemImage: "plus")
+        }
+        .disabled(timer.snapshot.trackable.isEmpty || desk.readOnly)
+        Spacer()
+        Button { nav.tab = .timesheet } label: {
+          Label("Timesheet", systemImage: "clock")
+        }
+      }
+      .font(.body)
+      .foregroundStyle(.primary)
+      .buttonStyle(.plain)
+      .padding(.top, 14)
+
       if timer.offline {
         Label("Offline. The timer keeps working and catches up when you are back.", systemImage: "icloud.slash")
           .font(.footnote).foregroundStyle(.secondary)
+          .padding(.top, 12)
       }
     }
-    .frame(maxHeight: fill ? .infinity : nil, alignment: .top)
-    .padding(20)
-    .paperGlass()
+    .padding(22)
+    .paperCard()
     .animation(.smooth, value: timer.isRunning)
     .sensoryFeedback(.impact(weight: .medium), trigger: timer.isRunning)
+  }
+
+  /* Stop while running; Start on the latest project when not */
+  @ViewBuilder private var roundButton: some View {
+    let running = timer.isRunning
+    Button {
+      if running { timer.stop() } else { timer.startLatest() }
+    } label: {
+      Image(systemName: running ? "stop.fill" : "play.fill")
+        .font(.title3.weight(.medium))
+        .frame(width: 64, height: 64)
+        .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .disabled(!running && (latestProject == nil || desk.readOnly))
+    .accessibilityLabel(running ? "Stop the timer" : "Start the timer")
   }
 
   private var latestProject: Snapshot.Project? {
@@ -183,8 +174,16 @@ struct SpaceMenu: View {
     } label: {
       switch style {
       case .toolbar:
-        Label(title, systemImage: Vault.space.isEmpty ? "person.crop.circle" : "building.2")
-          .labelStyle(.titleAndIcon)
+        /* Home's white pill bar: the space's icon, its name and the chevrons */
+        HStack(spacing: 8) {
+          Image(systemName: Vault.space.isEmpty ? "person" : "building.2")
+            .foregroundStyle(.secondary)
+          Text(title).lineLimit(1)
+          Image(systemName: "chevron.up.chevron.down")
+            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .font(.body)
+        .foregroundStyle(.primary)
       case .sidebar:
         HStack(spacing: 10) {
           SpaceMark(team: current, size: 32)
@@ -197,7 +196,8 @@ struct SpaceMenu: View {
         .padding(.vertical, 6)
       }
     }
-    .disabled(timer.snapshot.teams.isEmpty)
+    /* with no company there is nothing to switch to: the menu shows only
+       Personal, but the label keeps full ink (a disabled menu greys it) */
     .accessibilityLabel("Space: \(title)")
   }
 }

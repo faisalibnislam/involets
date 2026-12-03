@@ -1,10 +1,10 @@
 # Involets for iPhone and iPad (native)
 
 A from-scratch rebuild of the iPhone and iPad app, started on 2026-11-23 because
-the earlier one (`ios/`) did not feel like a native app. Everything you see is the
-system's own: the tab bar and the iPad sidebar, navigation, lists, forms, menus,
-swipe actions, sheets, search, Liquid Glass, SF Symbols, light only (dark mode was removed in December 2026: `UIUserInterfaceStyle` is `Light` in both Info.plists). What is
-Involets' own: the colours (the one blue `#B0E1F5`, the yellow and green, red only
+the earlier one (`ios/`) did not feel like a native app. Inside each app everything
+is the system's own: navigation, lists, forms, menus, swipe actions, sheets,
+search, SF Symbols, light only (dark mode was removed in December 2026: `UIUserInterfaceStyle` is `Light` in both Info.plists). The frame is
+the desk's own since December 2026 (see "Home and the dock"). Also Involets' own: the colours (the one blue `#B0E1F5`, the yellow and green, red only
 for overdue and destructive), the desk's drawn app tiles, the project colours, the
 wordmark and the five wallpapers.
 
@@ -18,40 +18,38 @@ either replaces the other in TestFlight.
 
 | Where | What |
 | --- | --- |
-| Today | The one screen on the wallpaper: greeting, notices (read-only company, overdue invoices, recurring drafts waiting), the timer card, Unbilled / Outstanding / Overdue / Paid this month, today's entries, and on iPhone tiles for Clients, Reports, Trash and Settings |
+| Home | The one screen on the wallpaper: the pill bar (space, Search, account), the date and greeting, the timer card, and the eight apps as round icons (Invoices shows its overdue count) |
+| Overview | Notices (read-only company, overdue invoices, recurring drafts waiting), Unbilled / Outstanding / Overdue / Paid this month, today's entries |
 | Timesheet | The week as a strip of days with totals, the day's entries; swipe to delete, start or stop; press and hold for the menu; tap to edit |
 | Projects | Grouped by client, active or archived, searchable; a project's figures, Start, New invoice, its recurring schedule (Pause, Resume, Create the ones I missed), its time and invoices; the edit form with colour, billing and owner |
 | Clients | Active or archived, No client at the end; a client's figures, contact links, projects and invoices; the edit form with logo, contact details and currency, Delete client at its foot |
 | Invoices | Outstanding and overdue, filters for status and client (remembered per space), swipe to mark sent or paid; an invoice's page with dates, lines (edit, add, swipe to delete on a draft), tax and total, contact person, notes, and its PDF previewed with Quick Look and shared with the share sheet; New invoice from unbilled time or an amount |
 | Reports | Week, month, quarter or year; tracked and invoiced; a Swift Charts bar chart; by project or by client |
 | Trash | Put back or delete for good, Empty |
-| Search | The tab bar's search tab: projects, clients, invoices and time |
+| Search | From the magnifier in Home's pill bar: projects, clients, invoices and time |
 | Settings | Profile (name, photo), Sign-in and security (password, where you are signed in), the space's details, invoicing (numbering, terms, currency, tax, footer) and payment, Wallpaper, Notifications (reminders on the device, the recurring email), links to the desk for Branding, Companies, Plan, People and Support, Sign out, and Delete your account last |
 
-On iPhone the tab bar holds Today, Timesheet, Projects, Invoices and Search; any more
-and iOS adds a More tab. On iPad all of them are in the sidebar, with the space
-switcher at its head, and Projects, Clients and Invoices show list beside detail.
+Every screen has the dock (Home, Timesheet, Projects, Invoices); the other apps
+open from Home. On iPad Projects, Clients and Invoices show list beside detail.
 
-The running timer sits above the tab bar (the bottom accessory) everywhere.
+Inside an app, while the timer runs, a white pill above the dock shows it with Stop.
 Outside the app: home screen and lock screen widgets, the Live Activity and Dynamic
 Island with Stop, a Control Center control (also for the Action button), Siri and
 Shortcuts (Start timer on a project, Stop, Time today), and Spotlight for projects,
 clients and invoices.
 
-## Standing on the wallpaper
+## Home and the dock
 
-Today is the one screen on the wallpaper, and every picture differs, so the app
-measures the one on screen (`WallTone` in `App/Data/Wallpapers.swift`): how light
-its top, middle and foot are where the phone or tablet shows them, counting the
-darker quarter of each band so busy grass counts. From that it lays a veil
-over the picture (`WallpaperBackground`): paper, most at
-the foot, so the timer strip and the tab bar settle on one look with clear
-glyphs; a pale picture gets none. The cards are Liquid Glass frosted to match
-(`.paperGlass()`), their buttons plain filled ones (no glass in glass), and words
-straight on the picture carry a soft halo (`.onWallpaper()`). Clients, Reports,
-Trash and Settings are the desk's icons standing on the wallpaper, as a home
-screen shows apps, on iPhone and iPad alike; the avatar has no glass circle.
-A new wallpaper needs nothing extra: it is measured when it is first shown.
+The owner's design (December 2026), after the system's Liquid Glass tab bar and
+frosted cards looked out of place beside the desk. Home (`TodayView`) is the
+wallpaper as it is, with no wash over it; the desk's white pill bar; the date and
+greeting with a soft halo (`.onWallpaper()`); the timer card; and the apps as round
+icons (`RoundIcon`) with their names on small white pills. The dock (`Dock` in
+`MainView.swift`) is the desk's: solid white, 18-point corners, a hairline and a
+light shadow, round icons with labels. Every white surface uses `.paperCard()`.
+Because the dock covers the bottom of the screen, search fields sit at the top
+(`.navigationBarDrawer`). `WallTone` still measures the picture, though nothing
+lays a veil from it now.
 
 ## How it is put together
 
@@ -93,7 +91,7 @@ Uploading is a release: ask first, every time.
 
 ## Not done yet
 
-- The iPad layout is built (sidebar, list beside detail) but has not been driven in
+- The iPad layout is built (Home, list beside detail) but has not been driven in
   a simulator yet.
 - No UI tests yet (`ios/UITests` drove the old shell).
 - `scripts/version.mjs` still writes the number into `ios/project.yml` only; once

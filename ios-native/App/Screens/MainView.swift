@@ -1,63 +1,47 @@
 import SwiftUI
 
-/* The app's frame: a tab bar on iPhone and a sidebar on iPad, the system's
- * own (TabView, sidebar-adaptable). On iPhone the bar holds Today,
- * Timesheet, Projects, Invoices and Search, which is as many as it shows
- * without a More tab; Clients, Reports, Trash and Settings are reached from
- * Today and the account button, and all of them sit in the sidebar on iPad. */
+/* The app's frame (December 2026, the owner's design): no system tab bar or
+ * sidebar, whose Liquid Glass looked out of place beside the desk. Home is
+ * the wallpaper with every app's icon; each app opens full screen with the
+ * system's own navigation inside it; and the desk's white dock stands at the
+ * bottom of every screen, Home included: Home, Timesheet, Projects and
+ * Invoices. While the timer runs, a white pill above the dock shows it,
+ * except on Home, where the timer card already does. iPad gets the same,
+ * wider, with list beside detail where an app has one. */
 struct MainView: View {
   @Environment(Navigator.self) private var nav
   @Environment(DeskStore.self) private var desk
   @Environment(TimerModel.self) private var timer
-  @Environment(\.horizontalSizeClass) private var width
 
   var body: some View {
     @Bindable var nav = nav
     @Bindable var timer = timer
-    TabView(selection: $nav.tab) {
-      Tab(AppSection.today.title, systemImage: AppSection.today.symbol, value: AppSection.today) {
-        NavigationStack(path: $nav.todayPath) { TodayView().routes() }
-      }
-      Tab(AppSection.timesheet.title, systemImage: AppSection.timesheet.symbol, value: AppSection.timesheet) {
-        NavigationStack(path: $nav.timesheetPath) { TimesheetView().routes() }
-      }
-
-      Tab(AppSection.projects.title, systemImage: AppSection.projects.symbol, value: AppSection.projects) {
-        ProjectsSplit()
-      }
-      Tab(AppSection.invoices.title, systemImage: AppSection.invoices.symbol, value: AppSection.invoices) {
-        InvoicesSplit()
-      }
-      .badge(desk.overdue.count)
-
-      /* On iPad only: an iPhone's bar shows four tabs and Search, and
-         anything more becomes a More tab. */
-      if width == .regular {
-        TabSection("More") {
-          Tab(AppSection.clients.title, systemImage: AppSection.clients.symbol, value: AppSection.clients) {
-            ClientsSplit()
-          }
-          Tab(AppSection.reports.title, systemImage: AppSection.reports.symbol, value: AppSection.reports) {
-            NavigationStack(path: $nav.reportsPath) { ReportsView().routes() }
-          }
-          Tab(AppSection.trash.title, systemImage: AppSection.trash.symbol, value: AppSection.trash) {
-            NavigationStack(path: $nav.trashPath) { TrashView().routes() }
-          }
-          Tab(AppSection.settings.title, systemImage: AppSection.settings.symbol, value: AppSection.settings) {
-            NavigationStack(path: $nav.settingsPath) { SettingsView().routes() }
-          }
-        }
-      }
-
-      Tab(value: AppSection.search, role: .search) {
-        NavigationStack(path: $nav.searchPath) { SearchView().routes() }
+    ZStack {
+      switch nav.tab {
+      case .today: NavigationStack(path: $nav.todayPath) { TodayView().routes() }
+      case .overview: NavigationStack(path: $nav.overviewPath) { OverviewView().routes() }
+      case .timesheet: NavigationStack(path: $nav.timesheetPath) { TimesheetView().routes() }
+      case .projects: ProjectsSplit()
+      case .clients: ClientsSplit()
+      case .invoices: InvoicesSplit()
+      case .reports: NavigationStack(path: $nav.reportsPath) { ReportsView().routes() }
+      case .trash: NavigationStack(path: $nav.trashPath) { TrashView().routes() }
+      case .settings: NavigationStack(path: $nav.settingsPath) { SettingsView().routes() }
+      case .search: NavigationStack(path: $nav.searchPath) { SearchView().routes() }
       }
     }
-    .tabViewStyle(.sidebarAdaptable)
-    .tabBarMinimizeBehavior(.onScrollDown)
-    .tabViewSidebarHeader { SidebarHeader() }
-    .tabViewBottomAccessory { TimerAccessory() }
-    .onChange(of: width, initial: true) { _, w in nav.compact = w != .regular }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      VStack(spacing: 8) {
+        if timer.isRunning && nav.tab != .today {
+          TimerPill().transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+        Dock()
+      }
+      .frame(maxWidth: 560)
+      .padding(.horizontal, 12)
+      .padding(.bottom, 4)
+      .animation(.smooth, value: timer.isRunning)
+    }
     /* a project made or changed here is one the timer can run on: the
        timer's own list (/api/extension) is asked again once a save lands */
     .onChange(of: desk.syncing) { was, now in
@@ -83,10 +67,42 @@ private struct NewInvoiceRequest: Identifiable {
   var id: String { project ?? "-" }
 }
 
-/* The iPad sidebar's head: whose space this is, and the switcher. */
-private struct SidebarHeader: View {
+/* The desk's dock, as skin.css draws it: solid white, 18-point corners, a
+   hairline and a light shadow, the apps as round icons with their names.
+   The open app's name is in full ink, the others in grey. */
+private struct Dock: View {
+  @Environment(Navigator.self) private var nav
+  @Environment(DeskStore.self) private var desk
+  private let apps: [AppSection] = [.today, .timesheet, .projects, .invoices]
+
   var body: some View {
-    SpaceMenu(style: .sidebar)
-      .frame(maxWidth: .infinity, alignment: .leading)
+    HStack(spacing: 0) {
+      ForEach(apps) { s in
+        let open = nav.tab == s
+        Button { nav.tab = s } label: {
+          VStack(spacing: 4) {
+            RoundIcon(section: s, size: 40)
+              .overlay(alignment: .topTrailing) {
+                if s == .invoices, !desk.overdue.isEmpty {
+                  Circle().fill(Brand.red).frame(width: 11, height: 11)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .offset(x: 2, y: -1)
+                }
+              }
+            Text(s.title)
+              .font(.caption2.weight(open ? .semibold : .medium))
+              .foregroundStyle(open ? Color.primary : Color.secondary)
+              .lineLimit(1).minimumScaleFactor(0.8)
+          }
+          .frame(maxWidth: .infinity)
+          .contentShape(.rect)
+        }
+        .buttonStyle(IconPress())
+        .accessibilityLabel(s.title)
+        .accessibilityAddTraits(open ? .isSelected : [])
+      }
+    }
+    .padding(.horizontal, 6).padding(.top, 9).padding(.bottom, 7)
+    .paperCard(18)
   }
 }

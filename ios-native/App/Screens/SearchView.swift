@@ -59,6 +59,6 @@ struct SearchView: View {
       }
     }
     .navigationTitle("Search")
-    .searchable(text: $query, prompt: "Projects, clients, invoices")
+    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Projects, clients, invoices")
   }
 }

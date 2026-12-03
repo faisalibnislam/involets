@@ -94,7 +94,7 @@ private struct ClientsList: View {
       }
     }
     .navigationTitle(archived ? "Archived clients" : "Clients")
-    .searchable(text: $query, prompt: "Clients")
+    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Clients")
     .refreshable { await session.refresh() }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

@@ -7,13 +7,15 @@ import SwiftUI
  * the sign-in; and the small marks the desk draws beside money and projects. */
 
 enum AppSection: String, CaseIterable, Identifiable, Codable, Hashable {
-  case today, timesheet, projects, clients, invoices, reports, trash, settings, search
+  /* today is Home: the wallpaper with the timer card and every app's icon */
+  case today, overview, timesheet, projects, clients, invoices, reports, trash, settings, search
 
   var id: String { rawValue }
 
   var title: String {
     switch self {
-    case .today: "Today"
+    case .today: "Home"
+    case .overview: "Overview"
     case .timesheet: "Timesheet"
     case .projects: "Projects"
     case .clients: "Clients"
@@ -29,7 +31,8 @@ enum AppSection: String, CaseIterable, Identifiable, Codable, Hashable {
      the system's own way. */
   var symbol: String {
     switch self {
-    case .today: "sun.max"
+    case .today: "house"
+    case .overview: "square.grid.2x2"
     case .timesheet: "clock"
     case .projects: "folder"
     case .clients: "person.2"
@@ -45,7 +48,9 @@ enum AppSection: String, CaseIterable, Identifiable, Codable, Hashable {
      the tile's colour (FC), with a black glyph where white would not read. */
   var tile: (glyph: String, color: UInt32, darkGlyph: Bool) {
     switch self {
-    case .today: ("app-dashboard", 0xB0E1F5, true)
+    /* Home has no tile of its own on the desk: the house in black */
+    case .today: ("", 0x111111, false)
+    case .overview: ("app-dashboard", 0xB0E1F5, true)
     case .timesheet: ("app-time", 0x1DBF73, false)
     case .projects: ("app-projects", 0xFDCA41, true)
     case .clients: ("app-clients", 0x7C63F2, false)
@@ -70,12 +75,47 @@ struct AppTile: View {
       .fill(Color(hex: t.color).gradient)
       .frame(width: size, height: size)
       .overlay {
-        Image(t.glyph)
-          .renderingMode(.template)
-          .resizable()
-          .interpolation(.high)
-          .frame(width: size * 0.64, height: size * 0.64)
-          .foregroundStyle(t.darkGlyph ? Color.black : Color.white)
+        if t.glyph.isEmpty {
+          Image(systemName: "house.fill")
+            .font(.system(size: size * 0.42, weight: .medium))
+            .foregroundStyle(.white)
+        } else {
+          Image(t.glyph)
+            .renderingMode(.template)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size * 0.64, height: size * 0.64)
+            .foregroundStyle(t.darkGlyph ? Color.black : Color.white)
+        }
+      }
+      .accessibilityHidden(true)
+  }
+}
+
+/* The home screen's and the dock's icon: a round tile in the desk's colour
+   with its drawn glyph (Home, which the desk has no tile for, is a house). */
+struct RoundIcon: View {
+  var section: AppSection
+  var size: CGFloat = 64
+
+  var body: some View {
+    let t = section.tile
+    Circle()
+      .fill(Color(hex: t.color).gradient)
+      .frame(width: size, height: size)
+      .overlay {
+        if t.glyph.isEmpty {
+          Image(systemName: "house.fill")
+            .font(.system(size: size * 0.4, weight: .medium))
+            .foregroundStyle(.white)
+        } else {
+          Image(t.glyph)
+            .renderingMode(.template)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size * 0.56, height: size * 0.56)
+            .foregroundStyle(t.darkGlyph ? Color.black : Color.white)
+        }
       }
       .accessibilityHidden(true)
   }
@@ -95,10 +135,10 @@ struct TileLabel: View {
   }
 }
 
-/* The chosen wallpaper, filling whatever it is behind. `dimmed` lays a
-   wash over it so the grouped controls on top stay readable. */
+/* The chosen wallpaper, filling whatever it is behind, as it is: no wash
+   over it (December 2026, the owner's call). Words standing on it carry
+   their own halo (onWallpaper) and everything else sits on white paper. */
 struct WallpaperBackground: View {
-  var dimmed = false
   private var walls: Wallpapers { Wallpapers.shared }
 
   var body: some View {
@@ -109,47 +149,34 @@ struct WallpaperBackground: View {
           WallpaperFill(image: image, size: geo.size)
             .transition(.opacity)
         }
-        veil
       }
     }
     .ignoresSafeArea()
     .onAppear { walls.prepare() }
     .accessibilityHidden(true)
   }
-
-  /* Paper, as much as each band of this picture needs (WallTone.veil):
-     most at the foot, under the timer strip and the tab bar, where Liquid
-     Glass otherwise wavers over grass. Behind the sign-in card (dimmed) a
-     little more everywhere. */
-  private var veil: some View {
-    let v = walls.tone.veil()
-    let extra = dimmed ? 0.25 : 0
-    let ink: Color = .white
-    return LinearGradient(stops: [
-      .init(color: ink.opacity(min(0.85, v.top + extra)), location: 0),
-      .init(color: ink.opacity(min(0.85, v.middle + extra)), location: 0.45),
-      .init(color: ink.opacity(min(0.85, v.foot + extra)), location: 0.78),
-      .init(color: ink.opacity(min(0.85, v.foot + extra)), location: 1),
-    ], startPoint: .top, endPoint: .bottom)
-  }
 }
 
-/* The cards that stand on the wallpaper: Liquid Glass frosted with paper,
-   as much as the picture behind them asks (WallTone.cardTint), so their
-   words read like the rest of the app's. */
-struct PaperGlass: ViewModifier {
-  var radius: CGFloat = 28
-  var interactive = false
+/* White paper, as the desk draws its dock, windows and widgets
+   (public/app/skin.css, the dock tray): solid white, a hairline edge and a
+   light shadow. Not Liquid Glass: over the wallpaper it took on the grass's
+   green and looked out of place beside the desk. */
+struct PaperCard: ViewModifier {
+  var radius: CGFloat = 22
 
   func body(content: Content) -> some View {
-    let tint = Color.white.opacity(Wallpapers.shared.tone.cardTint())
-    content.glassEffect(.regular.tint(tint).interactive(interactive), in: .rect(cornerRadius: radius, style: .continuous))
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    content
+      .background(Color.white, in: shape)
+      .overlay(shape.strokeBorder(Color.black.opacity(0.05), lineWidth: 1))
+      .shadow(color: .black.opacity(0.03), radius: 0.5, y: 0.5)
+      .shadow(color: .black.opacity(0.10), radius: 8, y: 4)
   }
 }
 
 extension View {
-  func paperGlass(_ radius: CGFloat = 28, interactive: Bool = false) -> some View {
-    modifier(PaperGlass(radius: radius, interactive: interactive))
+  func paperCard(_ radius: CGFloat = 22) -> some View {
+    modifier(PaperCard(radius: radius))
   }
 }
 

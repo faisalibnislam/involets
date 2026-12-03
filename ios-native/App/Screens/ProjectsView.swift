@@ -83,7 +83,7 @@ private struct ProjectsList: View {
       }
     }
     .navigationTitle(archived ? "Archived projects" : "Projects")
-    .searchable(text: $query, prompt: "Projects or clients")
+    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Projects or clients")
     .refreshable { await session.refresh() }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

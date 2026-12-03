@@ -75,23 +75,6 @@ nonisolated struct WallTone: Equatable, Sendable {
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
   }
 
-  /* How much paper (light) or night (dark) to lay over each band so the
-     ink there reads and the system's glass settles on one look: in light,
-     the foot is lifted to about 0.62, where black glyphs on the tab bar clear
-     12:1 and the glass stays light; in dark, it is brought down to 0.09,
-     where the glass turns dark and white glyphs clear 7:1; the top only to
-     0.2, where a large white title still clears 4:1, so the picture stays. A picture that
-     is already there gets nothing (misty mountains' pale foot, say). */
-  func veil() -> (top: Double, middle: Double, foot: Double) {
-    func lift(_ l: Double, to t: Double) -> Double { min(0.62, max(0, (t - l) / max(0.001, 1 - l))) }
-    return (lift(top, to: 0.40), lift(middle, to: 0.36), lift(foot, to: 0.62))
-  }
-
-  /* How frosted the cards are: more over a darker or busier middle. */
-  func cardTint() -> Double {
-    min(0.72, max(0.55, 0.72 - middle * 0.4))
-  }
-
   /* The three bands of a small copy of the picture, as the phone crops it
      (the desk's focus, 62% across) or the tablet (centred). */
   static func measure(_ cg: CGImage, focus: Double) -> WallTone? {

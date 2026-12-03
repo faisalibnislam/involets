@@ -84,7 +84,7 @@ private struct RootView: View {
   }
 }
 
-/* What the account refused, or the device could not send: a glass banner
+/* What the account refused, or the device could not send: a white banner
    at the top for a few seconds. */
 private struct TroubleBanner: View {
   @Environment(SessionModel.self) private var session
@@ -98,7 +98,7 @@ private struct TroubleBanner: View {
       Label(text, systemImage: "exclamationmark.circle.fill")
         .font(.subheadline)
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .paperGlass(20)
+        .paperCard(20)
         .padding(.horizontal, 16)
         .onTapGesture(perform: dismiss)
         .transition(.move(edge: .top).combined(with: .opacity))

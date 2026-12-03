@@ -118,7 +118,7 @@ struct SignInView: View {
         .frame(maxWidth: .infinity)
       }
       .scrollDismissesKeyboard(.interactively)
-      .background { WallpaperBackground(dimmed: true) }
+      .background { WallpaperBackground() }
       .sheet(isPresented: $scanning) {
         ScannerSheet { code in
           scanning = false
