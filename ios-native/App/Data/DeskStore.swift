@@ -952,6 +952,18 @@ extension DeskStore {
       invoice("INV-0144", "c3", "p103", "App Prototype", "draft", issued: today, due: day(-14), total: 1650),
       invoice("INV-0145", "c2", "p104", "Retainer", "sent", issued: day(3), due: day(-11), total: 1200),
     ]
+    /* a letterhead and lines, so an invoice's page has a document to draw */
+    business.name = "Mira Studio"; business.contactName = "Mira Lindqvist"; business.contactTitle = "Designer"
+    business.address = "8 Canal Street\nManchester M1 3HE"; business.email = "hello@mirastudio.co"; business.website = "mirastudio.co"
+    business.footer = "Thank you for your business."
+    business.payment = "Bank transfer to Mira Studio, sort code 20-00-00, account 12345678."
+    clients[0].address = "14 Harbour Road\nBristol BS1 5TY"; clients[0].phone = "+44 117 496 0000"; clients[0].website = "northgate.co"
+    func line(_ d: String, _ detail: String, _ h: Double, _ rate: Double) -> InvoiceRow.Line {
+      InvoiceRow.Line(description: d, detail: detail, quantity: String(format: "%.2f", h), rate: rate, amount: h * rate)
+    }
+    invoices[0].lines = InvoiceRow.linesJSON([line("Homepage design", Clock.short(day(44)), 10, 95), line("Template build", Clock.short(day(42)), 14, 95)])
+    invoices[0].notes = "Purchase order NG-2291. Thank you for the work together."
+    invoices[2].lines = InvoiceRow.linesJSON([line("Onboarding flow", Clock.short(day(2)), 15, 110)])
     loaded = true
   }
 }

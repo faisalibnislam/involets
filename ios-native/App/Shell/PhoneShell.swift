@@ -266,16 +266,26 @@ private struct HomeFigure: View {
 struct PhoneAppFrame: View {
   var app: DeskApp
   @Environment(DeskNav.self) private var nav
+  @State private var barHeight: CGFloat = 68
 
+  /* The bar floats over the stack; each page keeps room for it with an inset
+     of its own, because an inset on the NavigationStack does not reach a
+     ScrollView inside it while the system bar is hidden (pages started under
+     the bar). */
   var body: some View {
     NavigationStack(path: nav.path(app)) {
       AppScreen(app: app)
         .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: barHeight) }
         .navigationDestination(for: Route.self) { route in
           RouteScreen(route: route).toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: barHeight) }
         }
     }
-    .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
+    .overlay(alignment: .top) {
+      AppBar(app: app).padding(.bottom, 12)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+    }
     .background(P.page.ignoresSafeArea())
   }
 }
