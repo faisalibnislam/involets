@@ -198,7 +198,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 - 2026-12-01 — Sentry turned on: six projects in `faisal-islam` with IP storage off, the browser and API DSNs in Vercel Production, the app DSNs in `CrashReports`, and Convex's Sentry integration on production.
 - 2026-12-01 — Sentry error reporting wired into the browser, the API and the three native apps, off until DSNs are set; CSP allows Sentry's ingest hosts; the privacy policy names Sentry.
-- 2026-12-03 — iPhone: the dock removed (the owner's call); each app's first screen has Home at its top left. iPad keeps the dock. Not uploaded.
+- 2026-12-03 — iPhone: the dock removed (the owner's call); each app's first screen has Home at its top left. iPad keeps the dock. Uploaded to App Store Connect as 1.16.11 (build 202612030507). `ios-native/build.sh --upload` now always archives anew; it had reused a stale archive.
 - 2026-12-03 — iPhone and iPad (`ios-native/`): Liquid Glass tab bar, sidebar and glass cards replaced by the desk's look (white pill bar, white timer card, round icon grid, white dock with Home, Timesheet, Projects, Invoices, white timer pill inside apps); the white wash over the wallpaper removed; new Overview app; search fields moved to the top; home screen widget white. Not released; ships with the next TestFlight build.
 - 2026-12-03 — The bare domain is served by the project (Vercel's domain redirect off): `vercel.json` 308s every path but `/` to www, and `/` answers 200 with the preload header and a script to www, as the preload list requires.
 - 2026-12-03 — HSTS now `includeSubDomains; preload`, and involets.com submitted to hstspreload.org, so browsers skip the http hop of the bare-domain redirect.
