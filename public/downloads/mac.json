@@ -1,9 +1,9 @@
 {
-  "version": "1.16.11",
+  "version": "1.17.11",
   "minimum": "1.1.0",
   "url": "/downloads/Involets.dmg",
-  "sha256": "44a981651438c4da012abeac102e63c10e2b7b9a4eb36c6bcf76bc6ed5324353",
-  "size": 7271065,
-  "released": "2026-12-02",
-  "notes": "Involets 1.16.11. Small fixes and the same number as the other apps. It needs macOS 26 or later."
+  "sha256": "2da17d17d26837e12bfc7a0c30d38ed2a1df89eeadf6d6323268154faf91f5ac",
+  "size": 7271066,
+  "released": "2026-12-03",
+  "notes": "Involets 1.17.11. A fresh installer window, and the same number as the rebuilt iPhone and iPad app. It needs macOS 26 or later."
 }

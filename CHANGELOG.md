@@ -3,6 +3,25 @@
 Every release of Involets, newest first. Written by `node scripts/version.mjs` from
 `releases.json`; change that file, never this one.
 
+## Version 1.17.11 — Big update
+
+2026-12-03 13:34 UTC · tag `v1.17.11`
+
+The iPhone and iPad app is rebuilt as the web app, screen for screen: the desk's look and layout on iPad, the phone layout on iPhone, with Support and Brand in the app for the first time.
+
+Added:
+
+- Support in the iPhone and iPad app: your tickets, their threads with attachments, the emails we sent you, and help
+- The Brand editor in the iPhone and iPad app, with a live preview of your invoice
+- The desk on iPad: the menu bar, the dock, windows with workspace tabs, and the timer, Today and Unbilled widgets
+
+Improved:
+
+- The iPhone app looks and works like the web app on a phone: the home screen with the timer and every app, and each app full screen with the same controls as the desk
+- Every screen in the iPhone and iPad app: Overview, Timesheet, Projects, Clients, Invoices, Reports, Settings, Search and notifications
+- The Mac installer window has Involets' own look
+- The website loads over a secure connection from the first visit, and search engines see accurate page titles and dates
+
 ## Version 1.16.11 — Small update
 
 2026-12-02 14:22 UTC · tag `v1.16.11`

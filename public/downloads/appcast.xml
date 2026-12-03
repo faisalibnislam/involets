@@ -5,14 +5,14 @@
     <link>https://www.involets.com/mac</link>
     <language>en</language>
     <item>
-      <title>Involets 1.16.11</title>
-      <pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
-      <sparkle:version>1.16.11</sparkle:version>
-      <sparkle:shortVersionString>1.16.11</sparkle:shortVersionString>
+      <title>Involets 1.17.11</title>
+      <pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+      <sparkle:version>1.17.11</sparkle:version>
+      <sparkle:shortVersionString>1.17.11</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
       <sparkle:criticalUpdate sparkle:version="1.1.0"></sparkle:criticalUpdate>
-      <description><![CDATA[<p>Involets 1.16.11. Small fixes and the same number as the other apps. It needs macOS 26 or later.</p>]]></description>
-      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="/GFSanBZnonkyoK6Km2ByAXHrLmMe0VWzcDHEvwRL99TyHOaSb07ykCalLq/X8jyrS3q+wEeaushOQyw1Gn8AQ==" length="7271065" type="application/octet-stream"/>
+      <description><![CDATA[<p>Involets 1.17.11. A fresh installer window, and the same number as the rebuilt iPhone and iPad app. It needs macOS 26 or later.</p>]]></description>
+      <enclosure url="https://www.involets.com/downloads/Involets.dmg" sparkle:edSignature="4lojd1OMhGwRWqQMkKKUIt6aC0xOxgw73rhfen9dhF3nmQtGJEdNCYHiTJd26ZIW8nwYuk3RamH6YTgASeCdCg==" length="7271066" type="application/octet-stream"/>
     </item>
       <item>
       <title>Involets 1.15.08 (macOS 13 to 15)</title>
