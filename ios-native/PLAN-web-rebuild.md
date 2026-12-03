@@ -1,6 +1,6 @@
 # Plan: the iPhone and iPad app as the web app, natively
 
-Decided with the owner on 2026-12-03, after the TestFlight build of the "desk look" (#332, #333) still felt
+**Built 2026-12-03: all phases done** (see HANDOFF.md). Decided with the owner on 2026-12-03, after the TestFlight build of the "desk look" (#332, #333) still felt
 wrong: on iPad a white dock floated over system lists, glass back buttons and split views; on iPhone the
 screens inside each app were plain iOS. The app is to be the web app (www.involets.com/app), screen for
 screen, written in SwiftUI.

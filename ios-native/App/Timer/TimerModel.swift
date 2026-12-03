@@ -240,3 +240,16 @@ final class TimerModel {
           minutes: entry.minutes, billable: entry.billable, day: entry.day)
   }
 }
+
+#if DEBUG
+extension TimerModel {
+  /* the simulator's sample (SessionModel.startSample): connected, nothing
+     tracked; the snapshot's parts only decode from the server */
+  func loadSample() {
+    var s = Snapshot()
+    s.connected = true
+    s.today = Clock.localDay
+    snapshot = s
+  }
+}
+#endif

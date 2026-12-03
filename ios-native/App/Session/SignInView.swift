@@ -2,135 +2,119 @@ import SwiftUI
 import AuthenticationServices
 import CryptoKit
 
-/* Signing in, the way an iPhone app does it: the wallpaper behind, the
- * wordmark, Sign in with Apple, Continue with Google, and the email and
- * password in a plain grouped form, with Connect from your desk for a phone
- * that should not know a password. Creating an account and resetting a
- * password stay on the site, where the confirmation email is. */
+/* Signing in, as the web app's sign-in card (SignInScreen in
+ * involets-auth.jsx): the wallpaper, a white card with the wordmark, Welcome
+ * back, Continue with Apple and Google, or, the email and password with Show,
+ * Forgot password?, a black Log in, and Create an account. Connect from your
+ * desk stays under the card for a phone that should not know a password.
+ * Creating an account and resetting a password stay on the site, where the
+ * confirmation email is. */
 struct SignInView: View {
   @Environment(SessionModel.self) private var session
+  @Environment(Overlay.self) private var overlay
   @Environment(\.openURL) private var openURL
   @Environment(\.webAuthenticationSession) private var webAuth
   @State private var email = ""
   @State private var password = ""
+  @State private var reveal = false
   @State private var error: String?
-  @State private var scanning = false
   @State private var googleBusy = false
   @State private var appleNonce = ""
-  @FocusState private var focus: Field?
-
-  private enum Field { case email, password }
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(spacing: 28) {
-          VStack(spacing: 10) {
-            Image("AppTileMark")
-              .resizable().frame(width: 72, height: 72)
-              .clipShape(.rect(cornerRadius: 18, style: .continuous))
-              .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
-              .accessibilityHidden(true)
-            Wordmark(height: 26)
-            Text("Time tracking and invoicing")
-              .font(.subheadline).foregroundStyle(.secondary)
-          }
-          .padding(.top, 36)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        Wordmark(height: 24).padding(.bottom, 26)
+        Text("Welcome back").font(Typo.display(30)).tracking(-0.6).foregroundStyle(P.ink)
+        Text("Sign in to your desk.").font(Typo.body).foregroundStyle(P.secondary).padding(.top, 6).padding(.bottom, 20)
 
-          VStack(spacing: 12) {
-            SignInWithAppleButton(.continue) { request in
-              appleNonce = Self.randomNonce()
-              request.requestedScopes = [.fullName, .email]
-              request.nonce = Self.sha256(appleNonce)
-            } onCompletion: { result in
-              Task { await apple(result) }
+        VStack(spacing: 12) {
+          SignInWithAppleButton(.continue) { request in
+            appleNonce = Self.randomNonce()
+            request.requestedScopes = [.fullName, .email]
+            request.nonce = Self.sha256(appleNonce)
+          } onCompletion: { result in
+            Task { await apple(result) }
+          }
+          .signInWithAppleButtonStyle(.whiteOutline)
+          .frame(height: 52)
+          .clipShape(.capsule)
+          .overlay(Capsule().strokeBorder(P.subtle, lineWidth: 1))
+
+          Button { Task { await google() } } label: {
+            Label {
+              Text(googleBusy ? "Opening Google…" : "Continue with Google")
+            } icon: {
+              if googleBusy { ProgressView().tint(P.ink) } else { Image("google-g").resizable() }
             }
-            .signInWithAppleButtonStyle(.black)
-            .frame(height: 50)
-            .clipShape(.capsule)
-
-            Button { Task { await google() } } label: {
-              HStack(spacing: 10) {
-                if googleBusy { ProgressView() } else { Image("google-g").resizable().frame(width: 18, height: 18) }
-                Text(googleBusy ? "Opening Google…" : "Continue with Google")
-              }
-              .frame(maxWidth: .infinity, minHeight: 36)
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .disabled(googleBusy || session.busy)
           }
+          .buttonStyle(.paper(.secondary, .lg, fill: true))
+          .disabled(googleBusy || session.busy)
+        }
 
-          VStack(spacing: 0) {
-            TextField("Email", text: $email)
-              .textContentType(.username).keyboardType(.emailAddress)
-              .textInputAutocapitalization(.never).autocorrectionDisabled()
-              .focused($focus, equals: .email).submitLabel(.next)
-              .onSubmit { focus = .password }
-              .padding(.horizontal, 16).frame(minHeight: 50)
-            Divider().padding(.leading, 16)
-            SecureField("Password", text: $password)
-              .textContentType(.password)
-              .focused($focus, equals: .password).submitLabel(.go)
-              .onSubmit { Task { await signIn() } }
-              .padding(.horizontal, 16).frame(minHeight: 50)
-          }
-          .background(.regularMaterial, in: .rect(cornerRadius: 22, style: .continuous))
+        HStack(spacing: 12) {
+          Rule(); Text("or").font(Typo.supporting).foregroundStyle(P.muted); Rule()
+        }
+        .padding(.vertical, 18)
 
-          if let error {
-            Label(error, systemImage: "exclamationmark.circle.fill")
-              .font(.subheadline).foregroundStyle(Brand.red)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
-
-          Button { Task { await signIn() } } label: {
-            Group {
-              if session.busy { ProgressView().tint(Brand.inkReversed) } else { Text("Sign in").foregroundStyle(Brand.inkReversed) }
-            }
-            .frame(maxWidth: .infinity, minHeight: 36)
-          }
-          /* a solid black pill, not glass: glass that is waiting for an
-             address and a password read as a muddy grey */
-          .buttonStyle(.borderedProminent)
-          .buttonBorderShape(.capsule)
-          .controlSize(.large)
-          .tint(Brand.inkSolid)
-          .disabled(email.isEmpty || password.isEmpty || session.busy)
-
+        VStack(alignment: .leading, spacing: 14) {
+          PillField("Email address", placeholder: "you@studio.com", text: $email,
+                    keyboard: .emailAddress, content: .username, height: 52)
+            .textInputAutocapitalization(.never).autocorrectionDisabled()
+          PillField("Password", placeholder: "", text: $password, secure: !reveal, content: .password, height: 52,
+                    trailing: AnyView(Button(reveal ? "Hide" : "Show") { reveal.toggle() }
+                      .font(Typo.supportingMedium).foregroundStyle(P.secondary)))
+            .onSubmit { Task { await signIn() } }
           HStack {
-            Button("Forgot password?") { openURL(Client.siteURL("/app")) }
             Spacer()
-            Button("Create an account") { openURL(Client.siteURL("/app?signup")) }
+            Button("Forgot password?") { openURL(Client.siteURL("/app")) }
+              .font(Typo.supportingMedium).foregroundStyle(P.ink)
+              .frame(minHeight: Space.touch)
           }
-          .font(.subheadline)
+        }
 
-          Button { scanning = true } label: {
-            Label("Connect from your desk", systemImage: "qrcode.viewfinder")
+        if let error {
+          HStack(spacing: 8) { Icon("triangle-alert", size: 15); Text(error) }
+            .font(Typo.supporting).foregroundStyle(P.redInk)
+            .padding(.top, 4)
+        }
+
+        Button { Task { await signIn() } } label: {
+          if session.busy { ProgressView().tint(.white) } else { Text("Log in") }
+        }
+        .buttonStyle(.paper(.primary, .lg, fill: true))
+        .disabled(email.isEmpty || password.isEmpty || session.busy)
+        .padding(.top, 12)
+
+        Rule().padding(.vertical, 18)
+        Text("New to Involets?").font(Typo.supporting).foregroundStyle(P.secondary).frame(maxWidth: .infinity)
+        PaperButton("Create an account", kind: .secondary, size: .lg, fill: true) { openURL(Client.siteURL("/app?signup")) }
+          .padding(.top, 10)
+      }
+      .padding(28)
+      .paper(Radius.home, elevation: .float)
+      .frame(maxWidth: 440)
+      .padding(.horizontal, 16)
+      .padding(.top, 24)
+
+      PaperButton("Connect from your desk", icon: "qr-code", kind: .secondary) {
+        overlay.present {
+          ScannerSheet { code in
+            overlay.dismissSheet()
+            Task { error = await session.connect(code: code) }
           }
-          .buttonStyle(.bordered)
-          .buttonBorderShape(.capsule)
-          .padding(.top, 4)
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 32)
-        .frame(maxWidth: 440)
-        .frame(maxWidth: .infinity)
-      }
-      .scrollDismissesKeyboard(.interactively)
-      .background { WallpaperBackground() }
-      .sheet(isPresented: $scanning) {
-        ScannerSheet { code in
-          scanning = false
-          Task { error = await session.connect(code: code) }
+          .frame(height: 520)
         }
       }
+      .padding(.top, 18).padding(.bottom, 40)
     }
+    .frame(maxWidth: .infinity)
+    .scrollDismissesKeyboard(.interactively)
+    .background { WallpaperBackground() }
   }
 
   private func signIn() async {
     guard !email.isEmpty, !password.isEmpty else { return }
-    focus = nil
     error = await session.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password)
   }
 
@@ -180,47 +164,38 @@ struct SignInView: View {
   }
 }
 
-/* The six-digit code, when the account asks for one. */
+/* The six-digit code, when the account asks for one: the same card. */
 struct CodeView: View {
   @Environment(SessionModel.self) private var session
   @State private var code = ""
   @State private var error: String?
-  @FocusState private var focused: Bool
 
   var body: some View {
-    NavigationStack {
-      Form {
-        Section {
-          TextField("123456", text: $code)
-            .textContentType(.oneTimeCode).keyboardType(.numberPad)
-            .font(.title2.monospacedDigit())
-            .focused($focused)
-            .onChange(of: code) { _, new in
-              let digits = String(new.filter(\.isNumber).prefix(8))
-              if digits != new { code = digits }
-            }
-        } header: {
-          Text("Code")
-        } footer: {
-          Text(session.codeReason ?? "Enter the code from your authenticator app, or one of your recovery codes.")
-        }
-        if let error {
-          Section { Label(error, systemImage: "exclamationmark.circle.fill").foregroundStyle(Brand.red) }
-        }
-        Section {
-          Button("Sign in with another account", role: .destructive) { Task { await session.signOut() } }
-        }
-      }
-      .navigationTitle("Two-factor code")
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button("Verify", systemImage: "checkmark") {
-            Task { error = await session.verify(code) }
+    ScrollView {
+      VStack(alignment: .leading, spacing: 14) {
+        Wordmark(height: 24).padding(.bottom, 12)
+        Text("Two-factor code").font(Typo.display(30)).tracking(-0.6).foregroundStyle(P.ink)
+        Text(session.codeReason ?? "Enter the code from your authenticator app, or one of your recovery codes.")
+          .font(Typo.body).foregroundStyle(P.secondary)
+        PillField("Code", placeholder: "123456", text: $code, keyboard: .numberPad, content: .oneTimeCode, height: 52)
+          .onChange(of: code) { _, new in
+            let digits = String(new.filter(\.isNumber).prefix(8))
+            if digits != new { code = digits }
           }
-          .disabled(code.count < 6 || session.busy)
+        if let error {
+          Text(error).font(Typo.supporting).foregroundStyle(P.redInk)
         }
+        PaperButton("Verify", kind: .primary, size: .lg, fill: true) { Task { error = await session.verify(code) } }
+          .disabled(code.count < 6 || session.busy)
+        PaperButton("Sign in with another account", kind: .ghost, fill: true) { Task { await session.signOut() } }
       }
-      .onAppear { focused = true }
+      .padding(28)
+      .paper(Radius.home, elevation: .float)
+      .frame(maxWidth: 440)
+      .padding(.horizontal, 16)
+      .padding(.top, 24)
     }
+    .frame(maxWidth: .infinity)
+    .background { WallpaperBackground() }
   }
 }

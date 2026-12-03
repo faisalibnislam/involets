@@ -1,21 +1,19 @@
 import SwiftUI
 import CoreSpotlight
 
-/* Involets for iPhone and iPad, rebuilt as a native app (November 2026).
- *
- * The models are the earlier app's, unchanged in what they do: SessionModel
- * (signed out, code, ready), TimerModel over Shared/Client.swift, and
- * DeskStore for desk:load and desk:save. What changed is everything drawn:
- * the system's tab bar and sidebar, navigation, lists, forms, menus, sheets
- * and Liquid Glass, in light and dark, with Involets' colours, tiles and
- * wallpapers. */
+/* Involets for iPhone and iPad: the web app, screen for screen, in SwiftUI
+ * (December 2026, ios-native/PLAN-web-rebuild.md). The models are the earlier
+ * app's, unchanged in what they do: SessionModel (signed out, code, ready),
+ * TimerModel over Shared/Client.swift, and DeskStore for desk:load and
+ * desk:save. Everything drawn is the web's: the phone layout on iPhone, the
+ * desk on iPad, its own menus, sheets and controls, no Liquid Glass. */
 @main
 struct InvoletsApp: App {
   @State private var session = SessionModel()
-  @State private var nav = Navigator()
+  @State private var nav = DeskNav()
+  @State private var overlay = Overlay()
+  @State private var notes = Notifications()
   @Environment(\.scenePhase) private var scenePhase
-  /* a connect link that came from outside the app, waiting for a yes */
-  @State private var pendingConnect: URL?
 
   /* crash reports first, so a crash while the app starts is caught too */
   init() { CrashReports.start(); Face.register() }
@@ -27,20 +25,37 @@ struct InvoletsApp: App {
         .environment(session.timer)
         .environment(session.desk)
         .environment(nav)
-        .task { await session.start() }
+        .environment(overlay)
+        .environment(notes)
+        .task {
+          /* the notification centre works out its notices from these */
+          notes.attach(session.desk, session.timer)
+          #if DEBUG
+          let env = ProcessInfo.processInfo.environment
+          if env["IV_SAMPLE"] != nil {
+            session.startSample()
+            /* IV_OPEN=projects opens an app; IV_PUSH=project:p101 pushes a page (screenshots) */
+            if let o = env["IV_OPEN"], let a = DeskApp(rawValue: o) { nav.open(a) }
+            if let p = env["IV_PUSH"] {
+              let parts = p.split(separator: ":", maxSplits: 1).map(String.init)
+              switch (parts.first, parts.count > 1 ? parts[1] : "") {
+              case ("project", let id): nav.show(.project(id))
+              case ("client", let id): nav.show(.client(id))
+              case ("invoice", let id): nav.show(.invoice(id))
+              case ("settings", let id): nav.show(.settings(id))
+              case ("ticket", let id): nav.show(.ticket(id))
+              case ("trash", _): nav.show(.trash)
+              default: break
+              }
+            }
+            return
+          }
+          #endif
+          await session.start()
+        }
         .onOpenURL(perform: open)
         .onContinueUserActivity("app.involets.open", perform: nav.continueActivity)
         .onContinueUserActivity(CSSearchableItemActionType, perform: nav.continueActivity)
-        .alert(UIDeviceShim.isPad ? "Connect this iPad?" : "Connect this phone?",
-               isPresented: Binding(get: { pendingConnect != nil }, set: { if !$0 { pendingConnect = nil } })) {
-          Button("Connect") {
-            if let url = pendingConnect { Task { if let e = await session.open(url) { session.trouble = e } } }
-            pendingConnect = nil
-          }
-          Button("Cancel", role: .cancel) { pendingConnect = nil }
-        } message: {
-          Text("Only continue if you just showed this code on your own desk, in Settings → Time tracking. A link from anybody else signs you in to their account, not yours.")
-        }
         .onChange(of: scenePhase) { _, phase in
           if phase == .active, session.phase == .ready { Task { await session.refresh() } }
         }
@@ -57,7 +72,14 @@ struct InvoletsApp: App {
        send signs this device in to whichever account made the code, so it
        is asked about first. Scanning the QR inside the app is the person's
        own act and is not. */
-    if url.host == "connect" { pendingConnect = url; return }
+    if url.host == "connect" {
+      overlay.confirm(UIDeviceShim.isPad ? "Connect this iPad?" : "Connect this phone?",
+                      message: "Only continue if you just showed this code on your own desk, in Settings → Time tracking. A link from anybody else signs you in to their account, not yours.",
+                      confirm: "Connect", danger: false) {
+        Task { if let e = await session.open(url) { session.trouble = e } }
+      }
+      return
+    }
     if nav.open(url) { return }
     Task { if let error = await session.open(url) { session.trouble = error } }
   }
@@ -65,6 +87,8 @@ struct InvoletsApp: App {
 
 private struct RootView: View {
   @Environment(SessionModel.self) private var session
+  @Environment(TimerModel.self) private var timer
+  @Environment(Overlay.self) private var overlay
 
   var body: some View {
     Group {
@@ -72,15 +96,20 @@ private struct RootView: View {
       case .loading:
         ZStack {
           WallpaperBackground()
-          ProgressView().controlSize(.large)
+          ProgressView().controlSize(.large).tint(P.ink)
         }
       case .signedOut: SignInView()
       case .needsCode: CodeView()
-      case .ready: MainView()
+      case .ready: DeskRoot()
       }
     }
     .animation(.smooth, value: session.phase)
     .overlay(alignment: .top) { TroubleBanner() }
+    .overlayHost()
+    /* the timer sheet, the web's bottom sheet, whoever asks for it */
+    .onChange(of: timer.sheet) { _, draft in
+      if let draft { overlay.present { EntrySheet(draft: draft) } }
+    }
   }
 }
 
@@ -95,11 +124,14 @@ private struct TroubleBanner: View {
 
   var body: some View {
     if let text {
-      Label(text, systemImage: "exclamationmark.circle.fill")
-        .font(.subheadline)
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .paperCard(20)
-        .padding(.horizontal, 16)
+      HStack(spacing: 10) {
+        Icon("triangle-alert", size: 16)
+        Text(text).font(Typo.bodyMedium)
+      }
+      .foregroundStyle(P.ink)
+      .padding(.horizontal, 16).padding(.vertical, 12)
+      .paper(Radius.lg, fill: P.butter, elevation: .float)
+      .padding(.horizontal, 16)
         .onTapGesture(perform: dismiss)
         .transition(.move(edge: .top).combined(with: .opacity))
         .task(id: text) {

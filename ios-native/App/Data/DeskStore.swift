@@ -901,3 +901,107 @@ struct Companies: Decodable, Equatable {
 extension Wire {
   static func json<T: Encodable>(_ value: T) -> JSON { JSON(any: object(value)) }
 }
+
+#if DEBUG
+/* Sample records for the simulator, which has no account: the web app's own
+   seed in spirit (data.9.js), small and dense. Debug builds only, opened by
+   the IV_SAMPLE environment variable (SessionModel.startSample). */
+extension DeskStore {
+  func loadSample() {
+    let today = Clock.localDay
+    func day(_ back: Int) -> String {
+      let d = Calendar.current.date(byAdding: .day, value: -back, to: Date())!
+      return Clock.localFormatter.string(from: d)
+    }
+    func client(_ id: String, _ name: String, _ contact: String, _ email: String) -> ClientRow {
+      var c = ClientRow(id: id); c.name = name; c.contact = contact; c.email = email; return c
+    }
+    func project(_ id: String, _ name: String, _ client: String, _ tint: String, _ model: String, rate: Double = 0, price: Double = 0) -> ProjectRow {
+      var p = ProjectRow(id: id); p.name = name; p.clientId = client; p.tint = tint; p.model = model; p.rate = rate; p.price = price; return p
+    }
+    func entry(_ id: String, _ project: String, _ text: String, _ d: String, _ start: String, _ mins: Double, billed: Bool = false) -> EntryRow {
+      var e = EntryRow(id: id); e.projectId = project; e.description = text; e.day = d; e.startTime = start; e.minutes = mins; e.billed = billed; return e
+    }
+    func invoice(_ id: String, _ client: String, _ project: String, _ name: String, _ status: String, issued: String, due: String, total: Double, paid: Bool = false) -> InvoiceRow {
+      var i = InvoiceRow(id: id); i.clientId = client; i.projectId = project; i.project = name; i.status = status
+      i.issued = issued; i.due = due; i.subtotal = total; i.total = total
+      if paid { i.paidAt = Date().timeIntervalSince1970 * 1000 }
+      return i
+    }
+    clients = [
+      client("c1", "Northgate Studio", "Sam Reyes", "sam@northgate.co"),
+      client("c2", "Lumen & Co", "Ava Chen", "ava@lumen.co"),
+      client("c3", "Fieldwork", "Noah Patel", "noah@fieldwork.io"),
+    ]
+    projects = [
+      project("p101", "Website Rewrite", "c1", "sky", "hourly", rate: 95),
+      project("p102", "Brand Refresh", "c2", "butter", "fixed", price: 4800),
+      project("p103", "App Prototype", "c3", "sage", "hourly", rate: 110),
+      project("p104", "Retainer", "c2", "peach", "recurring", price: 1200),
+    ]
+    entries = [
+      entry("e1", "p101", "Homepage layout", today, "09:00", 135),
+      entry("e2", "p103", "Onboarding flow", today, "13:10", 70),
+      entry("e3", "p101", "Design review", day(1), "10:00", 95),
+      entry("e4", "p103", "Prototype polish", day(2), "11:30", 180),
+      entry("e5", "p101", "CMS setup", day(3), "09:30", 240, billed: true),
+    ]
+    invoices = [
+      invoice("INV-0142", "c1", "p101", "Website Rewrite", "sent", issued: day(40), due: day(10), total: 2280),
+      invoice("INV-0143", "c2", "p102", "Brand Refresh", "paid", issued: day(20), due: day(6), total: 2400, paid: true),
+      invoice("INV-0144", "c3", "p103", "App Prototype", "draft", issued: today, due: day(-14), total: 1650),
+      invoice("INV-0145", "c2", "p104", "Retainer", "sent", issued: day(3), due: day(-11), total: 1200),
+    ]
+    /* a letterhead and lines, so an invoice's page has a document to draw */
+    business.name = "Mira Studio"; business.contactName = "Mira Lindqvist"; business.contactTitle = "Designer"
+    business.address = "8 Canal Street\nManchester M1 3HE"; business.email = "hello@mirastudio.co"; business.website = "mirastudio.co"
+    business.footer = "Thank you for your business."
+    business.payment = "Bank transfer to Mira Studio, sort code 20-00-00, account 12345678."
+    clients[0].address = "14 Harbour Road\nBristol BS1 5TY"; clients[0].phone = "+44 117 496 0000"; clients[0].website = "northgate.co"
+    func line(_ d: String, _ detail: String, _ h: Double, _ rate: Double) -> InvoiceRow.Line {
+      InvoiceRow.Line(description: d, detail: detail, quantity: String(format: "%.2f", h), rate: rate, amount: h * rate)
+    }
+    invoices[0].lines = InvoiceRow.linesJSON([line("Homepage design", Clock.short(day(44)), 10, 95), line("Template build", Clock.short(day(42)), 14, 95)])
+    invoices[0].notes = "Purchase order NG-2291. Thank you for the work together."
+    invoices[2].lines = InvoiceRow.linesJSON([line("Onboarding flow", Clock.short(day(2)), 15, 110)])
+    /* the Work screens' cases: a project with no client, an archived one, one
+       in the trash (and an invoice), and the retainer's schedule */
+    var loose = project("p105", "Logo Sketches", "", "lilac", "hourly", rate: 80)
+    loose.clientId = nil
+    var old = project("p106", "Old Site Audit", "c1", "cream", "fixed", price: 900)
+    old.archived = true; old.billed = 900
+    projects += [loose, old, project("p107", "Pitch Deck", "c3", "tomato", "hourly", rate: 90)]
+    entries.append(entry("e6", "p105", "First sketches", day(1), "15:00", 50))
+    state = .object(["projectState": .object(["archived": .array([.string("p106")]), "deleted": .array([.string("p107")])])])
+    let now = Date().timeIntervalSince1970 * 1000
+    trash = [
+      TrashRow(id: "t1", kind: "project", payload: .object(["rec": .object(["id": .string("p107"), "name": .string("Pitch Deck"), "client": .string("Fieldwork")])]), removedAt: now - 3 * 3_600_000),
+      TrashRow(id: "t2", kind: "invoice", payload: .object(["rec": .object(["id": .string("INV-0139"), "name": .string("INV-0139"), "client": .string("Lumen & Co"), "total": .number(640)])]), removedAt: now - 2 * 86_400_000),
+    ]
+    if let s = Wire.decode(ScheduleInfo.self, from: ["projectId": "p104", "every": "month", "amount": 1200.0, "start": day(70), "next": day(-20),
+                                                       "made": 2.0, "missed": [day(40)], "line": "{project}, {month}"] as [String: Any]) {
+      schedules = [s]
+    }
+    /* the account, its companies and an invitation, for Settings */
+    me = Wire.decode(Me.self, from: ["id": "u1", "email": "mira@studio.com", "name": "Mira Holm", "avatar": "av-03",
+                                     "twofaOn": true, "hasPassword": true, "google": false,
+                                     "plan": ["plan": "personal", "canManageBilling": false] as [String: Any]] as [String: Any])
+    companies = Wire.decode(Companies.self, from: [
+      "teams": [["id": "t1", "name": "Northgate Studio", "role": "owner", "members": 4, "owner": "Mira Holm", "active": true] as [String: Any],
+                ["id": "t2", "name": "Fieldwork Collective", "role": "member", "members": 7, "owner": "Noah Patel", "active": true] as [String: Any]],
+      "invites": [["id": "inv1", "team": "Lumen & Co", "by": "Ava Chen", "at": Date().timeIntervalSince1970 * 1000 - 86_400_000] as [String: Any]],
+      "canCreate": false,
+    ] as [String: Any])
+    var b = BusinessRow()
+    b.name = "Mira Holm Studio"; b.ownerName = "Mira Holm"; b.occupation = "Designer"; b.email = "hello@mira.studio"
+    b.address = "12 Harbour Lane\nBristol BS1 4QA"
+    b.payment = "Bank transfer within 14 days."; b.footer = "Thank you for your business."
+    business = b
+    state = .object(["payMethods": .array([
+      .object(["id": .string("pay-1"), "type": .string("bank"), "bank": .string("Monzo"), "number": .string("12345678"), "default": .bool(true)]),
+      .object(["id": .string("pay-2"), "type": .string("paypal"), "link": .string("paypal.me/mira")]),
+    ])])
+    loaded = true
+  }
+}
+#endif
