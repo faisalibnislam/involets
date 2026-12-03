@@ -952,6 +952,25 @@ extension DeskStore {
       invoice("INV-0144", "c3", "p103", "App Prototype", "draft", issued: today, due: day(-14), total: 1650),
       invoice("INV-0145", "c2", "p104", "Retainer", "sent", issued: day(3), due: day(-11), total: 1200),
     ]
+    /* the account, its companies and an invitation, for Settings */
+    me = Wire.decode(Me.self, from: ["id": "u1", "email": "mira@studio.com", "name": "Mira Holm", "avatar": "av-03",
+                                     "twofaOn": true, "hasPassword": true, "google": false,
+                                     "plan": ["plan": "personal", "canManageBilling": false] as [String: Any]] as [String: Any])
+    companies = Wire.decode(Companies.self, from: [
+      "teams": [["id": "t1", "name": "Northgate Studio", "role": "owner", "members": 4, "owner": "Mira Holm", "active": true] as [String: Any],
+                ["id": "t2", "name": "Fieldwork Collective", "role": "member", "members": 7, "owner": "Noah Patel", "active": true] as [String: Any]],
+      "invites": [["id": "inv1", "team": "Lumen & Co", "by": "Ava Chen", "at": Date().timeIntervalSince1970 * 1000 - 86_400_000] as [String: Any]],
+      "canCreate": false,
+    ] as [String: Any])
+    var b = BusinessRow()
+    b.name = "Mira Holm Studio"; b.ownerName = "Mira Holm"; b.occupation = "Designer"; b.email = "hello@mira.studio"
+    b.address = "12 Harbour Lane\nBristol BS1 4QA"
+    b.payment = "Bank transfer within 14 days."; b.footer = "Thank you for your business."
+    business = b
+    state = .object(["payMethods": .array([
+      .object(["id": .string("pay-1"), "type": .string("bank"), "bank": .string("Monzo"), "number": .string("12345678"), "default": .bool(true)]),
+      .object(["id": .string("pay-2"), "type": .string("paypal"), "link": .string("paypal.me/mira")]),
+    ])])
     loaded = true
   }
 }
