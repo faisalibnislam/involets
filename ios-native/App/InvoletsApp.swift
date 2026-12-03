@@ -29,7 +29,25 @@ struct InvoletsApp: App {
         .environment(notes)
         .task {
           #if DEBUG
-          if ProcessInfo.processInfo.environment["IV_SAMPLE"] != nil { session.startSample(); return }
+          let env = ProcessInfo.processInfo.environment
+          if env["IV_SAMPLE"] != nil {
+            session.startSample()
+            /* IV_OPEN=projects opens an app; IV_PUSH=project:p101 pushes a page (screenshots) */
+            if let o = env["IV_OPEN"], let a = DeskApp(rawValue: o) { nav.open(a) }
+            if let p = env["IV_PUSH"] {
+              let parts = p.split(separator: ":", maxSplits: 1).map(String.init)
+              switch (parts.first, parts.count > 1 ? parts[1] : "") {
+              case ("project", let id): nav.show(.project(id))
+              case ("client", let id): nav.show(.client(id))
+              case ("invoice", let id): nav.show(.invoice(id))
+              case ("settings", let id): nav.show(.settings(id))
+              case ("ticket", let id): nav.show(.ticket(id))
+              case ("trash", _): nav.show(.trash)
+              default: break
+              }
+            }
+            return
+          }
           #endif
           await session.start()
         }
