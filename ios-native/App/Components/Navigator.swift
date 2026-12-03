@@ -18,11 +18,10 @@ enum Route: Hashable, Codable {
 
 @Observable
 final class Navigator {
+  /* the app on screen; .today is Home */
   var tab: AppSection = .today
-  /* an iPhone's tab bar has no Clients, Reports, Trash or Settings tab:
-     those open on Today's stack there */
-  var compact = true
   var todayPath: [Route] = []
+  var overviewPath: [Route] = []
   var timesheetPath: [Route] = []
   var searchPath: [Route] = []
   var settingsPath: [Route] = []
@@ -43,22 +42,15 @@ final class Navigator {
 
   func reset() {
     tab = .today
-    todayPath = []; timesheetPath = []; searchPath = []; settingsPath = []; reportsPath = []; trashPath = []
+    todayPath = []; overviewPath = []; timesheetPath = []; searchPath = []; settingsPath = []; reportsPath = []; trashPath = []
     project = nil; projectPath = []; client = nil; clientPath = []; invoice = nil; invoicePath = []
     newInvoiceFor = nil; showingAccount = false
   }
 
-  /* Somewhere in the app, from anywhere: the record's own tab, selected. */
+  /* Somewhere in the app, from anywhere: the record's own app, selected.
+     Every app is reachable from Home now, so nothing opens on another's
+     stack. */
   func show(_ route: Route) {
-    if compact {
-      switch route {
-      case .client, .noClient, .clientsList, .reports, .trash:
-        tab = .today; todayPath = [route]; return
-      case .settings:
-        showingAccount = true; return
-      default: break
-      }
-    }
     switch route {
     case .project(let id): tab = .projects; project = id; projectPath = []
     case .client(let id): tab = .clients; client = id; clientPath = []
@@ -78,7 +70,8 @@ final class Navigator {
     let parts = url.pathComponents.filter { $0 != "/" }
     switch (parts.first, parts.dropFirst().first) {
     case ("timesheet", _): tab = .timesheet
-    case ("today", _): tab = .today
+    case ("today", _), ("home", _): tab = .today
+    case ("overview", _): tab = .overview
     case ("project", let id?): show(.project(id))
     case ("client", let id?): show(.client(id))
     case ("invoice", let id?): show(.invoice(id))

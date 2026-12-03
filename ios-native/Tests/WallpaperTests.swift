@@ -22,14 +22,6 @@ struct WallpaperTests {
     for w in WallpaperInfo.all { #expect(w.url != nil, "\(w.file) is not in the app") }
   }
 
-  /* The veil lifts a dark foot and leaves a pale one. */
-  @Test func theVeilFollowsThePicture() {
-    let grass = WallTone(top: 0.43, middle: 0.35, foot: 0.31).veil()
-    let mist = WallTone(top: 0.43, middle: 0.6, foot: 0.74).veil()
-    #expect(grass.foot > 0.3)
-    #expect(mist.foot == 0)
-  }
-
   /* every wallpaper in the bundle can be measured, to values in range */
   @Test func everyWallpaperMeasures() async throws {
     for w in WallpaperInfo.all {

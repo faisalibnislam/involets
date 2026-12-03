@@ -1,70 +1,81 @@
 import SwiftUI
 
-/* Today: the one screen that stands on the wallpaper. Frosted glass cards
- * over it (paperGlass, as frosted as the picture asks):
- * what needs attention, the timer, the figures that matter this week, and
- * today's entries, then Clients, Reports, Trash and Settings as icons: on
- * iPhone the tab bar has no room for them, and on iPad they are the same
- * places as the sidebar's. */
+/* Home (December 2026, the owner's design): the wallpaper as it is, the
+ * desk's white pill bar at the top (the space switcher, Search and your
+ * face), the date and a greeting standing on the sky, the timer card in
+ * white paper, and every app as a round icon with its name on a small white
+ * pill. No glass and no wash over the picture. The dock below is MainView's.
+ * Overdue invoices show as a count on Invoices; the figures and today's
+ * entries live in Overview. */
 struct TodayView: View {
   @Environment(SessionModel.self) private var session
-  @Environment(TimerModel.self) private var timer
   @Environment(DeskStore.self) private var desk
   @Environment(Navigator.self) private var nav
   @Environment(\.horizontalSizeClass) private var width
 
+  /* the eight apps, in the desk's home screen order */
+  private let apps: [AppSection] = [.overview, .timesheet, .projects, .clients, .invoices, .reports, .trash, .settings]
+
   var body: some View {
+    let wide = width == .regular
     ScrollView {
-      VStack(alignment: .leading, spacing: 16) {
-        Text(greeting)
-          .font(.title3.weight(.medium))
-          .foregroundStyle(.primary)
-          .onWallpaper()
-          .padding(.horizontal, 4)
+      VStack(alignment: .leading, spacing: 0) {
+        pillBar
+          .padding(.bottom, 28)
 
-        notices
-
-        if width == .regular {
-          /* side by side, the same height */
-          HStack(alignment: .top, spacing: 16) {
-            TimerCard(fill: true).frame(maxWidth: .infinity)
-            figures.frame(maxWidth: .infinity)
-          }
-          .fixedSize(horizontal: false, vertical: true)
-        } else {
-          TimerCard()
-          figures
+        VStack(alignment: .leading, spacing: 2) {
+          Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
+            .font(.subheadline.weight(.medium))
+          Text(greeting)
+            .font(.system(size: wide ? 38 : 32, weight: .medium))
+            .lineLimit(2).minimumScaleFactor(0.7)
         }
+        .foregroundStyle(.primary)
+        .onWallpaper()
+        .padding(.horizontal, 10)
+        .padding(.bottom, 18)
 
-        todayEntries
+        TimerCard()
+          .padding(.bottom, 26)
 
-        shortcuts
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: wide ? 8 : 4), spacing: 18) {
+          ForEach(apps) { s in icon(s) }
+        }
       }
       .padding(.horizontal, 16)
+      .padding(.top, 8)
       .padding(.bottom, 24)
-      .frame(maxWidth: 980)
+      .frame(maxWidth: wide ? 760 : .infinity)
       .frame(maxWidth: .infinity)
     }
+    .scrollBounceBehavior(.basedOnSize)
     .background { WallpaperBackground() }
-    .navigationTitle("Today")
-    .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-    .toolbar {
-      if !timer.snapshot.teams.isEmpty {
-        ToolbarItem(placement: .topBarLeading) { SpaceMenu() }
-      }
-      /* the face on its own, as on the system's own home screens, not in
-         a glass circle */
-      ToolbarItem(placement: .topBarTrailing) {
-        Button { nav.showingAccount = true } label: {
-          AvatarView(who: session.who, size: 34)
-            .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Account and settings")
-      }
-      .sharedBackgroundVisibility(.hidden)
-    }
+    .toolbar(.hidden, for: .navigationBar)
     .refreshable { await session.refresh() }
+  }
+
+  /* the desk's phone bar: one white pill, space on the left, Search and
+     the account on the right */
+  private var pillBar: some View {
+    HStack(spacing: 14) {
+      SpaceMenu()
+      Spacer(minLength: 8)
+      Button { nav.tab = .search } label: {
+        Image(systemName: "magnifyingglass")
+          .font(.body.weight(.medium))
+          .frame(width: 36, height: 36)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Search")
+      Button { nav.showingAccount = true } label: {
+        AvatarView(who: session.who, size: 38)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Account and settings")
+    }
+    .padding(.leading, 20).padding(.trailing, 8).padding(.vertical, 8)
+    .paperCard(32)
   }
 
   private var greeting: String {
@@ -74,109 +85,34 @@ struct TodayView: View {
     return part
   }
 
-  @ViewBuilder private var notices: some View {
-    if desk.readOnly {
-      Notice(symbol: "lock.fill", text: "This company's plan has ended, so its space is read-only until its owner renews it.")
-    }
-    if !desk.overdue.isEmpty {
-      Button { nav.tab = .invoices } label: {
-        Notice(symbol: "exclamationmark.triangle.fill",
-               text: desk.overdue.count == 1 ? "1 invoice is overdue" : "\(desk.overdue.count) invoices are overdue",
-               tone: Brand.redSurface)
-      }
-      .buttonStyle(.plain)
-    }
-    if !desk.waitingDrafts.isEmpty {
-      Button { nav.tab = .invoices } label: {
-        Notice(symbol: "repeat",
-               text: desk.waitingDrafts.count == 1 ? "1 recurring draft is ready to send" : "\(desk.waitingDrafts.count) recurring drafts are ready to send",
-               tone: Brand.blueSurface)
-      }
-      .buttonStyle(.plain)
-    }
-  }
-
-  private var figures: some View {
-    Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-      GridRow {
-        Figure(label: "Unbilled", value: desk.money(desk.unbilledTotal))
-        Figure(label: "Outstanding", value: desk.money(desk.outstanding))
-      }
-      GridRow {
-        Figure(label: "Overdue", value: desk.money(desk.overdue.reduce(0) { $0 + $1.total }),
-               tone: desk.overdue.isEmpty ? nil : Brand.red)
-        Figure(label: "Paid this month", value: desk.money(paidThisMonth))
-      }
-    }
-    .frame(maxHeight: .infinity, alignment: .top)
-    .padding(20)
-    .paperGlass(interactive: true)
-    .onTapGesture { nav.show(.reports) }
-    .accessibilityAddTraits(.isButton)
-    .accessibilityHint("Opens Reports")
-  }
-
-  private var paidThisMonth: Double {
-    let cal = Calendar.current
-    return desk.openInvoices.filter { inv in
-      guard inv.status == "paid", let ms = inv.paidAt else { return false }
-      return cal.isDate(Date(timeIntervalSince1970: ms / 1000), equalTo: Date(), toGranularity: .month)
-    }.reduce(0) { $0 + $1.total }
-  }
-
-  @ViewBuilder private var todayEntries: some View {
-    let rows = timer.snapshot.entries.filter { $0.day == timer.today }.reversed()
-    if !rows.isEmpty {
-      VStack(alignment: .leading, spacing: 0) {
-        Text("Today's time").font(.headline).padding(.bottom, 8)
-        ForEach(Array(rows)) { e in
-          Button { timer.sheet = timer.draft(for: e) } label: {
-            EntryLine(entry: e)
+  private func icon(_ s: AppSection) -> some View {
+    Button { nav.tab = s } label: {
+      VStack(spacing: 8) {
+        RoundIcon(section: s, size: 64)
+          .overlay(alignment: .topTrailing) {
+            if s == .invoices, !desk.overdue.isEmpty {
+              Text("\(desk.overdue.count)")
+                .font(.caption2.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(.white)
+                .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
+                .background(Brand.red, in: Capsule())
+                .offset(x: 4, y: -2)
+            }
           }
-          .buttonStyle(.plain)
-          if e.id != rows.last?.id { Divider() }
-        }
-      }
-      .padding(20)
-      .paperGlass()
-    }
-  }
-
-  /* Clients, Reports, Trash and Settings as the desk's own icons standing
-     on the wallpaper, labelled underneath, the way a home screen shows
-     apps: no glass around them (glass is for controls, and four panes of it
-     under the cards were glass on glass). */
-  private var shortcuts: some View {
-    let wide = width == .regular
-    return HStack(alignment: .top, spacing: wide ? 28 : 0) {
-      /* on iPad each is a tab of its own in the sidebar; on iPhone they open
-         here, over Today */
-      shortcut(.clients) { wide ? (nav.tab = .clients) : nav.todayPath.append(.clientsList) }
-      shortcut(.reports) { wide ? (nav.tab = .reports) : nav.todayPath.append(.reports) }
-      shortcut(.trash) { wide ? (nav.tab = .trash) : nav.todayPath.append(.trash) }
-      shortcut(.settings) { wide ? (nav.tab = .settings) : (nav.showingAccount = true) }
-      if wide { Spacer(minLength: 0) }
-    }
-    .padding(.top, 8)
-    .padding(.horizontal, wide ? 8 : 0)
-  }
-
-  private func shortcut(_ s: AppSection, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      VStack(spacing: 7) {
-        AppTile(section: s, size: 60)
-          .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
-        Text(s.title)
+          .shadow(color: .black.opacity(0.14), radius: 6, y: 3)
+        Text(s == .settings ? "Account" : s.title)
           .font(.footnote.weight(.medium))
           .foregroundStyle(.primary)
           .lineLimit(1).minimumScaleFactor(0.8)
-          .onWallpaper()
+          .padding(.horizontal, 9).padding(.vertical, 3)
+          .background(Color.white, in: Capsule())
       }
-      .frame(maxWidth: width == .regular ? 84 : .infinity)
+      .frame(maxWidth: .infinity)
       .contentShape(.rect)
     }
     .buttonStyle(IconPress())
-    .accessibilityLabel(s.title)
+    .accessibilityLabel(s == .invoices && !desk.overdue.isEmpty
+      ? "Invoices, \(desk.overdue.count) overdue" : (s == .settings ? "Account" : s.title))
   }
 }
 

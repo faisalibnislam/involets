@@ -117,7 +117,7 @@ private struct InvoicesList: View {
       }
     }
     .navigationTitle(filter == .all ? "Invoices" : filter.title)
-    .searchable(text: $query, prompt: "Numbers, clients or projects")
+    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Numbers, clients or projects")
     .refreshable { await session.refresh() }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

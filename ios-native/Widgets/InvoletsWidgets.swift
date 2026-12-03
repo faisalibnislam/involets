@@ -63,7 +63,8 @@ struct TimerWidget: Widget {
     StaticConfiguration(kind: "app.involets.timer", provider: TimerProvider()) { entry in
       TimerWidgetView(entry: entry)
         .modifier(LightOnHomeScreen())
-        .containerBackground(for: .widget) { Brand.blueSurface }
+        /* white paper, as the app's timer card (December 2026) */
+        .containerBackground(for: .widget) { Color.white }
         .widgetURL(URL(string: "involets://open/timesheet"))
     }
     .configurationDisplayName("Timer")
