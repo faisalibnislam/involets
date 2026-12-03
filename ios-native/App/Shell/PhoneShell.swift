@@ -281,23 +281,12 @@ struct PhoneAppFrame: View {
           RouteScreen(route: route).toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: barHeight) }
         }
-        /* inside the stack, on each page: an inset on the stack itself
-           reached its scroll views only after their first layout, so a
-           page opened from a link started under the bar */
-        .safeAreaInset(edge: .top, spacing: 0) { AppBar(app: app).padding(.bottom, 12) }
     }
     .overlay(alignment: .top) {
       AppBar(app: app).padding(.bottom, 12)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
     }
     .background(P.page.ignoresSafeArea())
-  }
-}
-
-/* the room the bar takes: 8 above it, 56 of bar, 12 under it */
-private struct UnderBar: ViewModifier {
-  func body(content: Content) -> some View {
-    content.safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 76) }
   }
 }
 

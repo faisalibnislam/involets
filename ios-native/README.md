@@ -1,5 +1,7 @@
 # Involets for iPhone and iPad (native)
 
+> **December 2026: the UI is now the web app in SwiftUI.** See `PLAN-web-rebuild.md` and CLAUDE.md for the design system, the rules (no Liquid Glass, no system-drawn controls) and the debug sample mode (`IV_SAMPLE=1`, `IV_OPEN=<app>`, `IV_PUSH=<route>`). Parts of this README below describe the earlier native UI.
+
 A from-scratch rebuild of the iPhone and iPad app, started on 2026-11-23 because
 the earlier one (`ios/`) did not feel like a native app. Inside each app everything
 is the system's own: navigation, lists, forms, menus, swipe actions, sheets,

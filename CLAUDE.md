@@ -289,19 +289,19 @@ Uploads to TestFlight are asked for every time.
 On 2026-11-23 the owner asked for the iPhone and iPad app, the Android app and the Mac app to be rebuilt
 from scratch as fully native apps, beside the old ones, so they can go back:
 
-- **`ios-native/`**: the iPhone and iPad app, drawn by the system inside each app (navigation, lists, forms,
-  menus, sheets, search, SF Symbols; light only since December 2026, `UIUserInterfaceStyle` `Light`), with Involets'
-  colours, tiles and wallpapers. **Its frame is the desk's, not the system's** (December 2026, the owner's
-  design): no tab bar or sidebar and no Liquid Glass on Home. Home (`TodayView`) is the wallpaper with no wash
-  over it, a white pill bar (space switcher, Search, account), the date and greeting, the white timer card and the
-  eight apps as round icons (`RoundIcon`) on white label pills. On iPad every screen has the desk's white dock
-  (`Dock` in `MainView.swift`: Home, Timesheet, Projects, Invoices); on iPhone there is no dock and each app's first
-  screen has Home at its top left (`.homeButton()`). Inside apps while the timer runs, a white `TimerPill` sits at
-  the bottom. White surfaces use `.paperCard()`. Search fields sit at the top (`.navigationBarDrawer`), since the
-  dock covers the bottom. Overview (`OverviewView`) holds the figures and today's entries; the home screen
-  widget is white paper too. The "no system glass" rule above is `ios/`'s and does not apply here. The
-  data layer (`DeskStore`, `DeskSync`, the client, the PDF) is the old app's, so the sync rules above hold
-  for both. Same bundle IDs, App Group and keychain group as `ios/`. `ios-native/README.md` has the rest.
+- **`ios-native/`**: the iPhone and iPad app, rebuilt in December 2026 as **the web app in SwiftUI**, screen for
+  screen (`ios-native/PLAN-web-rebuild.md`): the phone layout on iPhone (the white pill bar, Home with the compact
+  timer, the app grid, Today and Unbilled; each app full screen under the bar with Back/Home and the timer pill) and
+  the desk on iPad (the hanging menu bar, the dock, a snug window with workspace tabs below 1014 pt, floating windows
+  and the widget columns above). Its own design system mirrors `skin.css` (`App/Design`: `P`, `Typo`, `Radius`,
+  `Icon` with the desk's Lucide SVGs; `App/Controls`: buttons, fields, segmented, toggles, pickers and the `Overlay`
+  for menus, bottom sheets, confirmations and toasts). **No Liquid Glass and no system-drawn controls**: never
+  `Menu`, `Picker`, `Toggle`, `DatePicker` (outside `DateField`), `.alert`, `.sheet`, `List`/`Form`, `.searchable`,
+  `TabView`, toolbars or `.glassEffect`, because iOS 26/27 draw them in glass. Screens adapt through the `phone`
+  environment value, as the web's do through `usePhone()`. A debug-only sample mode (`IV_SAMPLE=1`, `IV_OPEN`,
+  `IV_PUSH`, `IV_FORCE_WIDTH`) shows every screen in the simulator without an account. The data layer (`DeskStore`,
+  `DeskSync`, the client, the PDF) is the old app's, so the sync rules above hold for both. Same bundle IDs, App Group
+  and keychain group as `ios/`. `ios-native/README.md` has the rest.
 - **`android-native/`** and **`macos-native/`**: built in their own sessions; each has its own README.
 
 **Since 1.16.08 (24 November 2026) the native apps are the ones that ship.** TestFlight gets `ios-native/`
