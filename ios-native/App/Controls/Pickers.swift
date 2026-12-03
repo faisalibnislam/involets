@@ -56,7 +56,7 @@ struct DateField: View {
       } label: {
         HStack(spacing: 9) {
           Icon("calendar", size: 16).foregroundStyle(P.muted)
-          Text(date, format: .dateTime.day().month(.abbreviated).year()).font(Typo.input).foregroundStyle(P.ink)
+          Text(Clock.long(Clock.localFormatter.string(from: date))).font(Typo.input).foregroundStyle(P.ink)
           Spacer(minLength: 6)
         }
         .padding(.horizontal, 14)
