@@ -29,10 +29,11 @@ either replaces the other in TestFlight.
 | Search | From the magnifier in Home's pill bar: projects, clients, invoices and time |
 | Settings | Profile (name, photo), Sign-in and security (password, where you are signed in), the space's details, invoicing (numbering, terms, currency, tax, footer) and payment, Wallpaper, Notifications (reminders on the device, the recurring email), links to the desk for Branding, Companies, Plan, People and Support, Sign out, and Delete your account last |
 
-Every screen has the dock (Home, Timesheet, Projects, Invoices); the other apps
-open from Home. On iPad Projects, Clients and Invoices show list beside detail.
+On iPad every screen has the dock (Home, Timesheet, Projects, Invoices). On iPhone
+there is no dock: every app opens from Home, and each app's first screen has Home at
+its top left. On iPad Projects, Clients and Invoices show list beside detail.
 
-Inside an app, while the timer runs, a white pill above the dock shows it with Stop.
+Inside an app, while the timer runs, a white pill at the bottom shows it with Stop.
 Outside the app: home screen and lock screen widgets, the Live Activity and Dynamic
 Island with Stop, a Control Center control (also for the Action button), Siri and
 Shortcuts (Start timer on a project, Stop, Time today), and Spotlight for projects,

@@ -3,15 +3,17 @@ import SwiftUI
 /* The app's frame (December 2026, the owner's design): no system tab bar or
  * sidebar, whose Liquid Glass looked out of place beside the desk. Home is
  * the wallpaper with every app's icon; each app opens full screen with the
- * system's own navigation inside it; and the desk's white dock stands at the
- * bottom of every screen, Home included: Home, Timesheet, Projects and
- * Invoices. While the timer runs, a white pill above the dock shows it,
- * except on Home, where the timer card already does. iPad gets the same,
- * wider, with list beside detail where an app has one. */
+ * system's own navigation inside it. On iPad the desk's white dock stands at
+ * the bottom of every screen, Home included: Home, Timesheet, Projects and
+ * Invoices. On iPhone there is no dock (the owner's call, December 2026):
+ * each app's first screen has Home at its top left (homeButton()). While the
+ * timer runs, a white pill at the bottom shows it, except on Home, where the
+ * timer card already does. */
 struct MainView: View {
   @Environment(Navigator.self) private var nav
   @Environment(DeskStore.self) private var desk
   @Environment(TimerModel.self) private var timer
+  @Environment(\.horizontalSizeClass) private var width
 
   var body: some View {
     @Bindable var nav = nav
@@ -19,15 +21,15 @@ struct MainView: View {
     ZStack {
       switch nav.tab {
       case .today: NavigationStack(path: $nav.todayPath) { TodayView().routes() }
-      case .overview: NavigationStack(path: $nav.overviewPath) { OverviewView().routes() }
-      case .timesheet: NavigationStack(path: $nav.timesheetPath) { TimesheetView().routes() }
+      case .overview: NavigationStack(path: $nav.overviewPath) { OverviewView().homeButton().routes() }
+      case .timesheet: NavigationStack(path: $nav.timesheetPath) { TimesheetView().homeButton().routes() }
       case .projects: ProjectsSplit()
       case .clients: ClientsSplit()
       case .invoices: InvoicesSplit()
-      case .reports: NavigationStack(path: $nav.reportsPath) { ReportsView().routes() }
-      case .trash: NavigationStack(path: $nav.trashPath) { TrashView().routes() }
-      case .settings: NavigationStack(path: $nav.settingsPath) { SettingsView().routes() }
-      case .search: NavigationStack(path: $nav.searchPath) { SearchView().routes() }
+      case .reports: NavigationStack(path: $nav.reportsPath) { ReportsView().homeButton().routes() }
+      case .trash: NavigationStack(path: $nav.trashPath) { TrashView().homeButton().routes() }
+      case .settings: NavigationStack(path: $nav.settingsPath) { SettingsView().homeButton().routes() }
+      case .search: NavigationStack(path: $nav.searchPath) { SearchView().homeButton().routes() }
       }
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -35,7 +37,7 @@ struct MainView: View {
         if timer.isRunning && nav.tab != .today {
           TimerPill().transition(.move(edge: .bottom).combined(with: .opacity))
         }
-        Dock()
+        if width == .regular { Dock() }
       }
       .frame(maxWidth: 560)
       .padding(.horizontal, 12)
@@ -105,4 +107,28 @@ private struct Dock: View {
     .padding(.horizontal, 6).padding(.top, 9).padding(.bottom, 7)
     .paperCard(18)
   }
+}
+
+/* On iPhone, where there is no dock: Home at the top left of each app's
+   first screen, the way back to the icons. iPad has the dock instead. */
+private struct HomeButton: ViewModifier {
+  @Environment(Navigator.self) private var nav
+  @Environment(\.horizontalSizeClass) private var width
+
+  func body(content: Content) -> some View {
+    content.toolbar {
+      if width != .regular {
+        ToolbarItem(placement: .topBarLeading) {
+          Button { nav.tab = .today } label: {
+            Label("Home", systemImage: "chevron.backward")
+          }
+          .accessibilityLabel("Home")
+        }
+      }
+    }
+  }
+}
+
+extension View {
+  func homeButton() -> some View { modifier(HomeButton()) }
 }
