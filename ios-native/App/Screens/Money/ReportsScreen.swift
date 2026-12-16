@@ -59,8 +59,8 @@ struct ReportsScreen: View {
       }
       if let member {
         let me = member == desk.me?.id
-        Text((me ? "Your" : desk.memberName + "\u{2019}s") + " time only. Billed and unbilled are the value of " + (me ? "your" : "their")
-             + " hourly time; invoices and fixed prices belong to the team and are left out.")
+        Text((me ? "Your" : desk.memberName + "\u{2019}s") + " time only. Billed and unbilled show the value of " + (me ? "your" : "their")
+             + " hourly time. Invoices and fixed prices belong to the company, so they're left out.")
           .font(Typo.supporting).foregroundStyle(P.muted)
       }
       if range == "Custom" {
@@ -73,7 +73,7 @@ struct ReportsScreen: View {
 
       if desk.liveProjects.isEmpty && invoices.isEmpty {
         EmptyState(icon: "chart-no-axes-column", title: "Nothing to report yet",
-                   text: "Reports read your time and your invoices. Track an hour and the figures start here.")
+                   text: "Reports are built from your time and invoices. Track some time and the figures appear here.")
       } else {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: phone ? 2 : 4), spacing: 14) {
           FigureCard(label: "Billed", value: Money.text(billed, cur), caption: range == "Custom" ? "\(days) days" : range, icon: "receipt-text")
@@ -329,7 +329,7 @@ struct ReportsScreen: View {
       try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
       ShareFile.present(url)
     } catch {
-      overlay.say("The report could not be saved", icon: "circle-x")
+      overlay.say("We couldn't save the report", icon: "circle-x")
     }
   }
 }

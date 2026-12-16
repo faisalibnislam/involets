@@ -377,7 +377,7 @@ function Gallery({ app, ctx, dataFor }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
         <IconButton icon="chevron-left" label="Previous screenshot" variant="ghost" size="sm" onClick={() => { setI(0); if (railRef.current) railRef.current.scrollLeft = 0; }} />
         <IconButton icon="chevron-right" label="Next screenshot" variant="ghost" size="sm" onClick={() => { setI(1); if (railRef.current) railRef.current.scrollLeft = railRef.current.scrollWidth; }} />
-        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>Live preview of the actual app</span>
+        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>A live preview of the app</span>
       </div>
     </div>
   );
@@ -569,7 +569,7 @@ function Home({ stateOf, ctx, onOpenDetails, onInstall, onOpen, onUninstall, ins
         {installing ? <InstallingCard app={window.IVADD.byId(installing.id)} pct={installing.pct} message={installing.message} mode={installing.mode} failed={installing.phase === 'failed'} onRetry={onRetry} onDismiss={onDismissFailure} /> : null}
         <Shelf title={cat === 'all' ? 'All apps' : 'Installed'} sub={cat === 'all' ? 'Everything in the store, A to Z' : (list.length ? list.length + ' on this desk' : undefined)}>
           {list.length === 0 ? (
-            <EmptyState icon="package-open" tint="cream" title="Nothing here yet" description="Your software shelf is waiting for something new. Install an app and it appears in your App Drawer." action={<Button variant="secondary" onClick={() => setCat('home')}>Browse the store</Button>} />
+            <EmptyState icon="package-open" tint="cream" title="Nothing here yet" description="You haven't installed any apps yet. Install one and it appears in your App Drawer." action={<Button variant="secondary" onClick={() => setCat('home')}>Browse the store</Button>} />
           ) : (
             <AppGrid onUpdate={onUpdate} onRetry={onRetry} list={list} stateOf={stateOf} onOpenDetails={onOpenDetails} onInstall={onInstall} onOpen={onOpen} onUpdate={onUpdate} onRetry={onRetry} />
           )}
@@ -584,7 +584,7 @@ function Home({ stateOf, ctx, onOpenDetails, onInstall, onOpen, onUninstall, ins
         {installing ? <InstallingCard app={window.IVADD.byId(installing.id)} pct={installing.pct} message={installing.message} mode={installing.mode} failed={installing.phase === 'failed'} onRetry={onRetry} onDismiss={onDismissFailure} /> : null}
         <Shelf title={cat} sub={inCat.length + (inCat.length === 1 ? ' app' : ' apps')}>
           {inCat.length === 0 ? (
-            <EmptyState icon={(META[cat] || {}).icon || 'circle'} tint={(META[cat] || {}).tint || 'cream'} title="Nothing here yet" description="Your software shelf is waiting for something new. More apps arrive in this category soon." action={<Button variant="secondary" onClick={() => setCat('all')}>Browse everything</Button>} />
+            <EmptyState icon={(META[cat] || {}).icon || 'circle'} tint={(META[cat] || {}).tint || 'cream'} title="Nothing here yet" description="There are no apps in this category yet. More are on the way." action={<Button variant="secondary" onClick={() => setCat('all')}>Browse everything</Button>} />
           ) : (
             <AppGrid onUpdate={onUpdate} onRetry={onRetry} list={inCat} stateOf={stateOf} onOpenDetails={onOpenDetails} onInstall={onInstall} onOpen={onOpen} onUpdate={onUpdate} onRetry={onRetry} />
           )}
@@ -752,7 +752,7 @@ function AppStoreScreen({ view, onView, stateOf, ctx, dataFor, onInstall, onOpen
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 36px', flex: '0 0 auto', background: 'var(--paper-butter)', color: 'var(--ink-butter)', borderBottom: '1px solid var(--edge-butter)' }}>
           <Icon name="cloud-off" size={16} />
           <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', textWrap: 'pretty' }}>
-            You are offline. You can browse the store and open what you have already installed; installing needs a connection.
+            You're offline. You can browse the store and open the apps you already have, but installing needs a connection.
           </span>
         </div>
       ) : null}

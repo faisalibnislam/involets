@@ -108,7 +108,7 @@ struct ProjectsScreen: View {
     } else if status != .active {
       if status == .deleted {
         Notice(tone: .warning, title: "Deleted projects",
-               text: "Their time entries stay on file for 30 days, then everything goes. Restore one to put it back exactly as it was.")
+               text: "We keep their time entries for 30 days, then delete everything. Restore a project to put it back as it was.")
       }
       RowCard(items: shown) { p in shelfRow(p) }
     } else if layout == "Table" {
@@ -199,7 +199,7 @@ struct ProjectsScreen: View {
       EmptyState(icon: "archive", title: "Nothing archived",
                  text: "Archiving keeps a finished project\u{2019}s time and invoices without it cluttering the list.")
     } else if status == .deleted {
-      EmptyState(icon: "trash-2", title: "Nothing deleted", text: "Deleted projects wait here for 30 days before they go for good.")
+      EmptyState(icon: "trash-2", title: "Nothing deleted", text: "We keep deleted projects here for 30 days, then delete them for good.")
     } else if all.isEmpty && desk.scoped && !desk.projects.isEmpty {
       WorkMemberEmpty(what: "projects", icon: "folder")
     } else if all.isEmpty {

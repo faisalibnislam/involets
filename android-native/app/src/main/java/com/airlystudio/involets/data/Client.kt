@@ -46,7 +46,7 @@ object Client {
   /* phone, tablet or desktop, as the device list shows it (set by the app) */
   @Volatile var deviceKind = "phone"
 
-  const val UNREACHABLE = "Involets could not be reached. Check your connection and try again."
+  const val UNREACHABLE = "Can't reach Involets. Check your connection and try again."
 
   // MARK: HTTP
 
@@ -157,7 +157,7 @@ object Client {
     val cfg = parseJson(reply.text).obj
     val convexUrl = cfg?.strOrNull("convexUrl")
     if (cfg?.flag("configured") != true || convexUrl == null) {
-      throw ApiError(503, "Signing in is not available just now. Try again in a few minutes.")
+      throw ApiError(503, "We can't sign you in right now. Try again in a few minutes.")
     }
     return SiteConfig(convexUrl, cfg.flag("google"), cfg.flag("phones", true))
   }
@@ -180,10 +180,10 @@ object Client {
       convex(convexUrl, "action", "auth:signIn", jobj("provider" to jstr("password"),
         "params" to jobj("email" to jstr(address), "password" to jstr(password), "flow" to jstr("signIn"))))
     } catch (e: ApiError) {
-      return SignInResult.Failed(if (e.status == null) UNREACHABLE else "That email and password do not match an account.")
+      return SignInResult.Failed(if (e.status == null) UNREACHABLE else "That email and password don't match an account.")
     }
     if (!adopt(value, convexUrl, address)) {
-      return SignInResult.Failed("Confirm your email address first: we have sent you a code. Then sign in again.")
+      return SignInResult.Failed("Confirm your email address first. We've sent you a code. Then sign in again.")
     }
     return gate()
   }
@@ -197,7 +197,7 @@ object Client {
     val redirect = value.obj?.strOrNull("redirect")
     val verifier = value.obj?.strOrNull("verifier")
     if (redirect == null || verifier == null) {
-      throw ApiError(null, "Google sign-in is not available right now. Use your email and password instead.")
+      throw ApiError(null, "Google sign-in isn't available right now. Use your email and password instead.")
     }
     Vault.googleVerifier = verifier
     Vault.googleConvex = convexUrl
@@ -208,13 +208,13 @@ object Client {
   suspend fun googleFinish(code: String): SignInResult {
     val verifier = Vault.googleVerifier
     val convexUrl = Vault.googleConvex
-    if (verifier == null || convexUrl == null) return SignInResult.Failed("Signing in with Google did not finish. Try again.")
+    if (verifier == null || convexUrl == null) return SignInResult.Failed("Signing in with Google didn't finish. Try again.")
     Vault.googleVerifier = null
     try {
       val value = convex(convexUrl, "action", "auth:signIn", jobj("params" to jobj("code" to jstr(code)), "verifier" to jstr(verifier)))
-      if (!adopt(value, convexUrl, null)) return SignInResult.Failed("Signing in with Google did not finish. Try again.")
+      if (!adopt(value, convexUrl, null)) return SignInResult.Failed("Signing in with Google didn't finish. Try again.")
     } catch (e: ApiError) {
-      return SignInResult.Failed(if (e.status == null) UNREACHABLE else "Signing in with Google did not work. Try again.")
+      return SignInResult.Failed(if (e.status == null) UNREACHABLE else "Signing in with Google didn't work. Try again.")
     }
     return gate()
   }
@@ -228,9 +228,9 @@ object Client {
     try {
       val value = convex(convexUrl, "action", "auth:signIn", jobj("provider" to jstr("google-id"),
         "params" to jobj("idToken" to jstr(idToken), "nonce" to jstr(nonce))))
-      if (!adopt(value, convexUrl, null)) return SignInResult.Failed("Signing in with Google did not finish. Try again.")
+      if (!adopt(value, convexUrl, null)) return SignInResult.Failed("Signing in with Google didn't finish. Try again.")
     } catch (e: ApiError) {
-      return SignInResult.Failed(if (e.status == null) UNREACHABLE else "Signing in with Google did not work. Try again.")
+      return SignInResult.Failed(if (e.status == null) UNREACHABLE else "Signing in with Google didn't work. Try again.")
     }
     return gate()
   }
@@ -273,12 +273,12 @@ object Client {
     val s = session() ?: return "Sign in again."
     try {
       val r = convex(s.convexUrl, "mutation", "twofa:verify", jobj("code" to jstr(code.replace(" ", ""))), s.accessToken)
-      if (r is JsonObject && !r.flag("ok", true)) return r.strOrNull("error") ?: "That code is not right. Codes change every thirty seconds."
+      if (r is JsonObject && !r.flag("ok", true)) return r.strOrNull("error") ?: "That code isn't right. Codes change every 30 seconds."
     } catch (e: ApiError) {
       return if (e.status == null) UNREACHABLE else e.message
     }
     val g = register()
-    if (g != null && g.needs2fa) return "That did not go through. Try the next code."
+    if (g != null && g.needs2fa) return "That didn't go through. Try the next code."
     return null
   }
 
@@ -358,7 +358,7 @@ object Client {
       api(path)
     }
     val now = System.currentTimeMillis()
-    val snap = Snapshot.parse(text, now) ?: throw ApiError(500, "That answer would not read.")
+    val snap = Snapshot.parse(text, now) ?: throw ApiError(500, "We couldn't read the response. Try again.")
     if (week == null) {
       Vault.snapshotData = text
       Vault.snapshotAt = now

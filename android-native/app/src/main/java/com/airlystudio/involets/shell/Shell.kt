@@ -320,7 +320,7 @@ private fun entry(key: Screen): NavEntry<Screen> {
 private fun Placeholder(key: Screen) {
   val p = paper
   val (icon, text) = when (key) {
-    Screen.Top.Projects -> R.drawable.ic_folder to "Pick a project to see its time, its invoices and its money."
+    Screen.Top.Projects -> R.drawable.ic_folder to "Pick a project to see its time, invoices and money."
     Screen.Top.Clients -> R.drawable.ic_users to "Pick a client to see their projects and invoices."
     Screen.Top.Invoices -> R.drawable.ic_receipt_text to "Pick an invoice to see it, mark it sent or paid, or share its PDF."
     else -> R.drawable.ic_settings to "Pick a section to change it."

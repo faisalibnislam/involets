@@ -266,11 +266,11 @@ const CORE_LINES = {
   "invoices": "Drafts, sent, paid",
   "reports": "Where the money came from",
   "settings": "Your business and this desk",
-  "brand": "Logo, colours and type",
-  "wallpaper": "The desk behind it all",
+  "brand": "Logo, colors and type",
+  "wallpaper": "The picture behind your desk",
   "appstore": "Add more to the desk",
   "widgets": "Choose what sits on your desk",
-  "support": "Write in, and read the replies"
+  "support": "Write to us and read our replies"
 };
 
 /* Apps that belong to Involets rather than to the freelancer. The staff
@@ -619,9 +619,9 @@ function RecurringFields({ draft, setDraft }) {
       <p style={{ margin: 0, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--accent-surface)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)', textWrap: 'pretty' }}>
         {ready
           ? ((draft.start < (IV.isoForDay ? IV.isoForDay('today') : draft.start)
-              ? 'The draft for the period you are in now is made when you save; the periods before it are offered on the project page. After that, '
+              ? 'We draft the invoice for the current period when you save, and offer the earlier periods on the project page. After that, '
               : 'The first draft is dated ' + when + ', then ') + (draft.every === 'week' ? 'every week' : draft.every === 'days' ? 'every ' + (parseInt(draft.days, 10) || 30) + ' days' : 'every month') + '. Each one waits in Invoices as a draft for you to review and send. Recurring projects do not track time.')
-          : 'Give it an amount and a first date, and every invoice it makes will wait in Invoices as a draft for you to review and send.'}
+          : 'Give it an amount and a first date. Each invoice it makes waits in Invoices as a draft for you to review and send.'}
       </p>
     </div>
   );
@@ -832,7 +832,7 @@ function Desk(props) {
     open('settings');
     setToast(back === 'welcome'
       ? { tone: 'success', message: 'Payment received. Your Company plan switches on in a moment.' }
-      : { tone: 'neutral', message: 'Checkout cancelled. Nothing was charged.' });
+      : { tone: 'neutral', message: 'Checkout canceled. We didn\u2019t charge you.' });
   }, []);
   /* A recurring project's schedule lives in the draft beside the project's
      own facts: how much, how often, from when, until when, the terms and the
@@ -870,11 +870,11 @@ function Desk(props) {
     setToast({ tone: 'neutral', message: existed ? 'Saving the schedule…' : 'Setting up ' + (pr.name || 'the project') + '…' });
     R.save(pr.id, spec).then((r) => {
       if (r && r.drafted) {
-        setToast({ tone: 'success', message: r.drafted + ' is drafted for this period. Review it, then send it.', actionLabel: 'Open', onAction: () => openInvoiceSoon(r.drafted) });
+        setToast({ tone: 'success', message: r.drafted + ' is drafted for this period. Review it before you send it.', actionLabel: 'Open', onAction: () => openInvoiceSoon(r.drafted) });
       } else {
         setToast({ tone: 'success', message: existed ? 'Schedule saved' : (pr.name || 'Project') + ' created. Its first invoice is drafted on ' + (IV.shortDate ? IV.shortDate(d.start) : d.start) + '.' });
       }
-    }, (e) => setToast({ tone: 'danger', message: (e && e.message) || 'The schedule could not be saved.' }));
+    }, (e) => setToast({ tone: 'danger', message: (e && e.message) || 'We couldn\u2019t save the schedule. Try again.' }));
   };
   /* A draft the server just made reaches this desk a moment later. */
   const openInvoiceSoon = (id, tries) => {
@@ -1366,13 +1366,13 @@ function Desk(props) {
        of the way — the work is local either way. */
     const up = () => {
       setOnline((was) => {
-        if (was === false) setToast({ tone: 'success', icon: 'wifi', message: 'You are back online and everything is connected again' });
+        if (was === false) setToast({ tone: 'success', icon: 'wifi', message: 'You\u2019re back online' });
         return true;
       });
     };
     const down = () => {
       setOnline((was) => {
-        if (was !== false) setToast({ tone: 'neutral', icon: 'cloud-off', message: 'You are offline, but your workspace is still here' });
+        if (was !== false) setToast({ tone: 'neutral', icon: 'cloud-off', message: 'You\u2019re offline. Your workspace is still here.' });
         return false;
       });
     };
@@ -2340,7 +2340,7 @@ function Desk(props) {
   };
   const deleteProject = (pr) => setConfirm({
     title: 'Delete ' + pr.name + '?',
-    description: 'It moves to the trash with its time entries and invoices, and leaves every figure until you put it back.',
+    description: 'It goes to the trash with its time entries and invoices. Its numbers drop out of every total until you put it back.',
     confirmLabel: 'Delete project',
     cancelLabel: 'Keep it',
     onConfirm: () => {
@@ -2355,7 +2355,7 @@ function Desk(props) {
   });
   const purgeProject = (pr) => setConfirm({
     title: 'Delete ' + pr.name + ' for good?',
-    description: 'Its time entries go with it. This cannot be undone.',
+    description: 'Its time entries go with it. You can\u2019t undo this.',
     confirmLabel: 'Delete for good',
     cancelLabel: 'Keep it',
     tone: 'danger',
@@ -2392,7 +2392,7 @@ function Desk(props) {
   };
   const purgeTrash = (t) => setConfirm({
     title: 'Delete ' + (t.rec.name || t.rec.id) + ' for good?',
-    description: 'This one cannot be undone.',
+    description: 'You can\u2019t undo this.',
     confirmLabel: 'Delete for good',
     cancelLabel: 'Keep it',
     tone: 'danger',
@@ -2406,7 +2406,7 @@ function Desk(props) {
   });
   const emptyTrash = () => setConfirm({
     title: 'Empty the trash?',
-    description: (IV.trash || []).length + ((IV.trash || []).length === 1 ? ' item goes' : ' items go') + ' for good. This cannot be undone.',
+    description: (IV.trash || []).length + ((IV.trash || []).length === 1 ? ' item goes' : ' items go') + ' for good. You can\u2019t undo this.',
     confirmLabel: 'Empty trash',
     cancelLabel: 'Keep it',
     tone: 'danger',
@@ -2507,7 +2507,7 @@ function Desk(props) {
       { id: 'set:invoicing', kind: 'Settings', label: 'Invoicing defaults', meta: 'Numbering, currency, tax, payment', icon: 'file-text', tint: 'cream', action: () => open('settings') },
       { id: 'set:tracking', kind: 'Settings', label: 'Time tracking', meta: 'Billable default, rounding, formats', icon: 'clock', tint: 'cream', action: () => open('settings') },
       { id: 'set:account', kind: 'Settings', label: 'Account and security', meta: 'Password, two-step, devices', icon: 'user', tint: 'cream', action: () => open('settings') },
-      { id: 'set:brand', kind: 'Settings', label: 'Brand and appearance', meta: 'Logo, colours, fonts', icon: 'palette', tint: 'peach', action: () => open('brand') },
+      { id: 'set:brand', kind: 'Settings', label: 'Brand and appearance', meta: 'Logo, colors, fonts', icon: 'palette', tint: 'peach', action: () => open('brand') },
       { id: 'set:wall', kind: 'Settings', label: 'Change wallpaper', meta: 'The picture behind your desk', icon: 'image', tint: 'lavender', action: () => { setSettingsTab('wallpaper'); open('settings'); } },
     ]);
 
@@ -2733,7 +2733,7 @@ function Desk(props) {
     (() => {
       const inv = p.record;
       if (!window.IVPDF) {
-        setToast({ tone: 'danger', message: 'The PDF could not be built' });
+        setToast({ tone: 'danger', message: 'We couldn\u2019t make the PDF' });
         setPrinting(null);
         if (p.done) p.done();
         return;
@@ -2752,7 +2752,7 @@ function Desk(props) {
       }).catch((e) => {
         /* Named, because "something went wrong" on an invoice a client is
            waiting for is not an answer. */
-        setToast({ tone: 'danger', message: 'The PDF could not be built: ' + (e && e.message ? e.message : 'unknown error') });
+        setToast({ tone: 'danger', message: 'We couldn\u2019t make the PDF: ' + (e && e.message ? e.message : 'unknown error') });
       }).then(() => { setPrinting(null); if (p.done) p.done(); });
     })();
   };
@@ -2790,7 +2790,7 @@ function Desk(props) {
     if (!stopping && !IV.projectById(pid)) {
       if (!IV.projects.length) {
         setNewProject(true);
-        setToast({ tone: 'neutral', message: 'Time is tracked against a project. Start one first.' });
+        setToast({ tone: 'neutral', message: 'You track time against a project. Create one first.' });
         return;
       }
       pid = IV.projects[0].id;
@@ -2819,7 +2819,7 @@ function Desk(props) {
 
     const core = [
       { app: 'Time', iconApp: 'time', tint: 'lavender', widgets: [{
-        id: 'timer', core: true, name: 'Timer', about: 'The running clock and what it is on.',
+        id: 'timer', core: true, name: 'Timer', about: 'The running clock and the project it\u2019s on.',
         preview: (
           <P.Preview tint="lavender" title={running ? 'Tracking' : 'Timer'} icon="clock" height={150}>
             <Duration minutes={minutes} size="timer" format="clock" style={{ display: 'block', marginBottom: 10 }} />
@@ -2911,7 +2911,7 @@ function Desk(props) {
   };
   const deletePayMethod = (m) => setConfirm({
     title: 'Delete ' + window.IVPAY.titleOf(m) + '?',
-    description: 'Invoices you have already made keep the details they were made with. Only future invoices are affected.',
+    description: 'Invoices you\u2019ve already made keep these details. Only new invoices change.',
     confirmLabel: 'Delete',
     cancelLabel: 'Keep it',
     onConfirm: () => {
@@ -3034,8 +3034,8 @@ function Desk(props) {
   const aboutFor = (w) => {
     const a = APPS[w.app] && APPS[w.app].addon ? window.IVADD.byId(APPS[w.app].addon) : null;
     return a
-      ? { app: w.app, title: a.name, lines: [['Version', a.version], ['Last updated', a.updated], ['Size', a.size], ['Publisher', a.publisher], ['Category', a.category]], icon: a.icon, tint: a.tint, blurb: a.bundled ? a.blurb + ' Included with Involets, so it cannot be uninstalled.' : a.blurb }
-      : { app: w.app, title: (APPS[w.app] || {}).label || 'Involets', lines: [['Version', 'Involets 2.4.0'], ['Part of', 'Involets core'], ['Publisher', 'Involets'], ['Compatibility', 'Desktop and mobile']], icon: (APPS[w.app] || {}).icon || 'circle', tint: (APPS[w.app] || {}).tint || 'cream', blurb: 'A core part of Involets. Core apps cannot be uninstalled.' };
+      ? { app: w.app, title: a.name, lines: [['Version', a.version], ['Last updated', a.updated], ['Size', a.size], ['Publisher', a.publisher], ['Category', a.category]], icon: a.icon, tint: a.tint, blurb: a.bundled ? a.blurb + ' It comes with Involets, so you can\u2019t uninstall it.' : a.blurb }
+      : { app: w.app, title: (APPS[w.app] || {}).label || 'Involets', lines: [['Version', 'Involets ' + (window.IVC.APP_VERSION || '')], ['Part of', 'Involets core'], ['Publisher', 'Involets'], ['Compatibility', 'Desktop and mobile']], icon: (APPS[w.app] || {}).icon || 'circle', tint: (APPS[w.app] || {}).tint || 'cream', blurb: 'Part of Involets itself, so you can\u2019t uninstall it.' };
   };
   /* Which apps have settings of their own, and where those settings live. */
   const SETTINGS_FOR = { dashboard: 'business', time: 'tracking', invoices: 'invoicing', clients: 'business', projects: 'business', reports: 'invoicing', brand: 'brand', wallpaper: 'wallpaper' };
@@ -3200,7 +3200,7 @@ function Desk(props) {
         { id: 'cut', label: 'Cut', icon: 'scissors', disabled: !picked || !editable || field.type === 'password', onSelect: () => { back(); document.execCommand('cut'); } },
         { id: 'copy', label: 'Copy', icon: 'copy', disabled: !picked || field.type === 'password', onSelect: () => { back(); document.execCommand('copy'); } },
         { id: 'paste', label: 'Paste', icon: 'clipboard-paste', disabled: !editable || !(navigator.clipboard && navigator.clipboard.readText), onSelect: () => {
-          navigator.clipboard.readText().then((text) => { back(); document.execCommand('insertText', false, text); }, () => setToast({ tone: 'neutral', message: 'Paste with ⌘V or Ctrl+V: the browser did not allow it from the menu' }));
+          navigator.clipboard.readText().then((text) => { back(); document.execCommand('insertText', false, text); }, () => setToast({ tone: 'neutral', message: 'Your browser blocked pasting from this menu. Use ⌘V or Ctrl+V.' }));
         } },
         { divider: true },
         { id: 'all', label: 'Select all', icon: 'text-select', onSelect: () => { try { field.focus(); if (isInput) field.select(); else document.execCommand('selectAll'); } catch (err) { /* gone */ } } },
@@ -4073,7 +4073,7 @@ function Desk(props) {
         <Modal
           open={newProject}
           title={editing ? 'Edit project' : 'New project'}
-          description={editing ? 'Changing how it bills does not touch invoices already made.' : 'Pick how it bills. You can change this later.'}
+          description={editing ? 'Changing how it bills leaves the invoices you\u2019ve made as they are.' : 'Pick how it bills. You can change this later.'}
           onClose={() => { setNewProject(false); setEditing(null); }}
           width={480}
           style={{ zIndex: C.Z.modal }}
@@ -4127,7 +4127,7 @@ function Desk(props) {
                 return { value: c.id, label: c.name, meta: n + (n === 1 ? ' project' : ' projects') };
               })} />
             <div>
-              <span style={{ display: 'block', marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Folder colour</span>
+              <span style={{ display: 'block', marginBottom: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>Folder color</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 7 }}>
                 {folders().map((c) => {
                   const on = C.folderOf(draft.tint || 'sky').id === c.id;
@@ -4197,7 +4197,7 @@ function Desk(props) {
               icon="users"
               tint="sky"
               title="No clients yet"
-              description="Make the first one and it lands on this project."
+              description="Add your first client and it goes on this project."
             />
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', maxHeight: 340, overflowY: 'auto', margin: '0 -4px' }}>
@@ -4234,7 +4234,7 @@ function Desk(props) {
         <Modal
           open={!!clientModal}
           title={clientModal && clientModal.mode === 'edit' ? 'Edit client' : 'New client'}
-          description={clientModal && clientModal.mode === 'edit' ? 'Changes apply to future invoices.' : 'Only the name is required. The rest can wait.'}
+          description={clientModal && clientModal.mode === 'edit' ? 'Changes apply to future invoices.' : 'Only the name is required. You can add the rest later.'}
           onClose={closeClientModal}
           width={520}
           style={{ zIndex: C.Z.modal }}

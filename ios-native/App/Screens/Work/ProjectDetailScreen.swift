@@ -280,8 +280,8 @@ struct ProjectDetailScreen: View {
       Rule().padding(.top, 16)
       FlowRow(spacing: 12) {
         Text(p.model == "recurring"
-             ? "Drafts an invoice for a set amount each period, for you to review and send. It does not track time."
-             : (p.model == "fixed" ? "Tracked hours are for your own profitability here. The invoice follows the project value."
+             ? "Drafts an invoice for a set amount each period, for you to review and send. It doesn't track time."
+             : (p.model == "fixed" ? "Tracked hours are for your own records here. Invoices bill the project value."
                 : "Tracked time becomes billable value at this rate."))
           .font(Typo.supporting).foregroundStyle(P.secondary).fixedSize(horizontal: false, vertical: true)
         if !desk.readOnly {
@@ -359,7 +359,7 @@ struct AssignClientSheet: View {
                   overlay.present { ClientEditor(clientID: nil, forProject: project.id) }
                 }) {
       if desk.activeClients.isEmpty {
-        EmptyState(icon: "users", title: "No clients yet", text: "Make the first one and it lands on this project.")
+        EmptyState(icon: "users", title: "No clients yet", text: "Add one and it's set on this project.")
       } else {
         VStack(spacing: 0) {
           ForEach(Array(desk.activeClients.enumerated()), id: \.element.id) { i, c in

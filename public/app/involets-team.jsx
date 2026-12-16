@@ -240,7 +240,7 @@ function PlanCard({ data, onToast }) {
     db().billing.checkout(interval).then((url) => { window.location.href = url; }, (e) => {
       setBusy(null);
       onToast({ tone: e.code === 'billing-off' ? 'warning' : 'danger', message: e.code === 'billing-off'
-        ? 'Card payments are not open yet. Write to support and we will set your company up.'
+        ? 'We don\u2019t take card payments yet. Write to support and we\u2019ll set up your company.'
         : e.message });
     });
   };
@@ -259,8 +259,8 @@ function PlanCard({ data, onToast }) {
           </div>
           <p style={{ margin: '8px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', maxWidth: 520 }}>
             {paid
-              ? 'Shared company spaces, each for up to ' + MAX + ' people, on top of everything in Personal. One price, however many companies you run.'
-              : 'Everything Involets does, for you on your own, free. The Company plan adds shared company spaces, each with its own details, branding and people, for up to ' + MAX + ' people each.'}
+              ? 'Everything in Personal, plus shared company spaces for up to ' + MAX + ' people each. You pay one price however many companies you run.'
+              : 'Everything Involets does for one person, free. The Company plan adds shared company spaces with their own details, branding and people, up to ' + MAX + ' people in each.'}
           </p>
           {paid && data.status && data.status !== 'active' && data.source === 'stripe' ? (
             <p style={{ ...small, margin: '8px 0 0', color: 'var(--ink-coral)' }}>Stripe reports this subscription as {data.status.replace('_', ' ')}. Update your card in billing to keep your companies open.</p>
@@ -312,7 +312,7 @@ function CreateTeam({ onToast, another }) {
         <div style={{ ...row, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 260px', minWidth: 0 }}>
             <h2 style={h2}>Another company</h2>
-            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>Each company has its own space, details, branding, people and invoice numbering, on the same plan.</p>
+            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>Each company gets its own space, details, branding, people and invoice numbers. One plan covers all of them.</p>
           </div>
           <Button variant="secondary" iconLeft="plus" onClick={() => setOpen(true)}>Create a company</Button>
         </div>
@@ -323,7 +323,7 @@ function CreateTeam({ onToast, another }) {
     <Card padding="lg">
       <h2 style={h2}>{another ? 'Create another company' : 'Create a company'}</h2>
       <p style={{ margin: '6px 0 16px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
-        A company gets its own space: its own clients, projects, time and invoices, its own details and branding on those invoices, and its own people. Your personal space stays as it is.
+        A company has its own space with its own clients, projects, time, invoices and people, and its invoices carry its own details and branding. Your personal space stays as it is.
       </p>
       <div style={{ ...row, alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 260px' }}>
@@ -466,8 +466,8 @@ function DeleteCompany({ team, onToast }) {
           width={460}
           title={'Delete ' + team.name + '?'}
           description={'This deletes ' + team.name + ' and everything in its space: its clients, projects, time, invoices, details and branding.'
-            + (others ? ' ' + (others === 1 ? 'The other person in it loses' : 'The ' + others + ' other people in it lose') + ' access straight away and are told by email.' : '')
-            + ' Your personal space and your other companies are not affected.'}
+            + (others ? ' ' + (others === 1 ? 'The other person in it loses' : 'The ' + others + ' other people in it lose') + ' access straight away, and we email them to say so.' : '')
+            + ' Your personal space and your other companies stay as they are.'}
           onClose={close}
           footer={(
             <React.Fragment>
@@ -521,7 +521,7 @@ function CompanyPeople({ onToast }) {
 
       {!data.team.active ? (
         <Alert tone="warning" title="This company's plan has ended" style={{ marginTop: 16 }}>
-          Everything in the company's space is still here to read and export. It takes changes again once its owner renews the Company plan.
+          You can still read and export everything in the company's space. Once its owner renews the Company plan, you can make changes again.
         </Alert>
       ) : null}
 
@@ -569,7 +569,7 @@ function CompanyPeople({ onToast }) {
             <Button iconLeft="send" disabled={busy || used >= MAX || !email.trim()} onClick={invite}>{busy ? 'Sending…' : 'Send invite'}</Button>
           </div>
           <p style={{ margin: '6px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-            {used >= MAX ? 'The company is full. Remove someone or cancel an invitation to invite another.' : (MAX - used) + ' places left. Joining is free for them.'}
+            {used >= MAX ? 'The company is full. To invite someone, remove a person or cancel an invitation first.' : (MAX - used) + ' places left. Joining is free for them.'}
           </p>
         </div>
       ) : null}
@@ -684,8 +684,8 @@ function CompanyList({ onToast, onPlan }) {
   );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 720 }}>
-      {owned.length ? section('Your companies', 'The companies you own. Switch to one to see and change its details, branding and people, or delete it.', owned, false) : null}
-      {joined.length ? section('Companies you have joined', 'Companies someone else owns that you are in. Switch to one to work in it, or leave it.', joined, true) : null}
+      {owned.length ? section('Your companies', 'Switch to one to see and change its details, branding and people. You can delete it here too.', owned, false) : null}
+      {joined.length ? section('Companies you have joined', 'Someone else owns these. Switch to one to work in it, or leave it here.', joined, true) : null}
       <Invitations data={data} onToast={toast} />
       {canCreate ? <CreateTeam onToast={toast} another={teams.length > 0} /> : data.plan !== 'team' ? (
         <Card padding="lg">
@@ -693,7 +693,7 @@ function CompanyList({ onToast, onPlan }) {
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <h2 style={h2}>{teams.length ? 'Run your own company' : 'Run a company on Involets'}</h2>
               <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>
-                A company has its own space, details, branding and people. It comes with the Company plan, $6 a month for every company you run.
+                A company has its own space, details, branding and people. The Company plan is $6 a month and covers every company you run.
               </p>
             </div>
             {onPlan ? <Button variant="secondary" iconLeft="building-2" onClick={onPlan}>See the plan</Button> : null}
@@ -786,7 +786,7 @@ function squareImage(file, size) {
       URL.revokeObjectURL(url);
       resolve(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That picture could not be read. Try a PNG or JPEG.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('We couldn\u2019t read that picture. Try a PNG or JPEG.')); };
     img.src = url;
   });
 }
@@ -953,8 +953,8 @@ function MoveProjectDialog({ project, to, onClose, onToast }) {
       width={480}
       title={'Move ' + project.name + ' to ' + (to.id ? to.name : 'Personal') + '?'}
       description={to.id
-        ? 'Everyone in ' + to.name + ' will see it and can change it, and it will be yours as its owner.'
-        : 'It will be in your personal space, where only you can see it. Nobody in the company will see it after this.'}
+        ? 'Everyone in ' + to.name + ' can see and change it, and you\u2019ll be its owner.'
+        : 'It goes to your personal space, where only you can see it. Nobody in the company can see it after this.'}
       onClose={() => (busy ? null : onClose())}
       footer={(
         <React.Fragment>
@@ -1099,7 +1099,7 @@ function MemberEmpty({ what, icon }) {
   return (
     <ES icon={icon || 'users'} tint="sky"
       title={m.isMe ? 'You have no ' + what + ' here yet' : 'No ' + what + ' for ' + (m.name || 'this member')}
-      description={'Everybody in ' + ((m.team && m.team.name) || 'the company') + ' is under All members.'}
+      description={'To see everyone in ' + ((m.team && m.team.name) || 'the company') + ', choose All members.'}
       action={<Button variant="secondary" iconLeft="users" onClick={() => m.setMember('')}>Show all members</Button>} />
   );
 }

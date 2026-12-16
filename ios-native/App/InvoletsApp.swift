@@ -74,7 +74,7 @@ struct InvoletsApp: App {
        own act and is not. */
     if url.host == "connect" {
       overlay.confirm(UIDeviceShim.isPad ? "Connect this iPad?" : "Connect this phone?",
-                      message: "Only continue if you just showed this code on your own desk, in Settings → Time tracking. A link from anybody else signs you in to their account, not yours.",
+                      message: "Continue only if you just showed this code on your own desk, in Settings → Time tracking. A link from someone else would sign you in to their account instead of yours.",
                       confirm: "Connect", danger: false) {
         Task { if let e = await session.open(url) { session.trouble = e } }
       }

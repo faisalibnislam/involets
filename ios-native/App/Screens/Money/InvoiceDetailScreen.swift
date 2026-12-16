@@ -134,7 +134,7 @@ struct InvoiceDetailScreen: View {
     let draft = inv.status == "draft" && !desk.readOnly
     if desk.status(inv) == "overdue" {
       Notice(tone: .warning, title: "\(desk.daysOverdue(inv)) days late",
-             text: "Export the PDF again and follow it up however you normally would.")
+             text: "Export the PDF again and follow up with your client the way you usually do.")
     }
 
     Card(padding: 16) {
@@ -149,7 +149,7 @@ struct InvoiceDetailScreen: View {
             desk.saveInvoice(x)
           }
       }
-      Text(notes.isEmpty ? "Left empty, the block does not appear at all." : "Printed on the invoice and in the PDF.")
+      Text(notes.isEmpty ? "If you leave it empty, the invoice doesn't show this block." : "Printed on the invoice and in the PDF.")
         .font(Typo.supporting).foregroundStyle(P.muted).padding(.top, 8)
     }
 
@@ -168,7 +168,7 @@ struct InvoiceDetailScreen: View {
       PaperButton("Export PDF", icon: "download", size: .sm, fill: true) {
         InvoiceMenu.sharePDF(inv, desk: desk, overlay: overlay)
       }
-      Text("Involets does not email invoices. Send the PDF from wherever you already write to your clients.")
+      Text("We don't email invoices for you. Send the PDF the way you usually write to your clients.")
         .font(Typo.supporting).foregroundStyle(P.muted).padding(.top, 8)
     }
   }

@@ -117,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
       NSApp.activate()
       let alert = NSAlert()
       alert.messageText = "Connect this Mac to Involets?"
-      alert.informativeText = "A page asked to sign this Mac in with a code from a desk. Connect only if you opened it yourself."
+      alert.informativeText = "A web page wants to sign this Mac in with a code from a desk. Connect only if you opened that page yourself."
       alert.addButton(withTitle: "Connect")
       alert.addButton(withTitle: "Cancel")
       guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -384,7 +384,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     NSApp.activate()
     let alert = NSAlert()
     alert.messageText = "Sign out of this Mac?"
-    alert.informativeText = "The timer stops being shown here. Your desk and your other devices stay signed in."
+    alert.informativeText = "This Mac stops showing your timer. You stay signed in on your desk and your other devices."
     alert.addButton(withTitle: "Sign Out")
     alert.addButton(withTitle: "Cancel")
     guard alert.runModal() == .alertFirstButtonReturn else { return }

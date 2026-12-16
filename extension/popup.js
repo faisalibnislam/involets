@@ -286,8 +286,8 @@
       return load().then(function () {
         return Promise.all(Object.keys(otherWeeks).map(function (m) { return host.week(m); }));
       }).then(function () {
-        if (!r) return { ok: false, error: 'The extension did not answer. Try again.' };
-        if (r.ok === false) return { ok: false, error: r.error ? 'That did not save: ' + r.error : 'That did not save. Try again.' };
+        if (!r) return { ok: false, error: 'The extension didn\'t respond. Try again.' };
+        if (r.ok === false) return { ok: false, error: r.error ? 'We couldn\'t save that: ' + r.error : 'We couldn\'t save that. Try again.' };
         return { ok: true };
       });
     };
@@ -316,7 +316,7 @@
 
     var signIn = function (email, password) {
       return ask('signIn', { email: email, password: password }).then(function (r) {
-        if (!r) return { ok: false, error: 'The extension did not answer. Try again.' };
+        if (!r) return { ok: false, error: 'The extension didn\'t respond. Try again.' };
         if (!r.ok) return r;
         if (r.needs2fa) {
           setTwofa({ reason: r.reason, place: r.place });
@@ -330,7 +330,7 @@
 
     var verify2fa = function (code) {
       return ask('verify2fa', { code: code }).then(function (r) {
-        if (!r) return { ok: false, error: 'The extension did not answer. Try again.' };
+        if (!r) return { ok: false, error: 'The extension didn\'t respond. Try again.' };
         if (!r.ok) return r;
         setTwofa(null);
         setPhase('loading');

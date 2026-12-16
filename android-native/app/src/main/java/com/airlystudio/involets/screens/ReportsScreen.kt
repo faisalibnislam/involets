@@ -131,7 +131,7 @@ fun ReportsScreen() {
         }
       })
     }
-    if (!showMoney) item { com.airlystudio.involets.ui.Banner("Invoices belong to the company, so they are left out while one member is picked.", icon = R.drawable.ic_users, tone = p.sunk) }
+    if (!showMoney) item { com.airlystudio.involets.ui.Banner("Invoices belong to the company, so we leave them out while you look at one member.", icon = R.drawable.ic_users, tone = p.sunk) }
     item {
       CardBox {
         Text("Time", style = Type.section, color = p.ink)
@@ -192,7 +192,7 @@ fun TrashScreen() {
   Page("Trash", subtitle = if (desk.loaded) "${items.size} " + if (items.size == 1) "item" else "items" else null,
     actions = { if (items.isNotEmpty() && !desk.readOnly) PillButton("Empty", { emptying = true }, style = PillStyle.Quiet, icon = R.drawable.ic_trash_2) }) {
     if (!desk.loaded) { item { Loading() }; return@Page }
-    if (items.isEmpty()) item { EmptyState(R.drawable.ic_trash_2, "The trash is empty", "Projects, clients and invoices you delete wait here until you put them back or empty it.") }
+    if (items.isEmpty()) item { EmptyState(R.drawable.ic_trash_2, "The trash is empty", "Projects, clients and invoices you delete wait here until you put them back or empty the trash.") }
     item {
       if (items.isNotEmpty()) CardBox(padding = PaddingValues(6.dp)) {
         items.forEachIndexed { i, t ->
@@ -212,9 +212,9 @@ fun TrashScreen() {
       }
     }
   }
-  purging?.let { t -> ConfirmDialog("Delete ${t.name} for good?", "This cannot be undone from here." + if (t.kind != "invoice") " Its time goes with it." else "",
+  purging?.let { t -> ConfirmDialog("Delete ${t.name} for good?", "You can't undo this from here." + if (t.kind != "invoice") " Its time goes with it." else "",
     "Delete for good", onConfirm = { desk.purge(t) }, onDismiss = { purging = null }) }
-  if (emptying) ConfirmDialog("Empty the trash?", "Everything in it is deleted for good, with the time of the projects in it. This cannot be undone from here.",
+  if (emptying) ConfirmDialog("Empty the trash?", "Everything in it is deleted for good, including the time on its projects. You can't undo this from here.",
     "Empty the trash", onConfirm = { desk.emptyTrash(); app.say("Trash emptied") }, onDismiss = { emptying = false })
 }
 

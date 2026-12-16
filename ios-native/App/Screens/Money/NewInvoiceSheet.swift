@@ -73,13 +73,13 @@ struct NewInvoiceSheet: View {
           summaryCard(sums, blocked: blocked)
           if p.model == "hourly" {
             Notice(tone: .info, title: "What happens next",
-                   text: "The selected entries count as billed as soon as the invoice is made, as a draft or not. Roll the invoice back to unbill them. Unselected time stays unbilled.")
+                   text: "Selected entries count as billed once the invoice is made, even as a draft. Roll the invoice back to unbill them. Time you leave unselected stays unbilled.")
           } else if p.model == "fixed" {
             Notice(tone: .info, title: "Partial billing",
                    text: "Billing " + desk.money(Money.parse(amount)) + " leaves " + desk.money(max(0, remaining - Money.parse(amount))) + " on the project.")
           } else {
             Notice(tone: .info, title: "Recurring project",
-                   text: "Its invoices are drafted on schedule. This one is made now, beside them, for the amount you set.")
+                   text: "Its regular invoices are drafted on schedule. This extra one is made now, for the amount you set.")
           }
         }
       }

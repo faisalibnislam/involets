@@ -337,7 +337,7 @@ function LateFeeApp({ data, save, ctx }) {
             </div>
           </div>
           <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            Only charge what your contract states. Most freelancers name a late fee and never apply it. Having the figure makes the conversation easier either way.
+            Only charge what your contract allows. Even if you decide not to charge it, knowing the figure makes the conversation easier.
           </p>
         </Card>
       </div>
@@ -534,7 +534,7 @@ function ReminderApp({ data, save }) {
       </Card>
 
       {!rows.length ? (
-        <EmptyState icon="bell" tint="butter" title="Nothing to remember" description="Add one and it will turn up in your Notification Centre when it is due." />
+        <EmptyState icon="bell" tint="butter" title="Nothing to remember" description="Add one and we show it in your Notification Center when it’s due." />
       ) : (
         <Card padding="none" style={{ overflow: 'hidden' }}>
           {sorted.map((r, i) => (
@@ -791,7 +791,7 @@ function BookmarksApp({ data, save }) {
       ) : null}
 
       {!shown.length ? (
-        <EmptyState icon="bookmark" tint="sky" title={q ? 'Nothing matches that' : 'No bookmarks yet'} description={q ? 'Try a different word.' : 'The pages you keep going back to.'} />
+        <EmptyState icon="bookmark" tint="sky" title={q ? 'Nothing matches that' : 'No bookmarks yet'} description={q ? 'Try a different word.' : 'Save the pages you keep going back to.'} />
       ) : Object.keys(cats).sort().map((k) => (
         <div key={k} style={{ marginBottom: 16 }}>
           <div style={Object.assign({}, label, { marginBottom: 8 })}>{k}</div>
@@ -1836,32 +1836,32 @@ window.IVADD2 = [
     icon: 'terminal', tint: 'sage', w: 820, h: 560, view: TerminalApp, widget: TerminalWidget, widgetTitle: 'Terminal', widgetIcon: 'terminal', widgetH: 116,
     featured: true, version: '1.0.0', updated: '9 September 2026', size: '52 KB', publisher: 'Involets Labs',
     blurb: 'A green-screen terminal that runs real commands against your own projects, clients and invoices.',
-    overview: 'Every list you can see in Involets you can also ask for in one line. It is faster than clicking for anyone who already thinks in commands, and it is the only place in the app where you can start a timer, look up an invoice and search everything without moving the mouse.',
+    overview: 'Every list you can see in Involets, you can also ask for in one line. If you already think in commands, it’s faster than clicking, and it’s the only place in the app where you can start a timer, look up an invoice and search everything without touching the mouse.',
     features: [
-      { icon: 'terminal', title: 'Real commands', body: 'invoice list, client list, timer start, all against live data.' },
+      { icon: 'terminal', title: 'Real commands', body: 'invoice list, client list and timer start, all run on your live data.' },
       { icon: 'arrow-up', title: 'History', body: 'Up and down through what you have typed.' },
       { icon: 'search', title: 'Search everything', body: 'One command across projects, clients and invoices.' },
     ],
     uses: [
       { title: 'Check a total without leaving the keyboard', body: 'invoice show INV-0142 prints the whole thing in one line.' },
-      { title: 'Start work instantly', body: 'timer start, and the app’s real timer is running.' },
+      { title: 'Start work instantly', body: 'Type timer start and the app’s own timer starts.' },
     ],
-    integration: ['Reads your real projects, clients and invoices', 'Starts and stops the app’s own timer', 'Opens any Involets window by name'],
+    integration: ['Reads your projects, clients and invoices', 'Starts and stops the app’s own timer', 'Opens any Involets window by name'],
   },
   {
     id: 'latefee', name: 'Late Fee Calculator', tagline: 'What the delay is costing', category: 'Finance',
     icon: 'clock-alert', tint: 'coral', w: 880, h: 620, view: LateFeeApp,
     version: '1.0.1', updated: '8 September 2026', size: '44 KB', publisher: 'Involets Labs',
-    blurb: 'Work out the late fee your contract allows, starting from an invoice that is actually overdue.',
-    overview: 'A percentage per period or a flat charge, applied to a real overdue invoice. It exists mostly to make an awkward conversation concrete: here is the amount, here is the delay, here is what the contract says.',
+    blurb: 'Work out the late fee your contract allows on an overdue invoice.',
+    overview: 'Apply a percentage per period or a flat charge to an overdue invoice. You see the amount, the delay and the fee your contract allows, which makes an awkward conversation easier to have.',
     features: [
-      { icon: 'clock-alert', title: 'Starts from real invoices', body: 'One tap fills the amount and the days late.' },
+      { icon: 'clock-alert', title: 'Starts from your invoices', body: 'One tap fills the amount and the days late.' },
       { icon: 'percent', title: 'Either model', body: 'Interest per day, week, month or year, or a fixed fee.' },
-      { icon: 'receipt-text', title: 'The new total', body: 'Original, fee and total, stated plainly.' },
+      { icon: 'receipt-text', title: 'The new total', body: 'The original amount, the fee and the new total.' },
     ],
     uses: [
       { title: 'Price a reminder', body: 'Know the figure before you write the email.' },
-      { title: 'Sanity-check your terms', body: 'See what 8% a month actually comes to on a real invoice.' },
+      { title: 'Sanity-check your terms', body: 'See what 8% a month comes to on one of your invoices.' },
     ],
     integration: ['Reads your overdue invoices', 'Uses the currency from your invoicing settings'],
   },
@@ -1870,29 +1870,29 @@ window.IVADD2 = [
     icon: 'target', tint: 'lavender', w: 820, h: 600, view: IncomeGoalApp,
     widget: IncomeGoalWidget, widgetTitle: 'Goal', widgetIcon: 'target', widgetH: 128,
     featured: true, popular: true, version: '1.1.0', updated: '9 September 2026', size: '48 KB', publisher: 'Involets Labs',
-    blurb: 'Set what you want to earn each month and watch it fill from your real settled invoices.',
-    overview: 'One figure, one bar, and the amount still to go. It counts what has actually been paid by default, because a goal met on paper is not a goal met. It can include sent invoices when you want the optimistic view.',
+    blurb: 'Set what you want to earn each month and watch the bar fill as your invoices are paid.',
+    overview: 'Set a monthly figure and see one bar with the amount still to go. By default it counts only paid invoices. Switch to Include sent to count invoices that are sent but not yet paid.',
     features: [
-      { icon: 'target', title: 'Your number', body: 'Set it once; the bar does the rest.' },
-      { icon: 'circle-check', title: 'Paid or promised', body: 'Count settled invoices only, or include what is sent.' },
+      { icon: 'target', title: 'Your number', body: 'Set it once and the bar keeps itself up to date.' },
+      { icon: 'circle-check', title: 'Paid or promised', body: 'Count paid invoices only, or include sent ones too.' },
       { icon: 'layout-dashboard', title: 'Desk widget', body: 'The month at a glance without opening anything.' },
     ],
     uses: [
       { title: 'Decide whether to take the job', body: 'If the month is already met, you can be choosier.' },
-      { title: 'See the gap early', body: 'Two weeks in is a better time to notice than four.' },
+      { title: 'See the gap early', body: 'Notice a shortfall two weeks into the month, not at the end.' },
     ],
-    integration: ['Built from your real invoices', 'Uses your invoicing currency', 'Offers a desktop widget'],
+    integration: ['Built from your invoices', 'Uses your invoicing currency', 'Offers a desktop widget'],
   },
   {
     id: 'taxcalc', name: 'Tax Calculator', tagline: 'A rough number to plan with', category: 'Finance',
     icon: 'landmark', tint: 'butter', w: 880, h: 640, view: TaxCalcApp,
     version: '1.0.2', updated: '7 September 2026', size: '42 KB', publisher: 'Involets Labs',
-    blurb: 'Income, a rate and your deductions in; an estimate of the tax and what is left after it.',
-    overview: 'Deliberately simple, and labelled as an estimate everywhere it appears. It offers your real settled income as a starting figure so the sum is about your year rather than a hypothetical one.',
+    blurb: 'Enter your income, a rate and your deductions to estimate the tax and what is left after it.',
+    overview: 'A simple calculator, labeled as an estimate everywhere it appears. It offers what you have been paid so far as a starting figure, so the sum is based on your own year.',
     features: [
       { icon: 'landmark', title: 'One rate', body: 'Your marginal or flat rate on a slider.' },
       { icon: 'receipt-text', title: 'Deductions', body: 'Take costs off before the rate is applied.' },
-      { icon: 'download', title: 'Your real income', body: 'One tap to use what you have actually been paid.' },
+      { icon: 'download', title: 'Your real income', body: 'One tap to use what you have been paid.' },
     ],
     uses: [
       { title: 'Know what to set aside', body: 'A figure to move into a separate account each month.' },
@@ -1905,18 +1905,18 @@ window.IVADD2 = [
     icon: 'bell', tint: 'butter', w: 820, h: 600, view: ReminderApp,
     widget: ReminderWidget, widgetTitle: 'Reminders', widgetIcon: 'bell', widgetH: 122,
     popular: true, version: '1.2.0', updated: '9 September 2026', size: '46 KB', publisher: 'Involets Labs',
-    blurb: 'Dated reminders that turn up in the Involets Notification Centre when they are due.',
-    overview: 'Not a task manager. A short list of things with times against them, so the call you have to make at four o’clock arrives in the same place as everything else the app tells you.',
+    blurb: 'Dated reminders that show up in the Involets Notification Center when they are due.',
+    overview: 'A short list of things with a date and time on each. The call you have to make at four o’clock shows up with the rest of your Involets notifications.',
     features: [
-      { icon: 'bell', title: 'In the Notification Centre', body: 'Due reminders appear with your other notices.' },
+      { icon: 'bell', title: 'In the Notification Center', body: 'Due reminders appear with your other notices.' },
       { icon: 'calendar-days', title: 'Date and time', body: 'Both, because "Thursday" is not a time.' },
       { icon: 'circle-check', title: 'Tick it off', body: 'Done items drop to the bottom and stay there.' },
     ],
     uses: [
-      { title: 'Chase on the right day', body: 'Not the day you happen to remember.' },
+      { title: 'Chase on the right day', body: 'Get reminded on the day you planned to chase.' },
       { title: 'Remember the boring thing', body: 'The VAT return, the renewal, the insurance.' },
     ],
-    integration: ['Feeds the app’s Notification Centre', 'Offers a desktop widget', 'Persists with your session'],
+    integration: ['Sends due reminders to the Notification Center', 'Offers a desktop widget', 'Saved with your session'],
     notify: (data) => {
       const rows = ((data && data.rows) || []).filter((r) => !r.done);
       if (!rows.length) return null;
@@ -1929,9 +1929,9 @@ window.IVADD2 = [
     icon: 'timer', tint: 'sky', w: 720, h: 560, view: StopwatchApp, widget: StopwatchWidget, widgetTitle: 'Stopwatch', widgetIcon: 'timer', widgetH: 138,
     version: '1.0.0', updated: '5 September 2026', size: '34 KB', publisher: 'Involets Labs',
     blurb: 'A plain stopwatch with laps, for the timing that has nothing to do with billing.',
-    overview: 'The Involets timer belongs to a project and ends up on an invoice. This one does not: it is for the eight minutes you gave yourself to write an email, or the run you took at lunch.',
+    overview: 'The Involets timer belongs to a project and ends up on an invoice. Stopwatch is for everything else, like the eight minutes you gave yourself to write an email or your run at lunch.',
     features: [
-      { icon: 'play', title: 'Start and pause', body: 'Hundredths, in tabular figures that never jump.' },
+      { icon: 'play', title: 'Start and pause', body: 'Shows hundredths in fixed-width figures, so the digits don’t jump.' },
       { icon: 'flag', title: 'Laps', body: 'Each split and the total beside it.' },
       { icon: 'circle-slash', title: 'Never billable', body: 'Nothing here reaches a project or an invoice.' },
     ],
@@ -1939,7 +1939,7 @@ window.IVADD2 = [
       { title: 'Box a task', body: 'Ten minutes on the inbox, then stop.' },
       { title: 'Time something that is not work', body: 'The kettle, the run, the pasta.' },
     ],
-    integration: ['Opens as a normal desktop window', 'Deliberately separate from billable time'],
+    integration: ['Opens as a normal desktop window', 'Kept apart from billable time'],
   },
   {
     id: 'checklist', name: 'Checklist', tagline: 'The same five things, every time', category: 'Productivity',
@@ -1947,7 +1947,7 @@ window.IVADD2 = [
     widget: ChecklistWidget, widgetTitle: 'Checklist', widgetIcon: 'list-checks', widgetH: 122,
     featured: true, version: '1.1.0', updated: '8 September 2026', size: '54 KB', publisher: 'Involets Labs',
     blurb: 'Reusable checklists for the routines every job repeats: onboarding, wrapping up, month end.',
-    overview: 'Starting a client is the same five steps each time, and forgetting the deposit is expensive. Keep the list once, run it whenever, reset it for the next one.',
+    overview: 'Starting with a new client takes the same five steps each time, and forgetting the deposit is expensive. Write the list once, tick it off as you go, and reset it for the next client.',
     features: [
       { icon: 'list-checks', title: 'Many lists', body: 'One per routine, switched from the rail.' },
       { icon: 'rotate-ccw', title: 'Reset to run again', body: 'Clear the ticks without losing the list.' },
@@ -1957,34 +1957,34 @@ window.IVADD2 = [
       { title: 'New client onboarding', body: 'Contract, deposit, project, assets, kickoff.' },
       { title: 'Closing a project properly', body: 'Files, time, final invoice, testimonial.' },
     ],
-    integration: ['Offers a desktop widget', 'Persists with your session'],
+    integration: ['Offers a desktop widget', 'Saved with your session'],
   },
   {
     id: 'bookmarks', name: 'Bookmarks', tagline: 'The pages you keep going back to', category: 'Utilities',
     icon: 'bookmark', tint: 'sky', w: 860, h: 620, view: BookmarksApp, widget: BookmarksWidget, widgetTitle: 'Bookmarks', widgetIcon: 'bookmark', widgetH: 140,
     version: '1.0.3', updated: '3 September 2026', size: '40 KB', publisher: 'Involets Labs',
-    blurb: 'A small bookmark manager with categories, kept beside your work rather than in a browser.',
-    overview: 'The five links that matter to the business (the tax portal, the contract templates, the client’s brand guidelines) without hunting through a browser full of everything else.',
+    blurb: 'A small bookmark manager with categories that sits on your desk next to your work.',
+    overview: 'Keep the links your business needs, such as the tax portal, your contract templates or a client’s brand guidelines, in one place instead of hunting through your browser.',
     features: [
       { icon: 'bookmark', title: 'Name and address', body: 'Grouped by a category you choose.' },
-      { icon: 'pencil', title: 'Edit anything', body: 'Rename, recategorise, remove.' },
-      { icon: 'arrow-up-right', title: 'Opens in a tab', body: 'A real link, not a preview.' },
+      { icon: 'pencil', title: 'Edit anything', body: 'Rename, move to another category or remove.' },
+      { icon: 'arrow-up-right', title: 'Opens in a tab', body: 'Opens the page in a new browser tab.' },
     ],
     uses: [
       { title: 'Keep admin links to hand', body: 'The portal you use twice a year and never remember.' },
       { title: 'One place per client', body: 'Their brand folder, their staging site, their invoice portal.' },
     ],
-    integration: ['Opens as a normal desktop window', 'Persists with your session'],
+    integration: ['Opens as a normal desktop window', 'Saved with your session'],
   },
   {
     id: 'timezone', name: 'Time Zone Converter', tagline: 'What time is it for them', category: 'Clients',
     icon: 'globe', tint: 'lavender', w: 880, h: 620, view: TimeZoneApp, widget: ZonesWidget, widgetTitle: 'Zones', widgetIcon: 'globe', widgetH: 118,
     popular: true, version: '1.1.1', updated: '6 September 2026', size: '44 KB', publisher: 'Involets Labs',
     blurb: 'Pick a time in your city and see it in every city you work with.',
-    overview: 'Built for the one question that matters when you propose a call: is three o’clock here a reasonable hour there. Fifteen cities to choose from, day and night marked on each.',
+    overview: 'Before you propose a call, check whether three o’clock here is a reasonable hour there. Choose from fifteen cities, each marked day or night.',
     features: [
-      { icon: 'globe', title: 'One time, many cities', body: 'Set it once; every row follows.' },
-      { icon: 'sun', title: 'Day or night', body: 'A glyph per row, so an unkind hour is obvious.' },
+      { icon: 'globe', title: 'One time, many cities', body: 'Set the time once and every row updates.' },
+      { icon: 'sun', title: 'Day or night', body: 'An icon on each row shows when it’s the middle of the night there.' },
       { icon: 'calendar-days', title: 'Day shifts', body: 'Says when it lands on the next day.' },
     ],
     uses: [
@@ -1998,14 +1998,14 @@ window.IVADD2 = [
     icon: 'ruler', tint: 'cream', w: 800, h: 540, view: UnitApp,
     version: '1.0.1', updated: '2 September 2026', size: '38 KB', publisher: 'Involets Labs',
     blurb: 'Length, weight, area, volume, time and temperature, with a swap button.',
-    overview: 'The conversion you need once a fortnight and never remember. Temperature is handled properly rather than as a ratio, which is the bug in most small converters.',
+    overview: 'For the conversions you need every few weeks and never remember. Temperature uses the proper formulas instead of a simple ratio, which many small converters get wrong.',
     features: [
       { icon: 'ruler', title: 'Six kinds', body: 'Length, weight, area, volume, time, temperature.' },
       { icon: 'arrow-right-left', title: 'Swap', body: 'Reverse the conversion in one tap.' },
-      { icon: 'check', title: 'Correct temperature', body: 'Celsius, Fahrenheit and Kelvin, not scaled.' },
+      { icon: 'check', title: 'Correct temperature', body: 'Celsius, Fahrenheit and Kelvin, converted with the proper offsets.' },
     ],
     uses: [
-      { title: 'Print sizes', body: 'Millimetres to inches, for a client who works the other way.' },
+      { title: 'Print sizes', body: 'Millimeters to inches, for a client who uses the other system.' },
       { title: 'Shipping weights', body: 'Kilograms to pounds without a search.' },
     ],
     integration: ['Opens as a normal desktop window'],
@@ -2019,11 +2019,11 @@ window.IVADD2 = [
     bundled: true,
     featured: true, version: '1.3.0', updated: '20 September 2026', size: '46 KB', publisher: 'Involets Labs',
     blurb: 'One amount in every currency you invoice in, with your outstanding total one tap away.',
-    overview: 'For the freelancer whose clients pay in three currencies. Add the ones you deal in, and see any figure across all of them at once. Rates come from the European Central Bank’s daily reference figures; the currencies the ECB does not publish keep an indicative number and say so on their own row.',
+    overview: 'For when your clients pay in different currencies. Add the ones you deal in and see any amount in all of them at once. Rates come from the European Central Bank’s daily reference figures. For currencies the ECB doesn’t publish, we show an indicative rate and mark it on that row.',
     features: [
       { icon: 'coins', title: 'Every currency there is', body: 'The whole of ISO 4217 to add and remove.' },
       { icon: 'download', title: 'Your real total', body: 'One tap to convert what you are owed.' },
-      { icon: 'percent', title: 'The rate on show', body: 'Each row states the pair it used, and where the figure came from.' },
+      { icon: 'percent', title: 'The rate on show', body: 'Each row shows the exchange rate it used and where it came from.' },
     ],
     uses: [
       { title: 'Quote in their currency', body: 'Know what your rate looks like from their side.' },
@@ -2041,10 +2041,10 @@ window.IVADD2 = [
     preinstalled: true,
     popular: true, version: '1.1.0', updated: '7 September 2026', size: '42 KB', publisher: 'Involets Labs',
     blurb: 'A card per city with its time, date and whether it is day or night there.',
-    overview: 'The wall of clocks in a newsroom, sized for a desk. Add the cities your clients are in and the tinted cards tell you at a glance who is awake.',
+    overview: 'Add the cities your clients are in, and the tinted cards show at a glance where it is day and where it is night.',
     features: [
       { icon: 'clock', title: 'A card each', body: 'Time, date and day-or-night per city.' },
-      { icon: 'moon', title: 'Night is obvious', body: 'The card changes colour after dark.' },
+      { icon: 'moon', title: 'Night is obvious', body: 'The card changes color after dark.' },
       { icon: 'layout-dashboard', title: 'Desk widget', body: 'Three cities in the widget column.' },
     ],
     uses: [

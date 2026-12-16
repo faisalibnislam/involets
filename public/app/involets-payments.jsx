@@ -193,7 +193,7 @@ function MethodForm({ open, draft, onChange, onClose, onSave, offerSave }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {t.custom ? (
           <React.Fragment>
-            <Field id="pm-name" label="Method name" hint="Whatever your client will recognise">
+            <Field id="pm-name" label="Method name" hint="A name your client will recognize">
               <Input id="pm-name" value={draft.name || ''} onChange={(e) => set('name', e.target.value)} placeholder="Cryptocurrency" />
             </Field>
             <Field id="pm-note" label="Instructions">
@@ -242,7 +242,7 @@ function MethodForm({ open, draft, onChange, onClose, onSave, offerSave }) {
               checked={!!draft.save}
               onChange={(v) => set('save', v)}
               label="Save this for future invoices"
-              description="It joins your saved methods in Settings. This invoice keeps its own copy either way."
+              description="We add it to your saved methods in Settings. This invoice keeps its own copy either way."
             />
           </React.Fragment>
         ) : null}
@@ -262,7 +262,7 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault, rea
           <span style={{ flex: '1 1 260px', minWidth: 0 }}>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Payment methods</h2>
             <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-              {readOnly || "The payment details you commonly put on your invoices. Saved here so you don't type them twice."}
+              {readOnly || "The payment details you put on your invoices, saved here so you don't type them twice."}
             </p>
           </span>
           {readOnly ? null : <Button size="sm" iconLeft="plus" onClick={onAdd}>Add payment method</Button>}
@@ -273,7 +273,7 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault, rea
             icon="landmark"
             tint="sky"
             title="Nothing saved yet"
-            description={readOnly ? 'Its owner or an admin adds them here.' : 'Add your bank details or a payment link and it will be one click on every invoice from now on.'}
+            description={readOnly ? 'The company\u2019s owner or an admin adds them here.' : 'Add your bank details or a payment link once. After that, it is one click on any invoice.'}
             action={readOnly ? null : <Button variant="secondary" iconLeft="plus" onClick={onAdd}>Add payment method</Button>}
           />
         ) : (
@@ -315,7 +315,7 @@ function PaymentMethodsScreen({ methods, onAdd, onEdit, onDelete, onDefault, rea
       </Card>
 
       <Alert tone="info" title="Involets doesn't process payments">
-        These are details Involets prints on your invoice. Your client pays you directly, the way they always have. Nothing is connected to a payment service, and no account is linked.
+        We print these details on your invoice, and your client pays you directly, the way they always have. Involets doesn't connect to a payment service or link to any account.
       </Alert>
     </div>
   );
@@ -374,7 +374,7 @@ function PaymentInstructions({ methods, onAdd, onEdit, onRemove, onMove }) {
             })}
           </Card>
           <p style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-            Shown on the invoice in this order. Involets does not process payments. Your client pays you directly.
+            They appear on the invoice in this order. Your client pays you directly, and Involets doesn't process payments.
           </p>
         </React.Fragment>
       )}

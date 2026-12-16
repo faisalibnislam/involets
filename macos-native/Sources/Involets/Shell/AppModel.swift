@@ -208,7 +208,7 @@ final class AppModel {
     case "connect":
       if let packed = items.first(where: { $0.name == "session" })?.value {
         guard let p = Self.unpack(packed), spendNonce(p.nonce) else {
-          return "That connection was not the one this Mac asked for. Choose Connect this Mac again."
+          return "This Mac didn't ask for that connection. Choose Connect this Mac again."
         }
         busy = true; defer { busy = false }
         return await handle(await Client.shared.connect(code: p.code))
@@ -244,7 +244,7 @@ final class AppModel {
     busy = true; defer { busy = false }
     let url: URL
     do { url = try await Client.shared.googleStart() } catch {
-      return (error as? APIError)?.message ?? "Google sign-in is not available right now. Use your email and password instead."
+      return (error as? APIError)?.message ?? "Google sign-in isn't available right now. Use your email and password instead."
     }
     guard let callback = await webSignIn(url),
           let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value
@@ -297,10 +297,10 @@ extension AppModel {
     let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
     let value = { (name: String) in items.first(where: { $0.name == name })?.value }
     guard callback.host == "apple", value("s") == state else {
-      return "Signing in with Apple did not finish. Try again."
+      return "Signing in with Apple didn't finish. Try again."
     }
-    if let e = value("e") { return e == "user_cancelled_authorize" ? nil : "Signing in with Apple did not finish. Try again." }
-    guard let token = value("t"), !token.isEmpty else { return "Signing in with Apple did not finish. Try again." }
+    if let e = value("e") { return e == "user_cancelled_authorize" ? nil : "Signing in with Apple didn't finish. Try again." }
+    guard let token = value("t"), !token.isEmpty else { return "Signing in with Apple didn't finish. Try again." }
     return await handle(await Client.shared.appleSignIn(identityToken: token, nonce: nonce.raw, code: value("c"), name: value("n")))
   }
 

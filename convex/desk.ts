@@ -336,7 +336,7 @@ async function guard(ctx: MutationCtx, scope: Scope, up: Record<string, unknown[
       console.warn(`desk:save refused: ${loose.length} uncovered ${table} of ${rows.length} (${scope.teamId ? "team " + scope.teamId : "personal"})`);
       throw new ConvexError({
         code: "mass-delete",
-        message: "That change would have removed " + ids.length + " " + table + " at once, so it was not saved. Your work is as it was.",
+        message: "That change would have removed " + ids.length + " " + table + " at once, so we didn't save it. Your work is as it was.",
       });
     }
   }

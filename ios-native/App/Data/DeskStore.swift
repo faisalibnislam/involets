@@ -177,7 +177,7 @@ final class DeskStore {
       dirty = false
       await load(force: true)
     } catch {
-      trouble = "Saved on this phone. It goes up when you are back online."
+      trouble = "Saved on this phone. We'll sync it when you're back online."
       try? await Task.sleep(for: .seconds(8))
       if dirty, saveTask == nil { await flush() }
     }
@@ -197,7 +197,7 @@ final class DeskStore {
     mailRecurring = on
     Task {
       do { _ = try await call("mutation", "recurring:setMail", ["on": on]) }
-      catch { trouble = (error as? APIError)?.message ?? "That did not save. Try again."; mailRecurring = !on }
+      catch { trouble = (error as? APIError)?.message ?? "We couldn't save that. Try again."; mailRecurring = !on }
     }
   }
 
@@ -216,7 +216,7 @@ final class DeskStore {
       /* not read, not written: a state built from nothing would replace
          everything the desk keeps there */
       guard let o = (try? await call("query", "desk:state")) as? [String: Any] else {
-        trouble = "That did not save. Try again."
+        trouble = "We couldn't save that. Try again."
         done?(false)
         return
       }
@@ -237,7 +237,7 @@ final class DeskStore {
         state = theirs
         done?(true)
       } catch {
-        trouble = "That did not save. Try again."
+        trouble = "We couldn't save that. Try again."
         done?(false)
       }
     }
@@ -755,7 +755,7 @@ final class DeskStore {
   func mutate(_ path: String, _ args: [String: Any]) async -> String? {
     var failed: String?
     do { _ = try await call("mutation", path, spaceArgs(args)) }
-    catch { failed = (error as? APIError)?.message ?? "That did not work. Try again." }
+    catch { failed = (error as? APIError)?.message ?? "That didn't work. Try again." }
     await load(force: true)
     return failed
   }

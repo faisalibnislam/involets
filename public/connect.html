@@ -113,17 +113,17 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
   var toMac = q.get('target') === 'mac';
 
   if (!toMac && !extId) {
-    return fail('This page has to be opened from the extension itself.',
+    return fail('This page only works when the extension opens it.',
       'Open the Involets popup and press Connect there.');
   }
   /* An extension id is 32 lowercase letters. Anything else is somebody
      handing this page an id of their choosing. */
   if (!toMac && !/^[a-p]{32}$/.test(extId)) {
-    return fail('That does not look like an extension id.', null);
+    return fail('That is not a valid extension ID.', null);
   }
   if (!toMac && (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage)) {
-    return fail('This browser cannot talk to extensions.',
-      'Use Chrome, Edge or Brave, because the extension is a Chrome extension.');
+    return fail('This browser cannot connect to extensions.',
+      'The extension works in Chrome, Edge and Brave. Open this page in one of them.');
   }
 
   var cfg;
@@ -166,8 +166,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
   me.setAuth(tok);
 
   title.textContent = toMac ? 'Connect this Mac' : 'Connect the extension';
-  body.textContent = 'This gives Involets ' + (toMac ? 'in your menu bar' : 'in your toolbar')
-    + ' access to your timer and your time: starting and stopping it, and adding, changing and reading time entries. Nothing else.';
+  body.textContent = 'This lets Involets ' + (toMac ? 'in your menu bar' : 'in your toolbar')
+    + ' start and stop your timer, and read, add and change your time entries. It cannot open anything else in your account.';
   go.hidden = false;
 
   go.addEventListener('click', async function () {
@@ -180,8 +180,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed !important; }
     } catch (e) {
       var code = e && e.data && e.data.code;
       go.disabled = false; go.textContent = 'Connect';
-      if (code === 'needs2fa') return fail('Finish signing in on the desk first. It is waiting for a code from your authenticator.', 'Open <a href="/app">your desk</a>, then press Connect again.');
-      return fail('That did not work. Try again in a moment.', null);
+      if (code === 'needs2fa') return fail('Finish signing in on the desk first. It is waiting for a code from your authenticator app.', 'Open <a href="/app">your desk</a>, then press Connect again.');
+      return fail('We could not connect it. Try again in a moment.', null);
     }
 
     var message = {

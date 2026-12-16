@@ -162,7 +162,7 @@ function CodeField({ value, onChange, onEnter, invalid, id, labelText }) {
       autoComplete="one-time-code"
       placeholder="123456"
       value={value}
-      error={invalid ? 'That code is not right, or it has expired' : undefined}
+      error={invalid ? 'That code is wrong or has expired' : undefined}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
       onKeyDown={(e) => { if (e.key === 'Enter' && onEnter) onEnter(); }}
       style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '.18em' }}
@@ -307,7 +307,7 @@ function Enrol({ onClose, onDone }) {
       <Modal open width={460} title="Add Involets to your authenticator" onClose={onClose}
         footer={<Button variant="ghost" onClick={onClose}>Close</Button>}>
         {phase === 'failed'
-          ? <Alert tone="danger" title="That could not be started">{bad}</Alert>
+          ? <Alert tone="danger" title="We could not start the setup">{bad}</Alert>
           : <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>One moment…</span>}
       </Modal>
     );
@@ -320,7 +320,7 @@ function Enrol({ onClose, onDone }) {
         open
         width={560}
         title="Add Involets to your authenticator"
-        description="Scan the square, or type the key. Then enter the six digits the app shows."
+        description="Scan the square or type the key, then enter the six digits your app shows."
         onClose={onClose}
         footer={(
           <React.Fragment>
@@ -368,7 +368,7 @@ function Enrol({ onClose, onDone }) {
       open
       width={520}
       title="Keep these somewhere safe"
-      description="Ten codes, each good once. They are the way back in if you lose your phone, and this is the only time they are shown."
+      description="Each of these ten codes works once. They get you back in if you lose your phone, and we show them only this once."
       onClose={() => { onDone(); onClose(); }}
       footer={(
         <React.Fragment>
@@ -412,7 +412,7 @@ function SecurityPanel({ onToast }) {
   if (!A) {
     return (
       <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-        Two-factor authentication protects an account, so it is set up once you are signed in.
+        Sign in to set up two-factor authentication.
       </span>
     );
   }
@@ -444,7 +444,7 @@ function SecurityPanel({ onToast }) {
     <React.Fragment>
       {st.resetPending ? (
         <Alert tone="warning" title="Set up your authenticator again" style={{ marginBottom: 16 }}>
-          Two-factor now runs on the server, so the code you added before no longer works. Scan a new one. It takes half a minute.
+          Two-factor now runs on our server, so the code you added before no longer works. Scanning a new one takes half a minute.
         </Alert>
       ) : null}
 
@@ -456,8 +456,8 @@ function SecurityPanel({ onToast }) {
           </span>
           <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
             {st.on
-              ? (since ? 'Added ' + since + '. ' : '') + 'Involets asks for a code when you sign in on a new device or from somewhere new, and before your password or two-factor changes.'
-              : 'A six-digit code from an app on your phone, asked for when a sign-in looks unusual. Your own devices are remembered for thirty days.'}
+              ? (since ? 'Added ' + since + '. ' : '') + 'We ask for a code when you sign in on a new device or from somewhere new, and before you change your password, email address or two-factor, or delete your account.'
+              : 'When a sign-in looks unusual, we ask for a six-digit code from an app on your phone. We remember your own devices for thirty days.'}
           </span>
         </span>
         <span style={{ flex: '0 0 auto' }}>
@@ -473,8 +473,8 @@ function SecurityPanel({ onToast }) {
             <Icon name="key-round" size={16} color="currentColor" />
             <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
               {st.left === 0
-                ? 'Every recovery code is spent. Make a new set now. Without one, a lost phone means a lost account.'
-                : st.left + ' of 10 recovery codes unspent.'}
+                ? 'You have used every recovery code. Make a new set now: without one, losing your phone means losing your account.'
+                : st.left + ' of 10 recovery codes left.'}
             </span>
             <Button size="sm" variant={st.left <= 2 ? 'primary' : 'secondary'} onClick={regenerate}>New codes</Button>
           </div>
@@ -503,7 +503,7 @@ function SecurityPanel({ onToast }) {
           open
           width={440}
           title="Turn off two-factor authentication?"
-          description="Only your password would protect the account, and no sign-in would be asked for a code."
+          description="Only your password would protect the account, and we would not ask for a code at any sign-in."
           onClose={() => setConfirmOff(false)}
           footer={(
             <React.Fragment>
@@ -513,7 +513,7 @@ function SecurityPanel({ onToast }) {
           )}
         >
           <Alert tone="warning" title="The recovery codes go too">
-            A new set is issued if you turn it on again. The old ones stop working.
+            The old ones stop working. You get a new set if you turn two-factor on again.
           </Alert>
         </Modal>
       ) : null}
@@ -618,7 +618,7 @@ function Sessions({ onToast }) {
           }}
         >Sign out everywhere else</Button>
       ) : (
-        <span style={{ display: 'block', marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>This is the only place you are signed in.</span>
+        <span style={{ display: 'block', marginTop: 10, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>You are not signed in anywhere else.</span>
       )}
     </React.Fragment>
   );
@@ -642,7 +642,7 @@ function PasswordForm({ onToast }) {
   const save = () => {
     if (!none && !current) { setErr('Enter your current password'); return; }
     if (pw.length < 8) { setErr('Eight characters at least'); return; }
-    if (pw !== again) { setErr('The two do not match'); return; }
+    if (pw !== again) { setErr('The passwords do not match'); return; }
     up.request(none ? 'A password' : 'A new password', () => {
       setBusy(true);
       AUTH().changePassword(pw, none ? undefined : current).then((r) => {
@@ -724,7 +724,7 @@ function DeleteAccount({ onToast }) {
         onAction={A ? () => setOpen(true) : undefined}
       >
         {A
-          ? 'Your projects, clients, time, invoices and settings are removed for good. Export them first if you want a copy.'
+          ? 'We remove your projects, clients, time, invoices and settings for good. Export them first if you want a copy.'
           : 'Sign in to delete an account.'}
       </Alert>
       {open ? above(
@@ -732,7 +732,7 @@ function DeleteAccount({ onToast }) {
           open
           width={460}
           title="Delete your account?"
-          description="This removes your account and everything in it, and signs out every device, the extension and the Mac app included. It cannot be undone."
+          description="We delete your account and everything in it, and sign out every device, including the extension and the Mac app. You cannot undo this."
           onClose={close}
           footer={(
             <React.Fragment>
@@ -780,9 +780,9 @@ function ConnectPhone({ onClose }) {
   const mint = React.useCallback(() => {
     setState({ phase: 'loading' });
     const auth = window.IVDB && window.IVDB.auth;
-    if (!auth || !auth.deviceCode) { setState({ phase: 'failed', error: 'Connecting a phone needs you to be signed in.' }); return; }
+    if (!auth || !auth.deviceCode) { setState({ phase: 'failed', error: 'Sign in to connect a phone.' }); return; }
     auth.deviceCode('phone').then((r) => {
-      if (!r || r.error || !r.code) setState({ phase: 'failed', error: (r && r.error) || 'That did not work. Try again.' });
+      if (!r || r.error || !r.code) setState({ phase: 'failed', error: (r && r.error) || 'That didn\u2019t work. Try again.' });
       else setState({ phase: 'ready', code: r.code, expiresAt: r.expiresAt });
     });
   }, []);
@@ -803,7 +803,7 @@ function ConnectPhone({ onClose }) {
       open
       width={560}
       title="Connect a phone"
-      description="Sign in Involets on your iPhone or iPad without typing a password."
+      description="Sign in to Involets on your iPhone or iPad without typing a password."
       onClose={onClose}
       footer={(
         <React.Fragment>
@@ -813,12 +813,12 @@ function ConnectPhone({ onClose }) {
       )}
     >
       {state.phase === 'failed' ? (
-        <Alert tone="danger" title="No code this time">{state.error}</Alert>
+        <Alert tone="danger" title="We could not make a code">{state.error}</Alert>
       ) : (
         <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ position: 'relative', opacity: spent ? 0.25 : 1 }}>
             {state.phase === 'ready'
-              ? <QR text={'involets://connect?code=' + state.code} size={196} label="Scan this with Involets on your phone" fallback="The square could not be drawn. Sign in on the phone with your email instead." />
+              ? <QR text={'involets://connect?code=' + state.code} size={196} label="Scan this with Involets on your phone" fallback="We could not draw the square. Sign in on the phone with your email instead." />
               : <div style={{ width: 196, height: 196, background: 'var(--surface-sunken)', borderRadius: 'var(--radius-md)' }} />}
           </div>
           <div style={{ flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -831,7 +831,7 @@ function ConnectPhone({ onClose }) {
               ))}
             </ol>
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: spent ? 'var(--text-title)' : 'var(--text-muted)' }}>
-              {state.phase !== 'ready' ? 'Making a code…' : spent ? 'This code has run out. Make a new one.' : 'Works once, for the next ' + clock + '.'}
+              {state.phase !== 'ready' ? 'Making a code…' : spent ? 'This code no longer works. Make a new one.' : 'Works once, for the next ' + clock + '.'}
             </span>
           </div>
         </div>

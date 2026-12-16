@@ -18,7 +18,7 @@ struct RecurringPanel: View {
         schedule(s)
       } else {
         Text("Schedule").font(Typo.display(17, medium: false)).foregroundStyle(P.ink)
-        Text("This project is recurring but has no schedule yet, so it drafts nothing.")
+        Text("This project is recurring, but it has no schedule yet, so it won't draft any invoices.")
           .font(Typo.body).foregroundStyle(P.secondary).padding(.top, 8).padding(.bottom, 14)
         PaperButton("Set up the schedule", icon: "repeat", size: .sm, action: onEdit).disabled(desk.readOnly)
       }

@@ -672,7 +672,7 @@ function DashboardScreen({ timerMinutes, running, timerProject, onView, onOpenPr
               onAction={() => (drafts.length === 1 && onOpenInvoice ? onOpenInvoice(drafts[0]) : onView('invoices'))}
               style={{ marginBottom: 20 }}
             >
-              {drafts.slice(0, 3).map((i) => i.id + ' (' + (IV.invoicePeriod ? IV.invoicePeriod(i) : i.project) + ')').join(', ')}{drafts.length > 3 ? ' and ' + (drafts.length - 3) + ' more' : ''}. They are drafts: nothing has gone to your clients.
+              {drafts.slice(0, 3).map((i) => i.id + ' (' + (IV.invoicePeriod ? IV.invoicePeriod(i) : i.project) + ')').join(', ')}{drafts.length > 3 ? ' and ' + (drafts.length - 3) + ' more' : ''}. They're drafts, so nothing has gone to your clients.
             </Alert>
           );
         })()}
@@ -1196,7 +1196,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
                             type="button"
                             onClick={(ev) => { const b = ev.currentTarget.getBoundingClientRect(); editCell(r.id, d.key, { x: b.left, y: b.bottom + 4 }); }}
                             title={n > 1
-                              ? n + ' sittings on ' + r.name + '. Pick one to edit'
+                              ? n + ' entries on ' + r.name + '. Pick one to edit'
                               : n ? 'Edit this time' : 'Add time on ' + r.name}
                             style={{
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -1258,7 +1258,7 @@ function TimeScreen({ timerMinutes, running, onToggleRunning, onResumeEntry, onN
               icon="timer"
               tint="lavender"
               title="Nothing tracked that day"
-              description="A quiet day. Add the time you already worked, or pick another day above."
+              description="Add time you already worked, or pick another day above."
               action={<Button variant="secondary" iconLeft="plus" onClick={openNew}>Add time</Button>}
             />
           )
@@ -1801,9 +1801,9 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
           status === 'active' && (billing !== 'Any billing' || model !== 'All projects') ? (
             <EmptyState icon="folder" tint="sky" title="No projects match those filters" description="Loosen the billing or type filter to see more." action={<Button variant="secondary" onClick={() => { setBilling('Any billing'); setModel('All projects'); }}>Clear filters</Button>} />
           ) : status === 'archived' ? (
-            <EmptyState icon="archive" tint="cream" title="Nothing archived" description="Archiving keeps a finished project\u2019s time and invoices without it cluttering the list." />
+            <EmptyState icon="archive" tint="cream" title="Nothing archived" description="Archive a finished project to take it off this list. Its time and invoices stay." />
           ) : status === 'deleted' ? (
-            <EmptyState icon="trash-2" tint="cream" title="Nothing deleted" description="Deleted projects wait here for 30 days before they go for good." />
+            <EmptyState icon="trash-2" tint="cream" title="Nothing deleted" description="We keep deleted projects here for 30 days, then delete them for good." />
           ) : (
             all.length === 0 && (IV.projectsAll || IV.projects).length && who.member && T.MemberEmpty ? (
               <T.MemberEmpty what="projects" icon="folder" />
@@ -1814,7 +1814,7 @@ function ProjectsScreen({ running, timerProject, onOpenProject, onOpenInNewWindo
         ) : status !== 'active' ? (
           <React.Fragment>
             {status === 'deleted' ? (
-              <Alert tone="warning" title="Deleted projects" style={{ marginBottom: 16 }}>Their time entries stay on file for 30 days, then everything goes. Restore one to put it back exactly as it was.</Alert>
+              <Alert tone="warning" title="Deleted projects" style={{ marginBottom: 16 }}>We keep them and their time entries for 30 days, then delete them for good. Restore a project to put it back as it was.</Alert>
             ) : null}
             <Card padding="none" style={{ overflow: 'hidden' }}>
               {shown.map((p, i) => (
@@ -1911,7 +1911,7 @@ function Absent({ what, onBack }) {
   return (
     <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
       <window.DaylineDesignSystem_8d2489.EmptyState icon="folder" tint="sky" title={'This ' + what + ' is not here'}
-        description={'It may be in another space, or it has been deleted.'}
+        description={'It may be in another space, or it was deleted.'}
         action={onBack ? <window.DaylineDesignSystem_8d2489.Button variant="secondary" iconLeft="chevron-left" onClick={onBack}>Back</window.DaylineDesignSystem_8d2489.Button> : null} />
     </div>
   );
@@ -1939,14 +1939,14 @@ function RecurringPanel({ p, onEdit, onToast }) {
     if (!R || busy) return;
     setBusy(name);
     R[name](p.id).then((r) => { setBusy(null); if (onToast) onToast({ tone: 'success', message: say(r || {}) }); },
-      (e) => { setBusy(null); if (onToast) onToast({ tone: 'danger', message: (e && e.message) || 'That did not work. Try again.' }); });
+      (e) => { setBusy(null); if (onToast) onToast({ tone: 'danger', message: (e && e.message) || 'We couldn\u2019t do that. Try again.' }); });
   };
   const h2 = { fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)' };
   if (!s) {
     return (
       <Card padding="lg" style={{ marginBottom: 22 }}>
         <h2 style={h2}>Schedule</h2>
-        <p style={{ margin: '8px 0 14px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>This project is recurring but has no schedule yet, so it drafts nothing.</p>
+        <p style={{ margin: '8px 0 14px', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>This recurring project has no schedule yet, so we don’t draft any invoices for it.</p>
         <Button size="sm" iconLeft="repeat" onClick={() => onEdit && onEdit(p)}>Set up the schedule</Button>
       </Card>
     );
@@ -1985,22 +1985,22 @@ function RecurringPanel({ p, onEdit, onToast }) {
           <span style={{ flex: '1 1 220px', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-body)' }}>
             {missed.length === 1 ? 'The period from ' + day(missed[0]) + ' has no invoice.' : missed.length + ' periods have no invoice, from ' + day(missed[0]) + ' to ' + day(missed[missed.length - 1]) + '.'}
           </span>
-          <Button size="sm" variant="secondary" iconLeft="file-plus" disabled={!!busy} onClick={() => act('createMissed', (r) => ((r.drafted || []).length ? (r.drafted.length === 1 ? r.drafted[0] + ' is drafted.' : r.drafted.length + ' invoices drafted: ' + r.drafted.join(', ')) : 'Nothing was missing.'))}>
+          <Button size="sm" variant="secondary" iconLeft="file-plus" disabled={!!busy} onClick={() => act('createMissed', (r) => ((r.drafted || []).length ? (r.drafted.length === 1 ? 'We drafted ' + r.drafted[0] + '.' : 'We drafted ' + r.drafted.length + ' invoices: ' + r.drafted.join(', ')) : 'No periods were missing an invoice.'))}>
             {busy === 'createMissed' ? 'Drafting…' : (missed.length === 1 ? 'Create the one I missed' : 'Create the ones I missed')}
           </Button>
         </div>
       ) : null}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border-hairline)' }}>
         {s.done ? null : s.paused ? (
-          <Button size="sm" iconLeft="play" disabled={!!busy} onClick={() => act('resume', (r) => (r.drafted ? 'Resumed. ' + r.drafted + ' is drafted for this period.' : 'Resumed. The next invoice is drafted on its date.'))}>{busy === 'resume' ? 'Resuming…' : 'Resume'}</Button>
+          <Button size="sm" iconLeft="play" disabled={!!busy} onClick={() => act('resume', (r) => (r.drafted ? 'Resumed. We drafted ' + r.drafted + ' for this period.' : 'Resumed. We\u2019ll draft the next invoice on its date.'))}>{busy === 'resume' ? 'Resuming…' : 'Resume'}</Button>
         ) : (
-          <Button size="sm" variant="secondary" iconLeft="pause" disabled={!!busy} onClick={() => act('pause', () => 'Paused. Nothing is drafted until you resume it.')}>{busy === 'pause' ? 'Pausing…' : 'Pause'}</Button>
+          <Button size="sm" variant="secondary" iconLeft="pause" disabled={!!busy} onClick={() => act('pause', () => 'Paused. We won\u2019t draft anything until you resume.')}>{busy === 'pause' ? 'Pausing…' : 'Pause'}</Button>
         )}
         {s.done || s.paused ? null : (
-          <Button size="sm" variant="secondary" iconLeft="skip-forward" disabled={!!busy} onClick={() => act('skip', () => 'The period from ' + day(s.next) + ' will not be invoiced.')}>Skip next</Button>
+          <Button size="sm" variant="secondary" iconLeft="skip-forward" disabled={!!busy} onClick={() => act('skip', () => 'We won\u2019t invoice the period from ' + day(s.next) + '.')}>Skip next</Button>
         )}
         {s.done ? null : (
-          <Button size="sm" variant="secondary" iconLeft="file-plus" disabled={!!busy} onClick={() => act('createNow', (r) => (r.drafted ? r.drafted + ' is drafted, dated ' + day(s.next) + '.' : 'That period already has its invoice.'))}>{busy === 'createNow' ? 'Drafting…' : 'Create the next one now'}</Button>
+          <Button size="sm" variant="secondary" iconLeft="file-plus" disabled={!!busy} onClick={() => act('createNow', (r) => (r.drafted ? 'We drafted ' + r.drafted + ', dated ' + day(s.next) + '.' : 'That period already has an invoice.'))}>{busy === 'createNow' ? 'Drafting…' : 'Create the next one now'}</Button>
         )}
         <span style={{ flex: 1 }} />
         <Button size="sm" variant="ghost" iconLeft="pencil" onClick={() => onEdit && onEdit(p)}>Edit schedule</Button>
@@ -2268,7 +2268,7 @@ function ProjectDetailBody({ project, onEditProject, onDuplicate, onMove, onAssi
                   ))}
                 </Card>
               ) : (
-                <EmptyState icon="file-text" tint="sky" title="Nothing invoiced yet" description={p.model === 'hourly' ? 'Pick unbilled time and turn it into an invoice.' : p.model === 'recurring' ? 'Each draft the schedule makes appears here.' : 'Bill part or all of the project value.'} />
+                <EmptyState icon="file-text" tint="sky" title="Nothing invoiced yet" description={p.model === 'hourly' ? 'Pick unbilled time and turn it into an invoice.' : p.model === 'recurring' ? 'Drafts from the schedule show up here.' : 'Bill part or all of the project value.'} />
               )
             ) : (
               <Card padding="lg" style={{ maxWidth: 460 }}>
@@ -2291,10 +2291,10 @@ function ProjectDetailBody({ project, onEditProject, onDuplicate, onMove, onAssi
                 <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <span style={{ flex: 1, minWidth: 180, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
                     {p.model === 'recurring'
-                      ? 'Drafts an invoice for a set amount each period, for you to review and send. It does not track time.'
+                      ? 'We draft an invoice for a set amount each period, for you to review and send. Recurring projects don\u2019t track time.'
                       : p.model === 'fixed'
-                      ? 'Tracked hours are for your own profitability here. The invoice follows the project value.'
-                      : 'Tracked time becomes billable value at this rate.'}
+                      ? 'Track hours here to see whether the project pays. The invoice bills the project value.'
+                      : 'Tracked time is billed at this rate.'}
                   </span>
                   <Button size="sm" variant="secondary" iconLeft="pencil" onClick={() => onEditProject && onEditProject(p)}>Edit project</Button>
                 </div>
@@ -2334,7 +2334,7 @@ function ProjectDetailBody({ project, onEditProject, onDuplicate, onMove, onAssi
                     <Icon name="user-round" size={17} />
                   </span>
                   <span style={{ flex: '1 1 120px', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-                    No client yet. An invoice needs one.
+                    This project has no client yet. You need one to invoice it.
                   </span>
                   <Button size="sm" variant="secondary" iconLeft="user-plus" onClick={() => onAssignClient && onAssignClient(p)}>Add client</Button>
                 </div>
@@ -2431,7 +2431,7 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient, onUnarchiveCli
       <IVS.Scroll header={head}>
         {archivedView ? (
           <Alert tone="info" title="Archived clients" style={{ marginBottom: 20 }}>
-            Their projects and invoices are archived with them and still count in Reports. Unarchive one to bring all of it back.
+            Their projects and invoices are archived too, and still count in Reports. Unarchive a client to bring it all back.
           </Alert>
         ) : null}
         {cls.length && !archivedView ? (
@@ -2490,7 +2490,7 @@ function ClientsScreen({ onOpenClient, onNewClient, onEditClient, onUnarchiveCli
               return (
                 <div key="__none" style={{ position: 'relative' }}
                   onContextMenu={onClientMenu ? (e) => { e.preventDefault(); onClientMenu(nc, { x: e.clientX, y: e.clientY }); } : undefined}>
-                  <ClientCard name="No client" logo={NO_CLIENT_MARK} contact="Projects not with a client" email="" projectCount={nc.projects} outstanding={nc.outstanding} unbilled={nc.unbilled} overdue={nc.overdue} onOpen={() => onOpenClient(nc)} />
+                  <ClientCard name="No client" logo={NO_CLIENT_MARK} contact="Projects without a client" email="" projectCount={nc.projects} outstanding={nc.outstanding} unbilled={nc.unbilled} overdue={nc.overdue} onOpen={() => onOpenClient(nc)} />
                 </div>
               );
             })() : null}
@@ -2545,7 +2545,7 @@ function ClientDetailScreen({ client, onBack, onOpenProject, onOpenInvoice, onEd
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <Avatar name={c.name} src={c.none ? NO_CLIENT_MARK : (c.logo || undefined)} size="xs" />
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{c.none ? 'Every project that is not with a client' : [c.contact, c.email].filter(Boolean).join(' · ')}</span>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)' }}>{c.none ? 'Every project without a client' : [c.contact, c.email].filter(Boolean).join(' · ')}</span>
           {c.archived ? <span style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 9px', borderRadius: 999, background: 'var(--surface-sunken)', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', color: 'var(--text-secondary)' }}>Archived</span> : null}
           {c.overdue ? <StatusIndicator status="overdue" size="sm" /> : null}
         </div>
@@ -2759,7 +2759,7 @@ function InvoicesScreen({ onOpenInvoice, onOpenInvoiceTab, onCreateInvoice, onMa
             <window.IVDELIGHT.PlayfulEmpty kind="invoices" onAction={onCreateInvoice} />
           ) : filter === 'Sent' ? (
             <window.IVDELIGHT.PlayfulEmpty kind="unpaid" />
-          ) : <EmptyState icon="file-text" tint="sky" title="Nothing here" description="Bill a project and the invoice will show up in this list." action={<Button iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>} aside={filter === 'All' && !q ? 'your first one is the best one' : undefined} />
+          ) : <EmptyState icon="file-text" tint="sky" title="Nothing here" description="Bill a project and its invoice shows up here." action={<Button iconLeft="plus" onClick={onCreateInvoice}>New invoice</Button>} aside={filter === 'All' && !q ? 'your first one is the best one' : undefined} />
         ) : (
           /* No column header: InvoiceRow decides its own full/compact layout
              from its measured width, so a hand-drawn header would duplicate
@@ -2989,7 +2989,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
             icon="folder-plus"
             tint="sky"
             title="Nothing to invoice yet"
-            description="An invoice bills a project. Start one, track time against it, and it turns up here ready to bill."
+            description="Every invoice bills a project. Start a project, track time on it, and it shows up here ready to bill."
             action={onNewProject ? <Button variant="secondary" iconLeft="plus" onClick={onNewProject}>New project</Button> : null}
           />
         </IVS.Scroll>
@@ -3114,7 +3114,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
             {inCompany ? (
               <Card padding="lg">
                 <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Contact person</h2>
-                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 14 }}>Who the client asks about this invoice. Anyone in {window.IVDB.team.name}; the project's owner unless you pick someone else.</p>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 14 }}>The person your client contacts about this invoice. Pick anyone in {window.IVDB.team.name}. Until you do, it's the project's owner.</p>
                 <window.IVTEAM.ContactPicker id="ci-contact" value={contact} onChange={setContact} />
               </Card>
             ) : null}
@@ -3164,7 +3164,7 @@ function CreateInvoiceScreen({ project, onBack, onToast, onPreview, onCreated, o
             {p.model === 'fixed' ? (
               <Alert tone="info" title="Partial billing">Billing {IV.business.currency}{fixedSubtotal.toLocaleString('en-US')} leaves {IV.business.currency}{Math.max(0, remaining - fixedSubtotal).toLocaleString('en-US')} on the project.</Alert>
             ) : (
-              <Alert tone="info" title="What happens next">The selected entries count as billed as soon as the invoice is made, as a draft or not. Roll the invoice back to unbill them. Unselected time stays unbilled.</Alert>
+              <Alert tone="info" title="What happens next">Selected entries count as billed as soon as you make the invoice, even as a draft. To unbill them, roll the invoice back. Time you leave unselected stays unbilled.</Alert>
             )}
           </div>
         </div>
@@ -3420,7 +3420,7 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
         <aside style={{ width: 300, flex: '0 0 auto', overflowY: 'auto', padding: '24px 22px 40px', background: 'var(--bg-page)', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {inv.status === 'overdue' ? (
             <Alert tone="warning" title={inv.daysOverdue + ' days late'}>
-              Export the PDF again and follow it up however you normally would.
+              Export the PDF again and follow up with your client the way you usually do.
             </Alert>
           ) : null}
 
@@ -3439,7 +3439,7 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
               onChange={(e) => { setNotes(e.target.value); if (IV.setInvoiceNotes) IV.setInvoiceNotes(inv.id, e.target.value); }}
             />
             <div style={{ marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-              {notes ? 'Printed on the invoice and in the PDF.' : 'Left empty, the block does not appear at all.'}
+              {notes ? 'Printed on the invoice and in the PDF.' : 'Leave it empty and no note prints.'}
             </div>
           </Card>
 
@@ -3460,9 +3460,9 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
                   ? (inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : null)
                   : shown
                     ? (inv.status !== 'draft'
-                      ? 'The project\u2019s owner. This invoice was made before invoices named a contact person, so none prints on it.'
-                      : 'The project\u2019s owner, until you pick someone. It prints once picked.')
-                    : (inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : 'Nobody is named yet. Pick who the client should ask.');
+                      ? 'The project\u2019s owner. This invoice is from before invoices had a contact person, so no one prints on it.'
+                      : 'The project\u2019s owner for now. Pick someone and their name prints on the invoice.')
+                    : (inv.status !== 'draft' ? 'Fixed once the invoice is sent.' : 'No one is named yet. Pick who your client should contact.');
                 return (
                   <T.ContactPicker id="pv-contact" value={shown || null}
                     readOnly={inv.status !== 'draft'}
@@ -3481,7 +3481,7 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
             </div>
             <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
               <Button size="sm" fullWidth iconLeft="download" onClick={() => onExport && onExport(inv)}>Export PDF</Button>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Involets does not email invoices. Send the PDF from wherever you already write to your clients.</div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>We don’t email invoices for you. Send the PDF from wherever you already write to your clients.</div>
             </div>
           </Card>
 
@@ -3738,7 +3738,7 @@ function ReportsScreen({ recentCur }) {
       >
         {member ? (
           <p style={{ marginTop: 12, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-            {who.isMe ? 'Your' : memberName + '\'s'} time only. Billed and unbilled are the value of {who.isMe ? 'your' : 'their'} hourly time; invoices and fixed prices belong to the team and are left out.
+            {who.isMe ? 'Your' : memberName + '\'s'} time only. Billed and unbilled show the value of {who.isMe ? 'your' : 'their'} hourly time. Invoices and fixed prices belong to the company, so they’re left out.
           </p>
         ) : null}
         {range === 'Custom' ? (
@@ -3761,7 +3761,7 @@ function ReportsScreen({ recentCur }) {
             icon="chart-no-axes-column"
             tint="sky"
             title="Nothing to report yet"
-            description="Reports read your time and your invoices. Track an hour and the figures start here."
+            description="Reports use your time and invoices. Track an hour and the figures appear here."
           />
         </IVS.Scroll>
       </React.Fragment>
@@ -4120,18 +4120,18 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>On the desk</h2>
               <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18, textWrap: 'pretty' }}>
-                Involets only tells you about things you could act on. Nothing here emails a client or leaves your desk.
+                We only tell you about things you can act on. Nothing here emails a client or leaves your desk.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <Toggle id="nf-on" checked={notif.on !== false} onChange={(v) => onNotif({ on: v })} label="Show notifications" description="Off silences the bell entirely; nothing is lost, and the record keeps filling." />
+                <Toggle id="nf-on" checked={notif.on !== false} onChange={(v) => onNotif({ on: v })} label="Show notifications" description="Turn this off to silence the bell. Notices still go into the record, so you miss nothing." />
                 <Divider />
                 {[
-                  ['overdue', 'An invoice goes overdue', 'The one notice worth interrupting for.'],
+                  ['overdue', 'An invoice goes overdue', 'When an invoice passes its due date.'],
                   ['unbilled', 'Unbilled work builds up', 'When tracked time is worth invoicing.'],
                   ['recurring', 'A recurring invoice is drafted', 'When a recurring project drafts its invoice for the period.'],
-                  ['timer', 'The timer is still running', 'A nudge if it has run past the end of the day.'],
-                  ['apps', 'Apps and updates', 'Installs, and a newer version of something you have.'],
-                  ['fromApps', 'Notices from installed apps', 'Reminders, spend summaries, a quote: whatever each app offers.'],
+                  ['timer', 'The timer is still running', 'If it\u2019s still running after the end of the day.'],
+                  ['apps', 'Apps and updates', 'When you install an app, or one you have gets an update.'],
+                  ['fromApps', 'Notices from installed apps', 'Reminders, spending summaries, quotes, or whatever else each app sends.'],
                 ].map(([k, label, desc]) => (
                   <Toggle key={k} id={'nf-' + k} disabled={notif.on === false} checked={notif[k] !== false} onChange={(v) => onNotif({ [k]: v })} label={label} description={desc} />
                 ))}
@@ -4144,26 +4144,26 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 {/* The account's address, not the company's: a notice about
                     your own desk goes to the person, and the address on the
                     invoices may be a shared one nobody reads. */}
-                Sent to {signInEmail || IV.business.email}. These reach you when Involets is closed. The notices above only exist while the desk is open.
+                We send these to {signInEmail || IV.business.email}, so they reach you when Involets is closed. The notices above show only while the desk is open.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <Toggle id="nf-mail-week" checked={notif.mailWeekly !== false} onChange={(v) => onNotif({ mailWeekly: v })} label="Weekly summary" description="Every Monday morning: hours tracked, what is unbilled." />
-                <Toggle id="nf-mail-overdue" checked={notif.mailOverdue !== false} onChange={(v) => onNotif({ mailOverdue: v })} label="An invoice goes overdue" description="The one worth an email." />
+                <Toggle id="nf-mail-week" checked={notif.mailWeekly !== false} onChange={(v) => onNotif({ mailWeekly: v })} label="Weekly summary" description="Every Monday morning: the hours you tracked and what’s still unbilled." />
+                <Toggle id="nf-mail-overdue" checked={notif.mailOverdue !== false} onChange={(v) => onNotif({ mailOverdue: v })} label="An invoice goes overdue" description="When an invoice passes its due date." />
                 <Toggle id="nf-mail-paid" checked={notif.mailPaid !== false} onChange={(v) => onNotif({ mailPaid: v })} label="An invoice is paid" />
                 {/* Kept on the account, not the desk: the server sends it, when
                     the desk may well be closed (convex/recurring.ts). */}
                 {window.IVDB && window.IVDB.recurring ? (
                   <MailRecurringToggle />
                 ) : null}
-                <Toggle id="nf-mail-news" checked={!!notif.mailNews} onChange={(v) => onNotif({ mailNews: v })} label="Product news" description="A few times a year, nothing more. Off by default." />
+                <Toggle id="nf-mail-news" checked={!!notif.mailNews} onChange={(v) => onNotif({ mailNews: v })} label="Product news" description="A few emails a year. Off by default." />
               </div>
             </Card>
 
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 18 }}>When one arrives</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <Toggle id="nf-badge" disabled={notif.on === false} checked={notif.badge !== false} onChange={(v) => onNotif({ badge: v })} label="Count on the bell" description="The number of unread notices, in the menu bar." />
-                <Toggle id="nf-toast" disabled={notif.on === false} checked={notif.toast !== false} onChange={(v) => onNotif({ toast: v })} label="Show a passing toast" description="A short message at the corner of the desk, then gone." />
+                <Toggle id="nf-badge" disabled={notif.on === false} checked={notif.badge !== false} onChange={(v) => onNotif({ badge: v })} label="Count on the bell" description="How many notices are unread, shown in the menu bar." />
+                <Toggle id="nf-toast" disabled={notif.on === false} checked={notif.toast !== false} onChange={(v) => onNotif({ toast: v })} label="Show a passing toast" description="A short message in the corner of the desk that fades away." />
                 <Divider />
                 <C.StatePicker
                   id="nf-keep"
@@ -4219,7 +4219,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                         api.rename(company.id, next).catch((err) => onToast({ tone: 'danger', message: err.message }));
                       }
                     } : undefined}
-                    hint={company ? 'The name on its invoices and in the space menu' : 'What invoices are issued by (your own name is under Profile)'} />
+                    hint={company ? 'The name on its invoices and in the space menu' : 'The name your invoices come from. Your own name is under Profile.'} />
                   {/* A company is not a person. When the business name is not
                      already somebody's name, an invoice that names nobody gives
                      a client chasing it nothing to chase. Both are optional and
@@ -4230,7 +4230,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                     <div style={{ ...{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)' } }}>
                       <Icon name="user-round" size={16} color="var(--text-muted)" />
                       <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                        Each invoice names its own contact person from {company.name}'s people, picked when the invoice is made: the project's owner unless someone else is chosen. Their name, designation, email and phone come from their own personal space.
+                        Each invoice names a contact person from {company.name}. You pick them when you make the invoice; until you do, it's the project's owner. Their name, designation, email and phone come from their own personal space.
                       </span>
                     </div>
                   ) : (
@@ -4281,7 +4281,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 <window.IVCUR.CurrencyPicker
                   id="s-cur"
                   label="Currency"
-                  hint="Held as an ISO code, so a shared symbol is never ambiguous"
+                  hint="Stored as an ISO code, so currencies that share a symbol never get mixed up"
                   value={(window.IV.business.currencyCode) || 'USD'}
                   recent={recentCur}
                   onChange={(v) => { if (company && !canEdit) return; onCurrency(v); }}
@@ -4317,7 +4317,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 checked={!!(track || {}).round}
                 onChange={(v) => onTrack({ round: v })}
                 label="Round entries to 15 minutes"
-                description="Applied when the timer stops, never to time you typed yourself."
+                description="Applies when the timer stops. Time you type in yourself stays as you typed it."
               />
 
               {/* The zone every clock and every "today" on the desk reads.
@@ -4351,8 +4351,8 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 </select>
                 <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
                   {(biz && biz.timeZone)
-                    ? 'The desk reads ' + NOW_IN((biz && biz.timeZone)) + ' there now.'
-                    : 'Following this browser, which says ' + NOW_IN(DETECTED_ZONE) + '.'}
+                    ? 'It\u2019s ' + NOW_IN((biz && biz.timeZone)) + ' there now.'
+                    : 'We use this browser\u2019s time zone. It\u2019s ' + NOW_IN(DETECTED_ZONE) + ' there now.'}
                 </div>
               </div>
             </Card>
@@ -4363,7 +4363,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                 </span>
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'currentColor', marginBottom: 6 }}>Chrome extension</h2>
-                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>Start and stop the timer without opening Involets. Pick a project, hit start, see today's total. A 380px popup and nothing more.</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty', marginBottom: 14 }}>Start and stop the timer without opening Involets. You pick a project in a small popup, and it shows today's total.</p>
                   <Button size="md" iconLeft="chrome" onClick={onGetExtension}>Add to Chrome</Button>
                 </div>
               </div>
@@ -4411,7 +4411,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 620 }}>
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Profile</h2>
-              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>Only you see this. Invoices carry your business details instead.</p>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 20 }}>Only you see this. Invoices show your business details.</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 18 }}>
                 <window.IVAV.UserAvatar round id={avatar} photo={avatarPhoto} size={64} />
                 <div style={{ flex: '1 1 220px' }}>
@@ -4557,7 +4557,7 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
                       autoComplete="one-time-code"
                       value={emailCode.code}
                       onChange={(e) => setEmailCode(Object.assign({}, emailCode, { code: String(e.target.value || '').replace(/\D/g, '').slice(0, 8) }))}
-                      hint="Your sign-in moves to the new address once this is confirmed"
+                      hint="You sign in with the new address once you confirm it"
                     />
                   </div>
                   <Button

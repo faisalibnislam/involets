@@ -108,7 +108,7 @@ final class SupportStore {
       loaded = true
       trouble = nil
     } catch {
-      trouble = (error as? APIError)?.message ?? "Support could not be reached. Try again."
+      trouble = (error as? APIError)?.message ?? "We couldn't reach Support. Try again."
     }
     if let rows = try? await call("query", "mail:list", ["all": false]) as? [[String: Any]] {
       let mine = (email ?? "").lowercased()
@@ -146,7 +146,7 @@ final class SupportStore {
       await load(email: who.1)
       return r?["id"] as? String
     } catch {
-      trouble = (error as? APIError)?.message ?? "That did not send. Check your connection and try again."
+      trouble = (error as? APIError)?.message ?? "We couldn't send that. Check your connection and try again."
       return nil
     }
   }
@@ -168,7 +168,7 @@ final class SupportStore {
       await load(email: who.1)
       return true
     } catch {
-      trouble = (error as? APIError)?.message ?? "That did not send. Check your connection and try again."
+      trouble = (error as? APIError)?.message ?? "We couldn't send that. Check your connection and try again."
       return false
     }
   }
@@ -176,7 +176,7 @@ final class SupportStore {
   /* Reopening is a message, as on the desk (SUP.reopen): the thread lands
      back with Involets. */
   func reopen(_ id: String, who: (String, String)) async {
-    await reply(id, text: "This has come back, so I am reopening it.", attachments: [], who: who)
+    await reply(id, text: "This has come back, so I'm reopening it.", attachments: [], who: who)
   }
 
   /* support:markRead, side user: the badge goes at once. */

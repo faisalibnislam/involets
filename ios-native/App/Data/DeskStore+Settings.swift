@@ -58,7 +58,7 @@ extension DeskStore {
       let v = try await account("mutation", "teams:" + path, args)
       return (v, nil)
     } catch {
-      return (nil, (error as? APIError)?.message ?? "That did not work. Try again.")
+      return (nil, (error as? APIError)?.message ?? "That didn't work. Try again.")
     }
   }
 
@@ -145,10 +145,10 @@ extension Client {
     if let interval { body["interval"] = interval }
     req.httpBody = try? JSONSerialization.data(withJSONObject: body)
     guard let (data, _) = try? await URLSession.shared.data(for: req) else {
-      return (nil, "Billing is not available right now.", nil)
+      return (nil, "Billing isn't available right now.", nil)
     }
     let out = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     if let u = out["url"] as? String, let link = URL(string: u) { return (link, nil, nil) }
-    return (nil, (out["error"] as? String) ?? "Billing is not available right now.", out["code"] as? String)
+    return (nil, (out["error"] as? String) ?? "Billing isn't available right now.", out["code"] as? String)
   }
 }

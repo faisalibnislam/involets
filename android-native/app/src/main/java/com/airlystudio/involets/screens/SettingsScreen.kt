@@ -106,7 +106,7 @@ fun SettingsPageScreen(page: String) {
   SaveShortcut(if (changed && canEdit) ({ save() }) else null)
   Page(title, back = true, actions = { if (changed && canEdit) PillButton("Save", { save() }, style = PillStyle.Primary) }) {
     if (!canEdit && page in setOf("company", "invoicing", "payment")) item {
-      Banner(if (desk.readOnly) com.airlystudio.involets.data.DeskStore.READ_ONLY else "Only the company's owner and admins change its settings. You can read them here.", icon = R.drawable.ic_lock, tone = p.sunk)
+      Banner(if (desk.readOnly) com.airlystudio.involets.data.DeskStore.READ_ONLY else "Only the company's owner and admins can change these settings. You can still read them here.", icon = R.drawable.ic_lock, tone = p.sunk)
     }
     when (page) {
       "company" -> item {
@@ -134,7 +134,7 @@ fun SettingsPageScreen(page: String) {
               PaperField(b.invoiceNext.toInt().toString(), { b = b.copy(invoiceNext = (it.filter(Char::isDigit).toIntOrNull() ?: 1).toDouble()) },
                 "Next number", Modifier.weight(1f), keyboard = KeyboardType.Number, enabled = canEdit)
             }
-            Text("The next invoice is ${desk.nextNumber()}: the higher of this and one past the highest used.", style = Type.support, color = p.muted)
+            Text("The next invoice is ${desk.nextNumber()}. That's this number or one past the highest used, whichever is higher.", style = Type.support, color = p.muted)
             PaperField(b.paymentTerms, { b = b.copy(paymentTerms = it) }, "Payment terms", placeholder = "14 days", enabled = canEdit)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
               PaperField(b.taxLabel, { b = b.copy(taxLabel = it) }, "Tax name", Modifier.weight(1f), placeholder = "VAT", enabled = canEdit)
@@ -159,7 +159,7 @@ fun SettingsPageScreen(page: String) {
           CardBox(padding = PaddingValues(6.dp)) {
             Text("Saved payment methods", style = Type.section, color = p.ink, modifier = Modifier.padding(10.dp))
             val methods = desk.payMethods
-            if (methods.isEmpty()) Text("None yet. Bank details, PayPal, a payment link: add them on the desk, and new invoices carry them.",
+            if (methods.isEmpty()) Text("None yet. Add bank details, PayPal or a payment link on the desk, and new invoices include them.",
               style = Type.body, color = p.muted, modifier = Modifier.padding(10.dp))
             methods.forEachIndexed { i, m ->
               val o = m.obj
@@ -178,12 +178,12 @@ fun SettingsPageScreen(page: String) {
         var error by rememberSaveable { mutableStateOf<String?>(null) }
         CardBox {
           SwitchRow("Email me when a recurring invoice is drafted", desk.mailRecurring, { on -> scope.launch { error = desk.setMailRecurring(on) } },
-            sub = "Sent to your account's address. The desk and this device show a notice as well.")
+            sub = "We send it to your account's address. The desk and this device show a notice too.")
           Note(error)
           HorizontalDivider(color = p.line, modifier = Modifier.padding(vertical = 8.dp))
           Text("On this device", style = Type.item, color = p.ink)
-          Text(if (Live.canNotify(context)) "The running timer shows in your notifications with Stop, and new recurring drafts are told once."
-            else "Notifications are off for Involets, so the running timer and recurring drafts are not shown outside the app.",
+          Text(if (Live.canNotify(context)) "The running timer shows in your notifications with Stop. We tell you once about each new recurring draft."
+            else "Notifications are off for Involets, so the running timer and recurring drafts only show inside the app.",
             style = Type.support, color = p.muted, modifier = Modifier.padding(vertical = 6.dp))
           PillButton("Notification settings", {
             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

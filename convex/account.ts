@@ -93,8 +93,8 @@ export const changePassword = mutation({
     if (account) {
       await ctx.db.patch(account._id, { secret });
       await tellOwner(ctx, who, who.user.email ?? "", "Your password was changed", [
-        "The password for your Involets account was just changed" + (ended ? ", and every other device was signed out." : "."),
-        "If this was not you, reset your password from the sign-in screen now and write to support.",
+        "Your Involets password was just changed" + (ended ? ", and we signed out every other device." : "."),
+        "If this wasn't you, reset your password from the sign-in screen now and write to support.",
       ]);
       return { ok: true };
     }
@@ -110,8 +110,8 @@ export const changePassword = mutation({
     if (taken) throw new ConvexError("Another account already signs in with this address.");
     await ctx.db.insert("authAccounts", { userId: who.userId, provider: "password", providerAccountId: email, secret, emailVerified: email });
     await tellOwner(ctx, who, email, "A password was added to your account", [
-      "Your Involets account can now be signed in to with your email address and a password, as well as with Google.",
-      "If this was not you, reset the password from the sign-in screen now and write to support.",
+      "You can now sign in to Involets with your email address and a password, as well as with Google.",
+      "If this wasn't you, reset the password from the sign-in screen now and write to support.",
     ]);
     return { ok: true, created: true };
   },
@@ -139,7 +139,7 @@ export const stageEmailChange = internalMutation({
     const counter = `email-change:${who.userId}:${Math.floor(Date.now() / 3600000)}`;
     const sent = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", counter)).first();
     if ((sent?.value ?? 0) >= CHANGES_PER_HOUR) {
-      throw new ConvexError({ code: "rate", message: "That is a lot of codes in one hour. Try again a little later." });
+      throw new ConvexError({ code: "rate", message: "That's a lot of codes for one hour. Try again a little later." });
     }
     if (sent) await ctx.db.patch(sent._id, { value: sent.value + 1 });
     else await ctx.db.insert("counters", { name: counter, value: 1 });
@@ -210,8 +210,8 @@ export const confirmEmailChange = mutation({
     await ctx.db.delete(pending._id);
     const ended = await endOtherSessions(ctx, who);
     await tellOwner(ctx, who, who.user.email ?? "", "Your sign-in address was changed", [
-      `Your Involets account now signs in as ${pending.newEmail}` + (ended ? ", and every other device was signed out." : "."),
-      "If this was not you, write to support from this address straight away.",
+      `Your Involets account now signs in as ${pending.newEmail}` + (ended ? ", and we signed out every other device." : "."),
+      "If this wasn't you, write to support from this address straight away.",
     ]);
     return { email: pending.newEmail };
   },
@@ -268,7 +268,7 @@ export const deleteAccount = mutation({
       throw new ConvexError({ code: "confirm", message: "Type your email address exactly as it is on the account." });
     }
     if (who.user.rootOwner) {
-      throw new ConvexError({ code: "forbidden", message: "The console's permanent owner cannot be deleted from Settings." });
+      throw new ConvexError({ code: "forbidden", message: "The console's permanent owner can't be deleted from Settings." });
     }
 
     await shutAccess(ctx, who.userId);
@@ -293,8 +293,8 @@ export const sayGoodbye = internalAction({
         to, name,
         subject: "Your Involets account is deleted",
         lines: [
-          "Your account and everything in it have been deleted: projects, clients, time, invoices, settings and support tickets.",
-          "If you did not do this, reply to this email straight away.",
+          "We deleted your account and everything in it: projects, clients, time, invoices, settings and support tickets.",
+          "If you didn't do this, reply to this email straight away.",
         ],
       });
     } catch (e) {

@@ -131,7 +131,7 @@ enum InvoiceMenu {
       if let url = await InvoicePDF.file(desk.invoice(inv.id) ?? inv, desk: desk) {
         ShareFile.present(url)
       } else {
-        overlay.say("The PDF could not be built", icon: "circle-x")
+        overlay.say("We couldn't make the PDF", icon: "circle-x")
       }
     }
   }

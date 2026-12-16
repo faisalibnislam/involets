@@ -50,7 +50,7 @@ const ROOMY = 1014;
 const HERO = {
   eyebrow: 'For freelancers and small companies',
   headline: ['Simple time tracking.', 'Invoicing, alone or together.'],
-  sub: 'Track your hours, send professional invoices, and spend more time doing what you love.',
+  sub: 'Track your hours, turn them into invoices and spend less time on paperwork.',
   marks: [['gift', 'Free for personal use, every feature'], ['building-2', 'Company: $6 a month for every company you run']],
 };
 
@@ -59,16 +59,16 @@ const HERO = {
 const FEATURES = [
   ['timer', 'Time tracking', 'A timer on your desk, a week at a glance, and entries you can edit after the fact.', 'sky', 'time'],
   ['folder', 'Projects & billing', 'Hourly or fixed price, with tracked hours and remaining value on the same folder.', 'butter', 'projects'],
-  ['file-text', 'Invoices & PDF', 'Build it from tracked work, export a real PDF, send it however you like.', 'sage', 'invoices'],
-  ['building-2', 'Clients', 'A directory, not a CRM. A name, a contact, and what they owe you.', 'peach', 'clients'],
-  ['chart-no-axes-column', 'Reports', 'Billed, outstanding, and the rate you actually earned per hour worked.', 'cream', 'reports'],
+  ['file-text', 'Invoices & PDF', 'Build invoices from tracked work and export a PDF to send however you like.', 'sage', 'invoices'],
+  ['building-2', 'Clients', 'Each client\u2019s name, a contact and what they owe you.', 'peach', 'clients'],
+  ['chart-no-axes-column', 'Reports', 'What you billed, what is still owed and the rate you earned for each hour you worked.', 'cream', 'reports'],
   ['layout-dashboard', 'A desk, not a dashboard', 'Windows, widgets and a dock. Arrange it once and it stays where you put it.', 'lavender', 'dashboard'],
 ];
 
 const STEPS = [
-  ['clock', 'Track it once', 'One timer, one project. Stop thinking about time tracking. The widget on your desk is the whole interface.'],
+  ['clock', 'Track it once', 'Pick a project and press start on the widget on your desk. That widget is all you need to track time.'],
   ['file-text', 'Bill what you tracked', 'Pick the unbilled hours and they become the invoice lines, at the project\u2019s own rate. Fixed-price work bills against what is left.'],
-  ['landmark', 'Tell them how to pay', 'Your bank details or your own payment link, printed on the invoice. Involets never touches the money.'],
+  ['landmark', 'Tell them how to pay', 'We print your bank details or your own payment link on the invoice. Involets never handles the money.'],
   ['circle-check', 'Mark it paid', 'The figure moves out of unbilled and into your reports, in the currency it was issued in.'],
 ];
 
@@ -405,7 +405,7 @@ function AuthCard({ start, onDone, onHeight }) {
     const bad = {};
     if (view === 'login') {
       if (!emailOk(email)) bad.email = 'That address looks incomplete';
-      else if (!pw) bad.pw = 'Your password is missing';
+      else if (!pw) bad.pw = 'Enter your password';
       if (Object.keys(bad).length) { setErr(bad); return; }
       const A = window.IVACC;
       /* An account that has never proved its address does not get a desk. The
@@ -443,7 +443,7 @@ function AuthCard({ start, onDone, onHeight }) {
     }
     if (view === 'gate') { go('login'); return; }
     if (view === 'signup') {
-      if (!name.trim()) bad.name = 'Your name goes on your invoices';
+      if (!name.trim()) bad.name = 'Enter your name. It goes on your invoices';
       else if (!emailOk(email)) bad.email = 'That address looks incomplete';
       else if (String(pw).length < 8) bad.pw = 'Eight characters at least';
       if (Object.keys(bad).length) { setErr(bad); return; }
@@ -459,7 +459,7 @@ function AuthCard({ start, onDone, onHeight }) {
       return;
     }
     if (view === 'verify') {
-      if (code.length < CODE_LEN()) { setErr({ code: 'All of it, please' }); return; }
+      if (code.length < CODE_LEN()) { setErr({ code: 'Enter the whole code' }); return; }
       setBusy(true);
       /* With a server the code is spent against it; without one this
          stays the prototype's own step, so the DC still walks end to end off
@@ -477,7 +477,7 @@ function AuthCard({ start, onDone, onHeight }) {
     /* The reset code, typed for the same reason as the sign-up one. */
     if (view === 'sent') {
       if (!code) { go('login'); return; }
-      if (code.length < CODE_LEN()) { setErr({ code: 'All of it, please' }); return; }
+      if (code.length < CODE_LEN()) { setErr({ code: 'Enter the whole code' }); return; }
       setBusy(true);
       window.IVDB.auth.verifyCode(email, code, 'recovery')
         .then(() => go('newpassword'))
@@ -486,7 +486,7 @@ function AuthCard({ start, onDone, onHeight }) {
     }
     if (view === 'twofa') {
       const typed = String(code || '').replace(/\s/g, '');
-      if (typed.length !== 6) { setErr({ code: 'Six digits, from the app' }); return; }
+      if (typed.length !== 6) { setErr({ code: 'Type the six digits from your authenticator app' }); return; }
       setBusy(true);
       window.IVDB.auth.verify2fa(typed).then((r) => {
         if (r && r.error) { setBusy(false); setCode(''); setErr({ code: r.error }); return; }
@@ -495,7 +495,7 @@ function AuthCard({ start, onDone, onHeight }) {
       return;
     }
     if (view === 'recover') {
-      if (String(code || '').replace(/[^A-Za-z0-9]/g, '').length < 8) { setErr({ code: 'The whole code, with or without the dash' }); return; }
+      if (String(code || '').replace(/[^A-Za-z0-9]/g, '').length < 8) { setErr({ code: 'Type the whole code, with or without the dash' }); return; }
       setBusy(true);
       window.IVDB.auth.recover2fa(code).then((r) => {
         if (r && r.error) { setBusy(false); setErr({ code: r.error }); return; }
@@ -625,7 +625,7 @@ function AuthCard({ start, onDone, onHeight }) {
           title={confirmed ? 'That address is confirmed' : 'Confirm your email to sign in'}
           sub={confirmed
             ? 'Your desk is ready. Sign in with your password.'
-            : 'We cannot open a desk for ' + (email || 'that address') + ' until it has been confirmed.'}
+            : 'We can\u2019t open a desk for ' + (email || 'that address') + ' until you confirm it.'}
         />
         {confirmed ? (
           <Button type="button" fullWidth size="lg" onClick={() => go('login')}>Log in</Button>
@@ -685,7 +685,7 @@ function AuthCard({ start, onDone, onHeight }) {
                 {avatarPhoto ? <Button type="button" variant="ghost" size="sm" onClick={() => setAvatarPhoto('')}>Remove</Button> : null}
               </div>
               <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-                Square JPG or PNG, at least 240px. Your own photo wins over the set below.
+                Square JPG or PNG, at least 240px. If you upload a photo, we use it instead of the pictures below.
               </div>
             </div>
             <input
@@ -733,9 +733,9 @@ function AuthCard({ start, onDone, onHeight }) {
     body = (
       <React.Fragment>
         <div style={{ ...eyebrowCss, marginBottom: 8 }}>Step 4 of 4</div>
-        <AuthHead title="Money and tax" sub="What your invoices are written in. Both change later in Settings." />
+        <AuthHead title="Money and tax" sub="The currency and tax your invoices use. You can change both later in Settings." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {CP ? <CP id="auth-cur" label="Currency" hint="Held as an ISO code, so a shared symbol is never ambiguous" value={cur} recent={['USD', 'EUR', 'GBP']} onChange={setCur} /> : null}
+          {CP ? <CP id="auth-cur" label="Currency" hint="We save the ISO code, so a symbol like $ never points at the wrong currency" value={cur} recent={['USD', 'EUR', 'GBP']} onChange={setCur} /> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
             <Input id="auth-taxname" label="Tax name" placeholder="VAT" value={taxName} onChange={(e) => setTaxName(e.target.value)} />
             <Input id="auth-taxrate" label="Tax rate" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} />
@@ -747,7 +747,7 @@ function AuthCard({ start, onDone, onHeight }) {
   } else if (view === 'forgot') {
     body = (
       <React.Fragment>
-        <AuthHead title="Reset your password" sub="We will email you a link that signs you in once." />
+        <AuthHead title="Reset your password" sub={'We\u2019ll email you a one-time link that signs you in.'} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Input id="auth-email" label="Email address" type="email" autoComplete="email" placeholder="you@studio.com" value={email} error={err.email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr({}); }} />
           <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</Button>
@@ -762,8 +762,8 @@ function AuthCard({ start, onDone, onHeight }) {
        own machines never see this screen. */
     const gate = (window.IVDB && window.IVDB.needs2fa) || {};
     const why = gate.reason === 'new country'
-      ? 'You are signing in from somewhere new' + (gate.place ? ' (' + gate.place + ')' : '') + '.'
-      : 'This device has not been used with your account lately.';
+      ? 'You\u2019re signing in from somewhere new' + (gate.place ? ' (' + gate.place + ')' : '') + '.'
+      : 'You haven\u2019t used this device with your account lately.';
     body = (
       <React.Fragment>
         <AuthHead title="Enter your code" sub={why + ' Open your authenticator app and type the six digits for Involets.'} />
@@ -781,7 +781,7 @@ function AuthCard({ start, onDone, onHeight }) {
   } else if (view === 'recover') {
     body = (
       <React.Fragment>
-        <AuthHead title="Use a recovery code" sub="One of the ten codes you kept when you set up two-factor. It works once, and you will set up your authenticator again straight after." />
+        <AuthHead title="Use a recovery code" sub="Type one of the ten codes you saved when you turned on two-factor. Each one works once, and you set up your authenticator again right after." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Input id="auth-recovery" label="Recovery code" autoComplete="one-time-code" placeholder="XXXXX-XXXXX" value={code} error={err.code} onChange={(e) => { setCode(e.target.value.toUpperCase()); if (err.code) setErr({}); }} />
           <Button type="submit" fullWidth size="lg" disabled={busy}>{busy ? 'Checking…' : 'Use this code'}</Button>
@@ -808,7 +808,7 @@ function AuthCard({ start, onDone, onHeight }) {
       <React.Fragment>
         <AuthHead
           title="Check your inbox"
-          sub={'We sent a link and a ' + CODE_LEN() + '-digit code to ' + (email || 'your address') + '. Either one works, once, within the hour.'}
+          sub={'We sent a link and a ' + CODE_LEN() + '-digit code to ' + (email || 'your address') + '. Use either one within the hour. Each works once.'}
         />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* The code is here because the link does not always survive the
@@ -1001,8 +1001,8 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
       <Band>
         <SectionHead
           eyebrow="What is in it"
-          title="Six things, done properly."
-          sub="Everything a freelancer or a small company bills with. Nothing an accounting department would need."
+          title="What Involets does"
+          sub="What a freelancer or a small company needs to bill clients, without the extras an accounting department would want."
         />
         {/* Wider than it was: a card carrying a picture of a screen needs the
             width to frame one, so two columns where there were three. */}
@@ -1037,7 +1037,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
         <SectionHead
           eyebrow="How it works"
           title="From a running timer to a paid invoice."
-          sub="Four steps, and three of them are one click. The point is what is missing: no re-entry, no export, no reconciling two tools that disagree."
+          sub="Four steps, three of them one click. You never type the hours in twice, export them or reconcile two tools that disagree."
         />
         <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
           {STEPS.map(([ic, t, body], i) => (
@@ -1067,7 +1067,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
         <SectionHead
           eyebrow="Why it exists"
           title="Built for people who work for themselves, and the few they work with."
-          sub="Most invoicing software is built for a company and sold to you with the company parts switched off. Involets is not that. It has no"
+          sub="Most invoicing software is made for big companies and sold to you with the company parts switched off. Involets has no"
         />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
           {NOT.map((t) => (
@@ -1092,7 +1092,7 @@ function WelcomeBody({ onSignup, onLogin, onDemo }) {
           </span>
         </div>
         <p style={{ margin: '16px 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty', maxWidth: 520 }}>
-          Everything Involets does is free for you on your own. Team adds a shared space for up to 30 people for $6 a month, or $60 a year, for the whole team.
+          Everything Involets does is free when you work on your own. The Company plan adds a shared space for up to 30 people, at $6 a month or $60 a year for the whole company.
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
           <Button size="lg" iconRight="arrow-right" onClick={onSignup}>Sign up</Button>

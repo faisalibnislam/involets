@@ -67,7 +67,7 @@ export async function requireMember(ctx: Ctx, teamId: Id<"teams">, roles?: reado
   const team = await ctx.db.get(teamId);
   if (!team) throw new ConvexError({ code: "not-found", message: "That company no longer exists." });
   const member = await membership(ctx, teamId, who.userId);
-  if (!member) throw new ConvexError({ code: "forbidden", message: "You are not in that company." });
+  if (!member) throw new ConvexError({ code: "forbidden", message: "You're not in that company." });
   if (roles && !roles.includes(member.role)) {
     throw new ConvexError({ code: "forbidden", message: "Only the company's owner or an admin can do that." });
   }
@@ -212,7 +212,7 @@ export const setMark = mutation({
   handler: async (ctx, { team: teamId, mark }) => {
     await requireMember(ctx, teamId, ["owner", "admin"]);
     if (mark !== undefined) {
-      if (!picture("square", mark)) throw new ConvexError("That picture could not be read, or is too large. Try a smaller PNG or JPEG.");
+      if (!picture("square", mark)) throw new ConvexError("We couldn't read that picture, or it's too large. Try a smaller PNG or JPEG.");
     }
     await ctx.db.patch(teamId, { mark });
   },
@@ -244,10 +244,10 @@ export const invite = mutation({
       to, name: existing?.name ?? "", kind: "notice",
       subject: `${from} invited you to ${team.name} on Involets`,
       lines: [
-        `${from} has invited you to join ${team.name}, a company space on Involets for tracking time and invoicing together.`,
+        `${from} invited you to join ${team.name}, a shared company space on Involets for time tracking and invoicing.`,
         existing
           ? "Open Involets and accept the invitation from the space menu at the top of your desk."
-          : "Make a free account with this address, and the invitation will be waiting on your desk.",
+          : "Create a free account with this address and the invitation will be waiting on your desk.",
         "Joining is free. The company's owner pays for the plan.",
       ],
       action: { label: "Open Involets", kind: "team" },
@@ -347,8 +347,8 @@ export const destroy = mutation({
             to: u.email, name: u.name ?? "", kind: "notice",
             subject: `${team.name} was deleted`,
             lines: [
-              `${from} deleted ${team.name} on Involets. Its clients, projects, time and invoices are gone, and it is no longer in your space menu.`,
-              "Your personal space and any other companies you are in are not affected.",
+              `${from} deleted ${team.name} on Involets. Its clients, projects, time and invoices are gone, and it's no longer in your space menu.`,
+              "Your personal space and your other companies stay as they are.",
             ],
             action: { label: "Open Involets", kind: "team" },
           });

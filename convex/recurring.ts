@@ -270,8 +270,8 @@ async function tell(ctx: MutationCtx, s: Doc<"schedules">, project: Doc<"project
     subject: `${id} is ready to review: ${project.name}, ${when}`,
     kind: "notice",
     lines: [
-      `${project.name} drafted its invoice for ${when}: ${id}, ${figure}.`,
-      "It is a draft, so nothing has gone to your client. Read it over, then send it from Invoices.",
+      `We drafted the ${project.name} invoice for ${when}: ${id}, ${figure}.`,
+      "Nothing has gone to your client yet. Read it over, then send it from Invoices.",
     ],
     action: { label: "Review the draft", kind: "invoices" },
   });
@@ -376,8 +376,8 @@ export const save = mutation({
   handler: async (ctx, a) => {
     const scope = await scopeOf(ctx, a.team, true);
     if (!ISO.test(a.start)) throw new ConvexError({ code: "bad", message: "The first invoice needs a date." });
-    if (!(a.amount > 0)) throw new ConvexError({ code: "bad", message: "The amount has to be more than nothing." });
-    if (a.endOn !== undefined && !ISO.test(a.endOn)) throw new ConvexError({ code: "bad", message: "The end date is not a date." });
+    if (!(a.amount > 0)) throw new ConvexError({ code: "bad", message: "Enter an amount above zero." });
+    if (a.endOn !== undefined && !ISO.test(a.endOn)) throw new ConvexError({ code: "bad", message: "Enter a real end date." });
     const days = a.every === "days" ? Math.max(1, Math.min(366, Math.round(a.days || 30))) : undefined;
     const settings = {
       every: a.every, days, amount: money(a.amount), start: a.start,

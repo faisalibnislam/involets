@@ -61,10 +61,10 @@ const GUIDES = [
 <p>A friendly reminder on the due date gets most late invoices paid. If a week passes, write again and ask whether anything is holding it up, which often turns up a missing purchase order or a wrong address. Keep each message short and attach the invoice every time, so nobody has to search for it. See <a href="/guides/how-to-follow-up-on-an-unpaid-invoice">How to follow up on an unpaid invoice</a> for a schedule and three emails you can copy.</p>
 
 <h2>Fixing a mistake</h2>
-<p>Don’t edit an invoice the client already has. Issue a corrected invoice, or a credit note for the difference, so both sets of records match. Your accountant will thank you.</p>
+<p>Don’t edit an invoice the client already has. Issue a corrected invoice, or a credit note for the difference, so both sets of records match.</p>
 
 <h2>How Involets does it</h2>
-<p>In Involets you tick the unbilled hours on a project and each becomes a line at the project’s rate, with its date. Your tax, payment terms, invoice numbering and payment details are filled in, and you download a PDF with your logo. Once you’ve sent it from your own email, you mark it sent, and Involets watches the due date and flags the invoice when it is overdue. A wrong invoice can be rolled back, which returns its hours to unbilled so you can make a corrected one. Involets doesn’t email invoices or take payments: the invoice comes from you, and the money goes straight to you.</p>
+<p>In Involets you tick the unbilled hours on a project and each becomes a line at the project’s rate, with its date. Your tax, payment terms, invoice numbering and payment details are filled in, and you download a PDF with your logo. Once you’ve sent it from your own email, you mark it sent, and we watch the due date and mark the invoice overdue if it passes. If an invoice is wrong, roll it back: its hours return to unbilled, and you make a corrected one from them. We don’t email invoices or take payments. The invoice comes from you, and your client pays you directly.</p>
 <p>See <a href="/features/invoicing">Invoicing</a>, or the help center’s <a href="/help/create-an-invoice">Create an invoice</a> and <a href="/help/invoice-numbers-and-due-dates">Invoice numbers and due dates</a>.</p>`,
   },
   {
@@ -76,7 +76,7 @@ const GUIDES = [
     icon: 'timer',
     tint: 'sage',
     body: `
-<p>Hours you don’t record are hours you don’t bill. Most freelancers who reconstruct their week from memory on a Friday undercount it, and the short tasks go first: the ten-minute call, the quick fix, the email that took half an hour. A simple routine fixes that.</p>
+<p>Most freelancers who rebuild their week from memory on a Friday undercount it, and the short tasks are the first to go: the ten-minute call, the quick fix, the email that took half an hour. An hour you never recorded is an hour you can’t bill. A simple routine catches them.</p>
 
 <h2>Agree what counts</h2>
 <p>Before you start, settle with each client what you charge for: calls and meetings, revisions beyond the first round, travel, research. Write it down once and you won’t have to argue about it on every invoice. See <a href="/guides/billable-vs-non-billable-hours">Billable and non-billable hours</a> for the usual gray areas.</p>
@@ -186,7 +186,7 @@ const GUIDES = [
     icon: 'chart-column',
     tint: 'coral',
     body: `
-<p>Your quoted rate is what you charge for an hour. Your effective hourly rate is what you actually earned for each hour you worked. The second is the one that pays the rent, and it’s almost always lower.</p>
+<p>Your quoted rate is what you charge for an hour. Your effective hourly rate is what you earned for each hour you worked, and it’s almost always lower.</p>
 
 <h2>How to work it out</h2>
 <p>Divide what you billed in a period by the hours you worked in it, billable or not. If you billed $5,400 in a month and worked 120 hours, your effective rate is $45 an hour, whatever your quoted rate says.</p>
@@ -233,7 +233,7 @@ const GUIDES = [
 
 <h2>Which terms to choose</h2>
 <p>Shorter terms get you paid sooner, but only if the client can work with them. A small business or an individual can usually pay in 7 or 14 days. A large company pays on its own cycle, and asking for Net 7 there just means the invoice waits in a queue and then counts as late.</p>
-<p>A good rule: use the shortest terms the client agreed to in writing before you started. If you have no agreement, Net 14 is a fair default for freelance work.</p>
+<p>Use the shortest terms the client agreed to in writing before you started. If you have no agreement, Net 14 is a fair default for freelance work.</p>
 
 <h2>How to write them on an invoice</h2>
 <p>Write the due date as a date, not only as a term. “Due 14 November 2026 (Net 14)” leaves no room for doubt about when the clock started. Put it near the total, where the person paying will look, and add how to pay you right below it.</p>
@@ -253,7 +253,7 @@ const GUIDES = [
 </ul>
 
 <h2>How Involets does it</h2>
-<p>Set your payment terms once in Settings, Invoicing: on receipt, 14 days or 30 days after the issue date. Every new invoice gets its due date from them, printed on the PDF beside your payment details. Once you mark an invoice sent, Involets watches the due date and shows it as overdue, with the days late, when it passes. See <a href="/help/invoice-numbers-and-due-dates">Invoice numbers, due dates and tax</a>.</p>`,
+<p>Set your payment terms once in Settings, Invoicing: on receipt, 14 days or 30 days after the issue date. Every new invoice gets its due date from them, printed on the PDF beside your payment details. Once you mark an invoice sent, we watch the due date and show the invoice as overdue, with the days late, once it passes. See <a href="/help/invoice-numbers-and-due-dates">Invoice numbers, due dates and tax</a>.</p>`,
   },
   {
     slug: 'how-to-follow-up-on-an-unpaid-invoice',
@@ -303,7 +303,7 @@ const GUIDES = [
 </ul>
 
 <h2>How Involets does it</h2>
-<p>Once you mark an invoice sent, Involets shows it as overdue when its due date passes, with the number of days late, and Overview and Invoices show what is overdue in total. The free Payment Reminders app in the desk’s App Store reads your unpaid invoices and offers wording pitched at how late each one is: gentle at three days, plainer at two weeks, firm at a month. You send the message yourself, from your own email. See <a href="/help/send-an-invoice-and-get-paid">Send an invoice and mark it paid</a>.</p>`,
+<p>Once you mark an invoice sent, we show it as overdue when its due date passes, with the number of days late, and Overview and Invoices show what is overdue in total. The free Payment Reminders app in the desk’s App Store reads your unpaid invoices and offers wording pitched at how late each one is: gentle at three days, plainer at two weeks, firm at a month. You send the message yourself, from your own email. See <a href="/help/send-an-invoice-and-get-paid">Send an invoice and mark it paid</a>.</p>`,
   },
   {
     slug: 'hourly-vs-fixed-price',
@@ -349,7 +349,7 @@ const GUIDES = [
 <p>Even when you don’t bill the hours, track them. It’s the only way to know what a fixed price really paid, and the record you need to quote the next one well. See <a href="/guides/effective-hourly-rate">Your effective hourly rate</a>.</p>
 
 <h2>How Involets does it</h2>
-<p>A project in Involets is hourly, fixed price or recurring. Hourly projects bill the time you tick. Fixed-price projects bill in parts and show what is left, and Involets won’t let you bill more than the price. Recurring projects draft an invoice each week, month or few days. Only hourly projects take time: the timer and Add time leave fixed-price and recurring projects out, because they bill by amount. Reports show your effective rate across everything you bill, which is billed income for each tracked hour. See <a href="/features/clients-and-projects">Clients and projects</a>.</p>`,
+<p>A project in Involets is hourly, fixed price or recurring. Hourly projects bill the time you tick. Fixed-price projects bill in parts and show what is left, and we won’t let you bill more than the price. Recurring projects draft an invoice each week, month or few days. Only hourly projects take time: the timer and Add time leave fixed-price and recurring projects out, because they bill by amount. Reports show your effective rate across everything you bill, which is billed income for each tracked hour. See <a href="/features/clients-and-projects">Clients and projects</a>.</p>`,
   },
 ];
 

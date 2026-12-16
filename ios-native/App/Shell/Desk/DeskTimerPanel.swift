@@ -138,7 +138,7 @@ struct DeskTimerPanel: View {
         Text(noProjects ? "No projects yet" : (timer.isOnToday ? "Nothing tracked today" : "Nothing tracked on \(Clock.text(timer.day, "d MMM"))"))
           .font(Typo.bodyMedium).foregroundStyle(P.ink)
         if noProjects || !timer.isOnToday {
-          Text(noProjects ? "Time is tracked against a project, so that is where to start." : "A quiet day. You can still add the time you worked.")
+          Text(noProjects ? "You track time against a project, so start with one." : "Nothing tracked yet today. You can still add time you worked.")
             .font(Typo.supporting).foregroundStyle(P.muted)
             .multilineTextAlignment(.center)
             .frame(maxWidth: 210)

@@ -200,7 +200,7 @@ export const setAnnouncement = mutation({
     const was = await ctx.db.get(id);
     if (!was) throw new ConvexError("That announcement is gone.");
     if ((was.live || patch.live) && !(ADMINS as readonly string[]).includes(who.user.role ?? "")) {
-      throw new ConvexError({ code: "forbidden", message: "Only owners and admins change what is live." });
+      throw new ConvexError({ code: "forbidden", message: "Only owners and admins can change what's live." });
     }
     await ctx.db.patch(id, patch);
     const what = patch.live === true && !was.live ? "Put live" : patch.live === false && was.live ? "Took down" : "Edited";

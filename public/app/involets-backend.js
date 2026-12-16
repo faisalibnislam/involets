@@ -1308,7 +1308,7 @@ window.IVDB = window.IVDB || {};
        opens the account that already has it (convex/auth.ts). */
     google: async function () {
       await ready;
-      if (!authHttp) throw new Error('Involets could not be reached. Check your connection and try again.');
+      if (!authHttp) throw new Error('We could not reach Involets. Check your connection and try again.');
       var r;
       try {
         r = await authHttp.action('auth:signIn', { provider: 'google', params: { redirectTo: window.location.origin + '/app' } });
@@ -1371,7 +1371,7 @@ window.IVDB = window.IVDB || {};
           provider: 'password', params: { email: e, password: password, flow: 'signIn' },
         });
       } catch (err) {
-        if (err && /fetch|network/i.test(String(err.message))) throw new Error('Involets could not be reached. Check your connection and try again.');
+        if (err && /fetch|network/i.test(String(err.message))) throw new Error('We could not reach Involets. Check your connection and try again.');
         throw new Error('That email and password do not match an account.');
       }
       /* The right password on an account that never confirmed: a fresh code
@@ -1406,9 +1406,9 @@ window.IVDB = window.IVDB || {};
           provider: 'password', params: { email: e, code: code, flow: 'email-verification' },
         });
       } catch (err) {
-        throw new Error('That code is wrong, or it has expired. Check the message, or ask for a new one.');
+        throw new Error('That code is wrong or has expired. Check the email or ask for a new one.');
       }
-      if (!r || !r.tokens) throw new Error('That code is wrong, or it has expired. Check the message, or ask for a new one.');
+      if (!r || !r.tokens) throw new Error('That code is wrong or has expired. Check the email or ask for a new one.');
       awaiting = null;
       await signedIn(r.tokens);
       return me;
@@ -1420,13 +1420,13 @@ window.IVDB = window.IVDB || {};
     resend: async function (email, type) {
       await ready;
       var e = norm(email);
-      if (!awaiting || awaiting.email !== e) throw new Error('Sign in again and a new code is sent.');
+      if (!awaiting || awaiting.email !== e) throw new Error('Sign in again and we will send a new code.');
       try {
         await authHttp.action('auth:signIn', {
           provider: 'password', params: { email: e, password: awaiting.password, flow: 'signIn' },
         });
       } catch (err) {
-        throw new Error('Sign in again and a new code is sent.');
+        throw new Error('Sign in again and we will send a new code.');
       }
       return true;
     },
@@ -1508,7 +1508,7 @@ window.IVDB = window.IVDB || {};
       try {
         await client.mutation('twofa:recover', { code: String(code || '') });
       } catch (e) {
-        return { error: said(e, 'That recovery code is not right, or it has been used.') };
+        return { error: said(e, 'That recovery code is wrong or has already been used.') };
       }
       if (me) me.twofa_reset_at = Date.now();
       window.IVDB.needs2fa = null;
@@ -1554,7 +1554,7 @@ window.IVDB = window.IVDB || {};
         var r = await client.mutation('twofa:enroll', {});
         return { factorId: r.factorId, qr: null, secret: r.secret, uri: r.uri };
       } catch (e) {
-        return { error: codeOf(e) === 'stepup' ? 'stepup' : said(e, 'That could not be started. Try again.') };
+        return { error: codeOf(e) === 'stepup' ? 'stepup' : said(e, 'We could not start that. Try again.') };
       }
     },
 
@@ -1677,7 +1677,7 @@ window.IVDB = window.IVDB || {};
         var r = await client.action('account:requestEmailChange', current ? { newEmail: want, current: String(current) } : { newEmail: want });
         return { sent: r.sent, needsCode: true };
       } catch (e) {
-        return codeOf(e) === 'stepup' ? { error: 'stepup' } : { error: said(e, 'That could not be changed.') };
+        return codeOf(e) === 'stepup' ? { error: 'stepup' } : { error: said(e, 'We could not change that. Try again.') };
       }
     },
     confirmEmail: async function (code) {
@@ -1689,7 +1689,7 @@ window.IVDB = window.IVDB || {};
         publishIdentity();
         bump();
         return { ok: true, email: r.email };
-      } catch (e) { return { error: said(e, 'That code is wrong. Check the message, or ask for a new one.') }; }
+      } catch (e) { return { error: said(e, 'That code is wrong. Check the email or ask for a new one.') }; }
     },
 
     /* Closing the account, for good. The server asks for the email typed
@@ -1702,7 +1702,7 @@ window.IVDB = window.IVDB || {};
       try {
         await client.mutation('account:deleteAccount', { confirm: String(confirm || '') });
       } catch (e) {
-        return codeOf(e) === 'stepup' ? { error: 'stepup' } : { error: said(e, 'Your account could not be deleted. Try again.') };
+        return codeOf(e) === 'stepup' ? { error: 'stepup' } : { error: said(e, 'We could not delete your account. Try again.') };
       }
       signedOutHere();
       awaiting = null;
@@ -1734,13 +1734,13 @@ window.IVDB = window.IVDB || {};
     setStaffRole: async function (id, role) {
       if (!client || !session) return false;
       try { await client.mutation('admin:setRole', { id: id, role: role }); }
-      catch (e) { throw new Error(said(e, 'That could not be changed.')); }
+      catch (e) { throw new Error(said(e, 'We could not change that. Try again.')); }
       return true;
     },
     setStaffSections: async function (id, sections) {
       if (!client || !session) return false;
       try { await client.mutation('admin:setSections', { id: id, sections: sections || null }); }
-      catch (e) { throw new Error(said(e, 'That could not be changed.')); }
+      catch (e) { throw new Error(said(e, 'We could not change that. Try again.')); }
       return true;
     },
 
@@ -1776,7 +1776,7 @@ window.IVDB = window.IVDB || {};
     setPlan: async function (id, plan) {
       if (!client || !session) return false;
       try { await client.mutation('admin:setPlan', { id: id, plan: plan === 'team' ? 'team' : 'personal' }); }
-      catch (e) { throw new Error(said(e, 'The plan could not be changed.')); }
+      catch (e) { throw new Error(said(e, 'We could not change the plan.')); }
       return true;
     },
 
@@ -1784,7 +1784,7 @@ window.IVDB = window.IVDB || {};
     deleteUser: async function (id, confirm) {
       if (!client || !session) return false;
       try { await client.mutation('admin:deleteUser', { id: id, confirm: confirm }); }
-      catch (e) { throw new Error(said(e, 'The account could not be deleted.')); }
+      catch (e) { throw new Error(said(e, 'We could not delete the account.')); }
       return true;
     },
 
@@ -1823,7 +1823,7 @@ window.IVDB = window.IVDB || {};
       if (patch.state) p.state = patch.state;
       if (patch.pct != null) p.pct = Math.max(0, Math.min(100, Number(patch.pct) || 0));
       try { await client.mutation('admin:setFlag', { key: key, patch: p }); }
-      catch (e) { throw new Error(said(e, 'That could not be changed.')); }
+      catch (e) { throw new Error(said(e, 'We could not change that. Try again.')); }
       return true;
     },
 
@@ -1842,7 +1842,7 @@ window.IVDB = window.IVDB || {};
           audience: a.who || 'Everyone',
           live: a.state !== 'draft',
         });
-      } catch (e) { throw new Error(said(e, 'That could not be posted.')); }
+      } catch (e) { throw new Error(said(e, 'We could not post that.')); }
       return { id: id };
     },
 
@@ -1909,7 +1909,7 @@ window.IVDB = window.IVDB || {};
       var nextPhoto = photo ? String(photo) : null;
       if (me.avatar === id && (me.avatar_photo || null) === nextPhoto) return false;
       try { await client.mutation('users:update', { avatar: String(id), avatarPhoto: nextPhoto }); }
-      catch (e) { throw new Error(said(e, 'That picture could not be saved.')); }
+      catch (e) { throw new Error(said(e, 'We could not save that picture.')); }
       me.avatar = String(id);
       me.avatar_photo = nextPhoto;
       if (window.IV_SESSION) { window.IV_SESSION.avatar = me.avatar; window.IV_SESSION.avatarPhoto = nextPhoto || ''; }
@@ -2002,13 +2002,13 @@ window.IVDB = window.IVDB || {};
   window.IVDB.recurring = {
     save: async function (project, spec) {
       await settled();
-      return call('mutation', 'recurring:save', inSpace(Object.assign({ project: String(project) }, spec)), 'The schedule could not be saved.');
+      return call('mutation', 'recurring:save', inSpace(Object.assign({ project: String(project) }, spec)), 'We could not save the schedule.');
     },
     pause: function (project) { return call('mutation', 'recurring:pause', inSpace({ project: String(project) })); },
     resume: function (project) { return call('mutation', 'recurring:resume', inSpace({ project: String(project) })); },
     skip: function (project) { return call('mutation', 'recurring:skip', inSpace({ project: String(project) })); },
-    createNow: function (project) { return call('mutation', 'recurring:createNow', inSpace({ project: String(project) }), 'The invoice could not be drafted.'); },
-    createMissed: function (project) { return call('mutation', 'recurring:createMissed', inSpace({ project: String(project) }), 'The invoices could not be drafted.'); },
+    createNow: function (project) { return call('mutation', 'recurring:createNow', inSpace({ project: String(project) }), 'We could not draft the invoice.'); },
+    createMissed: function (project) { return call('mutation', 'recurring:createMissed', inSpace({ project: String(project) }), 'We could not draft the invoices.'); },
     remove: function (project) { return call('mutation', 'recurring:remove', inSpace({ project: String(project) })); },
     setMail: function (on) {
       window.IVDB.prefs = Object.assign({}, window.IVDB.prefs, { mailRecurring: !!on });
@@ -2027,18 +2027,18 @@ window.IVDB = window.IVDB || {};
       if (!client || !session || !team) return function () {};
       return client.onUpdate('teams:members', { team: team }, fn, function () { /* removed */ });
     },
-    create: function (name) { return call('mutation', 'teams:create', { name: name }, 'The company could not be made.'); },
+    create: function (name) { return call('mutation', 'teams:create', { name: name }, 'We could not create the company.'); },
     rename: function (team, name) { return call('mutation', 'teams:rename', { team: team, name: name }); },
-    invite: function (team, email) { return call('mutation', 'teams:invite', { team: team, email: email }, 'The invitation could not be sent.'); },
+    invite: function (team, email) { return call('mutation', 'teams:invite', { team: team, email: email }, 'We could not send the invitation.'); },
     revoke: function (invite) { return call('mutation', 'teams:revokeInvite', { invite: invite }); },
     respond: function (invite, accept) { return call('mutation', 'teams:respond', { invite: invite, accept: !!accept }); },
     setRole: function (team, user, role) { return call('mutation', 'teams:setRole', { team: team, user: user, role: role }); },
     remove: function (team, user) { return call('mutation', 'teams:removeMember', { team: team, user: user }); },
     leave: function (team) { return call('mutation', 'teams:leave', { team: team }); },
     /* the owner only; the company and its space go for everybody */
-    destroy: function (team) { return call('mutation', 'teams:destroy', { team: team }, 'The company could not be deleted.'); },
+    destroy: function (team) { return call('mutation', 'teams:destroy', { team: team }, 'We could not delete the company.'); },
     /* The team's picture as a data URL, or null for its letter again. */
-    setMark: function (team, mark) { return call('mutation', 'teams:setMark', mark ? { team: team, mark: mark } : { team: team }, 'The picture could not be saved.'); },
+    setMark: function (team, mark) { return call('mutation', 'teams:setMark', mark ? { team: team, mark: mark } : { team: team }, 'We could not save the picture.'); },
     /* Move a project, with its time and invoices, from the space on screen
        to `to` (a team id, or '' for the personal space). Anything still
        being saved goes first; then the moved rows leave this desk at once,
@@ -2051,7 +2051,7 @@ window.IVDB = window.IVDB || {};
       var args = { project: projectId };
       if (space) args.from = space;
       if (to) args.to = to;
-      var out = await call('mutation', 'teams:moveProject', args, 'The project could not be moved.');
+      var out = await call('mutation', 'teams:moveProject', args, 'We could not move the project.');
       var IV = window.IV;
       if (IV) {
         var proj = (IV.projectsAll || IV.projects || []).filter(function (x) { return x.id === projectId; })[0];

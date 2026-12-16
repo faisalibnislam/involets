@@ -87,7 +87,7 @@ struct TicketScreen: View {
     VStack(alignment: .leading, spacing: 0) {
       if t.status == "closed" {
         VStack(alignment: .leading, spacing: 10) {
-          Text("This ticket is settled. If it comes back, reopen it and the thread lands back with us.")
+          Text("This ticket is closed. If the problem comes back, reopen it and we'll pick the thread up again.")
             .font(Typo.supporting).foregroundStyle(P.secondary)
             .fixedSize(horizontal: false, vertical: true)
           PaperButton(reopening ? "Reopening…" : "Reopen", icon: "rotate-ccw", kind: .secondary, size: .sm) {
@@ -100,7 +100,7 @@ struct TicketScreen: View {
         SupportComposer(placeholder: "Add to this ticket",
                         note: t.status == "us" ? "Waiting on us" : "We are waiting on you") { text, files in
           let ok = await store.reply(t.id, text: text, attachments: files, who: who)
-          if !ok { overlay.say("That did not send. Try again.", icon: "triangle-alert") }
+          if !ok { overlay.say("We couldn't send that. Try again.", icon: "triangle-alert") }
           return ok
         }
       }

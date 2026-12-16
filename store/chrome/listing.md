@@ -28,13 +28,13 @@ Involets is time tracking and invoicing for freelancers and small companies. Thi
 What it does
 • Start and stop the timer on any of your projects from the toolbar, without leaving the tab you are on.
 • See the running time on the toolbar badge, and each day of the week with its total in the popup.
-• Add time you already worked, by hand.
+• Add time you've already worked by hand.
 • Press Alt+Shift+T to start or stop the timer from anywhere in Chrome.
 • Switch between your personal space and any company you belong to.
-• It is the same timer as the Involets desk and the Mac app. Start it in one place and stop it in another.
+• It's the same timer as on the Involets desk and in the Mac app, so you can start it in one place and stop it in another.
 
 What you need
-A free Involets account at involets.com. Sign in with your email and password, or press Connect in the popup to pick up the sign-in you already have on the desk.
+A free Involets account at involets.com. Sign in with your email and password, or press Connect in the popup to use the sign-in you already have on the desk.
 
 Privacy
 The extension does not read the pages you visit. It keeps your sign-in and a copy of this week's entries on this computer, and talks only to involets.com and the Involets database. Privacy policy: https://www.involets.com/privacy
@@ -70,7 +70,7 @@ Track time against your Involets projects from the browser toolbar: start and st
 
 `storage`
 ```
-Keeps the user's Involets sign-in, the space they chose (personal or a company), a copy of today's entries so the popup opens instantly and works offline, and any timer changes made offline until they can be sent. Everything is stored locally with chrome.storage.local.
+Keeps the user's Involets sign-in, the space they chose (personal or a company), a copy of this week's entries so the popup opens instantly and works offline, and any timer changes made offline until they can be sent. Everything is stored locally with chrome.storage.local.
 ```
 
 `alarms`

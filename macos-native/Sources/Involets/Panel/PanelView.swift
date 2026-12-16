@@ -60,7 +60,7 @@ struct PanelSignIn: View {
     VStack(alignment: .leading, spacing: 12) {
       Image(nsImage: AppDelegate.mark ?? NSImage()).resizable().aspectRatio(contentMode: .fit).frame(height: 20)
       Text("Track time from the menu bar").font(Face.figure(20, .medium))
-      Text("Against the projects on your desk. Connect this Mac from the desk, where you are already signed in, or sign in here.")
+      Text("It uses the projects on your desk. If you're signed in on the desk, connect this Mac from there. Or sign in here.")
         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       if withEmail {
         TextField("Email", text: $email).textContentType(.username).focused($focus, equals: .email)
@@ -81,7 +81,7 @@ struct PanelSignIn: View {
           Label("Connect This Mac", systemImage: "link").frame(maxWidth: .infinity)
         }
         .buttonStyle(.pill).controlSize(.large).keyboardShortcut(.defaultAction)
-        .help("Opens your desk in the browser, which hands this Mac a sign-in of its own")
+        .help("Opens your desk in the browser to give this Mac its own sign-in")
         Button { withEmail = true; focus = .email } label: {
           Label("Sign In with Email", systemImage: "envelope").frame(maxWidth: .infinity)
         }
@@ -132,7 +132,7 @@ struct PanelCode: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Enter your code").font(Face.figure(20, .medium))
-      Text(model.codeReason ?? "Your account asks for a code from your authenticator app to sign in on this Mac.")
+      Text(model.codeReason ?? "Type the code from your authenticator app to sign in on this Mac.")
         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       TextField("Six-digit code", text: $code)
         .textContentType(.oneTimeCode).textFieldStyle(.roundedBorder)
@@ -317,8 +317,8 @@ struct OfflineStrip: View {
   var body: some View {
     let timer = model.timer
     let waiting = Vault.pending.count
-    let text = timer.isRunning ? "Offline. The clock keeps running, and it syncs when you are back."
-      : (waiting > 0 ? "Offline. \(waiting) waiting, sent the moment you are back." : "Offline. Start and stop are kept here and sent when you are back.")
+    let text = timer.isRunning ? "Offline. The clock keeps running and syncs when you're back online."
+      : (waiting > 0 ? "Offline. \(waiting) waiting to send when you're back online." : "Offline. We keep your starts and stops here and send them when you're back online.")
     Strip(icon: "icloud.slash", text: text, fill: Ink.draftFill) { EmptyView() }
   }
 }
@@ -442,12 +442,12 @@ struct DayList: View {
     let rows = timer.rows
     VStack(spacing: 0) {
       if timer.snapshot.trackable.isEmpty && rows.isEmpty {
-        empty("No projects to track yet", "Make an hourly project on your desk, and it is here.", button: "Open Projects") {
+        empty("No projects to track yet", "Make an hourly project on your desk and it shows up here.", button: "Open Projects") {
           NSWorkspace.shared.open(Client.siteURL("/app?app=projects"))
         }
       } else if rows.isEmpty {
         if timer.isOnToday {
-          empty("Nothing tracked today", "Start a timer, or add time you have already spent.", button: "Add Time") {
+          empty("Nothing tracked today", "Start a timer or add time you've already spent.", button: "Add Time") {
             model.panelSheet = timer.newDraft()
           }
         } else {
@@ -523,7 +523,7 @@ struct EntryRowView: View {
     .confirmationDialog("Delete this entry?", isPresented: $confirmDelete) {
       Button("Delete", role: .destructive) { timer.delete(entry) }
     } message: {
-      Text("Its time comes off the day. This cannot be undone here.")
+      Text("Its time comes off the day. You can't undo this here.")
     }
   }
 

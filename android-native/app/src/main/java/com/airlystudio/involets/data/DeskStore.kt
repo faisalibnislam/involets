@@ -244,7 +244,7 @@ class DeskStore(
         dirty = false
         load(force = true)
       } else {
-        trouble = "Saved on this device. It goes up when you are back online."
+        trouble = "Saved on this device. We'll upload it when you're back online."
         delay(offlineRetryMs)
         if (dirty && saveJob == null) flush()
       }
@@ -260,7 +260,7 @@ class DeskStore(
       /* not read, not written: a state built from nothing would replace
          everything the desk keeps there */
       val held = try { backend.call("query", "desk:state") } catch (e: ApiError) {
-        trouble = "That did not save. Try again."; done?.invoke(false); return@launch
+        trouble = "We couldn't save that. Try again."; done?.invoke(false); return@launch
       }
       var theirs = held["desk"]["state"].obj ?: JsonObject(emptyMap())
       /* nothing saved yet: the desk's own empty state (pullDeskState), never one key alone */
@@ -272,7 +272,7 @@ class DeskStore(
         state = theirs
         done?.invoke(true)
       } catch (e: ApiError) {
-        trouble = "That did not save. Try again."
+        trouble = "We couldn't save that. Try again."
         done?.invoke(false)
       }
     }
@@ -726,7 +726,7 @@ class DeskStore(
   // MARK: settings
 
   fun saveBusiness(b: BusinessRow) {
-    if (!canEditBusiness) { trouble = "Only the company's owner and admins change its settings."; return }
+    if (!canEditBusiness) { trouble = "Only the company's owner and admins can change its settings."; return }
     business = b
     commit()
   }

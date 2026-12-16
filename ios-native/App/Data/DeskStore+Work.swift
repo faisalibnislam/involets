@@ -107,7 +107,7 @@ extension DeskStore {
     if !target.id.isEmpty { args["to"] = target.id }
     var failed: String?
     do { _ = try await account("mutation", "teams:moveProject", args) }
-    catch { failed = (error as? APIError)?.message ?? "That did not work. Try again." }
+    catch { failed = (error as? APIError)?.message ?? "That didn't work. Try again." }
     await load(force: true)
     return failed
   }
@@ -150,7 +150,7 @@ extension DeskStore {
       return (JSON(any: out), nil)
     } catch {
       await load(force: true)
-      return (nil, (error as? APIError)?.message ?? "That did not work. Try again.")
+      return (nil, (error as? APIError)?.message ?? "That didn't work. Try again.")
     }
   }
 }

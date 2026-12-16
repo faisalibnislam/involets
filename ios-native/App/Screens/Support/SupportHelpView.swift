@@ -39,7 +39,7 @@ struct SupportHelpView: View {
     VStack(alignment: .leading, spacing: 0) {
       Text("Support").eyebrow().padding(.bottom, 6)
       Text("How can we help?").font(Typo.display(26)).tracking(-0.52).foregroundStyle(P.ink).padding(.bottom, 8)
-      Text("One person answers these, usually within a working day. Tell us what you were doing and what happened instead. That is almost always enough to fix it.")
+      Text("One person answers these, usually within a working day. Tell us what you were doing and what happened instead. That's usually enough for us to fix it.")
         .font(Typo.sans(15)).lineSpacing(4).foregroundStyle(P.secondary)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.bottom, 24)
@@ -71,7 +71,7 @@ struct SupportHelpView: View {
           VStack(alignment: .leading, spacing: 4) {
             PaperButton(busy ? "Sending…" : "Send message", icon: "send") { send() }
               .disabled(!ready || busy)
-            Text("Your workspace details are attached automatically.").font(Typo.supporting).foregroundStyle(P.muted)
+            Text("We attach your workspace details for you.").font(Typo.supporting).foregroundStyle(P.muted)
               .fixedSize(horizontal: false, vertical: true)
           }
         }
@@ -123,7 +123,7 @@ struct SupportHelpView: View {
       let id = await SupportStore.shared.open(subject: subject, body: message, attachments: [],
                                               context: SupportContext.make(app: "Support · " + topic, desk: desk), who: who)
       busy = false
-      if let id { sent = id; subject = ""; message = "" } else { error = "That did not send. Check your connection and try again." }
+      if let id { sent = id; subject = ""; message = "" } else { error = "We couldn't send that. Check your connection and try again." }
     }
   }
 }

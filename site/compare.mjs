@@ -38,7 +38,7 @@ const PRODUCTS = {
     title: 'Harvest alternative: one price per company · Involets',
     description: `Involets vs Harvest: time tracking and invoicing, free for one person with no project limit, and $${T.month} a month for a company of up to ${T.max} people.`,
     h1: 'A Harvest alternative with one price for the whole company',
-    lede: `Harvest charges $9 a person each month and limits its free plan to two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole company of up to ${T.max}. Here’s how the two compare, including what Harvest does that Involets doesn’t.`,
+    lede: `Harvest charges $9 a person each month and limits its free plan to two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole company of up to ${T.max}. Harvest also does things Involets doesn’t, such as emailing invoices and taking card payments, and they’re listed below.`,
     cost: (n) => 9 * n,
     seatNote: 'Teams plan. Harvest also bills some invoices, projects, clients and tasks by usage.',
     rows: [
@@ -86,7 +86,7 @@ const PRODUCTS = {
     faq: [
       { q: 'Is Involets a good alternative to Harvest?', a: `<p>For freelancers and small companies who track time and invoice from it, yes: the timer, timesheet, hourly and fixed-price projects, branded PDF invoices and reports are all there. It costs nothing for one person and $${T.month} a month for up to ${T.max}. If you rely on Harvest emailing invoices, taking card payments or its integrations, Involets doesn’t do those yet.</p>` },
       { q: 'How much would my company save?', a: `<p>Harvest’s Teams plan is $9 a person a month, so five people pay $45 and twenty pay $180. Involets is $${T.month} a month for the whole company at either size, or $${T.year} a year.</p>` },
-      { q: 'Can I move my data from Harvest to Involets?', a: '<p>There’s no importer for Harvest’s time entries. Most people start Involets with their current clients and projects, and keep Harvest’s CSV export as the record of past work. Your Involets data exports as CSV whenever you want it.</p>' },
+      { q: 'Can I move my data from Harvest to Involets?', a: '<p>There’s no importer for Harvest’s time entries. You can start Involets with your current clients and projects and keep Harvest’s CSV export as the record of past work. Your Involets data exports as CSV whenever you want it.</p>' },
       { q: 'Does Involets send invoices and take payments like Harvest?', a: '<p>No. You download the PDF and send it yourself, and your invoice tells the client how to pay you: bank details, PayPal, Wise, or a Stripe or Payoneer link. The money goes straight to you. See <a href="/help/send-an-invoice-and-get-paid">Send an invoice and mark it paid</a>.</p>' },
       { q: 'Does Involets have a free plan like Harvest?', a: '<p>Yes, and with no project limit. Personal includes every feature, unlimited projects, clients and invoices, the iPhone, iPad, Mac and Chrome apps and all thirty App Store apps, and you don’t need a card.</p>' },
     ],
@@ -166,7 +166,7 @@ const PRODUCTS = {
     ],
     different: [
       ['Invoicing without a per-seat plan', `Clockify’s invoicing starts on its Standard plan at $6.99 a seat a month. Involets includes invoicing for free, and a company of up to ${T.max} pays $${T.month} a month in all.`],
-      ['Made for billing, not monitoring', 'Involets has no activity monitoring, screenshots or GPS. It’s a timer, a timesheet and the invoices that come from them, for people who bill their own time.'],
+      ['Made for billing, not monitoring', 'Involets has no activity monitoring, screenshots or GPS. It has a timer, a timesheet and the invoices you make from them, for people who bill their own time.'],
     ],
     choose: 'Choose Clockify if you need kiosks, GPS, scheduling or an Android app. Choose Involets if you want invoicing without paying for it per seat, in a tool built around billing your time.',
     faq: [
@@ -183,7 +183,7 @@ const PRODUCTS = {
     title: 'FreshBooks alternative with a free plan · Involets',
     description: `Involets vs FreshBooks: invoicing and time tracking free for one person, and $${T.month} a month for up to ${T.max} people instead of a plan plus $11 for each team member.`,
     h1: 'A FreshBooks alternative with a free plan',
-    lede: `FreshBooks is full accounting software built around invoicing, from $23 a month plus $11 for each extra team member. Involets does the invoicing and time tracking for free, and $${T.month} a month covers a company of up to ${T.max}. Here’s how they compare, including the many things FreshBooks does that Involets doesn’t.`,
+    lede: `FreshBooks is full accounting software built around invoicing, from $23 a month plus $11 for each extra team member. Involets does the invoicing and time tracking for free, and $${T.month} a month covers a company of up to ${T.max}. FreshBooks also does a good deal that Involets doesn’t, from payments to accounting, and it’s all listed below.`,
     cost: (n) => 23 + 11 * (n - 1),
     seatNote: 'Lite plan, $23 a month for up to 5 billable clients, plus $11 a month for each team member after the first. Plus is $43 and Premium $70.',
     rows: [
@@ -285,7 +285,7 @@ const PRODUCTS = {
     title: 'Invoice Ninja alternative with no client limit · Involets',
     description: `Involets vs Invoice Ninja: free invoicing and time tracking with no client limit, and $${T.month} a month for a company of up to ${T.max} people.`,
     h1: 'An Invoice Ninja alternative with no client limit',
-    lede: `Invoice Ninja is a capable invoicing app with time tracking, a free plan for up to 5 clients and paid plans from $14 a month. Involets is free with no client limit, and $${T.month} a month covers a company of up to ${T.max}. Here’s how they compare.`,
+    lede: `Invoice Ninja is a capable invoicing app with time tracking, a free plan for up to 5 clients and paid plans from $14 a month. Involets is free with no client limit, and $${T.month} a month covers a company of up to ${T.max}.`,
     priceText: `Invoice Ninja’s free plan covers up to 5 clients. Ninja Pro is $14 a month or $140 a year, and Enterprise starts at $18 a month for 1 or 2 users and rises with the number of users. Involets is free for one person with no client limit, and $${T.month} a month or $${T.year} a year for a company of up to ${T.max}.`,
     rows: [
       ['Price', [
@@ -331,7 +331,7 @@ const PRODUCTS = {
     title: 'Zoho Invoice alternative for freelancers · Involets',
     description: `Involets vs Zoho Invoice: both are free. Involets puts the timer first and has a company plan for up to ${T.max}; Zoho Invoice adds payments and a client portal.`,
     h1: 'A Zoho Invoice alternative built around your hours',
-    lede: 'Zoho Invoice is free invoicing software from the Zoho suite, for up to two users. Involets is free too, puts time tracking at its center, and has a Company plan for up to 30 people. Here’s how they compare.',
+    lede: 'Zoho Invoice is free invoicing software from the Zoho suite, for up to two users. Involets is free too, puts time tracking at its center, and has a Company plan for up to 30 people.',
     priceText: `Zoho Invoice is free, for up to two users and 500 invoices a year; bigger businesses are pointed to Zoho’s paid billing software. Involets is free for one person with no invoice limit, and $${T.month} a month for a company of up to ${T.max}.`,
     rows: [
       ['Price', [

@@ -102,7 +102,7 @@ final class Updater: NSObject {
       alertedRequired = true
       let alert = NSAlert()
       alert.messageText = "Involets needs an update"
-      alert.informativeText = "This version no longer works with your account. The update takes a moment, and your timer and your week stay as they are."
+      alert.informativeText = "This version no longer works with your account. Updating takes a moment, and your timer and your week stay as they are."
       alert.addButton(withTitle: "Update now")
       alert.addButton(withTitle: "Later")
       NSApp.activate()

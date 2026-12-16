@@ -91,7 +91,7 @@ fun EntrySheet(draft: EntryDraft, close: () -> Unit) {
       PillButton(Clock.short(day).ifEmpty { "Day" }, { picking = true }, Modifier.weight(1f).padding(top = 6.dp), icon = R.drawable.ic_calendar)
     }
     if (minutes > 0) Text(duration(minutes.toDouble()), style = Type.support, color = p.muted)
-    SwitchRow("Billable", billable, { billable = it }, sub = "Billable time is offered when you make an invoice.")
+    SwitchRow("Billable", billable, { billable = it }, sub = "Billable time shows up when you make an invoice.")
     Note(error ?: app.timer.error)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       if (draft.id != null) PillButton("Delete", { confirmDelete = true }, style = PillStyle.Quiet, icon = R.drawable.ic_trash_2)
@@ -116,7 +116,7 @@ fun EntrySheet(draft: EntryDraft, close: () -> Unit) {
       }, style = PillStyle.Primary)
     }) { DatePicker(state, Modifier.widthIn(max = 420.dp)) }
   }
-  if (confirmDelete) ConfirmDialog("Delete this time?", "It leaves your timesheet and every figure. An invoice that already bills it keeps its lines.",
+  if (confirmDelete) ConfirmDialog("Delete this time?", "It comes off your timesheet and every figure. Invoices that already bill it keep their lines.",
     "Delete", onConfirm = {
       scope.launch {
         draft.id?.let { app.timer.deleteEntry(it) }

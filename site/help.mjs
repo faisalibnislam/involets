@@ -30,17 +30,17 @@ export const ARTICLES = [
     summary: 'Sign up, confirm your email, and go from an empty desk to an invoice in three steps.',
     keywords: 'sign up register new account start begin first setup onboarding google apple',
     body: `
-<p>Signing up takes five short steps, and then the desk shows you the way to your first invoice.</p>
+<p>Signing up takes five short steps. After that, the desk lists the three steps to your first invoice.</p>
 <h2>Sign up</h2>
 <ol>
   <li>Go to <a href="/app">involets.com/app</a> and press ${ui('Sign up')}.</li>
-  <li>Enter your name, your email address and a password of at least eight characters. Or press ${ui('Continue with Apple')} or ${ui('Continue with Google')} and sign in there: Involets takes your name and your confirmed address from Apple or Google, and you go straight to choosing a picture.</li>
-  <li>Check your email for an eight-digit code and type it in. The code works for an hour; if it runs out, ask for another from the same screen.</li>
+  <li>Enter your name, your email address and a password of at least eight characters. Or press ${ui('Continue with Apple')} or ${ui('Continue with Google')} and sign in there. We take your name and confirmed address from Apple or Google, and you go straight to choosing a picture.</li>
+  <li>We email you an eight-digit code. Type it in within the hour; if it runs out, ask for a new one on the same screen.</li>
   <li>Pick a picture: one of sixteen drawn avatars, or a photo of your own.</li>
   <li>Choose the currency you invoice in, and the name and rate of your tax if you charge one. You can change both later in ${path('Settings', 'Invoicing')}.</li>
 </ol>
 <h2>From an empty desk to an invoice</h2>
-<p>A new account opens on the Overview, which lists three steps to your first invoice:</p>
+<p>A new account opens on the Overview, which lists them:</p>
 <ol>
   <li><strong>Create a project.</strong> Give it a client and decide whether it bills by the hour, at a fixed price or on a recurring schedule. See <a href="/help/create-a-project">Create a project</a>.</li>
   <li><strong>Track some time.</strong> Start the timer, or add hours you have already worked. See <a href="/help/start-and-stop-the-timer">Start and stop the timer</a>.</li>
@@ -76,7 +76,7 @@ export const ARTICLES = [
     summary: 'Open a ticket from the Support app on your desk and follow the reply by email.',
     keywords: 'support help contact ticket email question bug problem human',
     body: `
-<p>A person answers your questions. The quickest way to reach one is from your own desk, where your ticket and every reply stay together.</p>
+<p>A person answers your questions. The quickest way to reach us is from your own desk, where your ticket and every reply stay together.</p>
 <h2>Open a ticket</h2>
 <ol>
   <li>Open ${ui('Support')} on your desk. You can find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>.</li>
@@ -84,10 +84,10 @@ export const ARTICLES = [
   <li>Send it. You get a ticket number straight away.</li>
 </ol>
 <h2>Follow the reply</h2>
-<p>When support answers, you get an email and the ticket on your desk shows the reply. You can answer from either place: reply to the email and your answer is filed into the same ticket.</p>
+<p>When we answer, we email you and the reply shows on the ticket on your desk. You can answer from either place. If you reply to the email, we file your answer in the same ticket.</p>
 <p>Each ticket shows whose turn it is: with us, with you, or closed. If a closed problem comes back, reopen the ticket instead of starting a new one, so the history stays in one place.</p>
-<h2>Cannot get into your desk?</h2>
-<p>Use the form on the <a href="/support">support page</a>. It files a ticket from the email address you give, and the reply comes back to that address.</p>
+<h2>Can't get into your desk?</h2>
+<p>Use the form on the <a href="/support">support page</a>. We open a ticket under the email address you give and reply to that address.</p>
 <div class="note tint-butter"><b>Locked out?</b>Start with <a href="/help/reset-your-password">Reset your password</a>. If you have two-factor turned on and lost your phone, use one of your recovery codes; see <a href="/help/turn-on-two-factor">Turn on two-factor sign-in</a>.</div>`,
   },
 
@@ -108,7 +108,7 @@ export const ARTICLES = [
   <li>From your Mac's menu bar, use the <a href="/help/use-the-mac-app">Mac app</a>.</li>
   <li>From your iPhone or iPad, use the <a href="/help/use-the-iphone-and-ipad-app">Involets app</a>, or the timer on your lock screen while it runs.</li>
 </ul>
-<p>The timer needs an hourly project to count against. Fixed-price projects are billed by amount, so they do not appear in the timer's list. If you have no projects yet, the desk asks you to make one first.</p>
+<p>The timer counts against an hourly project. Fixed-price projects bill by amount, so the timer's list leaves them out. If you have no projects yet, the desk asks you to make one first.</p>
 <h2>Stop it</h2>
 <p>Press stop on the timer widget, in the menu bar's timer panel, in the extension, in the Mac app or in the iPhone and iPad app. The minutes are added to the entry, which stays under its project as unbilled time until you invoice it.</p>
 <h2>Resume an entry</h2>
@@ -117,7 +117,7 @@ export const ARTICLES = [
   <li>On an entry from <strong>today</strong>, play carries on with that same entry.</li>
   <li>On an entry from <strong>another day</strong>, play starts a new entry today with the same description and the same billable setting. Yesterday's entry stays on yesterday.</li>
 </ul>
-<div class="note tint-sage"><b>Closing the tab does not stop it</b>The timer belongs to your account, so it keeps counting after you close the browser. Open the desk again and it is still running.</div>`,
+<div class="note tint-sage"><b>Closing the tab does not stop it</b>The timer runs on your account, so it keeps counting after you close the browser. Open the desk again and you'll find it still running.</div>`,
   },
   {
     slug: 'add-time-by-hand', topic: 'time',
@@ -125,7 +125,7 @@ export const ARTICLES = [
     summary: 'Type in hours after the fact, in whichever format you think in.',
     keywords: 'manual entry add time forgot timer hours duration format past day backdate',
     body: `
-<p>Forgot to start the timer? Add the time afterwards and it is filed exactly as if you had timed it.</p>
+<p>Forgot to start the timer? Add the time afterwards. It's filed just like time you tracked with the timer.</p>
 <ol>
   <li>Open the ${ui('Timesheet')} and press ${ui('Add time')}.</li>
   <li>Choose the ${ui('Project')}.</li>
@@ -196,7 +196,7 @@ export const ARTICLES = [
 <ol>
   <li>Open ${ui('Projects')} and press ${ui('New project')}.</li>
   <li>Give it a name and, if you know it, a client. A project can exist without one, but you will need one to invoice it.</li>
-  <li>Pick a folder colour. There are twenty.</li>
+  <li>Pick one of the twenty colors for its folder.</li>
   <li>Choose how it bills.</li>
 </ol>
 <h2>Hourly, fixed price or recurring</h2>
@@ -207,7 +207,7 @@ export const ARTICLES = [
 </ul>
 <p>A project's page shows what is unbilled on an hourly project, or what remains on a fixed-price one, with ${ui('Create invoice')} beside it.</p>
 <h2>Start from an existing project</h2>
-<p>On a project's page, ${ui('Duplicate')} makes a copy to change, which is quicker than starting again for similar work.</p>`,
+<p>For similar work, press ${ui('Duplicate')} on a project's page and change the copy.</p>`,
   },
   {
     slug: 'add-a-client', topic: 'projects',
@@ -219,9 +219,9 @@ export const ARTICLES = [
   <li>Open ${ui('Clients')} and press ${ui('New client')}. On a project without a client, ${ui('Add client')} does the same.</li>
   <li>Fill in the ${ui('Client name')}, a ${ui('Contact person')}, their ${ui('Email')} and the ${ui('Billing address')}.</li>
 </ol>
-<p>The client's name and billing address are printed on every invoice you make for their projects, under the client's name.</p>
+<p>Every invoice you make for their projects prints the client's name, with the billing address under it.</p>
 <h2>Projects without a client</h2>
-<p>A project you make without a client goes to ${ui('No client')}, the last card in Clients, which is always there in every space. Give the project a client from its page and it moves to that client.</p>`,
+<p>A project you make without a client goes to ${ui('No client')}, the last card in Clients, in every space. Give the project a client from its page and it moves to that client.</p>`,
   },
   {
     slug: 'archive-delete-and-restore', topic: 'projects',
@@ -232,7 +232,7 @@ export const ARTICLES = [
 <h2>Archive a finished project</h2>
 <p>On the project's page, press ${ui('Archive')}. It moves to the ${ui('Archived')} tab in Projects with all its time and invoices, and ${ui('Restore')} brings it back.</p>
 <h2>Archive a client</h2>
-<p>On the client's page, press ${ui('Archive')}. Its projects and invoices are archived with it: out of Clients, Projects and Invoices, with no timer on its projects. Its earnings still count in Reports. Archived clients are under ${ui('Archived')} in Clients and their invoices under ${ui('Archived')} in Invoices; ${ui('Unarchive')} brings the client back with all of it. A project you had archived on its own stays archived.</p>
+<p>On the client's page, press ${ui('Archive')}. Its projects and invoices are archived with it. They leave Clients, Projects and Invoices, and the timer stops offering its projects. Its earnings still count in Reports. Archived clients are under ${ui('Archived')} in Clients and their invoices under ${ui('Archived')} in Invoices; ${ui('Unarchive')} brings the client back with all of it. A project you had archived on its own stays archived.</p>
 <h2>Delete something</h2>
 <p>Deleted projects, clients and invoices go to the ${ui('Trash')} in the dock. Deleting a project takes its time entries and invoices with it, so they stop counting in your totals.</p>
 <h2>Put it back</h2>
@@ -249,7 +249,7 @@ export const ARTICLES = [
     keywords: 'recurring invoice retainer subscription monthly weekly maintenance automatic draft schedule repeat',
     meta: 'Make a recurring project in Involets: a set amount every week, month or few days, each invoice drafted on the first day of its period for you to send.',
     body: `
-<p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. Involets drafts each invoice for you and never sends one: every invoice waits as a draft until you review it and send it yourself.</p>
+<p>A recurring project bills a set amount on a schedule, which suits a retainer, a maintenance plan or a monthly fee. We draft each invoice for you and never send one. Each waits as a draft until you review it and send it yourself.</p>
 <h2>Set one up</h2>
 <ol>
   <li>Press ${ui('New project')} in Projects, name it and choose the client.</li>
@@ -260,7 +260,7 @@ export const ARTICLES = [
 </ol>
 <p>Each invoice is dated the first day of its period and numbered like any other. Your tax rate from Settings is added. If the first date is already past, the invoice for the period you are in now is drafted straight away.</p>
 <h2>When a draft is ready</h2>
-<p>You get an email and a notice on the desk, and Overview shows the drafts waiting. Open the draft from Invoices, check it, download the PDF and send it, then mark it sent. Both notices can be switched off in ${path('Settings', 'Notifications')}.</p>
+<p>You get an email and a notice on the desk, and Overview shows the drafts waiting. Open the draft from Invoices, check it, download the PDF and send it, then mark it sent. You can turn either one off in ${path('Settings', 'Notifications')}.</p>
 <h2>Manage the schedule</h2>
 <p>The project's page shows the schedule: the amount, the next invoice, how many have been drafted and when it ends.</p>
 <ul>
@@ -315,11 +315,11 @@ export const ARTICLES = [
     summary: 'Download the PDF, send it yourself, and keep its status up to date.',
     keywords: 'send invoice pdf download email client mark sent paid overdue unpaid status',
     body: `
-<p>Involets does not email invoices or take payments. You send the PDF from your own email, and record what happened.</p>
+<p>We don't email invoices or take payments. You send the PDF from your own email and record here what happened.</p>
 <h2>Download the PDF</h2>
 <p>In ${ui('Invoices')}, open the ${ui('⋯')} menu on the invoice and choose ${ui('Download PDF')}, or press ${ui('Export PDF')} while you are looking at it. The file is named after the invoice number.</p>
 <h2>Mark it sent</h2>
-<p>Once it has gone to your client, choose ${ui('Mark as sent')}. From then on Involets watches the due date. When a sent invoice passes it, the invoice shows as overdue with the number of days late, and the Overview and Invoices windows point it out.</p>
+<p>Once it has gone to your client, choose ${ui('Mark as sent')}. From then on we watch the due date. Once a sent invoice passes it, the invoice shows as overdue with the number of days late, and Overview and Invoices both flag it.</p>
 <h2>Mark it paid</h2>
 <p>When the money arrives, choose ${ui('Mark as paid')}. A PDF downloaded after that says it was paid, and on which day.</p>
 <h2>Made a mistake?</h2>
@@ -334,7 +334,7 @@ export const ARTICLES = [
     summary: 'Undo the billing so the hours can be invoiced again, or remove just the document.',
     keywords: 'roll back rollback undo invoice delete unbill hours mistake wrong',
     body: `
-<p>An invoice's ${ui('⋯')} menu has two ways out, and they do different things.</p>
+<p>An invoice's ${ui('⋯')} menu has two ways to undo it, and they work differently.</p>
 <h2>Roll back invoice</h2>
 <p>${ui('Roll back invoice')} undoes the billing. The hours on it become unbilled again, and a fixed-price project gets back the amount the invoice billed, so you can make a corrected invoice from the same work.</p>
 <h2>Delete invoice</h2>
@@ -347,7 +347,7 @@ export const ARTICLES = [
     summary: 'Add bank details, PayPal, Wise, Stripe, Payoneer or your own instructions.',
     keywords: 'payment details bank transfer iban swift sort code paypal wise stripe payoneer pay link instructions',
     body: `
-<p>Involets does not process payments: your invoice tells the client how to pay you, and the money goes straight to you. Save your methods once in ${path('Settings', 'Payment')}.</p>
+<p>We don't process payments. Your invoice tells the client how to pay you, and the money goes straight to you. Save your methods once in ${path('Settings', 'Payment')}.</p>
 <h2>The methods</h2>
 <ul>
   <li><strong>Bank transfer</strong>: bank name, account holder, account number, IBAN, SWIFT or BIC, routing number, sort code and branch. Fill in only what your bank uses.</li>
@@ -364,10 +364,10 @@ export const ARTICLES = [
     summary: 'Add your logo, pick an ink color and choose typefaces in Settings, Branding.',
     keywords: 'brand logo font typeface colour color design invoice look custom',
     body: `
-<p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its logo, colours and type are under ${path('Settings', 'Branding')} and its details under ${path('Settings', 'Company')}.</p>
+<p>In your personal space, open ${path('Settings', 'Branding')}, or the ${ui('Brand')} app (find it with <kbd>⌘</kbd> <kbd>K</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd>), and switch from the Involets default to your own. A preview of an invoice changes as you go. ${path('Settings', 'Branding')} also holds the details printed at the top of your invoices: your business name, contact person, address, email, phone, website, tax ID and registration number. In a company's space, its logo, colors and type are under ${path('Settings', 'Branding')} and its details under ${path('Settings', 'Company')}.</p>
 <ul>
   <li><strong>Logo</strong>: PNG, JPEG, SVG or WebP, up to 500 KB.</li>
-  <li><strong>Ink colour</strong>: one of seven, or any colour by its hex code.</li>
+  <li><strong>Ink color</strong>: one of seven, or any color by its hex code.</li>
   <li><strong>Heading typeface</strong>: Recoleta, Playfair Display, Lora, Spectral, Libre Baskerville, DM Serif Display, Instrument Serif or Bricolage Grotesque.</li>
   <li><strong>Body typeface</strong>: Public Sans, Work Sans, Manrope, Karla, Source Sans 3, IBM Plex Sans or Figtree.</li>
 </ul>
@@ -420,14 +420,9 @@ export const ARTICLES = [
 <h2>Personal: free</h2>
 <p>Personal is everything Involets does, for you on your own: the timer and timesheet, unlimited projects, clients and invoices, branded PDF invoices, reports, the iPhone and iPad app, the Mac app and the Chrome extension, and all thirty App Store apps. It costs nothing and never asks for a card.</p>
 <h2>Company: $6 a month, or $60 a year</h2>
-<p>Company adds companies: shared spaces for up to 30 people each. A company's clients, projects, time and invoices live in its space, every project can have an owner from the company, and you can see who tracked which time. Each company has its own details, invoice branding, payment methods and numbering.</p>
-<ul>
-  <li><strong>One price, not per seat.</strong> A company of two or of thirty pays the same.</li>
-  <li><strong>One plan, every company you run.</strong> Start more than one company and the same plan covers them all.</li>
-  <li><strong>The owner pays.</strong> The person who starts a company holds the plan. Everybody they invite joins free.</li>
-  <li><strong>Yearly saves two months.</strong> $60 a year instead of $72.</li>
-  <li><strong>Your personal space stays.</strong> Each company's space sits beside it; nothing is merged.</li>
-</ul>
+<p>The Company plan lets you run companies: shared spaces for up to 30 people each. A company's clients, projects, time and invoices live in its space, every project can have an owner from the company, and you can see who tracked which time. Each company has its own details, invoice branding, payment methods and numbering.</p>
+<p>The price is not per seat, so a company of two pays the same as a company of thirty. If you start more than one company, the same plan covers them all. The person who starts a company holds the plan, and everybody they invite joins free. Paying yearly saves two months: $60 a year instead of $72.</p>
+<p>Your personal space stays as it is. Each company's space sits beside it, and nothing is merged.</p>
 <p>Payment is by card through Stripe, on Stripe's own page. See <a href="/help/start-a-company">Start a company</a> to begin, or the <a href="/pricing">pricing page</a> for the two plans side by side.</p>`,
   },
   {
@@ -460,17 +455,17 @@ export const ARTICLES = [
 </ol>
 <p>You see a company's details only from its own space, so to change another company's, switch to it first.</p>
 <h2>What is printed on its invoices</h2>
-<p>The company's name and picture, its address, its email, phone and website, its tax ID and its registration number. Every invoice made in the company's space carries them.</p>
+<p>Every invoice made in the company's space carries its name and picture, its address, its email, phone and website, its tax ID and its registration number.</p>
 <h2>The contact person on each invoice</h2>
 <p>A company has no single contact person. Each invoice names one of its people, an owner, admin or member, in the ${ui('Contact person')} card while you make it. It starts as the project's owner, or you if the project has none. Their name, designation, email and phone print under the company's name, read from their own personal space: the name and designation from Settings, Branding there (or what they do, under Profile), and the email they sign in with. The invoice keeps a copy, so changing your details later never changes an invoice already sent. While an invoice is a draft you can change its contact from its page; once it is sent, it is fixed.</p>
 <h2>Branding</h2>
-<p>The logo, colours and type on the company's invoices, under ${path('Settings', 'Branding')} in its space, chosen the same way as your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
+<p>Choose the logo, colors and type for the company's invoices under ${path('Settings', 'Branding')} in its space, the same way you choose your own. See <a href="/help/brand-your-invoices">Brand your invoices</a>.</p>
 <h2>Payment methods</h2>
-<p>How the company's clients pay it, printed at the foot of its invoices. See <a href="/help/payment-details">payment details</a> for the kinds you can add.</p>
+<p>Add the ways the company's clients can pay it. They print at the foot of its invoices. See <a href="/help/payment-details">payment details</a> for the kinds you can add.</p>
 <h2>Numbering and defaults</h2>
-<p>The company's own invoice number prefix, tax, terms and due dates. Its numbering never mixes with yours or another company's. See <a href="/help/invoice-numbers-and-due-dates">invoice numbers and due dates</a>.</p>
+<p>The company has its own invoice number prefix, tax, terms and due dates, and its numbering never mixes with yours or another company's. See <a href="/help/invoice-numbers-and-due-dates">invoice numbers and due dates</a>.</p>
 <h2>Deleting the company</h2>
-<p>Only its owner can delete a company; an admin cannot. In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Delete')} beside it under Your companies. Type <code>delete</code> and press ${ui('Delete company')}. The company and everything in its space go: its clients, projects, time, invoices, details and branding. Everyone else in it loses access at once and is told by email. Your personal space and your other companies are not affected.</p>`,
+<p>Only its owner can delete a company; an admin cannot. In your personal space, open ${path('Settings', 'Companies')} and press ${ui('Delete')} beside it under Your companies. Type <code>delete</code> and press ${ui('Delete company')}. This deletes the company and everything in its space: its clients, projects, time, invoices, details and branding. Everyone else in it loses access at once, and we email them to say so. Your personal space and your other companies are not affected.</p>`,
   },
   {
     slug: 'invite-people-to-your-company', topic: 'companies',
@@ -484,7 +479,7 @@ export const ARTICLES = [
   <li>Under ${ui('People')}, type an email address under ${ui('Invite by email')}.</li>
   <li>Press ${ui('Send invite')}.</li>
 </ol>
-<p>Involets emails the invitation, and it waits on their desk under the space menu. If they do not have an account yet, they make a free one with that address and the invitation is there when they sign in.</p>
+<p>We email the invitation, and it also waits on their desk under the space menu. If they do not have an account yet, they make a free one with that address and the invitation is there when they sign in.</p>
 <h2>How many people</h2>
 <p>A company can have up to 30 people, including you and any invitation still open. ${path('Settings', 'People')} shows how many places are left.</p>
 <h2>Cancel an invitation</h2>
@@ -586,7 +581,7 @@ export const ARTICLES = [
 <h2>Remove someone</h2>
 <p>In ${path('Settings', 'People')}, press ${ui('Remove')} beside the person. The owner can remove anyone; admins can remove members.</p>
 <h2>What happens to their work</h2>
-<p>Everything they tracked and wrote in the company's space stays with the company, so nothing it relies on disappears with them. Their personal space is not touched.</p>`,
+<p>Everything they tracked and wrote in the company's space stays with the company, so the company keeps the records it relies on. Their personal space is not touched.</p>`,
   },
 
   /* ---------------- apps ---------------- */
@@ -602,7 +597,7 @@ export const ARTICLES = [
   <li>Press ${ui('Install')}. The app joins the dock, and ${ui('Open')} starts it in a window.</li>
   <li>If it has a widget, the widget is ready for the desk too.</li>
 </ol>
-<p>To remove an app, press the bin beside it in the App Store. Currency Converter comes with every desk and stays.</p>
+<p>To remove an app, press the trash can beside it in the App Store. Currency Converter comes with every desk and stays.</p>
 <p>Every app is included, in Personal and in Company. On a phone, the App Store is on the home screen, and an app you install joins the home screen instead of the dock.</p>`,
   },
   {
@@ -626,7 +621,7 @@ export const ARTICLES = [
   <li>The toolbar icon shows the running time.</li>
   <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> starts or stops the timer from any tab.</li>
   <li>If you lose your connection, what you do is kept and sent when it returns.</li>
-  <li>In a company, the switcher under the head moves between Personal and the company's space, the way the desk's does.</li>
+  <li>In a company, the switcher under the popup's header moves between Personal and the company's space, as the desk's does.</li>
 </ul>`,
   },
   {
@@ -636,7 +631,7 @@ export const ARTICLES = [
     keywords: 'iphone ipad ios ipados app store mobile phone tablet install timer live activity lock screen widget reminders offline',
     meta: 'Install Involets on your iPhone or iPad, sign in, and use the timer, the lock screen Live Activity, the home screen widget, invoices and reports.',
     body: `
-<p>The iPhone and iPad app holds the desk's core: Overview, Timesheet, Projects, Clients, Invoices, Reports, Trash and Account. It works on the same account and the same records as your desk. It runs on iOS 26 and iPadOS 26 or later.</p>
+<p>The iPhone and iPad app has the desk's main apps: Overview, Timesheet, Projects, Clients, Invoices, Reports, Trash and Account. It works on the same account and the same records as your desk. It runs on iOS 26 and iPadOS 26 or later.</p>
 <h2>Install it</h2>
 <ol>
   <li>Get Involets from the <a href="${APP_STORE}">App Store</a>, or from the <a href="/ios">iPhone and iPad app page</a> on your phone.</li>
@@ -675,7 +670,7 @@ export const ARTICLES = [
   <li>Open Involets from Applications. Its mark appears in the menu bar.</li>
 </ol>
 <h2>Sign in</h2>
-<p>Click the mark. Choose ${ui('Connect This Mac')} and your browser opens your desk, which signs the Mac in with no password to type; or sign in with your email and password, or continue with Apple or Google. If you used an earlier Involets for Mac, the new one is already signed in.</p>
+<p>Click the mark and choose ${ui('Connect This Mac')}. Your browser opens your desk, which signs the Mac in without a password. You can also sign in with your email and password, or continue with Apple or Google. If you used an earlier Involets for Mac, the new one is already signed in.</p>
 <h2>Use it</h2>
 <ul>
   <li>Click the mark for the panel: the running clock with Stop, or today's total with Start on what you did last; then the day, the week and the day's entries, each with Start or Stop.</li>
@@ -706,7 +701,7 @@ export const ARTICLES = [
   <li>Enter the six-digit code the app shows.</li>
   <li>Save your ten recovery codes. ${ui('Download')} keeps them as a text file. Then press ${ui('I have kept them')}.</li>
 </ol>
-<p>Involets emails you whenever two-factor is turned on or off.</p>
+<p>We email you whenever two-factor is turned on or off.</p>
 <h2>When you are asked for a code</h2>
 <ul>
   <li>Signing in on a device that has not passed a code in the last 30 days.</li>
@@ -740,14 +735,14 @@ export const ARTICLES = [
     body: `
 <p>Both are in ${path('Settings', 'Account')}, under Sign-in, in your personal space.</p>
 <h2>Email address</h2>
-<p>Type the new address and save. Involets sends an eight-digit code to the new address, and nothing changes until you enter it, so a typo cannot lock you out.</p>
+<p>Type the new address and save. We send an eight-digit code to the new address. Nothing changes until you enter it, so a typo can't lock you out.</p>
 <h2>Password</h2>
 <p>Use the password form beside it to set a new one. It must be at least eight characters long.</p>
 <p>If you signed up with ${ui('Continue with Apple')} or ${ui('Continue with Google')}, your account has no password until you choose one. The form says so and offers ${ui('Set password')}; after that you can sign in either way.</p>
 <h2>Signing in with Google</h2>
 <p>Press ${ui('Continue with Google')} on the sign-in screen. If your Google address is the one on your Involets account, that account opens, and your name and picture in Involets stay as you set them.</p>
 <h2>Signing in with Apple</h2>
-<p>Press ${ui('Continue with Apple')} where you sign in: on the desk, in the Mac app or in the iPhone and iPad app. The same Apple Account opens the same Involets account everywhere. If you choose Hide My Email, Apple gives Involets a private address that forwards to yours, and that private address is your account's.</p>
+<p>Press ${ui('Continue with Apple')} where you sign in: on the desk, in the Mac app or in the iPhone and iPad app. The same Apple Account opens the same Involets account everywhere. If you choose Hide My Email, Apple gives us a private address that forwards to yours, and your account uses that private address.</p>
 <p>If two-factor is on, both changes ask for a code from your authenticator app first, unless this sign-in has just passed one.</p>`,
   },
   {
@@ -763,7 +758,7 @@ export const ARTICLES = [
   <li>If two-factor is on, enter a code from your authenticator app.</li>
   <li>Press ${ui('Delete my account')}.</li>
 </ol>
-<p>Every sign-in ends straight away, including the iPhone and iPad app, the Chrome extension and the Mac app, and Involets sends a last email to say it is done.</p>`,
+<p>Every sign-in ends straight away, including the iPhone and iPad app, the Chrome extension and the Mac app, and we send one last email to confirm it's done.</p>`,
   },
   {
     meta: 'Forgot your Involets password? Ask for an 8-digit code by email on the sign-in screen, type it in, and choose a new password. It takes about a minute.', slug: 'reset-your-password', topic: 'account',
@@ -773,7 +768,7 @@ export const ARTICLES = [
     body: `
 <ol>
   <li>Open <a href="/app">involets.com/app</a>, press ${ui('Log in')}, then ${ui('Forgot password?')}.</li>
-  <li>Enter your email address. Involets sends an eight-digit code to it.</li>
+  <li>Enter your email address, and we email you an eight-digit code.</li>
   <li>Enter the code, then choose a new password of at least eight characters.</li>
 </ol>
 <p>No email? Check your spam folder, and that you used the address you signed up with.</p>`,
@@ -811,7 +806,7 @@ function index() {
   <div class="wrap">
     <div style="display:flex;justify-content:center">${crumbs(trail)}</div>
     <h1 class="display">How can we help?</h1>
-    <p class="lede">Step-by-step answers for everything on the desk, written with the desk open beside them.</p>
+    <p class="lede">Step-by-step answers for everything on the desk. Each step names the button or menu you press.</p>
     ${searchBox('Search for "invoice", "timer" or "two-factor"')}
   </div>
 </header>
@@ -878,7 +873,7 @@ function article(a) {
           ${siblings.length ? `<h2 class="foot-h">More in ${esc(t.name.toLowerCase())}</h2>
           <div class="cards two">${siblings.slice(0, 2).map((s) => `<a class="card" href="/help/${s.slug}"><h3>${esc(s.title)}</h3><p>${esc(s.summary)}</p></a>`).join('')}</div>` : ''}
           <div class="note tint-cream" style="margin-top:var(--space-7);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4)">
-            <span><b>Did not find your answer?</b>A person answers support tickets, usually within a working day.</span>
+            <span><b>Didn't find your answer?</b>A person answers support tickets, usually within a working day.</span>
             <a class="btn btn-paper btn-sm" href="/help/contact-support">Ask a person ${arrow()}</a>
           </div>
           <p class="small muted" style="margin-top:var(--space-6)">Next: <a href="/help/${next.slug}">${esc(next.title)}</a></p>

@@ -53,7 +53,7 @@ actor Client {
   // MARK: - Convex
 
   private func convex(_ convexUrl: String, kind: String, path: String, args: [String: Any], token: String? = nil) async throws -> Any? {
-    guard let url = URL(string: convexUrl + "/api/" + kind) else { throw APIError(status: nil, message: "Involets could not be reached.") }
+    guard let url = URL(string: convexUrl + "/api/" + kind) else { throw APIError(status: nil, message: "We couldn't connect to Involets.") }
     var req = URLRequest(url: url)
     req.httpMethod = "POST"
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -154,7 +154,7 @@ actor Client {
     let (data, _) = try await http.data(for: req)
     guard let cfg = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
           cfg["configured"] as? Bool == true, let convexUrl = cfg["convexUrl"] as? String else {
-      throw APIError(status: 503, message: "Signing in is not available just now. Try again in a few minutes.")
+      throw APIError(status: 503, message: "Signing in isn't available right now. Try again in a few minutes.")
     }
     return convexUrl
   }
@@ -173,7 +173,7 @@ actor Client {
   func signIn(email: String, password: String) async -> SignInResult {
     let convexUrl: String
     do { convexUrl = try await siteConfig() } catch {
-      return .failed((error as? APIError)?.message.isEmpty == false ? (error as! APIError).message : "Involets could not be reached. Check your connection and try again.")
+      return .failed((error as? APIError)?.message.isEmpty == false ? (error as! APIError).message : "We couldn't connect to Involets. Check your connection and try again.")
     }
     let address = email.trimmingCharacters(in: .whitespaces).lowercased()
     let value: Any?
@@ -181,12 +181,12 @@ actor Client {
       value = try await convex(convexUrl, kind: "action", path: "auth:signIn",
                                args: ["provider": "password", "params": ["email": address, "password": password, "flow": "signIn"]])
     } catch let e as APIError {
-      return .failed(e.status == nil ? "Involets could not be reached. Check your connection and try again." : "That email and password do not match an account.")
+      return .failed(e.status == nil ? "We couldn't connect to Involets. Check your connection and try again." : "That email and password don't match an account.")
     } catch {
-      return .failed("Involets could not be reached. Check your connection and try again.")
+      return .failed("We couldn't connect to Involets. Check your connection and try again.")
     }
     guard adopt(value, convexUrl: convexUrl, email: address) else {
-      return .failed("Confirm your email address first: we have sent you a code. Then sign in again.")
+      return .failed("Confirm your email address with the code we sent you, then sign in again.")
     }
     return await gate()
   }
@@ -199,7 +199,7 @@ actor Client {
                                  args: ["provider": "google", "params": ["redirectTo": "involets://auth"]])
     guard let v = value as? [String: Any], let redirect = v["redirect"] as? String, let verifier = v["verifier"] as? String,
           let url = URL(string: redirect) else {
-      throw APIError(status: nil, message: "Google sign-in is not available right now. Use your email and password instead.")
+      throw APIError(status: nil, message: "Google sign-in isn't available right now. Use your email and password instead.")
     }
     Vault.googleVerifier = verifier
     Vault.defaults.set(convexUrl, forKey: "googleConvex")
@@ -209,16 +209,16 @@ actor Client {
   /* Step two: the code from involets://auth?code=…, spent with the verifier. */
   func googleFinish(code: String) async -> SignInResult {
     guard let verifier = Vault.googleVerifier, let convexUrl = Vault.defaults.string(forKey: "googleConvex") else {
-      return .failed("Signing in with Google did not finish. Try again.")
+      return .failed("Google sign-in didn't finish. Try again.")
     }
     Vault.googleVerifier = nil
     do {
       let value = try await convex(convexUrl, kind: "action", path: "auth:signIn", args: ["params": ["code": code], "verifier": verifier])
-      guard adopt(value, convexUrl: convexUrl, email: nil) else { return .failed("Signing in with Google did not finish. Try again.") }
+      guard adopt(value, convexUrl: convexUrl, email: nil) else { return .failed("Google sign-in didn't finish. Try again.") }
     } catch let e as APIError {
-      return .failed(e.status == nil ? "Involets could not be reached. Try again." : "Signing in with Google did not work. Try again.")
+      return .failed(e.status == nil ? "We couldn't connect to Involets. Try again." : "Google sign-in didn't work. Try again.")
     } catch {
-      return .failed("Signing in with Google did not work. Try again.")
+      return .failed("Google sign-in didn't work. Try again.")
     }
     return await gate()
   }
@@ -229,17 +229,17 @@ actor Client {
      name comes once, on the first sign-in, and fills an account with none. */
   func appleSignIn(identityToken: String, nonce: String, code: String?, name: String?) async -> SignInResult {
     let convexUrl: String
-    do { convexUrl = try await siteConfig() } catch { return .failed("Involets could not be reached. Try again.") }
+    do { convexUrl = try await siteConfig() } catch { return .failed("We couldn't connect to Involets. Try again.") }
     var params: [String: Any] = ["identityToken": identityToken, "nonce": nonce]
     if let code = code { params["authorizationCode"] = code }
     if let name = name, !name.isEmpty { params["name"] = name }
     do {
       let value = try await convex(convexUrl, kind: "action", path: "auth:signIn", args: ["provider": "apple", "params": params])
-      guard adopt(value, convexUrl: convexUrl, email: nil) else { return .failed("Signing in with Apple did not finish. Try again.") }
+      guard adopt(value, convexUrl: convexUrl, email: nil) else { return .failed("Apple sign-in didn't finish. Try again.") }
     } catch let e as APIError {
-      return .failed(e.status == nil ? "Involets could not be reached. Try again." : "Signing in with Apple did not work. Try again.")
+      return .failed(e.status == nil ? "We couldn't connect to Involets. Try again." : "Apple sign-in didn't work. Try again.")
     } catch {
-      return .failed("Signing in with Apple did not work. Try again.")
+      return .failed("Apple sign-in didn't work. Try again.")
     }
     return await gate()
   }
@@ -249,13 +249,13 @@ actor Client {
      own. No token ever travels. */
   func connect(code: String) async -> SignInResult {
     let convexUrl: String
-    do { convexUrl = try await siteConfig() } catch { return .failed("Involets could not be reached. Try again.") }
+    do { convexUrl = try await siteConfig() } catch { return .failed("We couldn't connect to Involets. Try again.") }
     do {
       let value = try await convex(convexUrl, kind: "action", path: "auth:signIn",
                                    args: ["provider": "device", "params": ["code": code, "userAgent": Self.deviceLabel]])
       guard adopt(value, convexUrl: convexUrl, email: nil) else { return .failed("That code has expired. Show a new one on your desk.") }
     } catch {
-      return .failed("Involets could not be reached. Try again.")
+      return .failed("We couldn't connect to Involets. Try again.")
     }
     return await gate()
   }
@@ -296,14 +296,14 @@ actor Client {
       let r = try await convex(s.convexUrl, kind: "mutation", path: "twofa:verify",
                                args: ["code": code.replacingOccurrences(of: " ", with: "")], token: s.accessToken)
       if let o = r as? [String: Any], o["ok"] as? Bool == false {
-        return (o["error"] as? String) ?? "That code is not right. Codes change every thirty seconds."
+        return (o["error"] as? String) ?? "That code isn't right. Codes change every 30 seconds."
       }
     } catch let e as APIError {
-      return e.status == nil ? "Involets could not be reached. Try again." : e.message
+      return e.status == nil ? "We couldn't connect to Involets. Try again." : e.message
     } catch {
-      return "Involets could not be reached. Try again."
+      return "We couldn't connect to Involets. Try again."
     }
-    if let g = await register(), g.needs2fa { return "That did not go through. Try the next code." }
+    if let g = await register(), g.needs2fa { return "That didn't go through. Try the next code." }
     return nil
   }
 
@@ -334,7 +334,7 @@ actor Client {
     } catch let e as APIError {
       throw e
     } catch {
-      throw APIError(status: nil, message: "Involets could not be reached. Check your connection and try again.")
+      throw APIError(status: nil, message: "We couldn't connect to Involets. Check your connection and try again.")
     }
   }
 
@@ -351,7 +351,7 @@ actor Client {
     } catch let e as APIError {
       throw e
     } catch {
-      throw APIError(status: nil, message: "Involets could not be reached. Check your connection and try again.")
+      throw APIError(status: nil, message: "We couldn't connect to Involets. Check your connection and try again.")
     }
   }
 
@@ -427,7 +427,7 @@ actor Client {
       data = try await api(path)
     }
     let now = Date()
-    guard let snap = decode(data, at: now) else { throw APIError(status: 500, message: "That answer would not read.") }
+    guard let snap = decode(data, at: now) else { throw APIError(status: 500, message: "We couldn't read the server's answer.") }
     if week == nil {
       Vault.snapshotData = data
       Vault.defaults.set(now.timeIntervalSince1970, forKey: "snapshotAt")
@@ -505,14 +505,14 @@ actor Client {
     if let project = project { body["project"] = project }
     if !Vault.space.isEmpty { body["team"] = Vault.space }
     do { try await api("/entries", method: "POST", body: body); Vault.snapshotData = nil; return nil }
-    catch let e as APIError { return e.status == nil ? "Involets could not be reached. Try again." : e.message }
-    catch { return "That did not work. Try again." }
+    catch let e as APIError { return e.status == nil ? "We couldn't connect to Involets. Try again." : e.message }
+    catch { return "That didn't work. Try again." }
   }
 
   func deleteEntry(_ id: String) async -> String? {
     let path = inSpace("/entries?id=" + (id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id), Vault.space)
     do { try await api(path, method: "DELETE"); Vault.snapshotData = nil; return nil }
-    catch let e as APIError { return e.status == nil ? "Involets could not be reached. Try again." : e.message }
-    catch { return "That did not work. Try again." }
+    catch let e as APIError { return e.status == nil ? "We couldn't connect to Involets. Try again." : e.message }
+    catch { return "That didn't work. Try again." }
   }
 }

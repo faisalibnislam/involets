@@ -199,7 +199,7 @@ fun ConnectQuestion() {
   val signedIn = app.session.phase == com.airlystudio.involets.model.SessionModel.Phase.Ready
   ConfirmDialog(
     title = "Connect this device?",
-    text = if (signedIn) "This signs this device in to the account on the desk that showed the code, in place of the one it is signed in to now."
+    text = if (signedIn) "This signs this device in to the account on the desk that showed the code, and out of the one it uses now."
       else "This signs this device in to the account on the desk that showed the code.",
     confirm = "Connect",
     danger = false,

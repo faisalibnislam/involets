@@ -99,7 +99,7 @@ fun AccountScreen() {
   val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
     uri ?: return@rememberLauncherForActivityResult
     scope.launch {
-      val url = Pictures.square(context, uri, side = 256) ?: run { error = "That picture would not open. Choose another."; return@launch }
+      val url = Pictures.square(context, uri, side = 256) ?: run { error = "We couldn't open that picture. Choose another."; return@launch }
       error = try { desk.call("mutation", "users:update", jobj("avatarPhoto" to jstr(url))); desk.loadAccount(); null } catch (e: ApiError) { e.message }
     }
   }
@@ -131,15 +131,15 @@ fun AccountScreen() {
     item {
       CardBox(padding = PaddingValues(8.dp)) {
         Text("Signing in", style = Type.section, color = p.ink, modifier = Modifier.padding(8.dp))
-        ListRow("Email and password", sub = if (me?.hasPassword != false) "You sign in with ${me?.email ?: "your email"} and a password." else "No password yet: you sign in with Google.",
+        ListRow("Email and password", sub = if (me?.hasPassword != false) "You sign in with ${me?.email ?: "your email"} and a password." else "No password yet. You sign in with Google.",
           leading = { Glyph(R.drawable.ic_key_round, tint = p.muted) },
           trailing = { PillButton(if (me?.hasPassword != false) "Change" else "Set one", { password = true }, style = PillStyle.Quiet) })
         HorizontalDivider(color = p.line)
-        ListRow("Google", sub = if (me?.google == true) "Continue with Google signs you in." else "Not connected. Continue with Google on any sign-in screen connects it.",
+        ListRow("Google", sub = if (me?.google == true) "Continue with Google signs you in." else "Not connected. Use Continue with Google on any sign-in screen to connect it.",
           leading = { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.google_g), null, Modifier.padding(3.dp)) },
           trailing = { if (me?.google == true) Tag("On", p.greenSoft) })
         HorizontalDivider(color = p.line)
-        ListRow("Two-factor", sub = if (me?.twofaOn == true) "A code from your authenticator app is asked for when a sign-in looks unusual." else "Off. Turn it on on the desk, in Settings → Account.",
+        ListRow("Two-factor", sub = if (me?.twofaOn == true) "We ask for a code from your authenticator app when a sign-in looks unusual." else "Off. You can turn it on from the desk, in Settings → Account.",
           leading = { Glyph(R.drawable.ic_shield_check, tint = p.muted) },
           trailing = { if (me?.twofaOn == true) Tag("On", p.greenSoft) else PillButton("On the desk", { app.openDesk("/app?app=settings&tab=account") }, style = PillStyle.Quiet) })
       }
@@ -191,7 +191,7 @@ fun AccountScreen() {
     item {
       CardBox(border = p.redSoft) {
         Text("Delete your account", style = Type.item, color = p.ink)
-        Text("Your account and everything in your own space go for good: projects, clients, time and invoices. Companies you own pass to their longest-standing member.",
+        Text("We delete your account and everything in your own space for good: projects, clients, time and invoices. Companies you own pass to their longest-standing member.",
           style = Type.support, color = p.muted, modifier = Modifier.padding(vertical = 6.dp))
         PillButton("Delete account…", { deleting = true }, style = PillStyle.Quiet, icon = R.drawable.ic_trash_2)
       }
@@ -243,7 +243,7 @@ fun WallpaperCard() {
   val wide = LocalWide.current
   CardBox {
     Text("Wallpaper", style = Type.section, color = p.ink)
-    Text("Behind Overview here, and on your desk and your iPhone too.", style = Type.support, color = p.muted)
+    Text("Shows behind Overview here, on your desk and on your iPhone.", style = Type.support, color = p.muted)
     Spacer(Modifier.height(12.dp))
     val per = if (wide) 5 else 3
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -288,7 +288,7 @@ private fun PasswordDialog(has: Boolean, close: () -> Unit) {
         if (has) PasswordField(current, { current = it }, "Current password")
         PasswordField(next, { next = it }, "New password, at least 8 characters")
         if (needsCode) CodeField(code) { code = it }
-        Text("Every other sign-in ends, and your old address is told.", style = Type.support, color = p.muted)
+        Text("We end every other sign-in and email you about the change.", style = Type.support, color = p.muted)
         Note(error)
       }
     },
@@ -299,10 +299,10 @@ private fun PasswordDialog(has: Boolean, close: () -> Unit) {
           if (needsCode) Client.verify2fa(code)?.let { error = it; busy = false; return@launch }
           try {
             val r = app.desk.call("mutation", "account:changePassword", jobj("password" to jstr(next), "current" to current.takeIf { has }?.let(::jstr)))
-            if (r.obj?.flag("ok", true) == false) error = r.obj?.strOrNull("error") ?: "That did not work."
+            if (r.obj?.flag("ok", true) == false) error = r.obj?.strOrNull("error") ?: "That didn't work."
             else { app.desk.loadAccount(); app.say("Password saved"); close() }
           } catch (e: ApiError) {
-            if (e.code == "stepup") { needsCode = true; error = "Enter a code from your authenticator first." } else error = e.message
+            if (e.code == "stepup") { needsCode = true; error = "Enter a code from your authenticator app first." } else error = e.message
           }
           busy = false
         }
@@ -335,7 +335,7 @@ private fun DeleteAccountDialog(email: String, close: () -> Unit) {
     title = { Text("Delete your account?", style = Type.section, color = p.ink) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("This cannot be undone. Type your email address, $email, to confirm.", style = Type.body, color = p.muted)
+        Text("You can't undo this. Type your email address, $email, to confirm.", style = Type.body, color = p.muted)
         PaperField(typed, { typed = it }, "Email address", keyboard = KeyboardType.Email)
         if (needsCode) CodeField(code) { code = it }
         Note(error)
@@ -351,7 +351,7 @@ private fun DeleteAccountDialog(email: String, close: () -> Unit) {
             close()
             app.signOut()
           } catch (e: ApiError) {
-            if (e.code == "stepup") { needsCode = true; error = "Enter a code from your authenticator first." } else error = e.message
+            if (e.code == "stepup") { needsCode = true; error = "Enter a code from your authenticator app first." } else error = e.message
           }
           busy = false
         }

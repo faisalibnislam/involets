@@ -31,7 +31,7 @@ struct EntryForm: View {
     VStack(alignment: .leading, spacing: 14) {
       Text(intent.sheetTitle).font(Face.figure(compact ? 18 : 20, .medium))
       if projects.isEmpty {
-        Text("No hourly project to track against. Make one in Projects first.").foregroundStyle(.secondary)
+        Text("You don't have an hourly project yet. Make one in Projects first.").foregroundStyle(.secondary)
       }
       Form {
         Picker("Project", selection: $draft.project) {

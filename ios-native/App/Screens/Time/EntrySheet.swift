@@ -216,8 +216,8 @@ struct NoHourlyProject: View {
       Text("No hourly project to track against")
         .font(compact ? Typo.bodyMedium : Typo.display(17)).foregroundStyle(P.ink)
       Text(any
-           ? "Time is tracked by the hour, and every project you have is priced at a fixed value. Add an hourly project and the clock has somewhere to go."
-           : "Time is tracked by the hour. Add an hourly project and the clock has somewhere to go.")
+           ? "You track time by the hour, and every project you have has a fixed price. Add an hourly project to track time against."
+           : "You track time by the hour. Add an hourly project to track time against.")
         .font(Typo.supporting).foregroundStyle(P.secondary).lineSpacing(3)
         .frame(maxWidth: 300)
     }

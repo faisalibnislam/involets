@@ -123,7 +123,7 @@ fun ClientsScreen() {
     if (shown.isEmpty() && archived) item { EmptyState(R.drawable.ic_archive, "Nothing archived", "Clients you archive wait here with their projects and invoices.") }
     if (shown.isEmpty() && !archived && desk.scoped && all.isNotEmpty()) item { MemberEmpty("clients") }
     else if (shown.isEmpty() && !archived) item {
-      EmptyState(R.drawable.ic_users, "No clients yet", "A client is who you bill: their name, contact and address go on every invoice.",
+      EmptyState(R.drawable.ic_users, "No clients yet", "A client is someone you bill. Their name, contact details and address go on their invoices.",
         if (desk.readOnly) null else "New client") { editing = desk.newClient() }
     }
     cards(shown.size, key = { shown[it].id }) { i -> ClientCard(shown[i], shown[i].id == open) { editing = it } }
@@ -297,7 +297,7 @@ fun ClientEditor(start: ClientRow, close: () -> Unit) {
   var error by rememberSaveable { mutableStateOf<String?>(null) }
   val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
     uri ?: return@rememberLauncherForActivityResult
-    scope.launch { Pictures.square(context, uri)?.let { c = c.copy(logo = it) } ?: run { error = "That picture would not open. Choose another." } }
+    scope.launch { Pictures.square(context, uri)?.let { c = c.copy(logo = it) } ?: run { error = "We couldn't open that picture. Choose another." } }
   }
   AlertDialog(
     onDismissRequest = close,
@@ -333,7 +333,7 @@ fun ClientEditor(start: ClientRow, close: () -> Unit) {
     },
     dismissButton = { PillButton("Cancel", close, style = PillStyle.Quiet) },
   )
-  if (asking) ConfirmDialog("Move ${start.name} to the trash?", "Their projects go with them, with their time and invoices. You can put them back from the Trash.",
+  if (asking) ConfirmDialog("Move ${start.name} to the trash?", "Their projects, time and invoices go too. You can put them back from the Trash.",
     "Move to trash", onConfirm = {
       desk.deleteClient(start); close(); app.nav.open(Screen.Top.Clients)
       app.say("Moved to the trash", "Undo") { desk.trash.firstOrNull()?.let(desk::restore) }

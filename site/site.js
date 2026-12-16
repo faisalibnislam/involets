@@ -75,7 +75,7 @@
       e.preventDefault();
       var v = function (n) { return String(form.elements[n].value || '').trim(); };
       var email = v('email'), subject = v('subject'), body = v('body');
-      if (!/.+@.+\..+/.test(email)) return say('Add the email address we should answer.');
+      if (!/.+@.+\..+/.test(email)) return say('Add the email address we should reply to.');
       if (!subject || !body) return say('Add a subject and say what happened.');
       say('');
       btn.disabled = true;
@@ -85,7 +85,7 @@
         if (t && t.token) headers.authorization = 'Bearer ' + t.token;
       } catch (x) { /* no storage: send it as a visitor */ }
       fetch('/api/support', { method: 'POST', headers: headers, body: JSON.stringify({ email: email, subject: subject, body: body, topic: v('topic'), website: v('website') }) })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (out) { if (!r.ok) throw new Error(out.error || 'That did not send. Try again in a minute.'); return out; }); })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (out) { if (!r.ok) throw new Error(out.error || 'We couldn’t send that. Try again in a minute.'); return out; }); })
         .then(function (out) {
           done.querySelector('b').textContent = 'Sent. Your ticket is ' + (out.id || 'on its way');
           done.querySelector('span').textContent = 'A person will answer by email at ' + email + ', usually within a working day.';

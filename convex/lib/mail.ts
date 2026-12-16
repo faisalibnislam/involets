@@ -30,5 +30,5 @@ export async function sendMail(m: { to: string; subject: string; lines: string[]
       text: plain({ subject: m.subject, name: m.name ?? "", lines: m.lines, appUrl, code: m.code ?? null }),
     }),
   });
-  if (!res.ok) throw new ConvexError("The email could not be sent. Try again in a minute.");
+  if (!res.ok) throw new ConvexError("We couldn't send the email. Try again in a minute.");
 }

@@ -59,7 +59,7 @@ struct ClientDetailScreen: View {
         }
         FlowRow(spacing: 12) {
           ClientAvatar(client: c, none: none, size: 20)
-          let line = none ? "Every project that is not with a client" : [c?.contact ?? "", c?.email ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+          let line = none ? "Every project without a client" : [c?.contact ?? "", c?.email ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
           if !line.isEmpty { Text(line).font(Typo.body).foregroundStyle(P.secondary) }
           if archived { SoftBadge(text: "Archived") }
           if f.overdue { StatusDot(status: .overdue) }

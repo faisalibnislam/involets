@@ -18,7 +18,7 @@ struct ScannerSheet: View {
             .frame(maxHeight: 420)
         } else {
           ContentUnavailableView {
-            Label("The camera is not available", systemImage: "qrcode.viewfinder")
+            Label("The camera isn't available", systemImage: "qrcode.viewfinder")
           } description: {
             Text("Open the Camera app and point it at the code instead. It opens Involets and signs you in.")
           }
