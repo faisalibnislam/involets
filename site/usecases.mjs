@@ -25,8 +25,8 @@ const PAGES = {
       ['chart-column', 'Know your real rate', 'Reports put what you billed next to the hours you worked, so you can see your effective hourly rate as well as the one you quote.'],
     ],
     sections: [
-      ['Made for one person billing their own time', 'Most invoicing software is made for an accounts department and sold to freelancers with half of it hidden. Involets starts from one person billing their own time: a timer, a timesheet, clients, projects, invoices and reports, laid out as a desk you arrange yourself. There’s nothing to configure before you track the first hour.'],
-      ['Your client pays you directly', 'Involets doesn’t take payments or sit between you and your money. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives. Overdue invoices flag themselves.'],
+      ['Made for one person billing their own time', 'Involets is built for one person billing their own time. You get a timer, a timesheet, clients, projects, invoices and reports, laid out as a desk you arrange yourself, and you can track the first hour without setting anything up.'],
+      ['Your client pays you directly', 'We don’t take payments or sit between you and your money. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives. If the due date passes first, we mark the invoice overdue.'],
       ['When you start working with others', `If you take on a collaborator or grow into a small studio, the Company plan adds a shared company space for up to ${T.max} people for $${T.month} a month, not per person. Your personal space stays just as it is.`],
     ],
     links: [['/features/time-tracking', 'Time tracking'], ['/features/invoicing', 'Invoicing'], ['/features/reports', 'Reports'], ['/help/getting-started', 'Getting started']],
@@ -47,13 +47,13 @@ const PAGES = {
     points: [
       ['users', 'A shared company space', 'The studio’s work lives in one space everybody sees, so nobody has to collect timesheets at the end of the month.'],
       ['crown', 'An owner on every project', 'Pick the person a project belongs to. Everyone can still track time on it, and the owner’s name is on the project page.'],
-      ['clock', 'See who tracked what', 'Each entry in the studio’s timesheet carries the face of the person who tracked it, so you can read the week at a glance.'],
+      ['clock', 'See who tracked what', 'Each entry in the studio’s timesheet shows the face of the person who tracked it, so you can see at a glance who worked when.'],
       ['file-text', 'Invoice everyone’s hours', 'Make an invoice from everybody’s tracked time with the studio’s own details, branding, payment methods and numbering.'],
     ],
     sections: [
       ['Priced for a studio, not per seat', `The Company plan is $${T.month} a month, or $${T.year} a year, for the whole studio. Two people or ${T.max} pay the same, so adding a freelancer for a busy month costs nothing. The people you invite join free with their own accounts.`],
-      ['Simple roles', 'The owner starts the studio’s company and decides who are admins. The owner and admins invite and remove people and keep the studio’s details up to date. Members do the work. There are no approval chains to set up and no permissions matrix to maintain.'],
-      ['Everyone keeps their own space', 'Each person keeps a personal space beside the studio’s, for their own side work. Nobody in the studio can see it, and nothing moves between the two unless they put it there.'],
+      ['Simple roles', 'The owner starts the studio’s company and decides who are admins. The owner and admins invite and remove people and keep the studio’s details up to date. Members do the work. There are no approval chains or permission settings to set up.'],
+      ['Everyone keeps their own space', 'Each person keeps a personal space beside the studio’s for their own side work. Nobody in the studio can see it, and nothing moves between the two unless its owner moves it.'],
     ],
     links: [['/features/companies', 'Companies'], ['/pricing', 'Pricing'], ['/help/start-a-company', 'Start a company'], ['/help/invite-people-to-your-company', 'Invite people']],
     faq: [
@@ -73,19 +73,19 @@ const PAGES = {
     points: [
       ['circle-dollar-sign', 'Billable and non-billable', 'Mark each entry billable or not. Only billable hours reach an invoice, and the day shows both.'],
       ['folder-open', 'Rates per project', 'Each project carries its own hourly rate or fixed fee, so a day rate client and a retainer sit side by side.'],
-      ['receipt-text', 'Tax, terms and numbering', 'Your tax name and rate, payment terms and invoice prefix, applied to every invoice. Due dates and overdue invoices take care of themselves.'],
+      ['receipt-text', 'Tax, terms and numbering', 'Your tax name and rate, payment terms and invoice prefix go on every invoice. We work out each due date and mark late invoices overdue.'],
       ['download', 'Your records, exportable', 'Export time entries, invoices, projects and clients as CSV whenever your accountant asks for them.'],
     ],
     sections: [
-      ['Time on the right day, always', 'Every entry has a date. Hours added on Thursday for Tuesday stay on Tuesday, in the timesheet, the weekly totals and on the invoice line, which matters when a client checks the dates.'],
-      ['Roll back a mistake', 'If you issued an invoice too early, roll it back. Its hours return to unbilled and you make a corrected one from them, without editing a sent document.'],
+      ['Time on the right day, always', 'Every entry has a date. Hours you add on Thursday for Tuesday stay on Tuesday in the timesheet, the weekly totals and the invoice line, so the dates hold up when a client checks them.'],
+      ['Roll back a mistake', 'If you issued an invoice too early, roll it back. Its hours return to unbilled, and you make a corrected invoice from them without editing one you already sent.'],
       ['When you work with associates', `Consulting with associates? The Company plan gives you a shared space for up to ${T.max} people, owners on every engagement and invoices from everyone’s hours, for $${T.month} a month in all.`],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/features/clients-and-projects', 'Clients and projects'], ['/help/billable-time-and-rounding', 'Billable time'], ['/help/invoice-numbers-and-due-dates', 'Numbers and due dates']],
     faq: [
       { q: 'Can I bill a fixed fee instead of hours?', a: '<p>Yes. Make the project fixed price and invoice it in parts, and the project keeps track of what’s left. See <a href="/help/create-a-project">Create a project</a>.</p>' },
       { q: 'Can I round time to 15 minutes?', a: '<p>Yes, optionally, when the desk timer stops. Time you type yourself is never rounded. See <a href="/help/billable-time-and-rounding">Billable time and rounding</a>.</p>' },
-      { q: 'Is my client data private?', a: '<p>Yes. Involets shows no ads and sells nothing, and staff can’t read your work. Two-factor sign-in is one switch in Settings. See <a href="/features/security">Security and privacy</a>.</p>' },
+      { q: 'Is my client data private?', a: '<p>Yes. We show no ads and sell nothing, and our staff can’t read your work. Two-factor sign-in is one switch in Settings. See <a href="/features/security">Security and privacy</a>.</p>' },
     ],
   },
 
@@ -97,13 +97,13 @@ const PAGES = {
     lede: 'Price projects from the hours they really took, bill a deposit and the rest on delivery, and send invoices that look like your own work. Free for one person.',
     plan: 'personal',
     points: [
-      ['palette', 'Invoices in your own type', 'Your logo, an ink color and a choice of heading and body typefaces on every PDF. The invoice is the last thing a client sees from you.'],
+      ['palette', 'Invoices in your own type', 'Your logo, an ink color and your choice of heading and body typefaces go on every PDF.'],
       ['folder-open', 'Fixed prices, billed in parts', 'Make a project fixed price and invoice it in parts: a deposit, a milestone, the balance. The project shows what’s left to bill.'],
       ['timer', 'Revision rounds on the clock', 'Track each round as its own entry, so you can see when a project went past the rounds you quoted and bill the extra.'],
       ['chart-column', 'Learn what projects really take', 'Reports show the hours each hourly project took, so your next fixed quote starts from your own history.'],
     ],
     sections: [
-      ['Quote from evidence', 'Most fixed prices are set from memory, and memory forgets the revisions. If you bill identity projects by the hour and track every hour, you can see that the last three took 38, 52 and 44 hours, and quote the next one at a fixed price from that.'],
+      ['Quote from evidence', 'A fixed price set from memory tends to leave out the revisions. If you bill identity projects by the hour and track every hour, you can see that the last three took 38, 52 and 44 hours, and quote the next one at a fixed price from that.'],
       ['A timer that stays out of the way', 'Start the timer from the desk, from Chrome’s toolbar while you work in a browser tool, from your Mac’s menu bar or from your iPhone, and get back to the work. Alt+Shift+T starts and stops it from any tab.'],
       ['Clients pay you directly', 'Involets doesn’t take payments. Your invoice carries your bank details or your own payment link, and you mark it paid when the money arrives.'],
     ],
@@ -129,7 +129,7 @@ const PAGES = {
       ['download', 'Your data, as CSV', 'Export time entries, invoices, projects and clients whenever you want them.'],
     ],
     sections: [
-      ['Estimates from real hours', 'A fixed bid that ran long is a pay cut nobody announced. Track your hourly work and Reports show the hours each project took, so your next fixed bid starts from real numbers.'],
+      ['Estimates from real hours', 'When a fixed bid runs long, you earn less for every hour. Track your hourly work and Reports show the hours each project took, so your next fixed bid starts from real numbers.'],
       ['Offline is normal', 'The extension’s clock keeps going without a connection, and an entry made offline reaches the desk when you’re back online.'],
       ['Secure by default', 'Two-factor sign-in works with any authenticator app, Settings lists every device that’s signed in, and a sign-in ends after 90 days unused.'],
     ],
@@ -152,12 +152,12 @@ const PAGES = {
       ['pencil-line', 'Every piece, its own project', 'An article, a manuscript or a monthly retainer: each is a project with its own rate or fee.'],
       ['circle-dollar-sign', 'Fixed fee or hourly', 'Bill a commissioned piece at a fixed fee and an editing job by the hour, from the same desk.'],
       ['clock', 'Short tasks count', 'A ten-minute fact check or a quick round of edits is worth recording. Round to 15 minutes if you’ve agreed it with the client.'],
-      ['file-text', 'Your terms on every invoice', 'Your tax, terms and payment details go on every invoice, and overdue ones flag themselves.'],
+      ['file-text', 'Your terms on every invoice', 'Your tax, terms and payment details go on every invoice, and we mark late ones overdue.'],
     ],
     sections: [
       ['Bill a word rate as a fixed fee', 'If you quote per word, put the agreed total on a fixed-price project and invoice it in one go or in parts. The project shows what’s billed and what’s left, and hourly editing sits beside it on a project of its own.'],
-      ['Clients in other countries', 'Each invoice can be in its own currency, chosen from every ISO 4217 code, and Reports state mixed currencies in the one you pick.'],
-      ['Nothing between you and your editor', 'Involets doesn’t email invoices or take payments. The invoice comes from you, and the money goes straight to you.'],
+      ['Clients in other countries', 'Each invoice can be in its own currency, chosen from every ISO 4217 code, and Reports show mixed currencies in the one you pick.'],
+      ['The invoice comes from you', 'We don’t email invoices or take payments. You send the invoice yourself, and your client pays you directly.'],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/guides/rounding-time-for-billing', 'Rounding time'], ['/guides/how-to-invoice-as-a-freelancer', 'How to invoice'], ['/tools/hourly-rate-calculator', 'Rate calculator']],
     faq: [
@@ -175,14 +175,14 @@ const PAGES = {
     lede: 'Keep proofreading and glossary checks on the clock, bill each job at a fixed price or an hourly rate, and invoice agencies and direct clients in their own currency. Free for one person.',
     plan: 'personal',
     points: [
-      ['languages', 'Every job, its own project', 'A brochure, a localisation retainer, an agency job: each is a project under its client, with its own rate or price.'],
+      ['languages', 'Every job, its own project', 'A brochure, a localization retainer, an agency job: each is a project under its client, with its own rate or price.'],
       ['coins', 'Invoice in their currency', 'Each invoice can be in its own currency, from every ISO 4217 code. Reports bring mixed currencies together in the one you pick.'],
       ['circle-dollar-sign', 'Fixed price or hourly', 'Bill a translation at its agreed total and a proofreading job by the hour, from the same desk.'],
       ['file-text', 'Agency-ready invoices', 'Invoice numbers that never repeat, due dates, your tax details and how to pay you, on a branded PDF.'],
     ],
     sections: [
       ['Per-word jobs at a fixed price', 'If you quote per word or per page, put the job’s total on a fixed-price project and invoice it on delivery or in parts. Proofreading and other hourly work goes on an hourly project, tracked and billed by the hour.'],
-      ['Many clients, many terms', 'Agencies often want 30 or 60 days; direct clients may pay faster. Every invoice carries its own due date, and sent invoices flag themselves when they pass it.'],
+      ['Many clients, many terms', 'Agencies often want 30 or 60 days, and direct clients may pay faster. Every invoice carries its own due date, and we mark a sent invoice overdue once it passes.'],
       ['Your records, exportable', 'Export time entries, invoices, projects and clients as CSV for your accountant, in whatever country they work.'],
     ],
     links: [['/features/invoicing', 'Invoicing'], ['/help/invoice-numbers-and-due-dates', 'Numbers and due dates'], ['/help/payment-details', 'Payment details'], ['/guides/effective-hourly-rate', 'Effective hourly rate']],

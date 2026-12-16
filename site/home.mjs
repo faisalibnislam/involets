@@ -10,15 +10,15 @@ export const HOME_FAQ = [
   { q: 'Is the Company plan priced per person?', a: '<p>No. $6 a month covers everyone, whether a company is two people or thirty. The people you invite join free.</p>' },
   { q: 'How is Involets different from Harvest?', a: '<p>Both track time and turn it into invoices. Involets is free for one person with no project limit, and $6 a month for a whole company of up to 30 instead of $9 a person. Harvest also emails invoices and takes card payments, which Involets doesn’t do yet. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>' },
   { q: 'Does Involets email my invoices?', a: '<p>No. You download the PDF and send it from your own email, then mark it sent.</p>' },
-  { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and the money goes straight to you.</p>' },
+  { q: 'Does it take payments?', a: '<p>No. Your invoice tells the client how to pay you, and they pay you directly.</p>' },
   { q: 'Can I use it on my phone?', a: '<p>Yes. Involets has an app for iPhone and iPad, with the timer on your lock screen, and on any other phone the desk works in the browser. Either way, you can track time, create invoices and mark them paid.</p>' },
   { q: 'Can I get my data out?', a: '<p>Yes. Export everything as CSV from Settings, whenever you like.</p>' },
 ];
 
 const FEATURES = [
-  { slug: 'time-tracking', tint: 'sage', icon: 'timer', eyebrow: 'Time tracking', title: 'Every hour, on the right day', text: 'One timer at a time. Read the day, the week or the month.', mock: timesheetMock, phone: timesheetPhone },
+  { slug: 'time-tracking', tint: 'sage', icon: 'timer', eyebrow: 'Time tracking', title: 'Every hour, on the right day', text: 'One timer runs at a time. Look back over any day, week or month.', mock: timesheetMock, phone: timesheetPhone },
   { slug: 'invoicing', tint: 'peach', icon: 'file-text', eyebrow: 'Invoicing', title: 'Invoices from tracked hours', text: 'Tick the hours, add your tax, download a branded PDF.', mock: invoicesMock, phone: invoicesPhone },
-  { slug: 'clients-and-projects', tint: 'sky', icon: 'folder-open', eyebrow: 'Clients and projects', title: 'Hourly or fixed price', text: 'See what is billed, unbilled and left on every project.', mock: projectsMock, phone: projectsPhone },
+  { slug: 'clients-and-projects', tint: 'sky', icon: 'folder-open', eyebrow: 'Clients and projects', title: 'Hourly or fixed price', text: 'See what each project has billed, what is unbilled and what is left.', mock: projectsMock, phone: projectsPhone },
   { slug: 'reports', tint: 'coral', icon: 'chart-column', eyebrow: 'Reports', title: 'What the month earned', text: 'Billed, unbilled, tracked and your real hourly rate.', mock: reportsMock, phone: reportsPhone },
 ];
 
@@ -71,7 +71,7 @@ export function home() {
         </div>
         <span class="flow-num">Step</span>
         <h3>Track or fixed price</h3>
-        <p>Start the timer or type the hours in later, or set up a fixed-price project instead.</p>
+        <p>Start the timer, type the hours in later, or give the project a fixed price.</p>
       </li>
       <li class="flow-step">
         <div class="flow-art tint-peach grain" aria-hidden="true">
@@ -83,7 +83,7 @@ export function home() {
         </div>
         <span class="flow-num">Step</span>
         <h3>Invoice</h3>
-        <p>Tick the hours you want to bill and each becomes a line, with your rate, tax and logo.</p>
+        <p>Tick the hours you want to bill. Each one becomes a line on the invoice, with your rate, tax and logo.</p>
       </li>
       <li class="flow-step">
         <div class="flow-art tint-sky grain" aria-hidden="true">
@@ -91,7 +91,7 @@ export function home() {
         </div>
         <span class="flow-num">Step</span>
         <h3>Get paid</h3>
-        <p>Send the PDF from your own email, and mark it paid when the money lands.</p>
+        <p>Send the PDF from your own email. When the money arrives, mark it paid.</p>
       </li>
     </ol>
   </div>
@@ -142,11 +142,11 @@ export function home() {
     <div class="sec-band">
       <div class="sec-copy">
         <h2 class="h2">Your books stay yours</h2>
-        <p class="lede">Your clients, rates and invoices are behind your own sign-in, and you can take all of it with you whenever you like.</p>
+        <p class="lede">Only your own sign-in opens your clients, rates and invoices, and you can export all of it whenever you like.</p>
         <ul class="sec-points">
-          <li><span class="icon-tile tint-lavender">${icon('key-round')}</span><div><b>Two-factor sign-in</b><small>An authenticator code, and ten recovery codes.</small></div></li>
+          <li><span class="icon-tile tint-lavender">${icon('key-round')}</span><div><b>Two-factor sign-in</b><small>A code from your authenticator app, plus ten recovery codes.</small></div></li>
           <li><span class="icon-tile tint-sky">${icon('monitor-smartphone')}</span><div><b>Every device, listed</b><small>See where you&rsquo;re signed in, and sign any of them out.</small></div></li>
-          <li><span class="icon-tile tint-butter">${icon('mail-check')}</span><div><b>Email changes by code</b><small>A new email address is confirmed with a code.</small></div></li>
+          <li><span class="icon-tile tint-butter">${icon('mail-check')}</span><div><b>Email changes by code</b><small>We send a code to confirm a new email address.</small></div></li>
           <li><span class="icon-tile tint-sage">${icon('download')}</span><div><b>Your data, as CSV</b><small>Export everything, any time.</small></div></li>
         </ul>
         <div class="btn-row"><a class="btn btn-paper" href="/features/security">How it&rsquo;s kept safe ${arrow()}</a></div>
@@ -164,7 +164,7 @@ export function home() {
     </div>
     ${anywhereScene()}
     <div class="scene-ctas">
-      <a class="scene-cta" href="/ios"><span class="icon-tile tint-sky">${icon('smartphone')}</span><div><b>iPhone and iPad app</b><small>The timer on your lock screen, your invoices in your pocket.</small></div><span class="go">Get it ${arrow()}</span></a>
+      <a class="scene-cta" href="/ios"><span class="icon-tile tint-sky">${icon('smartphone')}</span><div><b>iPhone and iPad app</b><small>The timer on your lock screen, and your invoices on your phone.</small></div><span class="go">Get it ${arrow()}</span></a>
       <a class="scene-cta" href="${CHROME_STORE}"><span class="icon-tile tint-butter">${icon('chrome')}</span><div><b>Chrome extension</b><small>The timer in your toolbar, on every tab.</small></div><span class="go">Add to Chrome ${arrow()}</span></a>
       <a class="scene-cta" href="/mac"><span class="icon-tile tint-lavender">${icon('laptop')}</span><div><b>Mac app</b><small>The running time next to your clock.</small></div><span class="go">Get it ${arrow()}</span></a>
     </div>
@@ -176,7 +176,7 @@ export function home() {
     <div class="team-band">
       <div class="team-copy">
         <h2 class="h2">Bring your company into the same desk</h2>
-        <p class="lede">A company space holds the company&rsquo;s clients, projects, time and invoices, with its own details and branding on every invoice. Every project has an owner, everybody sees who tracked what, and your personal space stays your own.</p>
+        <p class="lede">A company space holds the company&rsquo;s clients, projects, time and invoices, and every invoice carries the company&rsquo;s own details and branding. Each project has an owner, everyone can see who tracked what, and your personal space stays separate.</p>
         <div class="team-price">
           <b><sup>$</sup>6</b>
           <span><strong>a month, not per person</strong>Up to 30 people in each company. You invite them by email, and they join free.</span>
@@ -194,7 +194,7 @@ export function home() {
   <div class="wrap">
     <div class="section-head center" style="margin-bottom:var(--space-8)">
       <h2 class="h2">Free for you. $6 for your company.</h2>
-      <p class="lede">Personal has everything Involets does, free. Company adds shared spaces, up to 30 people in each, for one price.</p>
+      <p class="lede">Personal has everything Involets does, and it&rsquo;s free. Company adds shared spaces for up to 30 people each, at one price.</p>
     </div>
     ${planCards({ compact: true })}
     <ul class="plan-promises">
@@ -212,7 +212,7 @@ export function home() {
     <div class="faq-band">
       <div class="faq-side">
         <h2 class="h2">What people ask first</h2>
-        <p class="lede">Plans, payments, phones and your data, answered in a line or two.</p>
+        <p class="lede">Short answers about plans, payments, phones and your data.</p>
         <div class="faq-ask">
           <span class="icon-tile tint-sky">${icon('message-circle')}</span>
           <b>Still have a question?</b>

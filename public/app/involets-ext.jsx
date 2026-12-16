@@ -302,7 +302,7 @@ function SignIn({ onSignIn, onConnect, onOpenApp, onClose, width, flush }) {
     if (!out || !out.ok) {
       setBusy(false);
       setPassword('');
-      setError((out && out.error) || 'That did not work. Try again.');
+      setError((out && out.error) || 'That didn\'t work. Try again.');
     }
   };
 
@@ -368,7 +368,7 @@ function SignIn({ onSignIn, onConnect, onOpenApp, onClose, width, flush }) {
 
         <Button type="button" size="sm" variant="secondary" iconLeft="link" fullWidth disabled={busy} onClick={() => onConnect && onConnect()}>Connect to your desk</Button>
         <span style={{ display: 'block', marginTop: 7, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 11, lineHeight: 1.5, color: 'var(--text-muted)', textWrap: 'pretty' }}>
-          Signed in on the desk already? Connect picks that up, no password needed.
+          Already signed in on the desk? Press Connect and you won’t need a password.
         </span>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 14, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-hairline)' }}>
@@ -399,12 +399,12 @@ function CodeStep({ reason, place, onVerify, onSignOut, onOpenApp, width, flush 
     if (!out || !out.ok) {
       setBusy(false);
       setCode('');
-      setError((out && out.error) || 'That code is not right.');
+      setError((out && out.error) || 'That code isn\'t right.');
     }
   };
   const why = reason === 'new country'
-    ? 'You are signing in from somewhere new' + (place ? ' (' + place + ')' : '') + '.'
-    : 'This is the first time the extension has been used with your account here.';
+    ? 'You\'re signing in from somewhere new' + (place ? ' (' + place + ')' : '') + '.'
+    : 'This is the first time you\'ve used the extension with your account here.';
   return (
     <Shell width={width} flush={flush}>
       <Head />
@@ -514,7 +514,7 @@ function Popup(props) {
     if (!host || !host[method]) return;
     Promise.resolve(host[method](arg)).then((out) => {
       if (out && out.ok === false) {
-        setToast({ tone: 'danger', message: out.error || 'That did not reach your account. Try again.' });
+        setToast({ tone: 'danger', message: out.error || 'We couldn\'t save that to your account. Try again.' });
       }
     });
   };
@@ -545,7 +545,7 @@ function Popup(props) {
     let pid = timerProject;
     if (!IV.projectById(pid)) {
       if (!IV.projects.length) {
-        setToast({ tone: 'neutral', message: 'Time is tracked against a project. Start one first.' });
+        setToast({ tone: 'neutral', message: 'You track time against a project. Create one first.' });
         open('projects');
         return;
       }
@@ -684,7 +684,7 @@ function Popup(props) {
       {off ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', padding: '8px 14px', background: 'var(--paper-butter)', borderBottom: '1px solid var(--edge-butter)', fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-secondary)' }}>
           <Icon name="cloud-off" size={12} />
-          {running ? 'The clock keeps running. It syncs when you are back.' : 'Start and stop are kept here and sent when you are back.'}
+          {running ? 'The clock keeps running and syncs when you\'re back online.' : 'We keep your starts and stops here and send them when you\'re back online.'}
         </div>
       ) : null}
 

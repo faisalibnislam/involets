@@ -75,7 +75,7 @@ struct WorkActions {
 
   func delete(_ p: ProjectRow, then: (() -> Void)? = nil) {
     overlay.confirm("Delete \(p.name)?",
-                    message: "It moves to the trash with its time entries and invoices, and leaves every figure until you put it back.",
+                    message: "It moves to the trash with its time entries and invoices, and drops out of every figure until you put it back.",
                     confirm: "Delete project") {
       desk.deleteProject(p)
       then?()

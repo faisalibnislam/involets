@@ -183,7 +183,7 @@ struct BrandScreen: View {
         PillField(placeholder: "#FFFFFF", text: Binding(get: { value }, set: { onChange($0) }), height: 36)
           .frame(width: 116)
           .padding(.leading, 4)
-          .accessibilityLabel("\(label) colour")
+          .accessibilityLabel("\(label) color")
       }
     }
     .sensoryFeedback(.selection, trigger: value)
@@ -218,7 +218,7 @@ struct BrandScreen: View {
 
   private func write(_ n: JSON) {
     let refusal = desk.saveBrand(n) { ok in
-      if !ok, !sample { overlay.say("That did not save. Try again.", icon: "triangle-alert") }
+      if !ok, !sample { overlay.say("We couldn't save that. Try again.", icon: "triangle-alert") }
       draft = nil
     }
     switch refusal {
@@ -249,7 +249,7 @@ struct BrandScreen: View {
      JPEG at most 1200 points across that fits. */
   private func takeLogo(_ item: PhotosPickerItem) async {
     guard let data = try? await item.loadTransferable(type: Data.self) else {
-      overlay.say("That picture could not be read", icon: "triangle-alert"); return
+      overlay.say("We couldn't read that picture", icon: "triangle-alert"); return
     }
     let type = item.supportedContentTypes.first
     let mime = type?.preferredMIMEType ?? ""

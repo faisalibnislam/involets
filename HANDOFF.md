@@ -164,6 +164,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 10. Next steps / open work
 
+1. Copy pass (branch `copy-voice-pass`, PR open for the owner to read before merging): full voice pass with a company "we" and US spelling across the site, help, desk, App Store, emails, extension and the three native apps. Open questions left in the PR: the /pricing title says "$6 a month per company" while the plan covers every company you run; the Projects "Recently deleted" note says deleted projects go after 30 days, and no code purges them; the iPhone Brand screen gives the logo limit as 400 KB in one place and 500 KB in another; the extension's unused install page still says it is not on the Chrome Web Store.
 1. Sentry is on (2026-12-01). The Mac, iPhone/iPad and Android apps report from the next release. Check the privacy policy against the Sentry plan's retention.
 1. If wanted, change the seller or developer names in App Store Connect, Play Console and the Chrome Web Store dashboard to Space Cherries LLC (none of it can be done from the repo).
 1. Native rewrites: the owner tries the new iPhone app on TestFlight. If it is kept, point `scripts/version.mjs` at `ios-native/project.yml`, drive the iPad layout, add UI tests, then retire `ios/`.
@@ -229,3 +230,4 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 - 2026-11-23 — Native Android app in `android-native/` (Kotlin, Compose, Material 3 adaptive, Navigation 3) with the native iPhone app's scope; Convex gains the additive `google-id` provider. Not released, nothing uploaded.
 - 2026-11-23 — Native menu bar Mac app written in `macos-native/` (#307), not published.
 - 2026-11-19 — Handoff created.
+- 2026-12-16 — Copy pass: every user-facing sentence on the site, help, desk, App Store listings, emails, extension and the native iPhone, Mac and Android apps rewritten to sound less machine-written, with a company "we" and US spelling. Labels, page titles, meta descriptions, the privacy policy, the terms and competitor facts unchanged. Also fixed: the core apps' About sheet showed "Involets 2.4.0" (now the real version), old "Team plan" wording, the invite FAQ pointing at Settings → Company (now People), and three App Store claims the code does not back.

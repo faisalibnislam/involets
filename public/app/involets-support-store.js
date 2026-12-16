@@ -58,7 +58,7 @@
           context: { app: 'Invoices', version: 'Involets 2.4', currency: 'USD', desk: 'Desktop · 1440×900' },
           messages: [
             msg('user', 'Mira Alvarez', 'The invoice on screen says VAT, but the PDF I send out says Tax. The client has queried it twice now, so I have been editing the PDF by hand. Screenshot attached.', 320, [{ name: 'invoice-pdf-tax-label.png', size: 184320, type: 'image/png' }]),
-            msg('staff', STAFF, 'Thank you for the screenshot. That is our bug, not your settings. The label is read from the business record when the document is built, and the export is reading the default instead. I have it with the team today.', 260),
+            msg('staff', STAFF, 'Thank you for the screenshot. That is our bug, not your settings. The label is read from the business record when the document is built, and the export is reading the default instead. I am getting it fixed today.', 260),
             msg('user', 'Mira Alvarez', 'Understood. Is there anything I can do in the meantime, other than editing the file?', 120),
           ],
           notes: [{ id: uid('n'), author: STAFF, body: 'Reproduced on 2.4. The export path reads business.taxLabel before the record loads. Flagged to the invoicing work.', when: stamp(new Date(ago(250))) }],
@@ -130,8 +130,8 @@
       ['Looking into it', 'Thank you for writing in. I am looking at this now and will come back to you today with either a fix or a date for one.'],
       ['Need a screenshot', 'Could you send a screenshot of the screen where you see this, with the window at its normal size? That usually tells us in one look what is going wrong.'],
       ['Fixed in the next release', 'This is fixed and goes out in the next release. Your data was never affected, and the figures you already have are correct.'],
-      ['Not a bug, by design', 'This one is deliberate rather than broken, and here is the reasoning:'],
-      ['Closing this off', 'I am marking this as settled. If it comes back, reopen the ticket and it lands straight back with me.'],
+      ['Not a bug, by design', 'We built it this way on purpose. Here is why:'],
+      ['Closing this off', 'I am closing this ticket. If the problem returns, reopen it and it comes straight back to me.'],
     ],
 
     get rev() { return rev; },
@@ -201,7 +201,7 @@
           subject: 'We have your message · ' + t.id,
           lines: [
             'Thank you for writing in. Your ticket is ' + t.id + ': “' + t.subject + '”.',
-            'You will get an email when we reply, and the thread lives in the Support app on your desk.',
+            'We will email you when we reply. The thread is also in the Support app on your desk.',
           ],
           action: { label: 'Open the ticket', kind: 'ticket', ref: t.id },
           ref: t.id,
@@ -250,8 +250,8 @@
           to: t.who.email, name: t.who.name, kind: 'ticket',
           subject: 'Ticket closed · ' + t.id,
           lines: [
-            '“' + t.subject + '” is marked as settled.',
-            'If it comes back, reopen the ticket and it lands straight back with us.',
+            '“' + t.subject + '” is closed.',
+            'If the problem returns, reopen the ticket and we pick it up again.',
           ],
           action: { label: 'Open the ticket', kind: 'ticket', ref: t.id },
           ref: t.id,

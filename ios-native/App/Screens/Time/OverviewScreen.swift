@@ -46,7 +46,7 @@ struct OverviewScreen: View {
     let tracked = entries.reduce(0) { $0 + $1.mins }
     let list = [
       Step(id: "project", title: "Create a project",
-           body: "A project carries its client, its rate, and the time you track against it.",
+           body: "A project holds its client, its rate and the time you track against it.",
            doneBody: "\(projects) \(projects == 1 ? "project" : "projects") on the desk",
            done: projects > 0, label: "New project", action: { nav.open(.projects) }),
       Step(id: "time", title: "Track some time",
@@ -107,7 +107,7 @@ struct OverviewScreen: View {
         .fixedSize(horizontal: false, vertical: true)
       Card(padding: 28) { SetupSteps(steps: steps.list, next: steps.next) }
         .padding(.top, 26)
-      Text("Start with one project. The rest hangs off it.")
+      Text("Start with one project. Clients, time and invoices all connect to it.")
         .font(Typo.sans(15)).italic().foregroundStyle(P.secondary)
         .padding(.top, 20).padding(.leading, 2)
     }
@@ -145,7 +145,7 @@ struct OverviewScreen: View {
       let more = drafts.count > 3 ? " and \(drafts.count - 3) more" : ""
       Notice(tone: .info,
              title: drafts.count == 1 ? "A recurring invoice is ready to review" : "\(drafts.count) recurring invoices are ready to review",
-             text: named + more + ". They are drafts: nothing has gone to your clients.",
+             text: named + more + ". They're drafts, so nothing has gone to your clients.",
              action: "Review") {
         if drafts.count == 1 { nav.show(.invoice(drafts[0].id)) } else { nav.open(.invoices) }
       }

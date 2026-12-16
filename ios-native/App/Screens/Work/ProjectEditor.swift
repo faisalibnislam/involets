@@ -23,7 +23,7 @@ struct ProjectEditor: View {
 
   var body: some View {
     SheetLayout(title: projectID == nil ? "New project" : "Edit project",
-                subtitle: projectID == nil ? "Pick how it bills. You can change this later." : "Changing how it bills does not touch invoices already made.",
+                subtitle: projectID == nil ? "Pick how it bills. You can change this later." : "Changing how it bills doesn't change invoices you've already made.",
                 primary: projectID == nil ? "Create project" : "Save changes",
                 primaryDisabled: p.model == "recurring" && !rec.ready,
                 onPrimary: save) {
@@ -42,7 +42,7 @@ struct ProjectEditor: View {
                     }
                   }))
       VStack(alignment: .leading, spacing: 8) {
-        Text("Folder colour").font(Typo.supportingMedium).foregroundStyle(P.ink)
+        Text("Folder color").font(Typo.supportingMedium).foregroundStyle(P.ink)
         LazyVGrid(columns: phone ? [GridItem(.adaptive(minimum: 40), spacing: 7)] : Array(repeating: GridItem(.flexible(), spacing: 7), count: 10),
                   spacing: 7) {
           ForEach(Tint.all) { t in FolderSwatch(tint: t, on: Tint.of(p.tint).id == t.id) { p.tint = t.id } }

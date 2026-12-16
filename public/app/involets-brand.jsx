@@ -167,7 +167,7 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
         actions={
           <React.Fragment>
             <Badge tone={isDefault ? 'neutral' : 'outline'}>{isDefault ? 'Involets default' : 'Your brand'}</Badge>
-            <Button size="sm" variant="secondary" iconLeft="rotate-ccw" disabled={isDefault} onClick={() => { onChange(Object.assign({}, b, { mode: 'default', logo: 'none', logoName: '', logoFile: '', primary: '#4F5CB2', accent: '#3B6E96', background: '#FAF7F1', heading: 'Recoleta', body: 'Public Sans' })); onToast({ tone: 'neutral', message: 'Back to the Involets branding' }); }}>Reset to Involets</Button>
+            <Button size="sm" variant="secondary" iconLeft="rotate-ccw" disabled={isDefault} onClick={() => { onChange(Object.assign({}, b, { mode: 'default', logo: 'none', logoName: '', logoFile: '', primary: '#4F5CB2', accent: '#3B6E96', background: '#FAF7F1', heading: 'Recoleta', body: 'Public Sans' })); onToast({ tone: 'neutral', message: 'Your invoices use the Involets branding again' }); }}>Reset to Involets</Button>
           </React.Fragment>
         }
       />}
@@ -178,14 +178,14 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
 
             <Card padding="lg">
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', marginBottom: 4 }}>Logo</h2>
-              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>Sits at the top left of every invoice. Your business name is there either way.</p>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', marginBottom: 18 }}>Your logo sits at the top left of every invoice. Your business name appears there either way.</p>
               {true ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 'var(--radius-md)', border: '1px dashed rgb(var(--shadow-ink) / .22)', background: 'var(--surface-sunken)' }}>
                   {b.logoFile
                     ? <img src={b.logoFile} alt="" style={{ maxHeight: 32, maxWidth: 110, flex: '0 0 auto', objectFit: 'contain' }} />
                     : <Icon name="upload" size={18} color="var(--text-muted)" />}
                   <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
-                    {b.logoName ? b.logoName : 'No logo, so your business name is used on its own'}
+                    {b.logoName ? b.logoName : 'No logo. Your business name appears on its own'}
                   </span>
                   <label style={{ flex: '0 0 auto' }}>
                     <input
@@ -241,7 +241,7 @@ function BrandScreen({ brand, onChange, onToast, embedded, biz }) {
 
             {embedded && !isDefault ? (
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button size="sm" variant="ghost" iconLeft="rotate-ccw" onClick={() => { onChange(Object.assign({}, b, { mode: 'default', logo: 'none', logoName: '', logoFile: '', primary: '#4F5CB2', accent: '#3B6E96', background: '#FAF7F1', heading: 'Recoleta', body: 'Public Sans' })); onToast({ tone: 'neutral', message: 'Back to the Involets branding' }); }}>Reset to Involets</Button>
+                <Button size="sm" variant="ghost" iconLeft="rotate-ccw" onClick={() => { onChange(Object.assign({}, b, { mode: 'default', logo: 'none', logoName: '', logoFile: '', primary: '#4F5CB2', accent: '#3B6E96', background: '#FAF7F1', heading: 'Recoleta', body: 'Public Sans' })); onToast({ tone: 'neutral', message: 'Your invoices use the Involets branding again' }); }}>Reset to Involets</Button>
               </div>
             ) : null}
           </div>

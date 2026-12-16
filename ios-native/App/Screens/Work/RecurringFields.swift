@@ -96,13 +96,13 @@ struct RecurringFields: View {
 
   private var note: String {
     guard draft.ready else {
-      return "Give it an amount and a first date, and every invoice it makes will wait in Invoices as a draft for you to review and send."
+      return "Give it an amount and a first date. Every invoice it makes waits in Invoices as a draft for you to review and send."
     }
     let every = draft.every == "week" ? "every week" : (draft.every == "days" ? "every \(Int(draft.days) ?? 30) days" : "every month")
     let lead = draft.start < Clock.localDay
-      ? "The draft for the period you are in now is made when you save; the periods before it are offered on the project page. After that, "
+      ? "Saving drafts the invoice for the current period, and the project page offers the earlier ones. After that, "
       : "The first draft is dated \(Clock.short(draft.start)), then "
-    return lead + every + ". Each one waits in Invoices as a draft for you to review and send. Recurring projects do not track time."
+    return lead + every + ". Each one waits in Invoices as a draft for you to review and send. Recurring projects don't track time."
   }
 
   private func isoBinding(_ key: WritableKeyPath<RecurringDraft, String>) -> Binding<Date> {

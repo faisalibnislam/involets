@@ -255,7 +255,7 @@ struct TimesheetScreen: View {
       }
     } else {
       EmptyState(icon: "timer", title: "Nothing tracked that day",
-                 text: "A quiet day. Add the time you already worked, or pick another day above.", action: "Add time") { openNew() }
+                 text: "Add the time you already worked, or pick another day above.", action: "Add time") { openNew() }
     }
   }
 

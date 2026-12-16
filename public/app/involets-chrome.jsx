@@ -785,7 +785,7 @@ function TimerPanel({ compact, dense, running, minutes, project, what, whatFor, 
             </span>
             {noProjects || !isToday ? (
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty', maxWidth: 210 }}>
-                {noProjects ? 'Time is tracked against a project, so that is where to start.' : 'A quiet day. You can still add the time you worked.'}
+                {noProjects ? 'You track time against a project, so start with one.' : 'You can still add the time you worked that day.'}
               </span>
             ) : null}
             {noProjects ? (
@@ -1570,7 +1570,7 @@ function NotificationCentre({ fresh, read, onOpen, onMarkAll }) {
               {tab === 'new' ? 'All caught up' : 'Nothing read yet'}
             </span>
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty', maxWidth: 220 }}>
-              {tab === 'new' ? 'Nothing is waiting on you.' : 'Notices you have opened will collect here.'}
+              {tab === 'new' ? 'Nothing is waiting on you.' : 'Notices you open show up here.'}
             </span>
           </div>
         ) : list.map(row)}
@@ -1728,7 +1728,7 @@ function AppDrawer({ apps, addons, canUnpin, onOpen, onPin, onUnpin, onReset, on
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' }}>{q.trim() && (addons || []).length ? 'No app matches that' : 'Nothing installed yet'}</span>
-                  <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{q.trim() && (addons || []).length ? 'Try a different word.' : 'Your software shelf is waiting for something new.'}</span>
+                  <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>{q.trim() && (addons || []).length ? 'Try a different word.' : 'Apps you install from the App Store show up here.'}</span>
                 </span>
                 {onStore ? <Button size="sm" variant="secondary" iconLeft="store" onClick={onStore}>Open the App Store</Button> : null}
               </div>
@@ -2607,8 +2607,8 @@ function NoHourlyProject({ compact }) {
       </span>
       <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)', maxWidth: 300 }}>
         {any
-          ? 'Time is tracked by the hour, and every project you have is priced at a fixed value. Add an hourly project and the clock has somewhere to go.'
-          : 'Time is tracked by the hour. Add an hourly project and the clock has somewhere to go.'}
+          ? 'You track time by the hour, and none of your projects bills by the hour. Add an hourly project to start tracking.'
+          : 'You track time by the hour. Add an hourly project to start tracking.'}
       </span>
     </div>
   );
@@ -2635,8 +2635,8 @@ function TimerSheet({ draft, liveMinutes, onCancel, onSubmit }) {
   const title = shut ? 'Track time' : intent === 'save' ? 'Edit time entry' : intent === 'start' ? 'Start a timer' : 'Add time';
   const blurb = shut ? ''
     : intent === 'save' ? 'Change any of it. The entry keeps its place in the day.'
-    : intent === 'start' ? 'The clock starts now. Give it a length instead to log work already done.'
-    : 'Work you have already done.';
+    : intent === 'start' ? 'The clock starts now. To log work you\u2019ve already done, enter how long it took.'
+    : 'Log work you\u2019ve already done.';
   const primary = intent === 'save' ? 'Save' : intent === 'start' ? 'Start' : 'Add entry';
   const ready = !!v.project && (intent !== 'add' || !!v.id || sheetMinutes(v) > 0);
   const submit = () => { if (ready) onSubmit(Object.assign({}, v, { mode: intent === 'start' ? 'start' : v.mode })); };
@@ -2757,7 +2757,7 @@ function About({ onClose }) {
           </span>
 
           <span style={{ display: 'block', marginTop: 8, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-            Time tracking and invoicing for freelancers and small teams.
+            Time tracking and invoicing for freelancers and small companies.
           </span>
 
           {/* Selectable, and one press copies it: the version exists to be
@@ -2787,7 +2787,7 @@ function About({ onClose }) {
           <span style={{ display: 'block', marginTop: 22, paddingTop: 14, borderTop: '1px solid var(--border-hairline)', fontFamily: 'var(--font-sans)', fontSize: 11, lineHeight: 1.7, color: 'var(--text-faint)' }}>
             {APP_COPYRIGHT}
             <br />
-            Free for personal use. Team is $6 a month for the whole team.
+            Personal is free. The Company plan is $6 a month and covers every company you run.
           </span>
         </div>
       </div>

@@ -2,9 +2,9 @@
 <resources>
   <string name="app_name">Involets</string>
   <string name="channel_timer">Running timer</string>
-  <string name="channel_timer_description">The timer while it runs, with Stop.</string>
+  <string name="channel_timer_description">Shows the running timer with a Stop button.</string>
   <string name="channel_recurring">Recurring invoices</string>
-  <string name="channel_recurring_description">When a recurring project has drafted an invoice for you to check.</string>
+  <string name="channel_recurring_description">Tells you when a recurring project drafts an invoice for you to check.</string>
   <string name="tracking">Tracking time</string>
   <string name="stop">Stop</string>
   <string name="start">Start</string>

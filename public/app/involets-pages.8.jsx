@@ -398,15 +398,15 @@ function Terms({ embedded, onOpen }) {
 const TOPICS = ['Invoices', 'Time tracking', 'Projects and clients', 'Apps and widgets', 'My account', 'Something is broken', 'Something else'];
 
 const FAQ = [
-  { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash, which is on your dock. Open it and put the item back, and everything that went with it comes back too.' },
-  { q: 'How do I bill only part of a project?', a: 'Open the project, start an invoice, and pick the time entries you want to bill. On a fixed-price project you type the amount instead, and the project keeps track of what is left.' },
+  { q: 'Can I get back something I deleted?', a: 'Yes. Deleted projects, clients and invoices go to the Trash in your dock. Open it and put the item back. Everything that went with it comes back too.' },
+  { q: 'How do I bill only part of a project?', a: 'Open the project, start an invoice, and pick the time entries you want to bill. On a fixed-price project, type the amount instead. The project keeps track of what is left.' },
   { q: 'Can I change an invoice after making it?', a: 'Roll it back from its menu in Invoices. The hours go back to unbilled, and you can make a corrected invoice from them.' },
-  { q: 'Does the timer keep running if I close the tab?', a: 'Yes. The timer belongs to your account, not to the browser window, and the time is still there when you come back.' },
+  { q: 'Does the timer keep running if I close the tab?', a: 'Yes. The timer runs on your account, so it keeps counting after you close the tab, and the time is there when you come back.' },
   { q: 'How do I export everything?', a: 'Go to Settings, then Account, then Export, then Everything. You get CSV files of your time entries, invoices, invoice lines, projects and clients.' },
-  { q: 'Who can see my work?', a: 'In your personal space, only you. In a company\'s space, the people in that company. Support staff see counts and account state, not what your projects or invoices say.' },
-  { q: 'What does Involets cost?', a: 'Personal use is free, with every feature and no card. The Company plan is $6 a month or $60 a year, with up to 30 people in each company, not per person. Everything in the App Store is included in both.' },
-  { q: 'How do I invite the people I work with?', a: 'Take the Company plan in Settings, then Plan, in your personal space, and start a company from the space menu. Then, in the company\'s space, open Settings, then Company, and invite people by email. They join free, and the company appears in the space menu at the top of their desk.' },
-  { q: 'What if I lose my authenticator app?', a: 'Use one of the ten recovery codes you were given when you turned two-factor on. Each works once, and you can make a new set in Settings at any time.' },
+  { q: 'Who can see my work?', a: 'In your personal space, only you. In a company\'s space, the people in that company. Our support staff see counts and the state of your account. They do not see what your projects or invoices say.' },
+  { q: 'What does Involets cost?', a: 'Personal use is free, with every feature and no card. The Company plan is $6 a month or $60 a year, and the price stays the same however many people you add, up to 30 in each company. Both plans include everything in the App Store.' },
+  { q: 'How do I invite the people I work with?', a: 'Take the Company plan in Settings, then Plan, in your personal space, and start a company from the space menu. Then, in the company\'s space, open Settings, then People, and invite people by email. They join free, and the company appears in the space menu at the top of their desk.' },
+  { q: 'What if I lose my authenticator app?', a: 'Use one of the ten recovery codes we gave you when you turned on two-factor. Each code works once, and you can make a new set in Settings at any time.' },
 ];
 
 function Faq({ item }) {

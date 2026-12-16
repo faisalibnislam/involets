@@ -28,12 +28,12 @@ struct GeneralPane: View {
         }))
         .disabled(!prefs.inApplications)
         if !prefs.inApplications {
-          Text("Move Involets to your Applications folder first: macOS keeps a login item only for an app it can find again.")
+          Text("Move Involets to your Applications folder first. macOS only keeps a login item for an app it can find again.")
             .font(.callout).foregroundStyle(.secondary)
         }
         if let error { Text(error).font(.callout).foregroundStyle(Ink.red) }
         Toggle("Show in the Dock", isOn: $prefs.showInDock)
-          .help("Involets lives in the menu bar; the Dock icon is for those who want it there too")
+          .help("Involets runs in the menu bar. Turn this on to see it in the Dock as well")
       }
       Section("Timer") {
         Toggle("Start and stop with ⌥⇧T", isOn: $prefs.hotkey)
@@ -68,7 +68,7 @@ struct UpdatesPane: View {
         Toggle("Check for updates automatically", isOn: Binding(get: { auto }, set: { auto = $0; up.autoCheck = $0 }))
         Toggle("Install updates automatically", isOn: Binding(get: { install }, set: { install = $0; up.autoInstall = $0 }))
       } footer: {
-        Text("Updates are signed by Involets and installed when you quit.")
+        Text("We sign every update, and it installs when you quit.")
       }
     }
     .formStyle(.grouped)
@@ -92,7 +92,7 @@ struct AccountPane: View {
           Button("Sign In…") { AppDelegate.shared?.showPopover() }
         }
       } footer: {
-        Text("Rates, rounding and everything else about your time belong to your account, on the desk.")
+        Text("Rates, rounding and your other time settings are on the desk, with your account.")
       }
       Section {
         HStack(spacing: 16) {
@@ -108,7 +108,7 @@ struct AccountPane: View {
     .confirmationDialog("Sign out of this Mac?", isPresented: $confirm) {
       Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
     } message: {
-      Text("The timer stops being shown here. The desk and your other devices stay signed in.")
+      Text("This Mac stops showing your timer. You stay signed in on the desk and your other devices.")
     }
   }
 }

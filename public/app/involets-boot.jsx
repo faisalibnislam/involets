@@ -170,7 +170,7 @@ const { Icon, Button, Card } = DS;
 const EMPTY = {
   invoices: { icon: 'file-text', tint: 'sky', title: 'No invoices yet', body: 'Your desk is suspiciously clean.', action: 'Create your first invoice' },
   projects: { icon: 'folder', tint: 'peach', title: 'No projects yet', body: 'Nothing is on the drawing board.', action: 'Create your first project' },
-  clients: { icon: 'building-2', tint: 'lavender', title: 'Nobody here yet', body: 'It is peaceful, though.', action: 'Add your first client' },
+  clients: { icon: 'building-2', tint: 'lavender', title: 'Nobody here yet', body: 'Your clients and what they owe you show up here.', action: 'Add your first client' },
   time: { icon: 'clock', tint: 'butter', title: 'The time machine is empty', body: 'Start the timer when you are ready.', action: 'Start timer' },
   timeFirst: { icon: 'folder-plus', tint: 'lavender', title: 'No projects yet', body: 'Time is tracked against a project, so that is where to start.', action: 'New project' },
   unpaid: { icon: 'circle-check', tint: 'sage', title: 'Nothing to chase', body: 'Everyone has paid.', settled: true },

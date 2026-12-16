@@ -196,10 +196,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     var fill = boot.querySelector('.fill');
     var line = boot.querySelector('.line');
     var STEPS = [
-      ['Starting the design system', function () { return !!w.DaylineDesignSystem_8d2489; }],
+      ['Loading the look', function () { return !!w.DaylineDesignSystem_8d2489; }],
       ['Reading your data', function () { return !!(w.IV && w.IV.invoices); }],
       ['Setting the type', function () { return typeLoaded || Date.now() - started > 2500; }],
-      ['Starting the window manager', function () { return has('IVC', 'WindowFrame2'); }],
+      ['Setting up the windows', function () { return has('IVC', 'WindowFrame2'); }],
       ['Drawing the icons', function () { return has('IVICONS', 'AppIcon'); }],
       ['Opening your projects', function () { return has('IVS', 'DashboardScreen'); }],
       ['Laying out the widgets', function () { return has('IVWIDGETS', 'WidgetManager'); }],
@@ -348,10 +348,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 <noscript>
   <main style="max-width:38rem;margin:0 auto;padding:3rem 1.25rem;font-family:Georgia,serif;color:#2B2721;line-height:1.6">
     <h1 style="font-size:1.75rem;margin:0 0 .5rem">Involets</h1>
-    <p style="margin:0 0 1.25rem"><strong>Time tracking and invoicing for freelancers and small teams.</strong> Track your hours,
-      raise invoices and get paid. Free for personal use; the Team plan is $6 a month for a whole team of up to 30 people.</p>
-    <p style="margin:0 0 1.25rem">Involets is drawn as a desktop environment: a timesheet, projects, clients and
-      invoices in draggable windows, with a timer that also lives in your browser toolbar. It needs JavaScript
+    <p style="margin:0 0 1.25rem"><strong>Time tracking and invoicing for freelancers and small companies.</strong> Track your hours,
+      make invoices and get paid. Personal use is free. The Company plan is $6 a month for a whole company of up to 30 people.</p>
+    <p style="margin:0 0 1.25rem">Involets looks like a computer desktop. Your timesheet, projects, clients and
+      invoices open in windows you can drag around, and the timer also sits in your browser toolbar. It needs JavaScript
       to run, so please turn it on for this site.</p>
     <p style="margin:0"><a href="/extension">Chrome extension</a> · <a href="/support">Support</a> ·
       <a href="/privacy">Privacy policy</a> · <a href="/terms">Terms of service</a></p>

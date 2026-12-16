@@ -17,12 +17,12 @@ const STEPS = [
   ['Track the work', 'Run the timer from the desk, your iPhone, the Chrome toolbar or your Mac’s menu bar, or type the hours in afterwards.'],
   ['Make the invoice', 'Tick the hours to bill, or bill part of a fixed price. Each becomes a line with your rate, and your tax is added with one switch.'],
   ['Download and send it', 'Download a PDF with your logo and your payment details, send it from your own email, and mark it sent.'],
-  ['Mark it paid', 'When the money arrives, mark it paid. An unpaid invoice past its due date is flagged as overdue.'],
+  ['Mark it paid', 'When the money arrives, mark it paid. If the due date passes first, we mark the invoice overdue.'],
 ];
 
 const POINTS = [
   ['file-text', 'Invoices from your hours', 'Every billable entry you tick becomes a line: what you did, the date, the hours and the amount.'],
-  ['circle-dollar-sign', 'Fixed prices and retainers', 'Bill a fixed price in parts, and let recurring projects draft their invoice each week or month.'],
+  ['circle-dollar-sign', 'Fixed prices and retainers', 'Bill a fixed price in parts. For a recurring project, we draft the invoice each week or month.'],
   ['globe', 'Any currency', 'Each invoice has its own currency, from every ISO 4217 code, with your tax named and rated your way.'],
   ['palette', 'A branded PDF', 'Your logo, an ink color and your choice of 15 typefaces, on a PDF with the fonts built in.'],
 ];
@@ -45,8 +45,8 @@ const CHECKLIST = [
 
 const FAQ = [
   { q: 'Is Involets really free?', a: '<p>Yes, for one person. Personal includes every feature, with no limit on clients, projects or invoices, and it never asks for a card. The Company plan, for shared spaces of up to 30 people, is $6 a month or $60 a year.</p>' },
-  { q: 'Can I send invoices from Involets?', a: '<p>You download the PDF and send it from your own email, then mark it sent. Involets doesn’t email invoices for you, so every invoice comes from your own address.</p>' },
-  { q: 'How do clients pay?', a: '<p>Directly to you, by whatever you print on the invoice: bank details, PayPal, Wise, or a Stripe or Payoneer link. Involets never handles the money and takes no fee. See <a href="/help/payment-details">Tell clients how to pay you</a>.</p>' },
+  { q: 'Can I send invoices from Involets?', a: '<p>You download the PDF and send it from your own email, then mark it sent. We don’t email invoices for you, so every invoice comes from your own address.</p>' },
+  { q: 'How do clients pay?', a: '<p>Directly to you, by whatever you print on the invoice: bank details, PayPal, Wise, or a Stripe or Payoneer link. We never handle the money and take no fee. See <a href="/help/payment-details">Tell clients how to pay you</a>.</p>' },
   { q: 'Can I invoice in euros, pounds or any other currency?', a: '<p>Yes. Each invoice has its own currency, from every ISO 4217 code, and your tax can be called VAT, GST or sales tax.</p>' },
   { q: 'Does it work on my phone?', a: '<p>Yes. Involets has an app for iPhone and iPad on the App Store, where you can track time, make invoices and mark them paid. On other phones, the desk works in the browser.</p>' },
   { q: 'Is it good for a small business with a few people?', a: `<p>Yes. The Company plan gives up to ${T.max} people one shared space for clients, projects, time and invoices, with the company’s own details and branding on every invoice, for $${T.month} a month in all, not per person.</p>` },
@@ -85,7 +85,7 @@ export function invoicingApp() {
         <ol>
           ${STEPS.map(([h, t]) => `<li><strong>${esc(h)}.</strong> ${esc(t)}</li>`).join('\n          ')}
         </ol>
-        <p>Every invoice has a number from your own prefix that is never reused, an issue date and a due date. A wrong invoice can be rolled back, which makes its hours unbilled again so you can make a corrected one. See <a href="/help/create-an-invoice">Create an invoice</a> for every step.</p>
+        <p>Every invoice gets an issue date, a due date and a number from your own prefix, and we never reuse a number. If an invoice is wrong, roll it back: its hours go back to unbilled, and you make a corrected one from them. See <a href="/help/create-an-invoice">Create an invoice</a> for every step.</p>
       </div>
       <div class="feature-art tint-peach grain">${mockShot('invoices', 'The Invoices window with outstanding, overdue and paid totals and a list of invoices', 560)}</div>
     </div>
@@ -111,8 +111,8 @@ export function invoicingApp() {
     <div class="feature" style="align-items:start">
       <div class="prose">
         <h2>Made for people who bill their time</h2>
-        <p>Most invoicing software starts from accounting and adds a timer later. Involets starts from the hours: a timer, a timesheet by day, week and month, and projects that know what’s billed, unbilled and left. The invoice is the last step of work you’ve already recorded, so you don’t retype anything or forget an hour.</p>
-        <p>Reports then put what you billed beside the hours you worked, so you can see your effective hourly rate as well as the one you quote.</p>
+        <p>Involets starts from the hours: a timer, a timesheet by day, week and month, and projects that know what’s billed, unbilled and left. You make the invoice from work you’ve already recorded, so you don’t retype anything or miss an hour.</p>
+        <p>Reports put what you billed beside the hours you worked, so you can see your effective hourly rate as well as the one you quote.</p>
         <p>Read more: <a href="/features/invoicing">Invoicing</a>, <a href="/features/time-tracking">Time tracking</a>, <a href="/guides/how-to-invoice-as-a-freelancer">How to invoice as a freelancer</a>.</p>
       </div>
       <div class="card" style="padding:var(--space-7)">

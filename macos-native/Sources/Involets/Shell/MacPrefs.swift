@@ -47,7 +47,7 @@ final class MacPrefs {
       if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
       return nil
     } catch {
-      return "macOS did not allow it: " + error.localizedDescription
+      return "macOS didn't allow it: " + error.localizedDescription
     }
   }
 }

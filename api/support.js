@@ -25,7 +25,7 @@ async function handler(req, res) {
   const subject = clip(b.subject, 200);
   const text = clip(b.body, 8000);
   const topic = clip(b.topic, 60);
-  if (!text) return send(res, 400, { error: 'Say what happened, and we will take it from there.' });
+  if (!text) return send(res, 400, { error: 'Tell us what happened and we\'ll take it from there.' });
 
   const me = asCaller(req);
   if (me) {

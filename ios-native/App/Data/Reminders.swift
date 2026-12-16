@@ -86,7 +86,7 @@ final class Reminders {
     guard wait > 5 else { return }
     let content = UNMutableNotificationContent()
     content.title = "Your timer is still running"
-    content.body = c.project + " has been on for \(longHours) \(longHours == 1 ? "hour" : "hours"). Stop it if you have finished."
+    content.body = c.project + " has been running for \(longHours) \(longHours == 1 ? "hour" : "hours"). Stop it if you're done."
     content.sound = .default
     center.add(UNNotificationRequest(identifier: "iv.long", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
   }

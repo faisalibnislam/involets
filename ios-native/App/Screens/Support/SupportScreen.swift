@@ -44,7 +44,7 @@ struct SupportScreen: View {
           Text("Support").font(Typo.display(22)).foregroundStyle(P.ink)
         }
         HStack(alignment: phone ? .center : .bottom, spacing: 12) {
-          Text("One person answers these. Usually the same day.")
+          Text("One person answers these, usually the same day.")
             .font(Typo.supporting).foregroundStyle(P.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
           PaperButton("Write to support", icon: "pencil", size: .sm) { writing = true }
@@ -55,7 +55,7 @@ struct SupportScreen: View {
       .overlay(alignment: .bottom) { Rule() }
 
       if let trouble = store.trouble, tab != .help {
-        Notice(tone: .warning, title: "Support could not be reached", text: trouble)
+        Notice(tone: .warning, title: "We couldn't reach Support", text: trouble)
       }
 
       switch tab {
@@ -73,7 +73,7 @@ struct SupportScreen: View {
       ProgressView().tint(P.muted).frame(maxWidth: .infinity).padding(.vertical, 40)
     } else if store.tickets.isEmpty {
       EmptyState(icon: "life-buoy", title: "Nothing open",
-                 text: "Write in when something is wrong, or when Involets does not do what you expected.",
+                 text: "Write in when something is wrong, or when Involets doesn't do what you expected.",
                  action: "Write to support") { writing = true }
     } else {
       VStack(spacing: 0) {
@@ -91,10 +91,10 @@ struct SupportScreen: View {
 
   @ViewBuilder private var emails: some View {
     if store.mail.isEmpty {
-      EmptyState(icon: "mail", title: "No emails yet", text: "Anything Involets sends you turns up here as well as in your inbox.")
+      EmptyState(icon: "mail", title: "No emails yet", text: "Every email we send you shows up here as well as in your inbox.")
     } else {
       HStack(alignment: .center, spacing: 10) {
-        Text("Every email Involets sent to \(email ?? "you"), kept here so you can find one again.")
+        Text("Every email we've sent to \(email ?? "you"), kept here so you can find it again.")
           .font(Typo.supporting).lineSpacing(3).foregroundStyle(P.secondary)
           .frame(maxWidth: .infinity, alignment: .leading)
         if store.unreadMail > 0 {
@@ -235,13 +235,13 @@ struct SupportWriteView: View {
           let full = (body_ + (text.isEmpty ? "" : "\n\n" + text)).trimmingCharacters(in: .whitespacesAndNewlines)
           let id = await SupportStore.shared.open(subject: subject, body: full, attachments: files,
                                                   context: SupportContext.make(app: "Support", desk: desk), who: who)
-          if id == nil { overlay.say("That did not send. Try again.", icon: "triangle-alert"); return false }
+          if id == nil { overlay.say("We couldn't send that. Try again.", icon: "triangle-alert"); return false }
           subject = ""; body_ = ""
           onDone(id)
           return true
         }
         Notice(tone: .info, title: "What happens next",
-               text: "You get an email confirming the ticket, and another when we reply. The thread stays here in the Support app.")
+               text: "We email you to confirm the ticket, and again when we reply. The thread stays here in the Support app.")
       }
       .frame(maxWidth: 560, alignment: .leading)
     }

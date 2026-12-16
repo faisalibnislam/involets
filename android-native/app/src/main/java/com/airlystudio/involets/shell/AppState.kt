@@ -87,7 +87,7 @@ class AppState(
     val was = wallpaper
     wallpaper = w
     Vault.wallpaper = w.id
-    desk.pickWallpaper(w.id) { ok -> if (!ok) { wallpaper = was; Vault.wallpaper = was.id; say("That did not save. Try again.") } }
+    desk.pickWallpaper(w.id) { ok -> if (!ok) { wallpaper = was; Vault.wallpaper = was.id; say("We couldn't save that. Try again.") } }
   }
 
   suspend fun switchSpace(team: String) {

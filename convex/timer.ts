@@ -146,7 +146,7 @@ export const start = mutation({
 
     if (a.project) {
       const p = await projectIn(ctx, s, a.project);
-      if (!p) throw new ConvexError({ code: "no-project", message: "No such project" });
+      if (!p) throw new ConvexError({ code: "no-project", message: "We can't find that project." });
     }
     const row = {
       userId,
@@ -225,11 +225,11 @@ export const saveEntry = mutation({
     const billable = a.billable !== false;
     if (a.project) {
       const p = await projectIn(ctx, s, a.project);
-      if (!p) throw new ConvexError({ code: "no-project", message: "No such project" });
+      if (!p) throw new ConvexError({ code: "no-project", message: "We can't find that project." });
     }
     if (a.id) {
       const e = await entryIn(ctx, s, a.id);
-      if (!e) throw new ConvexError({ code: "not-found", message: "No such entry" });
+      if (!e) throw new ConvexError({ code: "not-found", message: "We can't find that entry." });
       const patch: Partial<Doc<"entries">> = { description, minutes, billable };
       if (a.project) patch.projectId = a.project;
       if (a.day && ISO.test(a.day)) { patch.day = a.day; patch.entryDate = a.day; }

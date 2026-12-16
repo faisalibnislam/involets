@@ -170,11 +170,11 @@ function extension() {
   const trail = [['/', 'Home'], [route, 'Chrome extension']];
   const notes = [
     ['keyboard', 'One shortcut', 'Alt+Shift+T opens the popup with the field focused, and the same keys stop a running timer.'],
-    ['badge-check', 'The toolbar wears the clock', 'While something is running the button carries the elapsed time, so you can see it from whatever tab you’re on.'],
+    ['badge-check', 'The toolbar wears the clock', 'While the timer runs, the button shows the elapsed time, so you can see it from whatever tab you’re on.'],
     ['cloud-off', 'Offline is normal', 'The clock keeps going. An entry made offline lands on the desk when the connection comes back.'],
     ['folder', 'It never invents a project', 'You start from work already on your desk. There’s no way to make a project, a client or an invoice from here.'],
     ['user', 'It says whose desk it is', 'Your name, your address and your picture sit in the head, so you can’t mistake one account for another.'],
-    ['bell-off', 'It doesn’t interrupt', 'It sends no notifications or nudges and never asks about idle time. It just keeps counting.'],
+    ['bell-off', 'It doesn’t interrupt', 'It sends no notifications or nudges and never asks about idle time.'],
   ];
   const steps = [
     ['Add it to Chrome', 'Open Involets on the <a href="' + CHROME_STORE + '">Chrome Web Store</a> and press <strong>Add to Chrome</strong>. Edge and Brave install it from the same page.'],
@@ -213,7 +213,7 @@ function extension() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><h2 class="h3">One job, done properly</h2><p class="muted" style="margin-top:var(--space-2)">And a short list of things it deliberately leaves to the desk.</p></div>
+    <div class="section-head"><h2 class="h3">What it does, and what it leaves to the desk</h2><p class="muted" style="margin-top:var(--space-2)">It runs your timer. Projects, clients and invoices stay on the desk.</p></div>
     <div class="cards">
       ${notes.map(([ic, h, t], i) => `<div class="card"><span class="icon-tile tint-${['sky', 'sage', 'butter', 'peach', 'lavender', 'coral'][i]}">${icon(ic)}</span><h3 class="card-h">${esc(h)}</h3><p>${esc(t)}</p></div>`).join('\n      ')}
     </div>
@@ -252,14 +252,14 @@ const IOS_FAQ = [
   { q: 'Is it the same as the desk?', a: '<p>It works on the same account and the same records, so a change on your phone is on your desk too. It holds the desk’s core: Overview, Timesheet, Projects, Clients, Invoices, Reports, Trash and Account. Search, Brand, Support and the rest of Settings stay on the desk, and Account links to them.</p>' },
   { q: 'Does it work offline?', a: '<p>The timer does: what you start and stop is kept and sent when you’re back online. Everything else shows what it last loaded, read-only until the connection returns.</p>' },
   { q: 'Does it track a company’s time?', a: '<p>Yes. Switch to the company’s space from the top of the home screen, and the timer, projects, clients, invoices and reports are the company’s.</p>' },
-  { q: 'Is there an Android app?', a: '<p>Not yet. On an Android phone, open the desk in your browser; it lays itself out for a phone.</p>' },
+  { q: 'Is there an Android app?', a: '<p>Not yet. On an Android phone, open the desk in your browser, and it lays itself out for the phone.</p>' },
 ];
 
 function ios() {
   const route = '/ios';
   const trail = [['/', 'Home'], [route, 'iPhone and iPad app']];
   const notes = [
-    ['lock', 'The timer on your lock screen', 'While the timer runs, a Live Activity shows it on the lock screen, with Stop right there.'],
+    ['lock', 'The timer on your lock screen', 'While the timer runs, a Live Activity shows it on the lock screen, with a Stop button.'],
     ['layout-grid', 'A widget for your home screen', 'Today’s total and one button to start or stop, without opening the app.'],
     ['file-text', 'Invoices you can send', 'Make an invoice from your unbilled hours, mark it sent or paid, and share its PDF from your phone.'],
     ['tablet', 'Wider on an iPad', 'The same apps, with the list beside what you open: an invoice next to the others, a day next to its week.'],
@@ -349,14 +349,14 @@ const MAC_FAQ = [
   { q: 'Which Macs does it run on?', a: `<p>Any Mac with macOS 26 or later, Apple silicon or Intel. It’s one download for both. On macOS 13 to 15, <a href="${MAC_DMG_LEGACY}" download>the previous version</a> still works and keeps your timer in step.</p>` },
   { q: 'Do I need the Chrome extension as well?', a: '<p>No. Either one is enough, and they’re the same timer: start it in the menu bar and stop it in Chrome, or the other way round.</p>' },
   { q: 'Does it track a company’s time?', a: '<p>Yes. If you’re in a company, switch to its space under the panel’s head and the timer tracks against the company’s projects.</p>' },
-  { q: 'How do I remove it?', a: '<p>Quit it from its menu, then drag Involets from your Applications folder to the Bin. Your time is in your account, not on the Mac, so nothing is lost.</p>' },
+  { q: 'How do I remove it?', a: '<p>Quit it from its menu, then drag Involets from your Applications folder to the Trash. Your time is in your account, not on the Mac, so nothing is lost.</p>' },
 ];
 
 function mac() {
   const route = '/mac';
   const trail = [['/', 'Home'], [route, 'Mac app']];
   const notes = [
-    ['clock', 'The menu bar wears the clock', 'While something runs, the time sits beside your Mac’s own clock, so you can see it from any app you’re in.'],
+    ['clock', 'The menu bar wears the clock', 'While the timer runs, the time sits beside your Mac’s own clock, so you can see it from any app.'],
     ['keyboard', 'A shortcut from anywhere', 'Option+Shift+T starts and stops the timer whichever app is in front. Turn it on in Settings.'],
     ['pin', 'Keep it open', 'Drag the panel away from the menu bar and it stays in a small window above your work, instead of closing when you click away.'],
     ['coffee', 'It notices when you were away', 'If your Mac sat idle or locked with the clock running, it asks whether to keep that time or stop the clock when you left.'],
@@ -399,7 +399,7 @@ function mac() {
 </section>
 <section class="section-tight">
   <div class="wrap">
-    <div class="section-head"><h2 class="h3">The timer, where your eyes already are</h2><p class="muted" style="margin-top:var(--space-2)">And the panel is the one you know from Chrome: the week, the day’s entries, play and stop.</p></div>
+    <div class="section-head"><h2 class="h3">The timer in your menu bar</h2><p class="muted" style="margin-top:var(--space-2)">Its panel matches the Chrome extension’s: the week, the day’s entries, play and stop.</p></div>
     <div class="cards">
       ${notes.map(([ic, h, t], i) => `<div class="card"><span class="icon-tile tint-${['sky', 'sage', 'butter', 'peach', 'lavender', 'coral'][i]}">${icon(ic)}</span><h3 class="card-h">${esc(h)}</h3><p>${esc(t)}</p></div>`).join('\n      ')}
     </div>
@@ -434,7 +434,7 @@ function notFound() {
     <div style="max-width:46rem;margin-top:var(--space-6)">
       <span class="eyebrow eyebrow-accent">Page not found</span>
       <h1 class="display">That page isn’t here</h1>
-      <p class="lede">The address may be mistyped, or the page has moved. These are the places people usually mean.</p>
+      <p class="lede">The address may be mistyped, or the page may have moved. You were probably looking for one of these.</p>
       <div class="btn-row">
         <a class="btn btn-primary btn-lg" href="/">Go to the home page ${arrow()}</a>
         <a class="btn btn-paper btn-lg" href="/app">Open your desk</a>

@@ -57,12 +57,12 @@ struct BrandingSection: View {
   var body: some View {
     if desk.inCompany {
       if !desk.canEditBusiness {
-        Text("\(desk.team?.name ?? "The company")'s branding is on every invoice it sends. Only \(desk.team?.name ?? "the company")'s owner and admins can change them.")
+        Text("\(desk.team?.name ?? "The company")'s branding goes on every invoice it sends. Only \(desk.team?.name ?? "the company")'s owner and admins can change it.")
           .font(Typo.body).foregroundStyle(P.secondary).fixedSize(horizontal: false, vertical: true)
       }
     } else {
       SettingsCard(title: "Who you are", text: "This appears at the top of every invoice you send.") {
-        HintField(label: "Business name", text: desk.biz(\.name), hint: "What invoices are issued by (your own name is under Profile)")
+        HintField(label: "Business name", text: desk.biz(\.name), hint: "The name your invoices come from. Your own name is under Profile.")
         FieldPair {
           HintField(label: "Contact person", placeholder: "Optional", text: desk.biz(\.contactName))
         } b: {
@@ -71,7 +71,7 @@ struct BrandingSection: View {
         BusinessContactFields()
       }
     }
-    SettingsCard(title: "Invoice branding", text: "The logo, colours and type on every invoice \(desk.inCompany ? (desk.team?.name ?? "the company") + " sends" : "you send"). They are set in the Brand app.") {
+    SettingsCard(title: "Invoice branding", text: "The logo, colors and type on every invoice \(desk.inCompany ? (desk.team?.name ?? "the company") + " sends" : "you send"). You set them in the Brand app.") {
       PaperButton("Open Brand", icon: "palette", kind: .secondary) { nav.open(.brand) }
     }
   }
@@ -104,7 +104,7 @@ struct InvoicingSection: View {
       FieldPair {
         VStack(alignment: .leading, spacing: 6) {
           CurrencyField(code: desk.business.code) { setCurrency($0) }.disabled(locked)
-          Text("Held as an ISO code, so a shared symbol is never ambiguous").font(Typo.supporting).foregroundStyle(P.muted)
+          Text("Stored as an ISO code, so currencies that share a symbol never get mixed up").font(Typo.supporting).foregroundStyle(P.muted)
         }
       } b: {
         let options = (Self.terms.contains(desk.business.paymentTerms) ? Self.terms : Self.terms + [desk.business.paymentTerms]).map { ($0, $0) }
@@ -236,12 +236,12 @@ struct TimeTrackingSection: View {
     SettingsCard(title: "Time tracking", gap: 18) {
       SettingToggle(label: "New entries are billable by default", detail: "You can still mark a single entry as non-billable.",
                     isOn: Binding(get: { desk.track("billable", default: true) }, set: { desk.setTrack("billable", $0) }))
-      SettingToggle(label: "Round entries to 15 minutes", detail: "Applied when the timer stops, never to time you typed yourself.",
+      SettingToggle(label: "Round entries to 15 minutes", detail: "Applies when the timer stops. Time you type in yourself stays as it is.",
                     isOn: Binding(get: { desk.track("round", default: false) }, set: { desk.setTrack("round", $0) }))
       zone
     }
     promo(icon: "chrome", title: "Chrome extension",
-          text: "Start and stop the timer without opening Involets. Pick a project, hit start, see today's total. A 380px popup and nothing more.",
+          text: "Start and stop the timer without opening Involets. Pick a project and press start, and the small popup shows today's total.",
           button: "Add to Chrome", buttonIcon: "chrome") { openURL(Self.chromeStore) }
     promo(icon: "laptop", title: "Mac app",
           text: "The same timer in your Mac's menu bar, with the running time beside your clock. For macOS 26 or later, Apple silicon and Intel; older Macs get the previous version from the Mac app page.",
@@ -380,7 +380,7 @@ struct PaymentSection: View {
           Text("Payment methods").font(Typo.display(17, medium: false)).foregroundStyle(P.ink)
           Text(readOnly
                ? "\(desk.team?.name ?? "The company")'s payment methods, printed on its invoices. Only \(desk.team?.name ?? "the company")'s owner and admins can change them."
-               : "The payment details you commonly put on your invoices. Saved here so you don't type them twice.")
+               : "The payment details you usually put on your invoices, saved here so you don't have to type them again.")
             .font(Typo.body).foregroundStyle(P.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -391,7 +391,7 @@ struct PaymentSection: View {
         VStack(spacing: 10) {
           Circle().fill(P.sky).frame(width: 62, height: 62).overlay { Icon("landmark", size: 26).foregroundStyle(P.ink) }
           Text("Nothing saved yet").font(Typo.display(20)).foregroundStyle(P.ink)
-          Text(readOnly ? "Its owner or an admin adds them here." : "Add your bank details or a payment link and it will be one click on every invoice from now on.")
+          Text(readOnly ? "Its owner or an admin adds them here." : "Add your bank details or a payment link once, and from then on it takes one tap to put them on an invoice.")
             .font(Typo.body).foregroundStyle(P.secondary).multilineTextAlignment(.center)
           if !readOnly { PaperButton("Add payment method", icon: "plus", kind: .secondary) { add() }.padding(.top, 6) }
         }
@@ -408,7 +408,7 @@ struct PaymentSection: View {
       }
     }
     Notice(tone: .info, title: "Involets doesn't process payments",
-           text: "These are details Involets prints on your invoice. Your client pays you directly, the way they always have. Nothing is connected to a payment service, and no account is linked.")
+           text: "We print these details on your invoice, and your client pays you directly. We don't connect to a payment service or link any account.")
   }
 
   private func row(_ m: JSON, readOnly: Bool) -> some View {
@@ -464,7 +464,7 @@ struct PaymentSection: View {
   }
 
   private func delete(_ m: JSON) {
-    overlay.confirm("Delete \(PayKind.title(m))?", message: "Invoices you have already made keep the details they were made with. Only future invoices are affected.", confirm: "Delete") {
+    overlay.confirm("Delete \(PayKind.title(m))?", message: "Invoices you've already made keep these details. Only new invoices change.", confirm: "Delete") {
       desk.savePayMethods(desk.payMethods.filter { $0["id"]?.string != m["id"]?.string })
       overlay.say("\(PayKind.title(m)) deleted")
     }
@@ -581,18 +581,18 @@ struct PayMethodSheet: View {
 
   var body: some View {
     SheetLayout(title: kind.custom ? (draft["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? "Custom payment") : kind.label,
-                subtitle: kind.link ? "Your own payment link. Involets does not connect to or manage this service." : "These details are printed on your invoice.",
+                subtitle: kind.link ? "Your own payment link. We don't connect to this service or manage it." : "These details are printed on your invoice.",
                 primary: draft["id"] == nil ? "Add payment method" : "Save changes", primaryDisabled: badLink,
                 onPrimary: { overlay.dismissSheet(); onSave(draft) }) {
       if kind.custom {
-        HintField(label: "Method name", placeholder: "Cryptocurrency", text: field("name"), hint: "Whatever your client will recognise")
+        HintField(label: "Method name", placeholder: "Cryptocurrency", text: field("name"), hint: "Whatever your client will recognize")
         PaperTextArea(label: "Instructions", placeholder: "Please contact me before making payment.", text: field("note"))
       }
       if kind.link {
         VStack(alignment: .leading, spacing: 6) {
           PillField("Payment link", placeholder: kind.id == "paypal" ? "paypal.me/mira" : "https://…", text: field("link"), keyboard: .URL, content: .URL)
             .textInputAutocapitalization(.never).autocorrectionDisabled()
-          Text(badLink ? "Please enter a valid payment link." : "Your own link, made in \(kind.label). Paste it as it is.")
+          Text(badLink ? "That doesn't look like a payment link." : "Your own link, made in \(kind.label). Paste it as it is.")
             .font(Typo.supporting).foregroundStyle(badLink ? P.redInk : P.muted)
         }
       }

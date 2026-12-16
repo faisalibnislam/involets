@@ -165,10 +165,10 @@ private fun invoiceMenu(inv: InvoiceRow): List<MenuItem> {
   val scope = rememberCoroutineScope()
   var asking by rememberSaveable { mutableStateOf<String?>(null) }
   asking?.let { what ->
-    if (what == "rollback") ConfirmDialog("Roll back ${inv.id}?", "The time it bills goes back to unbilled, the project gets its value back, and the invoice goes to the trash.",
+    if (what == "rollback") ConfirmDialog("Roll back ${inv.id}?", "The invoice goes to the trash. The time it bills goes back to unbilled, and the project gets its value back.",
       "Roll back", onConfirm = { desk.rollback(inv.id); app.nav.open(Screen.Top.Invoices); app.say("Rolled back", "Undo") { desk.trash.firstOrNull()?.let(desk::restore) } },
       onDismiss = { asking = null })
-    else ConfirmDialog("Delete ${inv.id}?", "The invoice goes to the trash; the time it billed stays billed. To give the work back to the project, roll it back instead.",
+    else ConfirmDialog("Delete ${inv.id}?", "The invoice goes to the trash, and the time it billed stays billed. To give the work back to the project, roll it back instead.",
       "Delete", onConfirm = { desk.deleteInvoice(inv.id); app.nav.open(Screen.Top.Invoices); app.say("Moved to the trash", "Undo") { desk.trash.firstOrNull()?.let(desk::restore) } },
       onDismiss = { asking = null })
   }
@@ -222,7 +222,7 @@ fun InvoiceScreen(id: String) {
   val c = desk.client(inv.clientId)
   Page(title = inv.id, subtitle = (c?.name ?: "No client") + " · " + inv.project, back = true, actions = { MoreButton(invoiceMenu(inv)) }) {
     if (st == "overdue") item { Banner("${desk.daysOverdue(inv)} days overdue. It was due ${Clock.long(inv.due)}.", tone = p.redSoft, ink = p.redInk) }
-    if (inv.schedule != null && inv.status == "draft") item { Banner("Drafted by the project's schedule for the period from ${Clock.long(inv.schedule.period)}. Check it, then mark it sent.", icon = R.drawable.ic_repeat) }
+    if (inv.schedule != null && inv.status == "draft") item { Banner("The project's schedule drafted this for the period from ${Clock.long(inv.schedule.period)}. Check it, then mark it sent.", icon = R.drawable.ic_repeat) }
     item {
       CardBox {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -399,7 +399,7 @@ fun NewInvoiceScreen(project: String?) {
   Page("New invoice", back = true) {
     if (desk.readOnly) { item { Banner(DeskStore.READ_ONLY, icon = R.drawable.ic_lock) }; return@Page }
     if (candidates.isEmpty()) {
-      item { EmptyState(R.drawable.ic_receipt_text, "Nothing to invoice", "Track time on an hourly project, or set a price on a fixed one, and it can be invoiced here.") }
+      item { EmptyState(R.drawable.ic_receipt_text, "Nothing to invoice", "Track time on an hourly project or set a price on a fixed one, and you can invoice it here.") }
       return@Page
     }
     item {
@@ -447,7 +447,7 @@ fun NewInvoiceScreen(project: String?) {
         Text("Issued today, due ${Clock.long(due)} (${desk.business.paymentTerms}).", style = Type.support, color = p.muted)
         if (desk.business.taxRate > 0) SwitchRow("Add ${desk.business.taxLabel} at ${Money.plain(desk.business.taxRate)}%", tax, { tax = it })
         PaperField(notes, { notes = it }, "Notes", singleLine = false, minLines = 2)
-        if (desk.inCompany) desk.contactFor(pr)?.let { Text("Contact person: ${it.name}. You can change it on the invoice while it is a draft.", style = Type.support, color = p.muted, modifier = Modifier.padding(top = 6.dp)) }
+        if (desk.inCompany) desk.contactFor(pr)?.let { Text("Contact person: ${it.name}. You can change it on the invoice while it's a draft.", style = Type.support, color = p.muted, modifier = Modifier.padding(top = 6.dp)) }
         HorizontalDivider(color = p.line, modifier = Modifier.padding(vertical = 10.dp))
         SumRow("Subtotal", Money.text(sums.subtotal, code))
         SumRow("Tax", Money.text(sums.tax, code))

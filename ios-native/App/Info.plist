@@ -45,7 +45,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Involets uses the camera to scan the code on your desk, so you can sign in without a password.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Involets lets you choose a photo for your profile or a client's logo.</string>
+	<string>Choose a photo for your profile or a client's logo.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSUserActivityTypes</key>

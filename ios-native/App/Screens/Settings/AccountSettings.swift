@@ -77,7 +77,7 @@ struct ProfileSection: View {
         await desk.loadAccount()
         await session.refresh()
       } catch {
-        overlay.say((error as? APIError)?.message ?? "That did not save. Try again.", icon: "circle-x")
+        overlay.say((error as? APIError)?.message ?? "We couldn't save that. Try again.", icon: "circle-x")
       }
     }
   }
@@ -230,7 +230,7 @@ struct AccountSection: View {
     } else {
       if facts.resetNeeded {
         Notice(tone: .warning, title: "Set up your authenticator again",
-               text: "Two-factor now runs on the server, so the code you added before no longer works. Scan a new one. It takes half a minute.")
+               text: "Two-factor now runs on our server, so the code you added before no longer works. Scanning a new one takes about 30 seconds.")
           .padding(.bottom, 16)
       }
       WrapRow {
@@ -240,8 +240,8 @@ struct AccountSection: View {
             if facts.twofaOn { SettingsBadge("On", tone: .success, icon: "shield-check") } else { SettingsBadge("Off") }
           }
           Text(facts.twofaOn
-               ? (settingsDate(facts.twofaSince).isEmpty ? "" : "Added \(settingsDate(facts.twofaSince)). ") + "Involets asks for a code when you sign in on a new device or from somewhere new, and before your password or two-factor changes."
-               : "A six-digit code from an app on your phone, asked for when a sign-in looks unusual. Your own devices are remembered for thirty days.")
+               ? (settingsDate(facts.twofaSince).isEmpty ? "" : "Added \(settingsDate(facts.twofaSince)). ") + "We ask for a code when you sign in on a new device or from somewhere new, and before your password or two-factor settings change."
+               : "We ask for a six-digit code from an app on your phone when a sign-in looks unusual. We remember your own devices for 30 days.")
             .font(Typo.supporting).foregroundStyle(P.secondary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -256,7 +256,7 @@ struct AccountSection: View {
         HStack(spacing: 12) {
           Icon("key-round", size: 16).foregroundStyle(P.ink)
           Text(facts.codesLeft == 0
-               ? "Every recovery code is spent. Make a new set now. Without one, a lost phone means a lost account."
+               ? "You've used every recovery code. Make a new set now: without one, losing your phone means losing your account."
                : "\(facts.codesLeft) of 10 recovery codes unspent.")
             .font(Typo.supporting).foregroundStyle(P.secondary).frame(maxWidth: .infinity, alignment: .leading)
           PaperButton("New codes", kind: facts.codesLeft <= 2 ? .primary : .secondary, size: .sm) { newCodes() }
@@ -294,12 +294,12 @@ struct AccountSection: View {
   }
 
   private func fail(_ error: Error) {
-    overlay.say((error as? APIError)?.message ?? "That did not work. Try again.", icon: "circle-x")
+    overlay.say((error as? APIError)?.message ?? "That didn't work. Try again.", icon: "circle-x")
   }
 
   private func turnOff() {
     overlay.confirm("Turn off two-factor authentication?",
-                    message: "Only your password would protect the account, and no sign-in would be asked for a code. The recovery codes go too: a new set is issued if you turn it on again.",
+                    message: "Only your password would protect the account, and we'd never ask for a code at sign-in. Your recovery codes stop working too. You get a new set if you turn it on again.",
                     confirm: "Turn it off") {
       guarded("Turning off two-factor", { _ = try await desk.account("mutation", "twofa:disable") }) { _ in
         overlay.say("Two-factor authentication is off")
@@ -371,7 +371,7 @@ struct AccountSection: View {
         _ = try await desk.account("mutation", "sessions:end", ["sessionId": d.id])
         overlay.say("\(name) signed out")
         await facts.loadSessions(desk)
-      } catch { overlay.say((error as? APIError)?.message ?? "That did not work.", icon: "circle-x") }
+      } catch { overlay.say((error as? APIError)?.message ?? "That didn't work.", icon: "circle-x") }
     }
   }
 
@@ -383,7 +383,7 @@ struct AccountSection: View {
         _ = try await desk.account("mutation", "sessions:endOthers")
         overlay.say("Signed out everywhere else")
         await facts.loadSessions(desk)
-      } catch { overlay.say((error as? APIError)?.message ?? "That did not work.", icon: "circle-x") }
+      } catch { overlay.say((error as? APIError)?.message ?? "That didn't work.", icon: "circle-x") }
     }
   }
 
@@ -425,9 +425,9 @@ struct AccountSection: View {
   private func changeEmail() {
     let want = email.trimmingCharacters(in: .whitespaces).lowercased()
     guard want.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil else {
-      overlay.say("That does not look like an email address.", icon: "circle-x"); return
+      overlay.say("That doesn't look like an email address.", icon: "circle-x"); return
     }
-    guard want != signInEmail.lowercased() else { overlay.say("That is already your address.", icon: "circle-x"); return }
+    guard want != signInEmail.lowercased() else { overlay.say("That's already your address.", icon: "circle-x"); return }
     if (desk.me?.hasPassword ?? true) && emailCurrent.isEmpty {
       overlay.say("Enter your current password to change your address", icon: "circle-x"); return
     }
@@ -506,8 +506,8 @@ struct PasswordForm: View {
 
   private func save() {
     if !none && current.isEmpty { error = "Enter your current password"; return }
-    if password.count < 8 { error = "Eight characters at least"; return }
-    if password != again { error = "The two do not match"; return }
+    if password.count < 8 { error = "Use at least 8 characters"; return }
+    if password != again { error = "The passwords don't match"; return }
     busy = true
     Task { await attempt(stepped: false) }
   }
@@ -530,7 +530,7 @@ struct PasswordForm: View {
       }
     } catch {
       busy = false
-      self.error = (error as? APIError)?.message ?? "That did not work. Try again."
+      self.error = (error as? APIError)?.message ?? "That didn't work. Try again."
     }
   }
 }
@@ -541,7 +541,7 @@ struct RecoveryCodesSheet: View {
   @Environment(Overlay.self) private var overlay
 
   var body: some View {
-    SheetLayout(title: "Your new codes", subtitle: "Shown once. Keep them somewhere safe: each signs you in once if your phone is lost.",
+    SheetLayout(title: "Your new codes", subtitle: "You'll only see these once, so keep them somewhere safe. If you lose your phone, each one signs you in once.",
                 primary: "Done", onPrimary: { overlay.dismissSheet() }, cancel: nil) {
       LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
         ForEach(codes, id: \.self) { c in
@@ -625,7 +625,7 @@ struct DeleteAccountSheet: View {
       error = "Enter a code from your authenticator app first."
     } catch {
       busy = false
-      self.error = (error as? APIError)?.message ?? "Your account could not be deleted. Try again."
+      self.error = (error as? APIError)?.message ?? "We couldn't delete your account. Try again."
     }
   }
 }
@@ -662,8 +662,8 @@ struct PlanSection: View {
               }
             }
             Text(plan.paid
-                 ? "Shared company spaces, each for up to 30 people, on top of everything in Personal. One price, however many companies you run."
-                 : "Everything Involets does, for you on your own, free. The Company plan adds shared company spaces, each with its own details, branding and people, for up to 30 people each.")
+                 ? "Shared company spaces, each for up to 30 people, on top of everything in Personal. You pay one price however many companies you run."
+                 : "Everything Involets does, free, for you on your own. The Company plan adds shared company spaces, each with its own details, branding and people, for up to 30 people each.")
               .font(Typo.body).foregroundStyle(P.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             if plan.paid, plan.source == "stripe", let s = plan.status, s != "active" {
               Text("Stripe reports this subscription as \(s.replacingOccurrences(of: "_", with: " ")). Update your card in billing to keep your companies open.")
@@ -713,8 +713,8 @@ struct PlanSection: View {
       busy = nil
       if let url = r.url { openURL(url); return }
       overlay.say(r.code == "billing-off"
-                  ? "Card payments are not open yet. Write to support and we will set your company up."
-                  : (r.error ?? "Billing is not available right now."), icon: "circle-x")
+                  ? "Card payments aren't open yet. Write to support and we'll set up your company."
+                  : (r.error ?? "Billing isn't available right now."), icon: "circle-x")
     }
   }
 }

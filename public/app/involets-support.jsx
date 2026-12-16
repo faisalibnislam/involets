@@ -292,7 +292,7 @@ function SupportScreen({ user, onOpen, embedded }) {
           {closed ? (
             <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, paddingTop: 12, borderTop: '1px solid var(--border-hairline)', flexWrap: 'wrap' }}>
               <span style={{ flex: 1, minWidth: 200, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                This ticket is settled. If it comes back, reopen it and the thread lands back with us.
+                This ticket is closed. If the problem returns, reopen it and we pick it up again.
               </span>
               <Button size="sm" variant="secondary" iconLeft="rotate-ccw" onClick={() => SUP.reopen(ticket.id, 'user')}>Reopen</Button>
             </div>
@@ -357,13 +357,13 @@ function SupportScreen({ user, onOpen, embedded }) {
             {embedded ? (
               /* The host already said the word "Support" in its own header. */
               <span style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                One person answers these. Usually the same day.
+                One person answers these, usually the same day.
               </span>
             ) : (
               <React.Fragment>
                 <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', color: 'var(--text-title)' }}>Support</span>
                 <span style={{ display: 'block', marginTop: 2, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)' }}>
-                  One person answers these. Usually the same day.
+                  One person answers these, usually the same day.
                 </span>
               </React.Fragment>
             )}
@@ -383,7 +383,7 @@ function SupportScreen({ user, onOpen, embedded }) {
             <EmptyState
               icon="life-buoy"
               title="Nothing open"
-              body="Write in when something is wrong, or when Involets does not do what you expected."
+              body="Write to us when something goes wrong or Involets does not do what you expected."
               action={<Button size="sm" iconLeft="pencil" onClick={() => setWriting(true)}>Write to support</Button>}
             />
           ) : (
@@ -395,12 +395,12 @@ function SupportScreen({ user, onOpen, embedded }) {
 
         {tab === 'Emails' ? (
           mail.length === 0 ? (
-            <EmptyState icon="mail" title="No emails yet" body="Anything Involets sends you turns up here as well as in your inbox." />
+            <EmptyState icon="mail" title="No emails yet" body="Every email we send you shows up here as well as in your inbox." />
           ) : (
             <React.Fragment>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 200, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-                  Every email Involets sent to {who.email}, kept here so you can find one again.
+                  Every email we have sent to {who.email}, so you can find one again.
                 </span>
                 <Button size="sm" variant="ghost" onClick={() => window.IVMAIL.markAllRead(who.email)}>Mark all read</Button>
               </div>
@@ -573,7 +573,7 @@ function ConsoleSupport({ role, onAudit, onToast }) {
           <span style={{ flex: 1, minWidth: 220 }}>
             <span style={{ display: 'block', fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-lg)', color: 'var(--text-title)' }}>Support queue</span>
             <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-              Every ticket is a conversation with one person. Answering it emails them.
+              Each ticket is a conversation with one person. Your reply reaches them by email.
             </span>
           </span>
         </div>

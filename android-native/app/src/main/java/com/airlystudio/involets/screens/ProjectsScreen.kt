@@ -213,7 +213,7 @@ fun ProjectScreen(id: String) {
     item {
       Box(Modifier.fillMaxWidth().height(6.dp).clip(Corner.pill).background(tintEdge(pr.tint)).sharedKey("project-${pr.id}"))
     }
-    if (desk.isArchived(pr)) item { com.airlystudio.involets.ui.Banner("This project is archived: out of your lists and figures, still in Reports.", icon = R.drawable.ic_archive, tone = p.sunk) }
+    if (desk.isArchived(pr)) item { com.airlystudio.involets.ui.Banner("This project is archived. It's out of your lists and figures but still counts in Reports.", icon = R.drawable.ic_archive, tone = p.sunk) }
     item {
       FigureGrid(wide && app.nav.page == null, buildList {
         if (pr.model == "hourly") add { m -> Figure("Tracked", duration(desk.trackedMinutes(pr)), m) }
@@ -284,7 +284,7 @@ private fun ScheduleCard(pr: ProjectRow) {
     Text(desk.money(s.amount) + " every " + everyWord(s.every, s.days) + ", from " + Clock.long(s.start), style = Type.body, color = p.ink)
     Text(when {
       s.done -> "Finished. ${s.made.toInt()} invoices drafted."
-      s.paused -> "Paused. Nothing is drafted until you resume it."
+      s.paused -> "Paused. We won't draft anything until you resume it."
       else -> "Next draft: " + (Clock.long(s.next).ifEmpty { "soon" }) + ". Each one is a draft you check; nothing is sent to a client."
     }, style = Type.support, color = p.muted)
     if (s.missed.isNotEmpty()) {
@@ -368,7 +368,7 @@ fun ProjectEditor(start: ProjectRow, close: () -> Unit) {
             if (every == "days") PaperField(days, { days = it.filter(Char::isDigit) }, "Days", keyboard = KeyboardType.Number)
             PaperField(from, { from = it }, "First invoice (yyyy-mm-dd)", placeholder = app.timer.today)
             PaperField(line, { line = it }, "Line on each invoice", placeholder = "Monthly retainer")
-            Text("Each invoice is a draft, dated the first day of its period, for you to check. Nothing is sent to a client.", style = Type.support, color = p.muted)
+            Text("Each invoice is a draft dated the first day of its period, for you to check. We never send anything to a client.", style = Type.support, color = p.muted)
           }
         }
         Note(error)

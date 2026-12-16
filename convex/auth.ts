@@ -80,7 +80,7 @@ function byEmail(kind: "verify" | "reset") {
       if (!ctx) throw new Error("sign-in codes need the action context to count them");
       await ctx.runMutation(internal.limits.spend, {
         name: `auth-${kind}:${String(email).toLowerCase()}`, limit: LIMITS[kind === "verify" ? "auth-verify" : "auth-reset"],
-        message: "That is a lot of codes in one hour. Try again a little later.",
+        message: "That's a lot of codes for one hour. Try again a little later.",
       });
       const { subject, lines } = AUTH_MAIL[kind];
       /* The local log line keeps its old wording — the tests read it. */

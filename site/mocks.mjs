@@ -327,7 +327,7 @@ export const STORE_APPS = [
   ['Time Zone Converter', 'What time is it for them', 'globe', 'pea'],
   ['Unit Converter', 'Six kinds, one box', 'ruler', 'lav'],
   ['Currency Converter', 'What it comes to over there', 'coins', 'sag'],
-  ['Client Revenue Ranking', 'Who actually pays the bills', 'trophy', 'but'],
+  ['Client Revenue Ranking', 'Who pays the bills', 'trophy', 'but'],
   ['Weather', 'Whether to leave the desk', 'cloud-sun', 'sky'],
   ['Solitaire', 'Klondike, one card turned', 'spade', 'cor'],
   ['Minesweeper', 'Ten mines, nine by nine', 'bomb', 'pea'],

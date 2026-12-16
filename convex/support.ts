@@ -32,7 +32,7 @@ async function ticketOf(ctx: MutationCtx, id: string) {
 async function visible(ctx: MutationCtx, who: Caller, id: string): Promise<Doc<"supportTickets">> {
   const t = await ticketOf(ctx, id);
   if (!t || (t.userId !== who.userId && !(await actsAsStaff(ctx, who, "support")))) {
-    throw new ConvexError({ code: "not-found", message: "No such ticket" });
+    throw new ConvexError({ code: "not-found", message: "We can't find that ticket." });
   }
   return t;
 }
@@ -122,8 +122,8 @@ export const open = mutation({
         to: who.email.toLowerCase(), name: who.name ?? "", kind: "ticket", ref: id,
         subject: "We have your message · " + id,
         lines: [
-          `Thank you for writing in. Your ticket is ${id}: “${subject}”.`,
-          "You will get an email when we reply, and the thread lives in the Support app on your desk.",
+          `Thanks for writing in. Your ticket is ${id}: “${subject}”.`,
+          "We'll email you when we reply. You can also follow the thread in the Support app on your desk.",
         ],
         action: { label: "Open the ticket", kind: "ticket", ref: id },
       });
@@ -141,7 +141,7 @@ export const reply = mutation({
     const me = await requireTrusted(ctx);
     const t = await visible(ctx, me, a.id);
     /* Only staff speak for Involets. */
-    if (a.side === "staff" && !(await actsAsStaff(ctx, me, "support"))) throw new ConvexError({ code: "forbidden", message: "That is for staff." });
+    if (a.side === "staff" && !(await actsAsStaff(ctx, me, "support"))) throw new ConvexError({ code: "forbidden", message: "Only staff can do that." });
     const text = (a.body ?? "").trim();
     const files = cleanFiles(a.attachments);
     if (!text && !files.length) return { id: t.id };
@@ -179,7 +179,7 @@ export const setStatus = mutation({
       await queueMail(ctx, {
         to: who.email.toLowerCase(), name: who.name ?? "", kind: "ticket", ref: t.id,
         subject: "Ticket closed · " + t.id,
-        lines: [`“${t.subject}” is marked as settled.`, "If it comes back, reopen the ticket and it lands straight back with us."],
+        lines: [`We marked “${t.subject}” as settled.`, "If the problem comes back, reopen the ticket and it comes straight back to us."],
         action: { label: "Open the ticket", kind: "ticket", ref: t.id },
       });
     }
@@ -290,7 +290,7 @@ export const openPublic = internalMutation({
     }
     const subject = a.subject.trim().slice(0, 200) || "A question about Involets";
     const body = a.body.trim().slice(0, 8000);
-    if (!body) throw new ConvexError({ code: "empty", message: "Say what happened, and we will take it from there." });
+    if (!body) throw new ConvexError({ code: "empty", message: "Tell us what happened and we'll take it from there." });
 
     await spend(ctx, `public-mail:${email}`, PUBLIC_PER_EMAIL, BUSY);
     if (a.origin) await spend(ctx, `public-origin:${a.origin}`, PUBLIC_PER_ORIGIN, BUSY);
@@ -313,8 +313,8 @@ export const openPublic = internalMutation({
       to: email, name: "", kind: "ticket", ref: id,
       subject: "We have your message · " + id,
       lines: [
-        `Thank you for writing in. Your ticket number is ${id}.`,
-        "A person will answer by email, usually within a working day. Reply to this message to add anything.",
+        `Thanks for writing in. Your ticket number is ${id}.`,
+        "One of us will answer by email, usually within a working day. To add anything, reply to this message.",
       ],
     });
     return { id };

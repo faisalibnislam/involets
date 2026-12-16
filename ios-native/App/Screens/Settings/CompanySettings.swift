@@ -193,7 +193,7 @@ struct CompaniesSection: View {
 
   private func destroy(_ t: Companies.Company) {
     let others = max(0, t.members - 1)
-    let lose = others == 0 ? "" : (others == 1 ? " The other person in it loses" : " The \(others) other people in it lose") + " access straight away and are told by email."
+    let lose = others == 0 ? "" : (others == 1 ? " The other person in it loses" : " The \(others) other people in it lose") + " access right away, and we email to let them know."
     overlay.present {
       TypeToConfirmSheet(
         title: "Delete \(t.name)?",
@@ -237,7 +237,7 @@ struct CreateCompanyCard: View {
       }
     } else {
       SettingsCard(title: another ? "Create another company" : "Create a company",
-                   text: "A company gets its own space: its own clients, projects, time and invoices, its own details and branding on those invoices, and its own people. Your personal space stays as it is.") {
+                   text: "A company has its own space with its own clients, projects, time, invoices and people. Its details and branding go on its invoices. Your personal space stays as it is.") {
         PillField("Company name", placeholder: "Northgate Studio", text: $name).onSubmit(make)
         PaperButton(busy ? "Creating…" : "Create company", icon: "plus", action: make)
           .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -397,7 +397,7 @@ struct PeopleSection: View {
       if let data {
         people(data)
       } else {
-        SettingsCard { Text(loaded ? "The people could not be loaded. Pull to try again." : "Loading the people…").font(Typo.supporting).foregroundStyle(P.muted) }
+        SettingsCard { Text(loaded ? "We couldn't load the people. Pull to try again." : "Loading the people…").font(Typo.supporting).foregroundStyle(P.muted) }
       }
     }
     .task { await load() }
@@ -420,7 +420,7 @@ struct PeopleSection: View {
         .font(Typo.supporting).foregroundStyle(P.muted).padding(.top, -14)
       if !d.active {
         Notice(tone: .warning, title: "This company's plan has ended",
-               text: "Everything in the company's space is still here to read and export. It takes changes again once its owner renews the Company plan.")
+               text: "You can still read and export everything in the company's space. Once its owner renews the Company plan, you can make changes again.")
           .padding(.top, 16)
       }
       VStack(spacing: 0) {

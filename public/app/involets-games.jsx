@@ -635,7 +635,7 @@ function RushApp({ data, onSave }) {
             </span>
             <span style={{ maxWidth: 320, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
               {phase === 'ready'
-                ? 'Real receipts are worth ten. Duplicates and rubbish cost you five. That is the whole game.'
+                ? 'Real receipts are worth ten points. Duplicates and junk cost you five.'
                 : score > best ? 'A new best.' : best ? 'Your best is ' + best + '.' : ''}
             </span>
             <Button size="md" iconLeft={phase === 'ready' ? 'play' : 'rotate-ccw'} onClick={start}>
@@ -770,7 +770,7 @@ function ReceiptRush({ onClose }) {
               <button
                 key={it.id}
                 type="button"
-                aria-label={it.bad ? 'rubbish' : 'receipt worth ' + it.worth}
+                aria-label={it.bad ? 'junk' : 'receipt worth ' + it.worth}
                 onClick={() => take(it)}
                 style={{
                   position: 'absolute', left: it.x + '%', top: -44, width: 38, height: 38,
@@ -787,7 +787,7 @@ function ReceiptRush({ onClose }) {
               </button>
             ))}
             <span style={{ position: 'absolute', left: 0, right: 0, bottom: 10, textAlign: 'center', fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-              Catch the receipts. Leave the rubbish.
+              Catch the receipts. Leave the junk.
             </span>
           </div>
         )}
@@ -805,24 +805,24 @@ Object.assign(window.IVGAMES, {
       icon: 'spade', tint: 'sage', w: 900, h: 700, view: Solitaire, widget: SolitaireWidget, widgetTitle: 'Solitaire', widgetIcon: 'spade', widgetH: 112,
       featured: true, version: '1.0.0', updated: '9 September 2026', size: '92 KB', publisher: 'Involets Labs',
       blurb: 'Klondike with one card turned and unlimited passes. Click a card, then click where it goes.',
-      overview: 'The game every desk computer has had since they had colour screens. Deals honestly, moves honestly, and tells you how many moves it took, which is the only score solitaire needs.',
+      overview: 'The card game desk computers have had since color screens. It deals and plays by the Klondike rules and counts your moves, so your score is how few it took to win.',
       features: [
         { icon: 'layers', title: 'Real Klondike', body: 'Seven piles, four foundations, one card turned at a time.' },
-        { icon: 'mouse-pointer-click', title: 'Two clicks, no dragging', body: 'Pick a card, pick a destination. Kinder on a small window.' },
+        { icon: 'mouse-pointer-click', title: 'Two clicks, no dragging', body: 'Pick a card, then where it goes. Easier than dragging in a small window.' },
         { icon: 'trophy', title: 'Best move count', body: 'Your lowest winning move count, kept between visits.' },
       ],
       uses: [
         { title: 'Wait out a render', body: 'Something is exporting and you cannot do anything useful for four minutes.' },
         { title: 'Think about a quote', body: 'Some decisions are easier when your hands are busy.' },
       ],
-      integration: ['Opens as a normal desktop window', 'Offers a desk widget with your record', 'Wins and best score persist with your session'],
+      integration: ['Opens as a normal desktop window', 'Offers a desk widget with your record', 'Wins and best score are saved with your session'],
     },
     {
       id: 'mines', name: 'Minesweeper', tagline: 'Ten mines, nine by nine', category: 'Games',
       icon: 'bomb', tint: 'coral', w: 780, h: 720, view: Minesweeper, widget: MinesweeperWidget, widgetTitle: 'Minesweeper', widgetIcon: 'bomb', widgetH: 112,
       popular: true, version: '1.0.0', updated: '9 September 2026', size: '64 KB', publisher: 'Involets Labs',
       blurb: 'Three board sizes, right-click to flag, and a clock that only runs while you are playing.',
-      overview: 'Clear the board without opening a mine. Numbers count the mines touching a square; a blank square opens everything around it, which is where the game actually happens.',
+      overview: 'Clear the board without opening a mine. A number tells you how many mines touch that square, and a blank square opens every square around it.',
       features: [
         { icon: 'grid-2x2', title: 'Three sizes', body: 'Nine by nine up to sixteen by fourteen.' },
         { icon: 'flag', title: 'Flags', body: 'Right-click to mark a square you are sure about.' },
@@ -832,7 +832,7 @@ Object.assign(window.IVGAMES, {
         { title: 'A two-minute break', body: 'A small board is over quickly, one way or the other.' },
         { title: 'Something other than a screen full of numbers', body: 'Ironically, still numbers.' },
       ],
-      integration: ['Opens as a normal desktop window', 'Offers a desk widget with your best time', 'Best times persist with your session'],
+      integration: ['Opens as a normal desktop window', 'Offers a desk widget with your best time', 'Best times are saved with your session'],
     },
   ],
 });

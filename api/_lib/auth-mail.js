@@ -13,14 +13,14 @@ export const AUTH_MAIL = {
     subject: 'Reset your password',
     lines: [
       'Type this code into Involets to choose a new password.',
-      'It works for an hour. If you did not ask for it, ignore this message and your password stays as it is.',
+      'It works for an hour. If you didn\'t ask for it, you can ignore this email. Your password stays the same.',
     ],
   },
   emailChange: {
     subject: 'Confirm your new email address',
     lines: [
       'Type this code into Involets to move your sign-in to this address.',
-      'It works for an hour. Until then, nothing about your account changes.',
+      'It works for an hour. Your account stays as it is until you use it.',
     ],
   },
 };

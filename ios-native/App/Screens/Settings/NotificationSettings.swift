@@ -13,7 +13,7 @@ struct NotificationSettingsSection: View {
   @State private var r = Reminders.shared
 
   private static let desks: [(String, String, String)] = [
-    ("overdue", "An invoice goes overdue", "The one notice worth interrupting for."),
+    ("overdue", "An invoice goes overdue", "When an invoice passes its due date unpaid."),
     ("unbilled", "Unbilled work builds up", "When tracked time is worth invoicing."),
     ("recurring", "A recurring invoice is drafted", "When a recurring project drafts its invoice for the period."),
     ("timer", "The timer is still running", "A nudge if it has run past the end of the day."),
@@ -29,8 +29,8 @@ struct NotificationSettingsSection: View {
 
   var body: some View {
     let off = !desk.notif("on")
-    SettingsCard(title: "On the desk", text: "Involets only tells you about things you could act on. Nothing here emails a client or leaves your desk.") {
-      SettingToggle(label: "Show notifications", detail: "Off silences the bell entirely; nothing is lost, and the record keeps filling.", isOn: flag("on"))
+    SettingsCard(title: "On the desk", text: "We only tell you about things you can act on. Nothing here emails a client or leaves your desk.") {
+      SettingToggle(label: "Show notifications", detail: "When this is off, the bell stays quiet. Notices still collect in the record.", isOn: flag("on"))
       Rule()
       ForEach(Self.desks, id: \.0) { k in
         SettingToggle(label: k.1, detail: k.2, isOn: flag(k.0), disabled: off)
@@ -39,17 +39,17 @@ struct NotificationSettingsSection: View {
 
     SettingsCard(title: "By email", text: "Sent to \(desk.me?.email ?? session.who?.email ?? desk.business.email). These reach you when Involets is closed. The notices above only exist while the desk is open.") {
       SettingToggle(label: "Weekly summary", detail: "Every Monday morning: hours tracked, what is unbilled.", isOn: flag("mailWeekly"))
-      SettingToggle(label: "An invoice goes overdue", detail: "The one worth an email.", isOn: flag("mailOverdue"))
+      SettingToggle(label: "An invoice goes overdue", detail: "When an invoice passes its due date unpaid.", isOn: flag("mailOverdue"))
       SettingToggle(label: "An invoice is paid", isOn: flag("mailPaid"))
       /* kept on the account, not the desk: the server sends it (convex/recurring.ts) */
       SettingToggle(label: "A recurring invoice is drafted", detail: "When a recurring project drafts its invoice, with a link to review it.",
                     isOn: Binding(get: { desk.mailRecurring }, set: { desk.setMailRecurring($0) }))
-      SettingToggle(label: "Product news", detail: "A few times a year, nothing more. Off by default.", isOn: flag("mailNews", false))
+      SettingToggle(label: "Product news", detail: "A few emails a year. Off by default.", isOn: flag("mailNews", false))
     }
 
     SettingsCard(title: "When one arrives") {
       SettingToggle(label: "Count on the bell", detail: "The number of unread notices, in the menu bar.", isOn: flag("badge"), disabled: off)
-      SettingToggle(label: "Show a passing toast", detail: "A short message at the corner of the desk, then gone.", isOn: flag("toast"), disabled: off)
+      SettingToggle(label: "Show a passing toast", detail: "A short message in the corner of the desk that fades after a moment.", isOn: flag("toast"), disabled: off)
       Rule()
       PickerField(label: "Keep read notices for", options: [(50, "50 notices"), (150, "150 notices"), (400, "400 notices")],
                   selection: Binding(get: { Int(desk.state["notif"]?["keep"]?.double ?? 150) }, set: { desk.setNotif("keep", .number(Double($0))) }))
@@ -78,7 +78,7 @@ struct NotificationSettingsSection: View {
       }
       SettingToggle(label: "Remind me before an invoice is due", detail: "Two days before, for every invoice sent and not yet paid.", isOn: $r.dueSoon)
       if r.denied && r.anyOn {
-        Text("Notifications are off for Involets in the Settings app, so these reminders cannot arrive.")
+        Text("Notifications are off for Involets in the Settings app, so these reminders can't reach you.")
           .font(Typo.supporting).foregroundStyle(P.redInk)
       }
     }

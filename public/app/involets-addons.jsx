@@ -321,7 +321,7 @@ function ProjectEstimator({ data, save, ctx }) {
           {[
             ['Hours listed', hours.toFixed(1) + 'h'],
             ['With ' + v.buffer + '% contingency', buffered.toFixed(1) + 'h'],
-            ['Labour at ' + ctx.currency + v.rate + '/h', ctx.currency + labour.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
+            ['Labor at ' + ctx.currency + v.rate + '/h', ctx.currency + labour.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
             ['Expenses', ctx.currency + Number(v.expenses || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
           ].map(([k, val]) => (
             <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '8px 0', borderTop: '1px solid var(--border-hairline)' }}>
@@ -334,7 +334,7 @@ function ProjectEstimator({ data, save, ctx }) {
             <Money amount={total} size="md" />
           </div>
           <p style={{ marginTop: 14, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-            Rates come from your hourly projects. Turning this into an invoice opens the builder with these figures as line items.
+            Rates come from your hourly projects. Turning this into an invoice opens the invoice builder.
           </p>
         </Card>
       </div>
@@ -421,7 +421,7 @@ function CalendarApp({ data, save, ctx }) {
             <IconButton icon="plus" label="Add event" size="sm" onClick={add} />
           </div>
           {dayEvents.length === 0 ? (
-            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Nothing on this day. A clear desk is allowed.</p>
+            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>Nothing on this day.</p>
           ) : dayEvents.map((e) => (
             <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--border-hairline)' }}>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)', width: 42 }}>{e.at}</span>
@@ -555,7 +555,7 @@ function NotesApp({ data, save }) {
               {q ? 'Nothing matches' : 'No notes yet'}
             </span>
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty', maxWidth: 210 }}>
-              {q ? 'Try another word.' : 'A place for the things that do not belong on an invoice.'}
+              {q ? 'Try another word.' : 'Write down the things that don\u2019t go on an invoice.'}
             </span>
             {q ? null : <Button size="sm" iconLeft="plus" onClick={add}>Write one</Button>}
           </div>
@@ -876,7 +876,7 @@ function ClientDirectory({ data, save, ctx }) {
                 {q ? 'No one matches that' : status === 'Archived' ? 'Nothing archived' : 'Your client directory is empty'}
               </span>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty', maxWidth: 230 }}>
-                {q ? 'Try a name, an email or a tag.' : status === 'Archived' ? 'Clients you archive will wait here.' : 'Add your first client to keep their details close at hand.'}
+                {q ? 'Try a name, an email or a tag.' : status === 'Archived' ? 'Clients you archive show up here.' : 'Add a client to keep their details in one place.'}
               </span>
               {!q && status !== 'Archived' ? <Button size="sm" iconLeft="plus" onClick={() => openSheet('new')}>Add client</Button> : null}
             </div>
@@ -1144,7 +1144,7 @@ function DesktopClock({ data, save, ctx }) {
               {m === 0 ? WORDS[h % 12] + ' o\u2019clock' : m === 30 ? 'half past ' + WORDS[h % 12] : m < 30 ? m + ' past ' + WORDS[h % 12] : (60 - m) + ' to ' + WORDS[(h + 1) % 12]}
             </span>
           ) : (
-            <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label={'Analogue clock, ' + pad(h) + ':' + pad(m)}>
+            <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label={'Analog clock, ' + pad(h) + ':' + pad(m)}>
               <circle cx="100" cy="100" r="94" fill="var(--surface-sunken)" stroke="var(--border-subtle)" strokeWidth="1" />
               {Array.from({ length: 12 }).map((_, i) => {
                 const a = (i / 12) * Math.PI * 2;
@@ -1397,7 +1397,7 @@ function MileageApp({ data, save, ctx }) {
             );
           })}
         </Card>
-      ) : <EmptyState icon="map-pin" tint="sky" title="No trips logged" description="Log a journey and its claimable value is worked out for you." />}
+      ) : <EmptyState icon="map-pin" tint="sky" title="No trips logged" description="Log a trip and we work out what you can claim." />}
     </Body>
   );
 }
@@ -1420,7 +1420,7 @@ function MileageWidget({ data, ctx }) {
 /* ---------- Payment Reminders ---------- */
 const STEPS = [
   { at: 3, tone: 'sky', label: 'A nudge', body: (inv) => 'Hi, just checking ' + inv.id + ' reached you. No rush.' },
-  { at: 14, tone: 'butter', label: 'A reminder', body: (inv) => inv.id + ' is now two weeks out. Could you let me know when it is scheduled?' },
+  { at: 14, tone: 'butter', label: 'A reminder', body: (inv) => inv.id + ' is now two weeks overdue. Could you let me know when payment is scheduled?' },
   { at: 30, tone: 'coral', label: 'Firm', body: (inv) => inv.id + ' is a month past due. I will hold new work until it clears.' },
 ];
 
@@ -1479,7 +1479,7 @@ function RemindersApp({ data, save, ctx }) {
         </div>
       )}
       <p style={{ marginTop: 16, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-        Involets never emails your clients. The wording is yours to send however you normally would.
+        We never email your clients. Copy the wording and send it the way you normally would.
       </p>
     </Body>
   );
@@ -1549,7 +1549,7 @@ function TaxApp({ data, save, ctx }) {
         ))}
       </Card>
       <p style={{ marginTop: 14, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)', textWrap: 'pretty' }}>
-        A working estimate, not tax advice. Set the rate your accountant gave you.
+        This is an estimate, not tax advice. Use the rate your accountant gave you.
       </p>
     </Body>
   );
@@ -1633,7 +1633,7 @@ function FocusApp({ data, save, ctx }) {
         </div>
       </Card>
       <p style={{ marginTop: 14, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' }}>
-        Focus sessions are for your own rhythm. Billable time still belongs to the Time app.
+        Focus sessions are for you and don’t count as billable time. Track that in the Time app.
       </p>
     </Body>
   );
@@ -1726,14 +1726,14 @@ const CATALOG = [
     icon: 'receipt-text', tint: 'butter', w: 820, h: 640, view: ExpenseTracker, widget: ExpensesWidget, widgetTitle: 'Expenses', widgetIcon: 'receipt-text', widgetH: 150,
     featured: true, popular: true, version: '1.4.0', updated: '2 September 2026', size: '180 KB', publisher: 'Involets Labs',
     blurb: 'Log what you spend, sort it by category, and see the month total without opening a spreadsheet.',
-    overview: 'A freelancer\u2019s costs arrive in ones and twos (a subscription here, a train fare there) and they are invisible until tax time. Expense Tracker keeps them in one place, groups them by category, and shows what the month has actually cost you.',
+    overview: 'Your costs come in one at a time, a subscription here and a train fare there, and they are easy to lose track of until tax time. Expense Tracker keeps them in one list, grouped by category, with the month\u2019s total at the top.',
     features: [
       { icon: 'plus', title: 'Add in one line', body: 'What it was, how much, which category. Enter saves it.' },
-      { icon: 'chart-no-axes-column', title: 'Category breakdown', body: 'A bar per category, so the biggest drain is obvious.' },
-      { icon: 'calendar-days', title: 'Month to date', body: 'The running total for the current month, always at the top.' },
+      { icon: 'chart-no-axes-column', title: 'Category breakdown', body: 'One bar per category, so you can see where most of the money goes.' },
+      { icon: 'calendar-days', title: 'Month to date', body: 'This month\u2019s running total sits at the top.' },
     ],
-    uses: [{ title: 'Catch a subscription you forgot', body: 'Software costs creep. Seeing them stacked together is usually enough to cancel one.' }, { title: 'Know your real hourly rate', body: 'Feed the month total into Rate Calculator to price with your costs included.' }],
-    integration: ['Shares the currency set in your invoicing settings', 'Its monthly total feeds Rate Calculator', 'Puts a spend summary in the Notification Centre'],
+    uses: [{ title: 'Catch a subscription you forgot', body: 'With every software charge in one list, the one you no longer use is easy to spot.' }, { title: 'Know your true hourly rate', body: 'Enter the month total in Rate Calculator so your rate covers your costs.' }],
+    integration: ['Shares the currency set in your invoicing settings', 'Puts a spending summary in the Notification Center'],
     notify: (data) => {
       const rows = (data && data.rows) || [];
       if (!rows.length) return null;
@@ -1746,41 +1746,41 @@ const CATALOG = [
     icon: 'calculator', tint: 'sage', w: 860, h: 660, view: RateCalculator,
     featured: true, popular: true, version: '2.0.1', updated: '28 August 2026', size: '96 KB', publisher: 'Involets Labs',
     blurb: 'Work backwards from the income you want to the hourly rate that gets you there.',
-    overview: 'Most freelancers set a rate by guessing, then discover it does not cover the year. This works the other way round: state the income you want, the weeks you actually work, and the share of your hours you can really bill, and it tells you the floor.',
+    overview: 'Enter the income you want, the weeks you work and the share of your hours you can bill. Rate Calculator works out the lowest hourly rate that covers your year.',
     features: [
-      { icon: 'target', title: 'Start from the income', body: 'Your monthly figure, not a number from a forum thread.' },
-      { icon: 'percent', title: 'Honest billable share', body: 'Admin and pitching are not billable. The slider says so.' },
-      { icon: 'triangle-alert', title: 'Compares your real rates', body: 'Warns you when your live projects are priced below the floor.' },
+      { icon: 'target', title: 'Start from the income', body: 'Enter the monthly income you want, after costs and before tax.' },
+      { icon: 'percent', title: 'Billable share', body: 'Set how much of your week you can bill. Admin and pitching don\u2019t count.' },
+      { icon: 'triangle-alert', title: 'Compares your real rates', body: 'Warns you when your hourly projects average less than that rate.' },
     ],
-    uses: [{ title: 'Calculate your freelance rate', body: 'Enter your income goal and available billable hours to quickly determine your target hourly rate.' }, { title: 'Sanity-check a quote', body: 'Before sending an estimate, see whether the rate behind it clears your floor.' }],
-    integration: ['Reads the hourly rates on your live projects', 'Uses the currency from your invoicing settings', 'Pairs with Expense Tracker for real business costs'],
+    uses: [{ title: 'Calculate your freelance rate', body: 'Enter the income you want and the hours you can bill to get an hourly rate to aim for.' }, { title: 'Sanity-check a quote', body: 'Before you send an estimate, check that its rate is at or above your minimum.' }],
+    integration: ['Reads the hourly rates on your live projects', 'Uses the currency from your invoicing settings', 'Use Expense Tracker to find your monthly business costs'],
   },
   {
-    id: 'revenue', name: 'Client Revenue Ranking', tagline: 'Who actually pays the bills', category: 'Finance',
+    id: 'revenue', name: 'Client Revenue Ranking', tagline: 'Who pays the bills', category: 'Finance',
     icon: 'chart-no-axes-column', tint: 'sky', w: 780, h: 620, view: RevenueRanking, widget: window.IVADD2W.RevenueWidget, widgetTitle: 'Top client', widgetIcon: 'chart-no-axes-column', widgetH: 132,
     popular: true, version: '1.1.2', updated: '19 August 2026', size: '72 KB', publisher: 'Involets Labs',
-    blurb: 'Your clients ranked by what they have actually paid, with outstanding amounts alongside.',
-    overview: 'Revenue is rarely spread the way you think. This ranks every client by total invoiced, splits paid from outstanding on one bar, and lets you open any of them in the main app.',
+    blurb: 'Your clients ranked by what you have invoiced them, with what they still owe beside it.',
+    overview: 'Client Revenue Ranking lists every client by total invoiced and shows paid and outstanding on one bar. Click a client to open them in the main app.',
     features: [
       { icon: 'trophy', title: 'Ranked at a glance', body: 'Highest first, with the leader marked.' },
-      { icon: 'circle-dashed', title: 'Paid against outstanding', body: 'One bar, the billing colours you already know.' },
+      { icon: 'circle-dashed', title: 'Paid against outstanding', body: 'One bar, in the same billing colors as the rest of Involets.' },
       { icon: 'arrow-up-right', title: 'Opens the real client', body: 'Click a row to jump to that client in Involets.' },
     ],
-    uses: [{ title: 'Decide who to chase', body: 'A large outstanding band next to a small paid band is the client to call.' }, { title: 'Spot concentration risk', body: 'If one client is most of your year, that is worth knowing early.' }],
-    integration: ['Built entirely from your real clients and invoices', 'Uses the billing colours from the main app', 'Rows open the client record in Involets'],
+    uses: [{ title: 'Decide who to chase', body: 'Call the client whose outstanding band is long and whose paid band is short.' }, { title: 'Spot concentration risk', body: 'See early on if one client makes up most of your year.' }],
+    integration: ['Built from your clients and invoices', 'Uses the billing colors from the main app', 'Rows open the client record in Involets'],
   },
   {
     id: 'estimator', name: 'Project Estimator', tagline: 'Price a project before you quote it', category: 'Projects',
     icon: 'ruler', tint: 'peach', w: 900, h: 660, view: ProjectEstimator,
     featured: true, version: '1.6.0', updated: '5 September 2026', size: '124 KB', publisher: 'Involets Labs',
-    blurb: 'Break a project into phases, add a contingency, and get a defensible number.',
-    overview: 'A quote is a list of phases with hours against them, plus the honesty to admit things overrun. Estimator gives you both: a phase list you can edit in place and a contingency slider that shows its effect on the total immediately.',
+    blurb: 'Break a project into phases and add a contingency to get a quote you can explain.',
+    overview: 'List the phases of a job with hours against each, then add a contingency for overruns. You edit the phases in place, and the total changes as you move the contingency slider.',
     features: [
-      { icon: 'list', title: 'Phase by phase', body: 'Add, rename and re-hour each phase; the total follows.' },
-      { icon: 'shield', title: 'Contingency slider', body: 'Nought to forty per cent, applied to hours before money.' },
-      { icon: 'file-text', title: 'Becomes an invoice', body: 'Hand the estimate straight to the invoice builder.' },
+      { icon: 'list', title: 'Phase by phase', body: 'Add a phase, rename it or change its hours, and the total updates.' },
+      { icon: 'shield', title: 'Contingency slider', body: 'From 0 to 40%, added to the hours before the rate is applied.' },
+      { icon: 'file-text', title: 'Becomes an invoice', body: 'Send the estimate to the invoice builder.' },
     ],
-    uses: [{ title: 'Quote a multi-phase job', body: 'Three phases, a 15% contingency, and your standard rate: a number you can defend line by line.' }, { title: 'Compare fixed against hourly', body: 'See what the same scope earns you either way before choosing.' }],
+    uses: [{ title: 'Quote a multi-phase job', body: 'Three phases, a 15% contingency and your usual rate give you a quote you can explain line by line.' }, { title: 'Compare fixed against hourly', body: 'See what the same scope earns you either way before choosing.' }],
     integration: ['Uses your existing clients', 'Uses your saved hourly rates', 'Can turn an estimate into an invoice'],
     notify: () => ({ icon: 'ruler', tint: 'peach', title: 'Your project estimate is ready', body: 'Open Estimator to send it as an invoice', when: 'today 11:15' }),
   },
@@ -1794,15 +1794,15 @@ const CATALOG = [
     icon: 'calendar-days', tint: 'lavender', w: 820, h: 620, view: CalendarApp, widget: window.IVADD2W.CalendarWidget, widgetTitle: 'Next up', widgetIcon: 'calendar-days', widgetH: 118,
     featured: true, popular: true, version: '3.2.0', updated: '7 September 2026', size: '148 KB', publisher: 'Involets Labs',
     update: { version: '3.3.0', updated: '9 September 2026', size: '151 KB', notes: ['Events can be dragged between days.', 'Week numbers in the month grid.', 'Fixes a wrong day total on the first of a month.'] },
-    blurb: 'A quiet monthly calendar with simple events. No invitations, no attendees, no sync.',
-    overview: 'Not a scheduling product. A month grid you can move through, a dot on the days that have something, and a short list beside it. Enough to see next week without leaving Involets.',
+    blurb: 'A monthly calendar with one-line events. It has no invitations, attendees or sync.',
+    overview: 'A month grid you can step through, with a dot on each day that has something and that day\u2019s events listed beside it. You can see next week without leaving Involets.',
     features: [
-      { icon: 'calendar', title: 'Any month', body: 'Step backwards and forwards; Today brings you home.' },
-      { icon: 'plus', title: 'Events in one line', body: 'Type it, press Enter, it is on the day.' },
-      { icon: 'bell', title: 'Reminders', body: 'Upcoming items surface in the Notification Centre.' },
+      { icon: 'calendar', title: 'Any month', body: 'Step back or forward a month. Today takes you back to this month.' },
+      { icon: 'plus', title: 'Events in one line', body: 'Type the event and press Enter to add it to the day.' },
+      { icon: 'bell', title: 'Reminders', body: 'Upcoming events show in the Notification Center.' },
     ],
-    uses: [{ title: 'Block out a delivery week', body: 'Mark the days a project lands so you do not promise them twice.' }, { title: 'Remember the call', body: 'A one-line event beats a note you will not reopen.' }],
-    integration: ['Sits inside the desktop like any Involets window', 'Feeds upcoming events to the Notification Centre', 'Shares the app\u2019s date formats'],
+    uses: [{ title: 'Block out a delivery week', body: 'Mark the days a project is due so you don\u2019t promise them to someone else.' }, { title: 'Remember the call', body: 'Add it as a one-line event so you see it on the day.' }],
+    integration: ['Opens on the desk like any Involets window', 'Sends upcoming events to the Notification Center', 'Shares the app\u2019s date formats'],
     notify: (data) => {
       const ev = ((data && data.events) || []).slice().sort((a, b) => (a.date + a.at).localeCompare(b.date + b.at))[0];
       return ev ? { icon: 'calendar-days', tint: 'lavender', title: ev.what, body: ev.date + ' at ' + ev.at, when: 'today 07:45' } : null;
@@ -1821,15 +1821,15 @@ const CATALOG = [
        its whole layout is one textarea over one bar, which survives it. */
     minW: 276,
     popular: true, version: '1.0.4', updated: '21 August 2026', size: '64 KB', publisher: 'Involets Labs',
-    blurb: 'Five coloured pages you write on. Flip with the dots, keep it on top, export as text.',
-    overview: 'The digital version of the square of paper stuck to a monitor. Write on it, pick a colour, close the app, and it is still there tomorrow, and the first note can sit on your desktop as a widget.',
+    blurb: 'Five colored pages to write on. Switch pages with the dots, keep the window on top, or export as text.',
+    overview: 'Like the square of paper stuck to your monitor. Write on it, pick a color and close the app, and the note is still there tomorrow. The first page can also sit on your desk as a widget.',
     features: [
-      { icon: 'palette', title: 'Five pages', body: 'One per stationery colour, a dot each along the bottom.' },
-      { icon: 'save', title: 'Kept between visits', body: 'Notes survive closing the app and closing the tab.' },
+      { icon: 'palette', title: 'Five pages', body: 'One per stationery color, with a dot for each along the bottom.' },
+      { icon: 'save', title: 'Kept between visits', body: 'Your notes stay when you close the app or the tab.' },
       { icon: 'pin', title: 'Always on top', body: 'Keep it above every window while you copy something across.' },
     ],
     uses: [{ title: 'Hold a phone number', body: 'The thing you need for ten minutes and never again.' }, { title: 'Park an idea mid-project', body: 'Get it out of your head without opening a document.' }],
-    integration: ['Offers a desktop widget alongside the timer', 'Uses the app\u2019s stationery tints', 'Notes persist with your session'],
+    integration: ['Offers a desktop widget alongside the timer', 'Uses the app\u2019s stationery tints', 'Notes are saved with your session'],
   },
   {
     demo: { notes: [
@@ -1841,14 +1841,14 @@ const CATALOG = [
     icon: 'notebook-pen', tint: 'sky', w: 880, h: 620, view: NotesApp, widget: window.IVADD2W.NotesWidget, widgetTitle: 'Latest note', widgetIcon: 'notebook-pen', widgetH: 132,
     version: '2.1.0', updated: '30 August 2026', size: '110 KB', publisher: 'Involets Labs',
     blurb: 'A plain two-pane editor: a list on the left, the note on the right, search across both.',
-    overview: 'For the writing that is longer than a sticky note: a project brief, a call summary, the wording of a difficult email. No formatting to fiddle with, which is the point.',
+    overview: 'For anything longer than a sticky note, like a project brief, a call summary or the wording of a difficult email. There is no formatting to fiddle with.',
     features: [
-      { icon: 'search', title: 'Search everything', body: 'Titles and bodies, as you type.' },
+      { icon: 'search', title: 'Search everything', body: 'Searches titles and text as you type.' },
       { icon: 'notebook-pen', title: 'Distraction-free', body: 'One column of text and nothing else.' },
-      { icon: 'save', title: 'Saves as you type', body: 'No save button, because there should not be one.' },
+      { icon: 'save', title: 'Saves as you type', body: 'Every change is saved as you type, so there is no save button.' },
     ],
     uses: [{ title: 'Write the awkward email first', body: 'Draft it here, sleep on it, send it tomorrow.' }, { title: 'Keep call notes per client', body: 'One note per conversation, searchable months later.' }],
-    integration: ['Lives in the desktop as a normal window', 'Notes persist with your session', 'Searchable from the app\u2019s own search'],
+    integration: ['Opens on the desk as a normal window', 'Notes are saved with your session', 'Searchable from the app\u2019s own search'],
   },
   {
     demo: { rows: [
@@ -1859,14 +1859,14 @@ const CATALOG = [
     icon: 'contact', tint: 'peach', w: 940, h: 660, view: ClientDirectory,
     featured: true, version: '1.3.1', updated: '1 September 2026', size: '132 KB', publisher: 'Involets Labs',
     blurb: 'Your Involets clients and your wider address book in one searchable list, with CSV import.',
-    overview: 'Involets holds the clients you invoice. This holds everyone else too (the prospect, the old contact, the agency you subcontract for) and marks which ones are live in the app.',
+    overview: 'Involets keeps the clients you invoice. Client Directory adds everyone else, such as a prospect, an old contact or the agency you subcontract for, and marks which ones are clients in Involets.',
     features: [
       { icon: 'search', title: 'One search box', body: 'Name, contact or email, across both sources.' },
-      { icon: 'upload', title: 'CSV import', body: 'Paste name, contact, email and they are in.' },
+      { icon: 'upload', title: 'CSV import', body: 'Paste rows of name, contact and email to add them.' },
       { icon: 'badge-check', title: 'Marks who is billable', body: 'Involets clients carry a badge and open in the app.' },
     ],
-    uses: [{ title: 'Move an address book in', body: 'Paste a CSV export and stop hunting through email.' }, { title: 'Turn a contact into a client', body: 'Find them here, then create them properly in Involets.' }],
-    integration: ['Uses clients already created in the main app', 'Imported clients become available throughout the invoicing app', 'Rows open the real client record'],
+    uses: [{ title: 'Move an address book in', body: 'Paste a CSV export instead of searching your email for addresses.' }, { title: 'Turn a contact into a client', body: 'Find them here, then add them as a client in Involets.' }],
+    integration: ['Uses clients already created in the main app', 'Imported clients become available throughout the invoicing app', 'Rows open the client record'],
   },
   {
     demo: { tape: [
@@ -1878,7 +1878,7 @@ const CATALOG = [
     icon: 'calculator', tint: 'cream', w: 720, h: 520, view: CalculatorApp,
     popular: true, version: '1.0.0', updated: '12 August 2026', size: '48 KB', publisher: 'Involets Labs',
     blurb: 'A basic calculator that keeps a printed tape of everything you worked out.',
-    overview: 'The one thing every desktop needs. Four functions, percentages and sign flip, plus a tape down the side, because the number you need is usually the one you calculated two minutes ago.',
+    overview: 'Four functions, percent and sign change, with a tape down the side that keeps your recent sums. The number you worked out two minutes ago is still there.',
     features: [
       { icon: 'grid-2x2', title: 'Four functions', body: 'Add, subtract, multiply, divide, percent, sign.' },
       { icon: 'receipt-text', title: 'A running tape', body: 'The last twelve sums, kept for checking.' },
@@ -1891,14 +1891,14 @@ const CATALOG = [
     id: 'clock', name: 'Desktop Clock', tagline: 'Three ways to tell the time', category: 'Time',
     icon: 'clock', tint: 'lavender', w: 700, h: 560, view: DesktopClock, widget: ClockWidget, widgetTitle: 'Clock', widgetIcon: 'clock', widgetH: 120,
     version: '1.2.0', updated: '25 August 2026', size: '58 KB', publisher: 'Involets Labs',
-    blurb: 'A digital, analogue or written clock, with today\u2019s date underneath.',
-    overview: 'A clock you can actually read from across the room, in the app\u2019s own typography. The analogue face is drawn to match the Involets paper, and the written style spells the time out for when a glance is enough.',
+    blurb: 'A digital, analog or written clock, with today\u2019s date underneath.',
+    overview: 'A large clock in the app\u2019s own type that you can read from across the room. The analog face is drawn to match the Involets paper, and the written face spells the time out in words.',
     features: [
-      { icon: 'clock', title: 'Three faces', body: 'Digital, analogue, or the time in words.' },
+      { icon: 'clock', title: 'Three faces', body: 'Digital, analog or the time in words.' },
       { icon: 'calendar-days', title: 'Date underneath', body: 'The full weekday and month, spelled out.' },
       { icon: 'layout-dashboard', title: 'Desk widget', body: 'A compact face for the widget column.' },
     ],
-    uses: [{ title: 'Keep an eye on a deadline day', body: 'The date line is as useful as the time.' }, { title: 'A calmer clock', body: 'The written face removes the ticking seconds entirely.' }],
+    uses: [{ title: 'Keep an eye on a deadline day', body: 'The date line is as useful as the time.' }, { title: 'A calmer clock', body: 'The written face has no ticking seconds.' }],
     integration: ['Offers a desktop widget', 'Uses the app\u2019s display serif and tabular figures'],
   },
   {
@@ -1907,11 +1907,11 @@ const CATALOG = [
     id: 'mailbox', name: 'Mailbox', tagline: 'Client mail, beside the work', category: 'Clients',
     icon: 'mail', tint: 'sky', w: 900, h: 660, view: null,
     version: '0.9.0', updated: '9 September 2026', size: 'Not released', publisher: 'Involets Labs',
-    unavailable: 'In final testing. It will appear here when it is ready.',
+    unavailable: 'In final testing. We\u2019ll list it here when it\u2019s ready.',
     blurb: 'Read and answer client mail without leaving the desk.',
-    overview: 'Mailbox puts the thread that produced a project alongside the project itself, so a quote, a change of scope and an invoice all sit in one place.',
+    overview: 'Mailbox shows the mail thread behind a project next to the project, so the quote, any change of scope and the invoice are in one place.',
     features: [
-      { icon: 'mail', title: 'One thread per client', body: 'Mail grouped by the client it came from, not by date.' },
+      { icon: 'mail', title: 'One thread per client', body: 'Mail is grouped by client instead of by date.' },
       { icon: 'paperclip', title: 'Attach an invoice', body: 'Send a PDF straight from an invoice you have already made.' },
       { icon: 'folder', title: 'Beside the project', body: 'Open a project and its thread is already there.' },
     ],
@@ -1926,13 +1926,13 @@ const CATALOG = [
     icon: 'cloud-sun', tint: 'sky', w: 780, h: 600, view: WeatherApp, widget: WeatherWidget, widgetTitle: 'Weather', widgetIcon: 'cloud-sun', widgetH: 120,
     version: '1.1.0', updated: '3 September 2026', size: '86 KB', publisher: 'Involets Labs', needsNetwork: true,
     blurb: 'Current conditions and a five-day outlook, for your location and any place you add.',
-    overview: 'A small weather panel in the app\u2019s own language: no radar, no ten-day hourly breakdown. Four places to switch between, Celsius or Fahrenheit, and a widget for the desk.',
+    overview: 'A small weather panel in the Involets style, without radar or an hourly breakdown. Switch between four places, choose Celsius or Fahrenheit, and keep a widget on the desk.',
     features: [
       { icon: 'map-pin', title: 'Your locations', body: 'A current location, plus any place you add or remove.' },
       { icon: 'thermometer', title: 'C or F', body: 'Switch units; the widget follows.' },
       { icon: 'calendar-days', title: 'Five days ahead', body: 'Highs and lows, enough to plan a week.' },
     ],
-    uses: [{ title: 'Plan a client visit', body: 'See the week before you agree to the day.' }, { title: 'Know when to work outside', body: 'The best reason to check the weather.' }],
+    uses: [{ title: 'Plan a client visit', body: 'See the week before you agree to the day.' }, { title: 'Know when to work outside', body: 'See which days are warm and dry.' }],
     integration: ['Offers a desktop widget', 'Sample conditions until you connect a weather service for live data'],
   },
   {
@@ -1941,10 +1941,10 @@ const CATALOG = [
     icon: 'quote', tint: 'cream', w: 720, h: 540, view: QuotesApp, widget: QuotesWidget, widgetTitle: 'Quote', widgetIcon: 'quote', widgetH: 130,
     version: '1.0.2', updated: '15 August 2026', size: '40 KB', publisher: 'Involets Labs',
     blurb: 'A quote of the day, set in the app\u2019s display serif. Shuffle it whenever you like.',
-    overview: 'Deliberately small. One quote, well set, with the attribution in the script accent, the only place in Involets where that face appears twice. Shuffle for another when the current one stops working.',
+    overview: 'One quote in the display serif, with the attribution in the script accent, the only place in Involets that uses that face twice. Shuffle when you want another.',
     features: [
-      { icon: 'quote', title: 'Set properly', body: 'Display serif at reading size, not a caption.' },
-      { icon: 'shuffle', title: 'Shuffle', body: 'A new one whenever the mood needs it.' },
+      { icon: 'quote', title: 'Set properly', body: 'In the display serif, at reading size.' },
+      { icon: 'shuffle', title: 'Shuffle', body: 'Pick another quote whenever you like.' },
       { icon: 'layout-dashboard', title: 'Desk widget', body: 'Keeps the current quote on the desktop.' },
     ],
     uses: [{ title: 'Start the day', body: 'Something other than the invoice list to look at first.' }, { title: 'Break a stall', body: 'Shuffle until one of them makes you open the file again.' }],
@@ -1958,14 +1958,14 @@ const CATALOG = [
     id: 'mileage', name: 'Mileage Log', tagline: 'Every journey, priced', category: 'Finance',
     icon: 'map-pin', tint: 'sage', w: 900, h: 640, view: MileageApp, widget: MileageWidget, widgetTitle: 'Mileage', widgetIcon: 'map-pin', widgetH: 122,
     version: '1.2.0', updated: '2 September 2026', size: '68 KB', publisher: 'Involets Labs',
-    blurb: 'Log a trip, set your rate per kilometre, and the claimable value is worked out as you go.',
-    overview: 'Travel is the expense freelancers forget. Log where you went and how far, and Mileage keeps the running distance and what it is worth at your rate, ready for the accountant without a shoebox of receipts.',
+    blurb: 'Log a trip and set your rate per kilometer. Mileage Log works out what you can claim as you go.',
+    overview: 'Travel costs are easy to forget. Log where you went and how far, and Mileage Log keeps a running distance and its value at your rate, ready to hand to your accountant.',
     features: [
       { icon: 'map-pin', title: 'Trip by trip', body: 'Where to, how far, and what it was for.' },
       { icon: 'folder', title: 'Tied to projects', body: 'A journey can belong to the project that caused it.' },
-      { icon: 'receipt-text', title: 'Claimable total', body: 'Distance times your rate, always current.' },
+      { icon: 'receipt-text', title: 'Claimable total', body: 'Distance times your rate, updated with every trip.' },
     ],
-    uses: [{ title: 'Client visits', body: 'The drive to a kick-off is billable travel, not a favour.' }, { title: 'Year end', body: 'Hand over one figure instead of reconstructing a year of trips.' }],
+    uses: [{ title: 'Client visits', body: 'The drive to a kickoff is travel you can bill.' }, { title: 'Year end', body: 'Hand over one figure instead of reconstructing a year of trips.' }],
     integration: ['Reads your projects', 'Uses your invoicing currency', 'Offers a desktop widget'],
     notify: (data) => {
       const trips = (data && data.trips) || MILE_SEED;
@@ -1978,10 +1978,10 @@ const CATALOG = [
     icon: 'bell-ring', tint: 'butter', w: 860, h: 660, view: RemindersApp, widget: RemindersWidget, widgetTitle: 'To chase', widgetIcon: 'bell-ring', widgetH: 118,
     version: '1.1.0', updated: '30 August 2026', size: '54 KB', publisher: 'Involets Labs',
     update: { version: '1.2.0', updated: '8 September 2026', size: '57 KB', notes: ['A fourth message for invoices over 60 days.', 'Reminders respect the invoice currency.'] },
-    blurb: 'Three escalating messages for every unpaid invoice: a nudge, a reminder, then firm.',
-    overview: 'The hard part of being owed money is finding the words. Reminders reads your unpaid invoices, works out how late each one is, and offers wording pitched at that stage: gentle at three days, plainer at two weeks, firm at a month. You send it yourself, however you normally would.',
+    blurb: 'Three messages for each unpaid invoice: a nudge, a reminder, then a firm one.',
+    overview: 'Payment Reminders reads your unpaid invoices, works out how late each one is, and offers wording to match: gentle at three days, plainer at two weeks, firm at a month. You send it yourself, the way you normally would.',
     features: [
-      { icon: 'bell-ring', title: 'Three stages', body: 'The tone follows how late the invoice actually is.' },
+      { icon: 'bell-ring', title: 'Three stages', body: 'The tone matches how late the invoice is.' },
       { icon: 'copy', title: 'Copy the wording', body: 'Take it to your own mail or messages.' },
       { icon: 'check', title: 'Mark as sent', body: 'So you know which chase has already gone out.' },
     ],
@@ -1996,14 +1996,14 @@ const CATALOG = [
     id: 'tax', name: 'Tax Set-aside', tagline: 'Put it by as it lands', category: 'Finance',
     icon: 'piggy-bank', tint: 'butter', w: 860, h: 660, view: TaxApp, widget: TaxWidget, widgetTitle: 'Set aside', widgetIcon: 'piggy-bank', widgetH: 118,
     version: '1.0.4', updated: '26 August 2026', size: '46 KB', publisher: 'Involets Labs',
-    blurb: 'Set your rate, and see what to put by from every invoice that has been paid.',
-    overview: 'A freelancer\u2019s tax bill is not a surprise, it is arithmetic done too late. Set the rate your accountant gave you and this shows what to hold back from what you have actually been paid, per invoice and in total, plus what is still missing from the pot.',
+    blurb: 'Set your rate and see what to put by from every paid invoice.',
+    overview: 'Enter the rate your accountant gave you. Tax Set-aside shows what to hold back from what you have been paid, per invoice and in total, and how much is still missing from the pot.',
     features: [
-      { icon: 'percent', title: 'Your rate', body: 'One figure, applied to everything settled.' },
+      { icon: 'percent', title: 'Your rate', body: 'One percentage, applied to every paid invoice.' },
       { icon: 'receipt-text', title: 'Per invoice', body: 'What to hold back from each payment.' },
       { icon: 'piggy-bank', title: 'What is short', body: 'The gap between what you owe and what you have put by.' },
     ],
-    uses: [{ title: 'An invoice clears', body: 'Move the shown amount across and mark it put by.' }, { title: 'Quarterly', body: 'Check the pot covers the bill before it arrives.' }],
+    uses: [{ title: 'An invoice clears', body: 'Move the amount shown into savings and mark it put by.' }, { title: 'Quarterly', body: 'Check the pot covers the bill before it arrives.' }],
     integration: ['Reads your paid invoices', 'Uses your invoicing currency', 'Offers a desktop widget'],
     notify: (data) => {
       const pct = (data && data.pct) == null ? 30 : data.pct;
@@ -2016,13 +2016,13 @@ const CATALOG = [
     icon: 'circle-dot', tint: 'lavender', w: 820, h: 620, view: FocusApp, widget: FocusWidget, widgetTitle: 'Focus', widgetIcon: 'circle-dot', widgetH: 118,
     version: '1.3.1', updated: '4 September 2026', size: '38 KB', publisher: 'Involets Labs',
     blurb: 'A fifteen, twenty-five or fifty minute stretch on one project, and a count of the ones you finished.',
-    overview: 'Deliberately separate from the Time app: this is about attention, not billing. Pick a project, pick a length, and work until the ring closes. Finished sessions are counted so a scattered day is visible as one.',
+    overview: 'Focus Timer is for attention and is kept apart from the Time app, so nothing here is billed. Pick a project and a length, then work until the ring closes. It counts the sessions you finish, so you can see when a day was scattered.',
     features: [
       { icon: 'circle-dot', title: 'Three lengths', body: 'Fifteen, twenty-five or fifty minutes.' },
       { icon: 'folder', title: 'On one project', body: 'Chosen from your real project list.' },
-      { icon: 'chart-no-axes-column', title: 'Sessions counted', body: 'How many stretches you actually finished.' },
+      { icon: 'chart-no-axes-column', title: 'Sessions counted', body: 'How many sessions you finished.' },
     ],
-    uses: [{ title: 'A hard start', body: 'Commit to fifteen minutes instead of the whole task.' }, { title: 'A scattered day', body: 'The count tells you what really happened.' }],
+    uses: [{ title: 'A hard start', body: 'Commit to fifteen minutes instead of the whole task.' }, { title: 'A scattered day', body: 'The count shows how much focused work you got done.' }],
     integration: ['Reads your projects', 'Opens a project in the core app', 'Offers a desktop widget'],
     notify: (data) => {
       const done = (data && data.done) || 0;

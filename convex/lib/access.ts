@@ -117,7 +117,7 @@ export function isStaff(user: Doc<"users">): boolean {
 export async function requireStaff(ctx: Ctx, roles: readonly string[] = STAFF): Promise<Caller> {
   const who = await requireTrusted(ctx);
   if (!roles.includes(who.user.role ?? "user")) {
-    throw new ConvexError({ code: "forbidden", message: "That is for staff." });
+    throw new ConvexError({ code: "forbidden", message: "Only staff can do that." });
   }
   /* A console role is given only with two-factor on (admin.setRole), and it
      has to stay on. isTrusted treats an account with no authenticator as

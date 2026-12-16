@@ -16,10 +16,10 @@ export const PRICING_FAQ = [
   { q: 'What happens to my personal work when I join a company?', a: '<p>Nothing. Your personal space stays as it is, and it’s still yours alone. The company gets a space of its own, and you switch between the two from the top of your desk.</p>' },
   { q: 'Can I pay yearly?', a: `<p>Yes. $${T.year} a year is the same plan, and it costs two months less than paying monthly. You can switch between monthly and yearly from billing.</p>` },
   { q: 'How do I cancel?', a: '<p>In your personal space, open Settings, Plan, Manage billing. Your companies stay open until the end of the period you paid for. After that their spaces become read-only. Nothing is deleted, and they open again if you renew.</p>' },
-  { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe’s own checkout page. Involets never sees your card number.</p>' },
+  { q: 'How do I pay?', a: '<p>By card, through Stripe, on Stripe’s own checkout page. We never see your card number.</p>' },
   { q: 'How does this compare with Harvest?', a: `<p>Harvest charges $9 a person each month on its Teams plan and limits its free plan to one person and two projects. Involets is free for one person with no limits, and $${T.month} a month for a whole company of up to ${T.max}. Harvest emails invoices and takes card payments, which Involets does not. See <a href="/compare/harvest">Involets vs Harvest</a>.</p>` },
   { q: 'Are the App Store apps extra?', a: '<p>No. All thirty are included in Personal and in Company.</p>' },
-  { q: 'Do you show ads or sell my data?', a: '<p>No. There’s no advertising in Involets, and your data isn’t sold. The <a href="/privacy">privacy policy</a> says what is stored and why.</p>' },
+  { q: 'Do you show ads or sell my data?', a: '<p>No. We show no ads and don’t sell your data. The <a href="/privacy">privacy policy</a> says what we store and why.</p>' },
 ];
 
 export function pricing() {
@@ -31,7 +31,7 @@ export function pricing() {
     <div style="display:flex;justify-content:center">${crumbs(trail)}</div>
     <span class="eyebrow" style="margin-top:var(--space-6)">Pricing</span>
     <h1 class="display">Free for you. $${T.month} for your company.</h1>
-    <p class="lede">Personal is everything Involets does, free, for as long as you use it. Company adds shared spaces where up to ${T.max} people track time and invoice together, for one price.</p>
+    <p class="lede">Personal has everything Involets does, and it stays free for as long as you use it. Company adds shared spaces where up to ${T.max} people track time and invoice together, at one price.</p>
   </div>
 </header>
 <section style="padding-bottom:var(--space-10)">

@@ -123,11 +123,11 @@ struct SignInView: View {
     switch result {
     case .failure(let e):
       if (e as? ASAuthorizationError)?.code == .canceled { return }
-      error = "Signing in with Apple did not work. Try again."
+      error = "Apple sign-in didn't work. Try again."
     case .success(let auth):
       guard let credential = auth.credential as? ASAuthorizationAppleIDCredential,
             let tokenData = credential.identityToken, let token = String(data: tokenData, encoding: .utf8) else {
-        error = "Signing in with Apple did not work. Try again."
+        error = "Apple sign-in didn't work. Try again."
         return
       }
       let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
@@ -149,7 +149,7 @@ struct SignInView: View {
     } catch let e as APIError {
       error = e.message
     } catch {
-      self.error = "Signing in with Google did not work. Try again."
+      self.error = "Google sign-in didn't work. Try again."
     }
   }
 
