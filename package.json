@@ -17,19 +17,19 @@
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
-    "@convex-dev/auth": "^0.0.95",
+    "@convex-dev/auth": "^2.1.0",
     "@pdf-lib/fontkit": "1.1.1",
-    "@sentry/browser": "11.21.0",
-    "@sentry/node": "11.21.0",
+    "@sentry/browser": "11.28.0",
+    "@sentry/node": "11.28.0",
     "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.3",
     "convex": "^1.46.0",
     "esbuild": "^0.28.2",
-    "jose": "^6.2.12",
-    "lucide-static": "0.544.0",
+    "jose": "^6.3.1",
+    "lucide-static": "1.94.0",
     "pdf-lib": "1.17.1",
-    "qrcode-generator": "1.4.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "qrcode-generator": "2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
