@@ -14,8 +14,9 @@
  *    phone apps carry back untouched. A row with the number but not the
  *    mark is a different invoice (convex/publicApi.ts).
  *  - Phones, and desks open since before this, send no `seen`. Only what the
- *    API made or changed is guarded from them: the status can't go back, and
- *    amounts can't change once it has left draft.
+ *    API did is guarded from them: a status it set can't go back, and the
+ *    amounts of an invoice it made can't change once it has left draft. What
+ *    a person set themselves they can still undo there.
  *
  * Nothing refused is lost: see the graveyard (convex/lib/graveyard.ts).
  */
@@ -77,7 +78,7 @@ const alike = (a: Record<string, unknown>, b: Record<string, unknown>) =>
 
 export type Saved =
   | { did: "saved"; id: string; rev: number }
-  | { did: "kept"; id: string }
+  | { did: "kept"; id: string; why: string }
   | { did: "moved"; id: string; to: string; rev: number };
 
 export async function saveInvoice(ctx: MutationCtx, scope: InvoiceScope, row: Row, seen: Map<string, number> | null): Promise<Saved> {
@@ -112,21 +113,27 @@ export async function saveInvoice(ctx: MutationCtx, scope: InvoiceScope, row: Ro
     return { did: "moved", id: row.id, to, rev: await place(to) };
   }
 
+  const back = !!found.api?.status && RANK[row.status] < RANK[found.api.status];
   const stale = seen
     ? (seen.has(row.id) ? seen.get(row.id)! < revOf(found) : !!made)
-    : !!found.api && (RANK[row.status] < RANK[found.status] || (found.status !== "draft" && amounts(found) !== amounts(data)));
+    : back || (!!made && found.status !== "draft" && amounts(found) !== amounts(data));
   if (stale) {
     await ctx.db.insert("graveyard", {
       userId: found.userId, ...(found.teamId ? { teamId: found.teamId } : {}),
       table: "invoices", rowId: row.id, row: data, removedAt: Date.now(), by: scope.userId, kind: "refused",
     });
-    return { did: "kept", id: row.id };
+    return {
+      did: "kept", id: row.id,
+      why: back
+        ? `${row.id} is already ${found.status === "overdue" ? "sent" : found.status}, so we kept it that way. To change that, open your desk on the web.`
+        : `${row.id} changed somewhere else, so we kept that version.`,
+    };
   }
 
   await keepBefore(ctx, "invoices", row.id, found as never, scope.userId);
   const rev = nextRev(found);
   await ctx.db.replace(found._id, {
-    ...data, createdAt: found.createdAt, rev, ...(found.api ? { api: found.api } : {}),
+    ...data, createdAt: found.createdAt, rev, ...(found.api ? { api: back ? { mark: found.api.mark } : found.api } : {}),
     /* a teammate editing a row does not take its authorship */
     userId: scope.teamId ? found.userId : scope.userId, ...(scope.teamId ? { teamId: scope.teamId } : {}),
   } as never);

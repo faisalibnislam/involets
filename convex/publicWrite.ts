@@ -154,7 +154,7 @@ async function setStatus(ctx: MutationCtx, space: KeySpace, id: string, b: Recor
   if (now === to) return { status: 200, body: await invoiceFull(ctx, space, i) };
   if (RANK[to] < RANK[now]) return no(409, `That invoice is already ${now}.`, { status: now });
   await ctx.db.patch(i._id, {
-    status: to, rev: nextRev(i), api: { ...i.api, touched: true },
+    status: to, rev: nextRev(i), api: { ...i.api, status: to },
     ...(to === "sent" ? { sentAt: Date.now() } : {}),
     /* the middle of the day, so it is that day in every time zone near it */
     ...(to === "paid" ? { paidAt: b.paid_on ? Math.min(Date.parse(b.paid_on + "T12:00:00Z"), Date.now()) : Date.now() } : {}),

@@ -395,12 +395,13 @@ export const save = mutation({
     const known = seen ? new Map(seen.map((s) => [s.id, s.rev])) : null;
     const revs: { id: string; rev: number }[] = [];
     const kept: string[] = [];
+    let why = "";
     const moved: { id: string; to: string }[] = [];
     for (const table of ["clients", "projects", "entries", "invoices", "trash"] as const) {
       for (const row of up[table] ?? []) {
         if (table !== "invoices") { await upsert(ctx, table, scope, row as never); continue; }
         const r = await saveInvoice(ctx, scope, row as never, known);
-        if (r.did === "kept") kept.push(r.id);
+        if (r.did === "kept") { kept.push(r.id); why = r.why; }
         else if (r.did === "moved") moved.push({ id: r.id, to: r.to });
         else revs.push({ id: r.id, rev: r.rev });
       }
@@ -412,7 +413,7 @@ export const save = mutation({
       && Object.values(up).every((r) => (r ?? []).length === 0 || r === up.invoices) && (up.invoices ?? []).length === 1
       && Object.values(rm).every((r) => (r ?? []).length === 0);
     if (alone) {
-      throw new ConvexError({ code: "changed-elsewhere", message: `${kept[0]} changed somewhere else, so we kept that version.` });
+      throw new ConvexError({ code: "changed-elsewhere", message: why });
     }
     for (const table of ["trash", "entries", "invoices", "projects", "clients"] as const) {
       for (const id of rm[table] ?? []) await remove(ctx, table, scope, id, scope.userId);

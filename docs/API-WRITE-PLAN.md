@@ -21,15 +21,15 @@ A new invoice arriving while somebody is typing is safe already: the desk remove
 - If the server has a newer version, it keeps its own row and names the invoice in its answer. The desk shows the server's copy and says "INV-0042 changed somewhere else, so we kept that version." The refused copy goes to `graveyard`, so nothing is lost.
 - **The same number twice:** the API's invoice moves to the next free number, never the desk's. An API draft has never been printed or sent from Involets, while a desk draft may have been downloaded and emailed without being marked sent. Its `reference` stays the same, and `invoice.updated` carries `previous_id`. If the API's invoice is already sent, paid or void, both are kept: the desk holds its own as not saved and asks the person which number it should get.
 - **Telling an edit from a different invoice:** the API puts a mark in the invoice's `posted` field, which the desk and both phone apps carry back untouched. A save with the mark is an edit of that invoice, whatever else changed. A save without it is a different invoice.
-- **Phone apps in use today don't send `seen`.** For an invoice the API made or changed, their save can't move its status backwards or change the amounts of one that is no longer a draft.
+- **Phone apps in use today don't send `seen`.** Their save can't undo a status the API set, or change the amounts of an API invoice that is no longer a draft. What a person set themselves they can still undo there.
 
 ### What a person sees on a phone
 
-Both phone apps read everything again right after a save, so they never keep showing a version the server refused. (Read from `DeskStore.swift` and `DeskStore.kt`; still to be tested on both.)
+Both phone apps read everything again right after a save, so they never keep showing a version the server refused. (Tested on the iPhone app, and on Android's own saving code.)
 
 - If the save holds only the refused change, the server refuses it. The apps already show the server's message: "INV-0042 changed somewhere else, so we kept that version."
 - If it holds other changes too, such as a day's work from offline, those are saved, the refused one is kept in `graveyard`, and the phone shows the server's copy **without a message**. Refusing the whole save would lose the rest. A message there needs an app update.
-- Undoing "paid" on a phone, for an invoice the API marked paid, is refused with that message. It works on the desk.
+- Undoing "paid" on a phone, for an invoice the API marked paid, is refused: "INV-0042 is already paid, so we kept it that way. To change that, open your desk on the web."
 
 - The desk sends `seen` only after `desk:load` has answered with `revs`. Until the new functions are live they would refuse the extra field, and every save would fail.
 

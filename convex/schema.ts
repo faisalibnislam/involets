@@ -254,7 +254,7 @@ export default defineSchema({
     /* The version, and what the public API made or changed: the server's
        own, never sent by a desk (convex/lib/invoiceSave.ts). */
     rev: v.optional(v.number()),
-    api: v.optional(v.object({ mark: v.optional(v.string()), touched: v.optional(v.boolean()) })),
+    api: v.optional(v.object({ mark: v.optional(v.string()), status: v.optional(v.union(v.literal("sent"), v.literal("paid"), v.literal("void"))) })),
     createdAt: v.number(),
     /* In a team's space: the team. userId is then who wrote the row. */
     teamId: v.optional(v.id("teams")),

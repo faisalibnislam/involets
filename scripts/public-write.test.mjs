@@ -207,12 +207,25 @@ test('nor can a phone, which is told, and keeps the rest of what it sent', async
   await call('POST', `invoices/${id}/status`, { status: 'sent' });
   const old = (await load()).invoices[0];
   await call('POST', `invoices/${id}/status`, { status: 'paid' });
-  await assert.rejects(save([{ ...old, status: 'overdue' }]), (e) => /changed somewhere else/.test(JSON.stringify(e.data)));
+  await assert.rejects(save([{ ...old, status: 'overdue' }]), (e) => /already paid/.test(JSON.stringify(e.data)));
   const r = await save([{ ...old, status: 'overdue' }, byHand('INV-0100')]);
   assert.deepEqual([r.kept, (await one(id)).status, (await one('INV-0100')).total], [[id], 'paid', 50]);
   assert.equal((await grave('refused')).length, 1);
   /* amounts of one that has left draft */
-  await assert.rejects(save([{ ...(await one(id)), total: 1 }]));
+  await assert.rejects(save([{ ...(await one(id)), total: 1 }]), (e) => /changed somewhere else/.test(JSON.stringify(e.data)));
+  /* undone on a desk that is up to date, the phone may carry on from there */
+  const d = await load();
+  const undone = { ...d.invoices.find((i) => i.id === id), status: 'sent' };
+  delete undone.paidAt;
+  await save([undone], d.revs);
+  await save([{ ...(await one(id)), notes: 'phone' }]);
+  assert.deepEqual([(await one(id)).status, (await one(id)).notes], ['sent', 'phone']);
+  /* what the person marked themselves, they can undo there */
+  await save([{ ...(await one(id)), status: 'paid', paidAt: 5 }]);
+  const mine = { ...(await one(id)), status: 'sent' };
+  delete mine.paidAt;
+  await save([mine]);
+  assert.equal((await one(id)).status, 'sent');
   /* a draft's client and lines both changed on a phone: still that invoice */
   const draft = (await call('POST', 'invoices', spec())).body.id;
   await save([{ ...(await one(draft)), clientId: 'other', lines: [{ description: 'New', amount: 5 }], total: 5, amount: 5, subtotal: 5 }]);
