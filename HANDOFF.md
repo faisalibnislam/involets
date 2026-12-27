@@ -2,7 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-11-27 · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-12-27 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -164,6 +164,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 10. Next steps / open work
 
+1. **Security, release first:** branch `auth-security-update` moves `@convex-dev/auth` 0.0.95 to 0.0.101 (critical advisories of December 2026; the authors publish the first one's full details around 11 January 2027). Waiting for the owner's yes to push and merge. Then rebase `crossway-read-api` (PR #343) on it.
 1. Copy pass (PR #340, live 2026-12-16; sitemap dates PR #341; IndexNow sent for 84 pages): full voice pass with a company "we" and US spelling across the site, help, desk, App Store, emails, extension and the three native apps. Open questions left in the PR: the /pricing title says "$6 a month per company" while the plan covers every company you run; the Projects "Recently deleted" note says deleted projects go after 30 days, and no code purges them; the iPhone Brand screen gives the logo limit as 400 KB in one place and 500 KB in another; the extension's unused install page still says it is not on the Chrome Web Store.
 1. Sentry is on (2026-12-01). The Mac, iPhone/iPad and Android apps report from the next release. Check the privacy policy against the Sentry plan's retention.
 1. If wanted, change the seller or developer names in App Store Connect, Play Console and the Chrome Web Store dashboard to Space Cherries LLC (none of it can be done from the repo).
@@ -197,6 +198,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-12-27 — Sign-in library `@convex-dev/auth` 0.0.95 to 0.0.101, `convex` 1.46.0 to 1.52.0 (the browser file is `convex-1.52.0.browser.bundle.js`) and `ws`, for the December 2026 advisories (branch `auth-security-update`, not released). On 0.0.95 a password could be guessed without limit through sign-up. Sessions, passwords and codes from before the update keep working (tested by updating a local database in place). `scripts/auth.test.mjs` runs in `npm test`, with `convex-test`.
 - 2026-12-01 — Sentry turned on: six projects in `faisal-islam` with IP storage off, the browser and API DSNs in Vercel Production, the app DSNs in `CrashReports`, and Convex's Sentry integration on production.
 - 2026-12-01 — Sentry error reporting wired into the browser, the API and the three native apps, off until DSNs are set; CSP allows Sentry's ingest hosts; the privacy policy names Sentry.
 - 2026-12-03 — Release 1.17.11 (big update): the rebuilt iPhone and iPad app. Shipped: the desk, the notarised Mac app and feed, the iPhone/iPad build to App Store Connect (202612031400); the extension zip built for the owner to upload; Android not sent to Play.
