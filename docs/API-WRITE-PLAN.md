@@ -53,7 +53,7 @@ Making a key gains a switch, off by default: "Let it create clients and invoices
 - Amounts come in as whole numbers in the currency's smallest unit. Anything else gets 400. The server adds up the lines and works out the tax itself.
 - Every `POST` needs an `Idempotency-Key`. The same key and body within 24 hours gives the first answer again. The same key with another body gets 409.
 - `reference` is optional on customers and invoices, for example `crossway:<id>`. It is unique within the space, never expires and comes back on every read. A second `POST` with the same one gets 409 with the id of the first, so a retry the next day can't make a second invoice. References are kept in a table of their own, because a field on the invoice would be dropped by a phone's save.
-- `GET /api/v1/me` gains `"can": ["read"]` or `["read", "write"]`.
+- `GET /api/v1/me` gains `"can": ["read"]` or `["read", "write"]`, and `tax_percent`, the space's own rate.
 - Every invoice, in the list and on its own, gains `rev` and `reference`.
 - `sent` only records that it was sent. Nothing is emailed until part 3.
 - The API never deletes anything and never touches time entries or projects.

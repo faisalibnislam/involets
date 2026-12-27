@@ -17,6 +17,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { sha256 } from "./lib/access";
 import { spaceOfKey, spendKey } from "./lib/keys";
+import { businessOf } from "./recurring";
 import type { KeySpace } from "./lib/keys";
 import { HOUR_MS } from "./lib/limits";
 import { findInvoice, revOf, spaceKey } from "./lib/invoiceSave";
@@ -24,7 +25,7 @@ import { toMinor } from "./lib/money";
 
 const PAGE = 100;
 
-type Opened = null | "busy" | { keyId: Id<"apiKeys">; me: { id: string; name: string; kind: "personal" | "company"; can: string[] } };
+type Opened = null | "busy" | { keyId: Id<"apiKeys">; me: { id: string; name: string; kind: "personal" | "company"; can: string[]; tax_percent: number } };
 
 /* The key, if it still opens anything, counted against its hour. */
 export const open = internalMutation({
@@ -34,7 +35,9 @@ export const open = internalMutation({
     const space = key && (await spaceOfKey(ctx, key));
     if (!key || !space) return null;
     if (!(await spendKey(ctx, key))) return "busy";
-    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal", can: key.write ? ["read", "write"] : ["read"] } };
+    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal", can: key.write ? ["read", "write"] : ["read"],
+      /* the only rate an invoice made here may carry (publicWrite.ts) */
+      tax_percent: Number((await businessOf(ctx, space))?.taxRate) || 0 } };
   },
 });
 

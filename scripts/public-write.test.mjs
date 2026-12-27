@@ -85,6 +85,7 @@ test('tax only at the rate that will be printed', async () => {
     userId: mira.userId, name: 'M', ownerName: '', occupation: '', contactName: '', contactTitle: '', address: '', email: '', phone: '', accent: '', currency: '$',
     taxLabel: 'VAT', taxRate: 20, payment: '', footer: '', timeZone: '', invoicePrefix: 'M-', invoiceNext: 41, paymentTerms: '14 days', updatedAt: 1,
   }));
+  assert.equal((await call('GET', 'me')).body.tax_percent, 20);
   const r = await call('POST', 'invoices', spec({ tax_percent: 20, lines: [{ label: 'Logo', amount: 120000 }, { label: 'Design', rate: 8500, minutes: 80 }], expected_total: 157600 }));
   assert.deepEqual([r.status, r.body.id, r.body.total], [201, 'M-0041', 157600]);
   assert.equal((await call('POST', 'invoices', spec())).body.total, 120000);

@@ -83,8 +83,8 @@ test('personal and company spaces never mix, nor do two people', async () => {
   assert.deepEqual(await ids(own), ['MINE:Halden Bakery']);
   assert.deepEqual(await ids(co), ['TEAM:Company client']);
   assert.deepEqual(await ids(his), ['SAM:null']);
-  assert.deepEqual((await get(t, 'me', own)).body, { id: mira.userId, name: 'Mira', kind: 'personal', can: ['read'] });
-  assert.deepEqual((await get(t, 'me', co)).body, { id: team, name: 'Airly Studio', kind: 'company', can: ['read'] });
+  assert.deepEqual((await get(t, 'me', own)).body, { id: mira.userId, name: 'Mira', kind: 'personal', can: ['read'], tax_percent: 0 });
+  assert.deepEqual((await get(t, 'me', co)).body, { id: team, name: 'Airly Studio', kind: 'company', can: ['read'], tax_percent: 0 });
   await refuses(sam.as.mutation(api.apiKeys.create, { name: 'x', team }), 'forbidden');
   await refuses(sam.as.query(api.apiKeys.list, { team }), 'forbidden');
   for (const k of [...await mira.as.query(api.apiKeys.list, {}), ...await mira.as.query(api.apiKeys.list, { team })]) {
