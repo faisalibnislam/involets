@@ -37,10 +37,12 @@ test('one invoice, exactly', async () => {
   const { status, body, headers } = await get(t, 'invoices', key);
   assert.equal(status, 200);
   assert.equal(headers.get('cache-control'), 'no-store');
+  const { rev } = body.data[0];
+  assert.ok(Number.isInteger(rev));
   assert.deepEqual(body, { data: [{
     id: 'INV-0042', status: 'sent', currency: 'USD', total: 840000, issued: '2026-12-01', due: '2026-12-15',
     sent_at: 1796083200000, paid_at: null, project: 'Website',
-    customer: { id: 'c12', name: 'Halden Bakery', email: 'jonas@halden.example' },
+    customer: { id: 'c12', name: 'Halden Bakery', email: 'jonas@halden.example' }, rev, reference: null,
   }], next_cursor: null });
   assert.ok(!JSON.stringify(body).includes('SECRET'));
 });
@@ -56,7 +58,7 @@ test('statuses, missing details and unusual totals', async () => {
   const { body } = await get(t, 'invoices', key);
   const by = Object.fromEntries(body.data.map((i) => [i.id, i]));
   assert.deepEqual(body.data.map((i) => i.status), ['sent', 'draft', 'paid', 'void', 'sent', 'sent']);
-  assert.deepEqual(by.B, { id: 'B', status: 'draft', currency: 'USD', total: 840000, issued: null, due: null, sent_at: null, paid_at: null, project: null, customer: null });
+  assert.deepEqual(by.B, { id: 'B', status: 'draft', currency: 'USD', total: 840000, issued: null, due: null, sent_at: null, paid_at: null, project: null, customer: null, rev: by.B.rev, reference: null });
   assert.equal(by.C.paid_at, 5);
   assert.deepEqual(by.A.customer, { id: 'c12', name: null, email: null });
   assert.equal(by.E.total, 11333);
@@ -81,8 +83,8 @@ test('personal and company spaces never mix, nor do two people', async () => {
   assert.deepEqual(await ids(own), ['MINE:Halden Bakery']);
   assert.deepEqual(await ids(co), ['TEAM:Company client']);
   assert.deepEqual(await ids(his), ['SAM:null']);
-  assert.deepEqual((await get(t, 'me', own)).body, { id: mira.userId, name: 'Mira', kind: 'personal' });
-  assert.deepEqual((await get(t, 'me', co)).body, { id: team, name: 'Airly Studio', kind: 'company' });
+  assert.deepEqual((await get(t, 'me', own)).body, { id: mira.userId, name: 'Mira', kind: 'personal', can: ['read'] });
+  assert.deepEqual((await get(t, 'me', co)).body, { id: team, name: 'Airly Studio', kind: 'company', can: ['read'] });
   await refuses(sam.as.mutation(api.apiKeys.create, { name: 'x', team }), 'forbidden');
   await refuses(sam.as.query(api.apiKeys.list, { team }), 'forbidden');
   for (const k of [...await mira.as.query(api.apiKeys.list, {}), ...await mira.as.query(api.apiKeys.list, { team })]) {

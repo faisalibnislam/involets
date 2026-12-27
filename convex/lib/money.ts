@@ -50,3 +50,13 @@ export function toMinor(amount: number, code: string): Minor {
   if (value >= 1e15) return tooLarge;
   return { value: sign && value ? -value : value };
 }
+
+/* Back to the decimal the desk stores. */
+export const fromMinor = (n: number, decimals: number) => Number((n / 10 ** decimals).toFixed(decimals));
+
+/* n x part / of, to the nearest whole, a half up: exact for any size, which
+   the same sum in floating point is not. None is ever negative. */
+export function share(n: number, part: number, of: number): number {
+  const top = BigInt(n) * BigInt(part), by = BigInt(of);
+  return Number((top * 2n + by) / (by * 2n));
+}

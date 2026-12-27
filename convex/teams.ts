@@ -25,6 +25,7 @@ import { queueMail } from "./mail";
 import { spend, LIMITS } from "./lib/limits";
 import { picture } from "./lib/uploads";
 import { dropKeysOf, dropKeysIn } from "./lib/keys";
+import { moveRef, nextRev, spaceKey } from "./lib/invoiceSave";
 
 export const TEAM_MAX = 30;
 /* How many teams one person may own (October 2026: several, under one Team
@@ -390,6 +391,12 @@ export const purgeCompany = internalMutation({
         left -= 1;
       }
     }
+    if (left > 0) {
+      for (const r of await ctx.db.query("apiRefs").withIndex("by_ref", (q) => q.eq("space", String(teamId))).take(left)) {
+        await ctx.db.delete(r._id);
+        left -= 1;
+      }
+    }
     if (left <= 0) await ctx.scheduler.runAfter(0, internal.teams.purgeCompany, { team: teamId, by });
   },
 });
@@ -496,9 +503,12 @@ export const moveProject = mutation({
       await ctx.db.patch(e._id, { id, projectId, teamId: to ?? undefined, userId: owned(e) });
     }
     const usedInvoices = await taken("invoices");
+    const spaces = [src, dst].map((s) => spaceKey({ userId: s.userId, ...(s.team ? { teamId: s.team } : {}) }));
     for (const i of invoices) {
+      const id = free(usedInvoices, i.id);
+      await moveRef(ctx, spaces[0], i.id, spaces[1], id);
       await ctx.db.patch(i._id, {
-        id: free(usedInvoices, i.id), projectId, clientId, teamId: to ?? undefined, userId: owned(i),
+        id, rev: nextRev(i), projectId, clientId, teamId: to ?? undefined, userId: owned(i),
         entryIds: (i.entryIds || []).map((x) => renamed[x] || x),
       });
     }

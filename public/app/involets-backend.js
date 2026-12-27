@@ -686,6 +686,10 @@ window.IVDB = window.IVDB || {};
   ];
   var shadow = {};
   var shadowBusiness = null;
+  /* The version of each invoice this desk holds, or null while the server
+     does not say (desk:load's `revs`): sent back with a save, so an older
+     copy here never replaces a newer invoice (convex/lib/invoiceSave.ts). */
+  var seen = null;
   /* the person's name and occupation, as the personal space last held them */
   var personWho = {};
   /* WHICH SPACE the desk shows: '' for the person's own, or a team's id.
@@ -713,6 +717,7 @@ window.IVDB = window.IVDB || {};
     latest = null;
     shadow = {};
     shadowBusiness = null;
+    seen = null;
     hydrated = false;
     window.IVDB.hydrated = false;
   }
@@ -816,6 +821,11 @@ window.IVDB = window.IVDB || {};
         shadow[t.key][mine.id] = JSON.stringify(mine);
       });
     });
+    seen = null;
+    if (Array.isArray(data.revs)) {
+      seen = new Map();
+      data.revs.forEach(function (r) { seen.set(r.id, r.rev); });
+    }
     shadowBusiness = data.business ? JSON.stringify(toBusiness(fromBusiness(data.business))) : null;
 
     /* The seed also ships week, activity and revenue — sample rows naming
@@ -909,7 +919,14 @@ window.IVDB = window.IVDB || {};
       var bizChanged = !!biz && bizJson !== shadowBusiness;
 
       if (any || bizChanged) {
-        await client.mutation('desk:save', clean({ upsert: up, remove: rm, business: bizChanged ? biz : null, team: space || null }));
+        /* Only once the server has given versions: one from before them
+           would refuse the whole save for a field it doesn't know. */
+        var from = seen && up.invoices ? up.invoices.filter(function (r) { return seen.has(r.id); }).map(function (r) { return { id: r.id, rev: seen.get(r.id) }; }) : null;
+        var done = await client.mutation('desk:save', clean({ upsert: up, remove: rm, business: bizChanged ? biz : null, team: space || null, seen: from }));
+        if (seen && done && done.revs) done.revs.forEach(function (r) { seen.set(r.id, r.rev); });
+        if (done && ((done.kept && done.kept.length) || (done.moved && done.moved.length))) {
+          try { window.dispatchEvent(new CustomEvent('involets:invoices-changed', { detail: { kept: done.kept || [], moved: done.moved || [] } })); } catch (e) { /* old browser */ }
+        }
         /* Until the live query's answer lands, what was sent is what the
            server holds. */
         Object.keys(sent).forEach(function (k) { Object.assign(shadow[k] = shadow[k] || {}, sent[k]); });
@@ -2024,7 +2041,7 @@ window.IVDB = window.IVDB || {};
       if (!client || !session) return function () {};
       return client.onUpdate('apiKeys:list', inSpace({}), fn, failed);
     },
-    create: function (name) { return call('mutation', 'apiKeys:create', inSpace({ name: name }), 'We could not make the key.'); },
+    create: function (name, write) { return call('mutation', 'apiKeys:create', inSpace(write ? { name: name, write: true } : { name: name }), 'We could not make the key.'); },
     remove: function (id) { return call('mutation', 'apiKeys:remove', { key: id }, 'We could not remove the key.'); },
   };
 
