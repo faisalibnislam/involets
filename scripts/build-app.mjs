@@ -54,7 +54,7 @@ export const VENDOR = {
    Each name carries the version the pages ask for; the installed package must
    be that version, or the build fails rather than serving a different one. */
 export const LIBS = {
-  'convex-1.46.0.browser.bundle.js': ['convex', 'dist/browser.bundle.js'],
+  'convex-1.52.0.browser.bundle.js': ['convex', 'dist/browser.bundle.js'],
   'qrcode-generator-1.4.4.js': ['qrcode-generator', 'qrcode.js'],
   'pdf-lib-1.17.1.min.js': ['pdf-lib', 'dist/pdf-lib.min.js'],
   'fontkit-1.1.1.umd.min.js': ['@pdf-lib/fontkit', 'dist/fontkit.umd.min.js'],
