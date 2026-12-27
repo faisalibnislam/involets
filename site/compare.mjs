@@ -75,7 +75,7 @@ const PRODUCTS = {
     ahead: [
       ['Sending and getting paid', 'Harvest emails an invoice to your client and can take the payment by card through Stripe. Involets makes the PDF; you send it from your own email and mark it paid when the money arrives.'],
       ['Android and Windows', 'Harvest has apps for Android and Windows as well as iPhone. Involets runs in the browser, on iPhone and iPad, in Chrome’s toolbar and in the Mac menu bar, but has no Android or Windows app yet.'],
-      ['Integrations and expenses', 'Harvest connects to Asana, Slack, QuickBooks, Xero and others, and puts expenses on invoices. Involets has no integrations and keeps expenses in a separate app that doesn’t bill them.'],
+      ['Integrations and expenses', 'Harvest connects to Asana, Slack, QuickBooks, Xero and others, and puts expenses on invoices. Involets has no ready-made integrations and keeps expenses in a separate app that doesn’t bill them.'],
     ],
     different: [
       ['One price, not one per person', `Ten people pay Harvest $90 a month; on Involets they pay $${T.month}. Adding a freelancer for a busy month costs nothing, and the people you invite join free.`],
@@ -354,7 +354,7 @@ const PRODUCTS = {
     ],
     ahead: [
       ['Sending and getting paid', 'Zoho Invoice emails invoices, sends reminders, takes online payments and gives clients a portal. Involets makes the PDF and leaves sending and payment to you.'],
-      ['The Zoho suite', 'Zoho Invoice connects to Zoho’s CRM, books and other apps. Involets has no integrations.'],
+      ['The Zoho suite', 'Zoho Invoice connects to Zoho’s CRM, books and other apps. Involets has no ready-made integrations.'],
     ],
     different: [
       ['Time tracking you can reach from anywhere', 'The Involets timer runs on the desk, on iPhone and iPad, in Chrome’s toolbar and in the Mac menu bar, and reports show your effective hourly rate.'],
@@ -543,7 +543,7 @@ function hubPage() {
     { q: 'What is the best free invoicing app for freelancers?', a: `<p>It depends on how you bill. If you bill your time, Involets is free with a timer, timesheets and invoices made from tracked hours, with no limit on clients or invoices. Wave and Zoho Invoice are free too and add online payments, without putting time tracking first. Invoice Ninja is free for up to 5 clients.</p>` },
     { q: 'Which invoicing apps include time tracking?', a: '<p>Involets, Harvest, FreshBooks, Invoice Ninja, Zoho Invoice and Bonsai track time and invoice it. Toggl Track and Clockify track time and keep invoicing for paid plans. Wave invoices without tracking time.</p>' },
     { q: 'Which is cheapest for a small company?', a: `<p>Involets. It’s $${T.month} a month for a company of up to ${T.max} people, not a price per person. Most of the others charge for each person, so ten people pay about $70 to $250 a month.</p>` },
-    { q: 'What does Involets not do?', a: '<p>It doesn’t email invoices or take payments, doesn’t do accounting, and has no integrations or Android app yet. You download the PDF, send it yourself, and your client pays you directly.</p>' },
+    { q: 'What does Involets not do?', a: '<p>It doesn’t email invoices or take payments, doesn’t do accounting, and has no ready-made integrations or Android app yet. You download the PDF, send it yourself, and your client pays you directly.</p>' },
   ];
   const yesno = (v) => (v === true ? yes() : v === false ? no() : `<span class="cmp-text">${esc(v)}</span>`);
   const body = `
