@@ -1,6 +1,6 @@
 # Plan: creating customers and invoices by API, with signed events
 
-Status: a plan, waiting for the owner's yes. Nothing here is built. Crossway reviewed it on 27 December 2026, and its points are included. It continues the read-only API (`convex/publicApi.ts`).
+Status: steps 1 and 2 are built on local branch `crossway-write`, not released. Events (step 3) are not built. Crossway reviewed the plan on 27 December 2026. As built, two things differ from the text below: when both sides took the same number and the API's invoice has left draft, the desk's invoice takes the next number and the person is told, rather than asked; and `tax_percent` must be the space's own rate, because that is the rate printed on the invoice (422 otherwise).
 
 ## What an open desk does today
 
