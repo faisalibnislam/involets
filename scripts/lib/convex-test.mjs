@@ -21,7 +21,7 @@ export async function loadConvex() {
           import { convexTest } from 'convex-test';
           import schema from './convex/schema';
           export { api, internal } from './convex/_generated/api';
-          export * as money from './convex/lib/money';
+          ${files.includes('lib/money.ts') ? "export * as money from './convex/lib/money';" : ''}
           const modules = {${files.map((f) => `${JSON.stringify('../convex/' + f)}: () => import(${JSON.stringify('./convex/' + f)})`).join(',')}};
           export const start = () => convexTest(schema, modules);`,
       },

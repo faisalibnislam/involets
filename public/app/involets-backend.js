@@ -33,7 +33,7 @@ window.IVDB = window.IVDB || {};
   if (window.IVDB.__loaded) return;
   window.IVDB.__loaded = true;
 
-  var CDN = '/app/vendor/convex-1.46.0.browser.bundle.js';
+  var CDN = '/app/vendor/convex-1.52.0.browser.bundle.js';
   var DATA_KEY = 'involet.data.v4';
   /* The sign-in: Convex Auth's access and refresh tokens. Versioned like
      every other key (CLAUDE.md). */
