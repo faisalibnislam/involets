@@ -1,8 +1,9 @@
 /* Signing in (convex/auth.ts) against the sign-in library's December 2026
    advisories: guessing a password through sign-up, and spending one person's
-   code on another. In memory, with made-up accounts and keys. */
+   code on another; and two-factor on top of it. In memory, with made-up accounts and keys. */
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { generateKeyPair, exportPKCS8, exportJWK } from 'jose';
 import { loadConvex } from './lib/convex-test.mjs';
 
@@ -62,4 +63,48 @@ test('a reset code opens only the account it was sent for, once', async () => {
   assert.equal(await reset('mira@made-up.example'), false);
   assert.equal(await signIn(t, { email: 'mira@made-up.example', password: 'made-up-pass-2', flow: 'signIn' }), true);
   assert.equal(await signIn(t, { email: 'sam@made-up.example', password: PW, flow: 'signIn' }), true);
+});
+
+/* A code as an authenticator app makes it (RFC 6238), worked out here rather
+   than with the server's own convex/lib/totp.ts. */
+function totp(secret, step) {
+  const bits = [...secret].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const at = Buffer.alloc(8); at.writeBigUInt64BE(BigInt(step));
+  const h = createHmac('sha1', key).update(at).digest();
+  return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+const step = () => Math.floor(Date.now() / 30000);
+/* the same sign-in, as the person whose token it is */
+async function session(t, params) {
+  const r = await t.action(api.auth.signIn, { provider: 'password', params });
+  return t.withIdentity({ subject: JSON.parse(Buffer.from(r.tokens.token.split('.')[1], 'base64url')).sub });
+}
+const refused = (p, code) => assert.rejects(p, (e) => (typeof e.data === 'string' ? JSON.parse(e.data) : e.data).code === code);
+
+test('two-factor still stands between a password and the desk', async () => {
+  const t = start();
+  const email = 'mira@made-up.example';
+  await join(t, email);
+  const desk = await session(t, { email, password: PW, flow: 'signIn' });
+  const other = await session(t, { email, password: PW, flow: 'signIn' });
+  const { factorId, secret } = await desk.mutation(api.twofa.enroll, {});
+  await assert.rejects(desk.mutation(api.twofa.confirm, { factorId, code: '000000' }));
+  const { codes: recovery } = await desk.mutation(api.twofa.confirm, { factorId, code: totp(secret, step()) });
+  await desk.query(api.desk.load, {});
+  await refused(other.query(api.desk.load, {}), 'signed-out');
+
+  const later = await session(t, { email, password: PW, flow: 'signIn' });
+  await refused(later.query(api.desk.load, {}), 'needs2fa');
+  assert.equal((await later.mutation(api.twofa.verify, { code: '000000' })).ok, false);
+  await refused(later.query(api.desk.load, {}), 'needs2fa');
+  assert.equal((await later.mutation(api.twofa.verify, { code: totp(secret, step() + 1) })).ok, true);
+  await later.query(api.desk.load, {});
+
+  /* a reset password is no way round it */
+  await signIn(t, { email, flow: 'reset' });
+  const reset = await session(t, { email, code: codes['reset ' + email], newPassword: 'made-up-pass-2', flow: 'reset-verification' });
+  await refused(reset.query(api.desk.load, {}), 'needs2fa');
+  await reset.mutation(api.twofa.recover, { code: recovery[0] });
+  await reset.query(api.desk.load, {});
 });
