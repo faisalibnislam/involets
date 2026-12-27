@@ -1,5 +1,6 @@
-/* GET /api/v1/me and GET /api/v1/invoices: what another app may read with a
- * key from Settings -> Connections (convex/apiKeys.ts). Reading only.
+/* The public API: what another app may read with a key from Settings ->
+ * Connections (convex/apiKeys.ts), and the way in for what it may make
+ * (convex/publicWrite.ts).
  *
  * www.involets.com/api/v1/* is passed here by vercel.json, and by
  * scripts/dev-server.mjs on this Mac.
@@ -8,23 +9,23 @@
  * row: its lines, notes, bank details and time entries stay in Involets, and
  * so does any field added to the table later.
  */
-import { v, ConvexError } from "convex/values";
-import type { PublicHttpAction } from "convex/server";
+import { v } from "convex/values";
+import type { FunctionReference, PublicHttpAction } from "convex/server";
 import { httpAction, internalMutation, internalQuery } from "./_generated/server";
 import type { ActionCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { sha256 } from "./lib/access";
-import { spaceOfKey } from "./lib/keys";
+import { spaceOfKey, spendKey } from "./lib/keys";
+import { businessOf } from "./recurring";
 import type { KeySpace } from "./lib/keys";
-import { spend, HOUR_MS } from "./lib/limits";
+import { HOUR_MS } from "./lib/limits";
+import { findInvoice, revOf, spaceKey } from "./lib/invoiceSave";
 import { toMinor } from "./lib/money";
 
 const PAGE = 100;
-const PER_HOUR = 600;
-const MINUTE = 60000;
 
-type Opened = null | "busy" | { keyId: Id<"apiKeys">; me: { id: string; name: string; kind: "personal" | "company" } };
+type Opened = null | "busy" | { keyId: Id<"apiKeys">; me: { id: string; name: string; kind: "personal" | "company"; can: string[]; tax_percent: number } };
 
 /* The key, if it still opens anything, counted against its hour. */
 export const open = internalMutation({
@@ -33,15 +34,10 @@ export const open = internalMutation({
     const key = await ctx.db.query("apiKeys").withIndex("by_hash", (q) => q.eq("hash", hash)).first();
     const space = key && (await spaceOfKey(ctx, key));
     if (!key || !space) return null;
-    try {
-      await spend(ctx, `api:${key._id}`, PER_HOUR);
-    } catch (e) {
-      if (e instanceof ConvexError && (e.data as { code?: string }).code === "rate") return "busy";
-      throw e;
-    }
-    const now = Date.now();
-    if (!key.lastUsedAt || now - key.lastUsedAt > MINUTE) await ctx.db.patch(key._id, { lastUsedAt: now });
-    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal" } };
+    if (!(await spendKey(ctx, key))) return "busy";
+    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal", can: key.write ? ["read", "write"] : ["read"],
+      /* the only rate an invoice made here may carry (publicWrite.ts) */
+      tax_percent: Number((await businessOf(ctx, space))?.taxRate) || 0 } };
   },
 });
 
@@ -57,7 +53,20 @@ async function customerOf(ctx: QueryCtx, space: KeySpace, id: string) {
   return { id, name: row?.name || null, email: row?.email || null };
 }
 
-type Page = { data: ReturnType<typeof invoiceOut>[]; next_cursor: string | null };
+async function refOf(ctx: QueryCtx, space: KeySpace, table: "clients" | "invoices", id: string) {
+  const r = await ctx.db.query("apiRefs").withIndex("by_row", (q) => q.eq("space", spaceKey(space)).eq("table", table).eq("rowId", id)).first();
+  return r?.reference ?? null;
+}
+
+export async function customerOut(ctx: QueryCtx, space: KeySpace, c: Doc<"clients">) {
+  return { id: c.id, name: c.name, email: c.email || null, archived: !!c.archived, reference: await refOf(ctx, space, "clients", c.id) };
+}
+
+export async function invoiceFull(ctx: QueryCtx, space: KeySpace, i: Doc<"invoices">) {
+  return { ...invoiceOut(i, i.clientId ? await customerOf(ctx, space, i.clientId) : null), reference: await refOf(ctx, space, "invoices", i.id) };
+}
+
+type Page = { data: Record<string, unknown>[]; next_cursor: string | null };
 
 function invoiceOut(i: Doc<"invoices">, customer: Awaited<ReturnType<typeof customerOf>> | null) {
   const total = toMinor(i.total, i.currency);
@@ -74,6 +83,8 @@ function invoiceOut(i: Doc<"invoices">, customer: Awaited<ReturnType<typeof cust
     paid_at: i.paidAt ?? null,
     project: i.project || null,
     customer,
+    /* goes up with every change */
+    rev: revOf(i),
   };
 }
 
@@ -94,9 +105,34 @@ export const invoices = internalQuery({
     const data = [];
     for (const i of page.page) {
       if (i.clientId && !customers.has(i.clientId)) customers.set(i.clientId, await customerOf(ctx, space, i.clientId));
-      data.push(invoiceOut(i, i.clientId ? customers.get(i.clientId)! : null));
+      data.push({ ...invoiceOut(i, i.clientId ? customers.get(i.clientId)! : null), reference: await refOf(ctx, space, "invoices", i.id) });
     }
     return { data, next_cursor: page.isDone ? null : page.continueCursor };
+  },
+});
+
+export const customers = internalQuery({
+  args: { keyId: v.id("apiKeys"), cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { keyId, cursor }): Promise<Page | null> => {
+    const key = await ctx.db.get(keyId);
+    const space = key && (await spaceOfKey(ctx, key));
+    if (!space) return null;
+    const rows = space.teamId
+      ? ctx.db.query("clients").withIndex("by_team", (q) => q.eq("teamId", space.teamId))
+      : ctx.db.query("clients").withIndex("by_user_team", (q) => q.eq("userId", space.userId).eq("teamId", undefined));
+    const page = await rows.paginate({ cursor, numItems: PAGE });
+    return { data: await Promise.all(page.page.map((c) => customerOut(ctx, space, c))), next_cursor: page.isDone ? null : page.continueCursor };
+  },
+});
+
+export const invoice = internalQuery({
+  args: { keyId: v.id("apiKeys"), id: v.string() },
+  handler: async (ctx, { keyId, id }): Promise<Record<string, unknown> | "none" | null> => {
+    const key = await ctx.db.get(keyId);
+    const space = key && (await spaceOfKey(ctx, key));
+    if (!space) return null;
+    const i = await findInvoice(ctx, space, id);
+    return i ? invoiceFull(ctx, space, i) : "none";
   },
 });
 
@@ -105,34 +141,71 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
 
 const refused = () => json(401, { message: "This key doesn't work. Make a new one in Involets, under Settings, Connections." }, { "www-authenticate": "Bearer" });
 
+const busy = () => json(429, { message: "Too many requests this hour. Try again later." },
+  { "retry-after": String(Math.ceil((HOUR_MS - (Date.now() % HOUR_MS)) / 1000)) });
+const TOKEN = /^Bearer\s+(ivk_[\w-]{20,100})$/i;
+
 const withKey = (answer: (ctx: ActionCtx, req: Request, key: Exclude<Opened, null | "busy">) => Promise<Response>): PublicHttpAction =>
   httpAction(async (ctx, req) => {
-    const token = /^Bearer\s+(ivk_[\w-]{20,100})$/i.exec((req.headers.get("authorization") ?? "").trim())?.[1];
+    const token = TOKEN.exec((req.headers.get("authorization") ?? "").trim())?.[1];
     if (!token) return refused();
     const key: Opened = await ctx.runMutation(internal.publicApi.open, { hash: await sha256(token) });
     if (!key) return refused();
-    if (key === "busy") {
-      const wait = Math.ceil((HOUR_MS - (Date.now() % HOUR_MS)) / 1000);
-      return json(429, { message: "Too many requests this hour. Try again later." }, { "retry-after": String(wait) });
-    }
+    if (key === "busy") return busy();
     return answer(ctx, req, key);
   });
 
 export const getMe = withKey(async (_ctx, _req, key) => json(200, key.me));
 
-export const getInvoices = withKey(async (ctx, req, key) => {
+type List = FunctionReference<"query", "internal", { keyId: Id<"apiKeys">; cursor: string | null }, Page | null>;
+const paged = (list: List, name: string): PublicHttpAction => withKey(async (ctx, req, key) => {
   const cursor = new URL(req.url).searchParams.get("cursor") || null;
   let page: Page | null;
   try {
-    page = await ctx.runQuery(internal.publicApi.invoices, { keyId: key.keyId, cursor });
+    page = await ctx.runQuery(list, { keyId: key.keyId, cursor });
   } catch (e) {
     /* A cursor we did not give, or one from before a deploy, throws inside
        paginate with nothing to tell it by. Without a cursor it is ours. */
     if (!cursor) throw e;
-    console.warn("api/v1/invoices with a cursor: " + String((e as Error).message || e));
+    console.warn(`api/v1/${name} with a cursor: ` + String((e as Error).message || e));
     return json(400, { message: "That cursor doesn't work. Start again from the first page." });
   }
   return page ? json(200, page) : refused();
 });
+export const getInvoices = paged(internal.publicApi.invoices, "invoices");
+export const getCustomers = paged(internal.publicApi.customers, "customers");
+
+/* /api/v1/invoices/{id} and /api/v1/invoices/{id}/status. A number can hold
+   any character, so it is read from the address as it was escaped. */
+function numberIn(req: Request, tail = ""): string | null {
+  const m = /^\/api\/v1\/invoices\/([^/]+)(\/status)?$/.exec(new URL(req.url).pathname);
+  if (!m || (m[2] ?? "") !== tail) return null;
+  try { return decodeURIComponent(m[1]); } catch { return null; }
+}
+
+export const getInvoice = withKey(async (ctx, req, key) => {
+  const id = numberIn(req);
+  const i = id === null ? "none" : await ctx.runQuery(internal.publicApi.invoice, { keyId: key.keyId, id });
+  return i === null ? refused() : i === "none" ? json(404, { message: "There is no invoice with that number." }) : json(200, i);
+});
+
+const BODY_MAX = 200000;
+const making = (what: "customer" | "invoice" | "status"): PublicHttpAction => httpAction(async (ctx, req) => {
+  const token = TOKEN.exec((req.headers.get("authorization") ?? "").trim())?.[1];
+  if (!token) return refused();
+  const id = what === "status" ? numberIn(req, "/status") : undefined;
+  if (id === null) return json(404, { message: "There is nothing at this address." });
+  const idem = (req.headers.get("idempotency-key") ?? "").trim();
+  if (!idem || idem.length > 200) return json(400, { message: "Send an Idempotency-Key header of up to 200 characters, a new one for each thing you make." });
+  const body = await req.text();
+  if (body.length > BODY_MAX) return json(413, { message: "That is too much for one request." });
+  const r: { status: number; body: string } | null | "busy" = await ctx.runMutation(internal.publicWrite.post, {
+    hash: await sha256(token), idem, bodyHash: await sha256([what, id ?? "", body].join("\n")), what, ...(id !== undefined ? { id } : {}), body,
+  });
+  return r === null ? refused() : r === "busy" ? busy() : json(r.status, JSON.parse(r.body));
+});
+export const postCustomer = making("customer");
+export const postInvoice = making("invoice");
+export const postStatus = making("status");
 
 export const notFound = httpAction(async () => json(404, { message: "There is nothing at this address." }));

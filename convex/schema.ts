@@ -154,6 +154,7 @@ export default defineSchema({
     teamId: v.optional(v.id("teams")),
   })
     .index("by_user", ["userId"])
+    .index("by_user_team", ["userId", "teamId"])
     .index("by_user_id", ["userId", "id"])
     .index("by_team", ["teamId"])
     .index("by_team_id", ["teamId", "id"]),
@@ -250,6 +251,10 @@ export default defineSchema({
        invoice is made or while it is a draft (October 2026), so a sent
        invoice never changes under the client. */
     contact: v.optional(v.object({ id: v.string(), name: v.string(), title: v.string(), email: v.string(), phone: v.string() })),
+    /* The version, and what the public API made or changed: the server's
+       own, never sent by a desk (convex/lib/invoiceSave.ts). */
+    rev: v.optional(v.number()),
+    api: v.optional(v.object({ mark: v.optional(v.string()), status: v.optional(v.union(v.literal("sent"), v.literal("paid"), v.literal("void"))) })),
     createdAt: v.number(),
     /* In a team's space: the team. userId is then who wrote the row. */
     teamId: v.optional(v.id("teams")),
@@ -314,8 +319,9 @@ export default defineSchema({
     removedAt: v.number(),
     by: v.id("users"),
     /* "replaced": the version before an overwrite, not a removal
-       (convex/lib/graveyard.ts) */
-    kind: v.optional(v.literal("replaced")),
+       (convex/lib/graveyard.ts). "refused": an older copy of an invoice that
+       was not applied (convex/lib/invoiceSave.ts) */
+    kind: v.optional(v.union(v.literal("replaced"), v.literal("refused"))),
   })
     .index("by_removed", ["removedAt"])
     .index("by_user", ["userId"])
@@ -615,12 +621,40 @@ export default defineSchema({
     name: v.string(),
     hash: v.string(),
     ending: v.string(),
+    /* may also make clients and invoices; absent on a key that only reads */
+    write: v.optional(v.boolean()),
     createdAt: v.number(),
     lastUsedAt: v.optional(v.number()),
   })
     .index("by_hash", ["hash"])
     .index("by_user", ["userId"])
     .index("by_team", ["teamId"]),
+
+  /* Another app's own name for a client or an invoice it made, one per
+     space, for good: how it avoids making the same one twice. Apart from the
+     row, because a phone's save would drop it. `space` is the company's id,
+     or the person's. */
+  apiRefs: defineTable({
+    space: v.string(),
+    table: v.union(v.literal("clients"), v.literal("invoices")),
+    reference: v.string(),
+    rowId: v.string(),
+    at: v.number(),
+  })
+    .index("by_ref", ["space", "table", "reference"])
+    .index("by_row", ["space", "table", "rowId"]),
+
+  /* The answer to a POST, kept a day by its Idempotency-Key. */
+  apiReplies: defineTable({
+    keyId: v.id("apiKeys"),
+    idem: v.string(),
+    hash: v.string(),
+    status: v.number(),
+    body: v.string(),
+    at: v.number(),
+  })
+    .index("by_key", ["keyId", "idem"])
+    .index("by_at", ["at"]),
 
   /* Sign in with Apple's refresh tokens (convex/apple.ts), kept only so the
      sign-in can be revoked with Apple when the account is deleted. */

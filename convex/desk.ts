@@ -32,6 +32,7 @@ import { schedulesFor } from "./recurring";
 import { contactOf } from "./lib/contact";
 import { picture } from "./lib/uploads";
 import { bury, keepBefore } from "./lib/graveyard";
+import { saveInvoice, revOf } from "./lib/invoiceSave";
 
 const clientRow = v.object({
   id: v.string(),
@@ -211,7 +212,10 @@ export const load = query({
       clients: clients.map(strip),
       projects: projects.map((p) => ({ ...strip(p), trackedMinutes: p.historyMinutes + (tracked[p.id] ?? 0) })),
       entries: entries.map((e) => (space ? { ...strip(e), by: String(e.userId) } : strip(e))),
-      invoices: invoices.map(strip),
+      invoices: invoices.map((i) => { const { rev: _r, api: _a, ...rest } = strip(i) as Record<string, unknown>; return rest; }),
+      /* each invoice's version, for `seen` in save. A list, because an
+         invoice number can hold characters a field name can't. */
+      revs: invoices.map((i) => ({ id: i.id, rev: revOf(i) })),
       trash: trash.map(strip),
       business: business ? strip(business) : null,
       team: space,
@@ -366,8 +370,11 @@ export const save = mutation({
     business: v.optional(businessRow),
     /* the team's space this save belongs to; absent for the caller's own */
     team: v.optional(v.id("teams")),
+    /* the version of each invoice this save started from (load's `revs`);
+       phones and older desks send none */
+    seen: v.optional(v.array(v.object({ id: v.string(), rev: v.number() }))),
   },
-  handler: async (ctx, { upsert: up, remove: rm, business, team: teamId }) => {
+  handler: async (ctx, { upsert: up, remove: rm, business, team: teamId, seen }) => {
     let scope: Scope;
     let role = "owner";
     if (teamId) {
@@ -385,8 +392,28 @@ export const save = mutation({
     /* refused whole, before anything is written, when the removals look
        like a store that emptied rather than a person deleting */
     await guard(ctx, scope, up as never, rm as never);
+    const known = seen ? new Map(seen.map((s) => [s.id, s.rev])) : null;
+    const revs: { id: string; rev: number }[] = [];
+    const kept: string[] = [];
+    let why = "";
+    const moved: { id: string; to: string }[] = [];
     for (const table of ["clients", "projects", "entries", "invoices", "trash"] as const) {
-      for (const row of up[table] ?? []) await upsert(ctx, table, scope, row as never);
+      for (const row of up[table] ?? []) {
+        if (table !== "invoices") { await upsert(ctx, table, scope, row as never); continue; }
+        const r = await saveInvoice(ctx, scope, row as never, known);
+        if (r.did === "kept") { kept.push(r.id); why = r.why; }
+        else if (r.did === "moved") moved.push({ id: r.id, to: r.to });
+        else revs.push({ id: r.id, rev: r.rev });
+      }
+    }
+    /* A phone shows a refusal's message and reads everything again, so when
+       this is all it sent, it is told. With other changes beside it those
+       are worth more than the message, and it reads again anyway. */
+    const alone = !known && kept.length === 1 && !business
+      && Object.values(up).every((r) => (r ?? []).length === 0 || r === up.invoices) && (up.invoices ?? []).length === 1
+      && Object.values(rm).every((r) => (r ?? []).length === 0);
+    if (alone) {
+      throw new ConvexError({ code: "changed-elsewhere", message: why });
     }
     for (const table of ["trash", "entries", "invoices", "projects", "clients"] as const) {
       for (const id of rm[table] ?? []) await remove(ctx, table, scope, id, scope.userId);
@@ -419,7 +446,7 @@ export const save = mutation({
       if (found) await ctx.db.replace(found._id, row);
       else await ctx.db.insert("businessSettings", row);
     }
-    return { at: Date.now() };
+    return { at: Date.now(), revs, kept, moved };
   },
 });
 

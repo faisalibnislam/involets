@@ -339,6 +339,8 @@ export const purge = internalMutation({
       if (left <= 0) break;
       await drop(await ctx.db.query("teamInvites").withIndex("by_team", (q) => q.eq("teamId", t._id)).take(left));
       if (left <= 0) break;
+      await drop(await ctx.db.query("apiRefs").withIndex("by_ref", (q) => q.eq("space", String(t._id))).take(left));
+      if (left <= 0) break;
       if (!(await ctx.db.query("entries").withIndex("by_team", (q) => q.eq("teamId", t._id)).first())) {
         await drop(await ctx.db.query("teamMembers").withIndex("by_team", (q) => q.eq("teamId", t._id)).collect());
         await ctx.db.delete(t._id); left -= 1;
@@ -360,6 +362,7 @@ export const purge = internalMutation({
     }
     /* recurring schedules, which are keyed by person and project */
     if (left > 0) await drop((await ctx.db.query("schedules").withIndex("by_user_project", (q) => q.eq("userId", userId)).take(left)).filter((s) => !s.teamId));
+    if (left > 0) await drop(await ctx.db.query("apiRefs").withIndex("by_ref", (q) => q.eq("space", String(userId))).take(left));
     if (left > 0) await drop(await ctx.db.query("countrySeen").withIndex("by_user_country", (q) => q.eq("userId", userId)).take(left));
     if (left > 0) await drop(await ctx.db.query("deviceTrust").withIndex("by_user_device", (q) => q.eq("userId", userId)).take(left));
     if (left > 0) await drop(await ctx.db.query("deviceCodes").filter((q) => q.eq(q.field("userId"), userId)).take(left));

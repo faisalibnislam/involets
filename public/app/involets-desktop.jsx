@@ -749,6 +749,24 @@ function Desk(props) {
     window.addEventListener('involets:desk-merged', onMerged);
     return () => window.removeEventListener('involets:desk-merged', onMerged);
   }, []);
+  /* A save that met a newer invoice, or a number already used
+     (convex/lib/invoiceSave.ts): say what happened to it. */
+  React.useEffect(() => {
+    const onInvoices = (ev) => {
+      const d = (ev && ev.detail) || {};
+      const m = (d.moved || [])[0];
+      const kept = d.kept || [];
+      if (m) {
+        setToast({ tone: 'warning', message: m.id + ' was already taken, so your invoice is now ' + m.to + '. If you\u2019ve sent it, send it again with the new number.' });
+      } else if (kept.length) {
+        setToast({ tone: 'warning', message: kept.length === 1
+          ? kept[0] + ' changed somewhere else, so we kept that version.'
+          : kept.length + ' invoices changed somewhere else, so we kept those versions.' });
+      }
+    };
+    window.addEventListener('involets:invoices-changed', onInvoices);
+    return () => window.removeEventListener('involets:invoices-changed', onInvoices);
+  }, []);
   const [sort, setSort] = React.useState((saved && saved.sort) || 'activity');
   const [widgetPos, setWidgetPos] = React.useState((saved && saved.widgetPos) || {});
   const [onTop, setOnTop] = React.useState((saved && saved.onTop) || {});

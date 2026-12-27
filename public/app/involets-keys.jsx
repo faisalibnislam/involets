@@ -1,13 +1,14 @@
 /* Involets — Settings → Connections — window.IVKEYS.
 
-   Keys that let another app read the space on screen: its name and its
-   invoices, nothing else, and never a change (convex/publicApi.ts). A key is
-   shown once, when it is made. In a company's space only its owner and
+   Keys that let another app read the space on screen: its name, clients and
+   invoices, nothing else (convex/publicApi.ts). With its switch on, off by
+   default, a key also makes clients and draft invoices and moves a status
+   forward (convex/publicWrite.ts). It is shown once, when it is made. In a company's space only its owner and
    admins see this list. */
 (function () {
 window.IVKEYS = window.IVKEYS || {};
 
-const { Card, Button, Input } = window.DaylineDesignSystem_8d2489;
+const { Card, Button, Input, Toggle } = window.DaylineDesignSystem_8d2489;
 
 const db = () => window.IVDB || {};
 const h2 = { fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', margin: '0 0 4px' };
@@ -53,6 +54,7 @@ function Connections({ company, canEdit, onToast }) {
   const [keys, setKeys] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
   const [name, setName] = React.useState('');
+  const [write, setWrite] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [made, setMade] = React.useState(null);
   const [asking, setAsking] = React.useState(null);
@@ -68,8 +70,8 @@ function Connections({ company, canEdit, onToast }) {
     const title = name.trim();
     if (!title || busy) return;
     setBusy(true);
-    db().keys.create(title).then(
-      (r) => { setBusy(false); setName(''); setMade({ id: r.id, key: r.key, name: title }); },
+    db().keys.create(title, write).then(
+      (r) => { setBusy(false); setName(''); setWrite(false); setMade({ id: r.id, key: r.key, name: title }); },
       (e) => { setBusy(false); wrong(e); },
     );
   };
@@ -89,7 +91,7 @@ function Connections({ company, canEdit, onToast }) {
   else {
     inside = (
       <React.Fragment>
-        <p style={body}>A key lets another app, such as Crossway, read the invoices in {space}, with each client's name and email. It can't change anything, and it can't see your time, notes or bank details.</p>
+        <p style={body}>A key lets another app, such as Crossway, read the invoices in {space}, with each client's name and email. It can't see your time, notes or bank details.</p>
         {made ? <NewKey made={made} onDone={() => setMade(null)} onToast={onToast} /> : (
           <div style={{ marginTop: 16 }}>
             <label htmlFor="key-name" style={{ ...strong, display: 'block', fontSize: 'var(--fs-body-sm)', marginBottom: 6 }}>Which app is it for?</label>
@@ -100,6 +102,10 @@ function Connections({ company, canEdit, onToast }) {
               </div>
               <Button iconLeft="key-round" disabled={busy || !name.trim()} onClick={create}>{busy ? 'Making the key…' : 'Make a key'}</Button>
             </div>
+            <div style={{ marginTop: 14 }}>
+              <Toggle id="key-write" checked={write} onChange={setWrite} label="Let it create clients and invoices"
+                description="Its invoices start as drafts. It can also mark invoices sent, paid or void. Leave this off if the app only needs to read." />
+            </div>
           </div>
         )}
         {keys.length ? (
@@ -108,7 +114,7 @@ function Connections({ company, canEdit, onToast }) {
               <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-hairline)' }}>
                 <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                   <span style={{ ...strong, display: 'block', overflowWrap: 'anywhere' }}>{k.name}</span>
-                  <span style={small}>Ends in {k.ending} · Made {company ? 'by ' + (k.mine ? 'you' : k.by) + ' ' : ''}on {dateOf(k.createdAt)} · {usedOf(k.lastUsedAt)}</span>
+                  <span style={small}>{k.write ? 'Reads and creates' : 'Only reads'} · Ends in {k.ending} · Made {company ? 'by ' + (k.mine ? 'you' : k.by) + ' ' : ''}on {dateOf(k.createdAt)} · {usedOf(k.lastUsedAt)}</span>
                 </div>
                 {asking === k.id ? (
                   <div role="group" aria-label={'Remove the key for ' + k.name} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

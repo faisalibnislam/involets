@@ -17,4 +17,7 @@ crons.daily("clear the graveyard", { hourUTC: 3, minuteUTC: 17 }, internal.desk.
 /* The hourly limits' counts of hours more than a day gone (convex/limits.ts). */
 crons.daily("clear old limit counts", { hourUTC: 3, minuteUTC: 41 }, internal.limits.clear, {});
 
+/* The public API's answers kept for repeated requests, a day (publicWrite.ts). */
+crons.daily("clear old API answers", { hourUTC: 3, minuteUTC: 53 }, internal.publicWrite.clearReplies, {});
+
 export default crons;

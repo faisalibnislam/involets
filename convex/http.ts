@@ -3,14 +3,20 @@
    tokens it issued. */
 import { httpRouter } from "convex/server";
 import { auth } from "./auth";
-import { getMe, getInvoices, notFound } from "./publicApi";
+import { getMe, getInvoices, getInvoice, getCustomers, postCustomer, postInvoice, postStatus, notFound } from "./publicApi";
 
 const http = httpRouter();
 auth.addHttpRoutes(http);
 
-/* The public API, read-only (convex/publicApi.ts). */
+/* The public API (convex/publicApi.ts, convex/publicWrite.ts). */
 http.route({ path: "/api/v1/me", method: "GET", handler: getMe });
 http.route({ path: "/api/v1/invoices", method: "GET", handler: getInvoices });
+http.route({ pathPrefix: "/api/v1/invoices/", method: "GET", handler: getInvoice });
+http.route({ path: "/api/v1/customers", method: "GET", handler: getCustomers });
+http.route({ path: "/api/v1/customers", method: "POST", handler: postCustomer });
+http.route({ path: "/api/v1/invoices", method: "POST", handler: postInvoice });
+http.route({ pathPrefix: "/api/v1/invoices/", method: "POST", handler: postStatus });
 http.route({ pathPrefix: "/api/v1/", method: "GET", handler: notFound });
+http.route({ pathPrefix: "/api/v1/", method: "POST", handler: notFound });
 
 export default http;

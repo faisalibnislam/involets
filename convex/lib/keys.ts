@@ -10,6 +10,8 @@
  */
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { ConvexError } from "convex/values";
+import { spend } from "./limits";
 
 export type KeySpace = { userId: Id<"users">; teamId?: Id<"teams">; name: string };
 
@@ -44,4 +46,19 @@ export async function dropKeysIn(ctx: MutationCtx, teamId: Id<"teams">) {
   for (const k of await ctx.db.query("apiKeys").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect()) {
     await ctx.db.delete(k._id);
   }
+}
+
+const PER_HOUR = 600;
+
+/* One request against the key's hour, or false when it is used up. */
+export async function spendKey(ctx: MutationCtx, key: Doc<"apiKeys">): Promise<boolean> {
+  try {
+    await spend(ctx, `api:${key._id}`, PER_HOUR);
+  } catch (e) {
+    if (e instanceof ConvexError && (e.data as { code?: string }).code === "rate") return false;
+    throw e;
+  }
+  const now = Date.now();
+  if (!key.lastUsedAt || now - key.lastUsedAt > 60000) await ctx.db.patch(key._id, { lastUsedAt: now });
+  return true;
 }

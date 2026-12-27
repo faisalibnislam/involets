@@ -145,7 +145,7 @@ async function rowIn(ctx: QueryCtx | MutationCtx, table: "projects" | "clients",
       .filter((q) => q.eq(q.field("teamId"), undefined)).first();
 }
 
-async function businessOf(ctx: QueryCtx | MutationCtx, scope: Scope) {
+export async function businessOf(ctx: QueryCtx | MutationCtx, scope: Scope) {
   return scope.teamId
     ? ctx.db.query("businessSettings").withIndex("by_team", (q) => q.eq("teamId", scope.teamId)).first()
     : ctx.db.query("businessSettings").withIndex("by_user", (q) => q.eq("userId", scope.userId))
@@ -166,7 +166,7 @@ const scopeOfRow = (s: Doc<"schedules">): Scope => (s.teamId ? { userId: s.userI
    IVINV.nextNumber on the desk (the higher of Settings' next number and one
    past the highest used, at the width last used), and the counter moved past
    it in the same transaction, so the desk cannot hand it out as well. */
-async function reserveNumber(ctx: MutationCtx, scope: Scope, business: Doc<"businessSettings"> | null): Promise<string> {
+export async function reserveNumber(ctx: MutationCtx, scope: Scope, business: Doc<"businessSettings"> | null): Promise<string> {
   const prefix = business?.invoicePrefix || "INV-";
   const all = await invoicesOf(ctx, scope);
   const taken = new Set(all.map((i) => i.id));
