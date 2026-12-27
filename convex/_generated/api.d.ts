@@ -10,6 +10,7 @@
 
 import type * as account from "../account.js";
 import type * as admin from "../admin.js";
+import type * as apiKeys from "../apiKeys.js";
 import type * as apple from "../apple.js";
 import type * as auth from "../auth.js";
 import type * as billing from "../billing.js";
@@ -22,13 +23,16 @@ import type * as lib_apple from "../lib/apple.js";
 import type * as lib_contact from "../lib/contact.js";
 import type * as lib_googleid from "../lib/googleid.js";
 import type * as lib_graveyard from "../lib/graveyard.js";
+import type * as lib_keys from "../lib/keys.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_mail from "../lib/mail.js";
+import type * as lib_money from "../lib/money.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as lib_uploads from "../lib/uploads.js";
 import type * as limits from "../limits.js";
 import type * as mail from "../mail.js";
 import type * as migrate from "../migrate.js";
+import type * as publicApi from "../publicApi.js";
 import type * as recurring from "../recurring.js";
 import type * as server from "../server.js";
 import type * as sessions from "../sessions.js";
@@ -47,6 +51,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   admin: typeof admin;
+  apiKeys: typeof apiKeys;
   apple: typeof apple;
   auth: typeof auth;
   billing: typeof billing;
@@ -59,13 +64,16 @@ declare const fullApi: ApiFromModules<{
   "lib/contact": typeof lib_contact;
   "lib/googleid": typeof lib_googleid;
   "lib/graveyard": typeof lib_graveyard;
+  "lib/keys": typeof lib_keys;
   "lib/limits": typeof lib_limits;
   "lib/mail": typeof lib_mail;
+  "lib/money": typeof lib_money;
   "lib/totp": typeof lib_totp;
   "lib/uploads": typeof lib_uploads;
   limits: typeof limits;
   mail: typeof mail;
   migrate: typeof migrate;
+  publicApi: typeof publicApi;
   recurring: typeof recurring;
   server: typeof server;
   sessions: typeof sessions;

@@ -136,7 +136,7 @@ const PAGES = {
     links: [['/extension', 'Chrome extension'], ['/features/time-tracking', 'Time tracking'], ['/features/security', 'Security'], ['/guides/how-to-track-billable-hours', 'Tracking billable hours']],
     faq: [
       { q: 'Is there a keyboard shortcut for the timer?', a: '<p>Yes. In Chrome, Alt+Shift+T opens the Involets extension with the field focused, and stops a running timer.</p>' },
-      { q: 'Does Involets integrate with GitHub or Jira?', a: '<p>No. Involets has no integrations. You track time against your own projects and can export everything as CSV.</p>' },
+      { q: 'Does Involets integrate with GitHub or Jira?', a: '<p>No. Involets has no ready-made integrations. You track time against your own projects and can export everything as CSV.</p>' },
       { q: 'Can I bill hourly and fixed-price work together?', a: '<p>Yes. Each project is hourly or fixed price, and they sit side by side with their own rates and totals.</p>' },
     ],
   },

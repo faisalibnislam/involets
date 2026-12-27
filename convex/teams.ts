@@ -24,6 +24,7 @@ import { requireTrusted, requireUser, isTrusted } from "./lib/access";
 import { queueMail } from "./mail";
 import { spend, LIMITS } from "./lib/limits";
 import { picture } from "./lib/uploads";
+import { dropKeysOf, dropKeysIn } from "./lib/keys";
 
 export const TEAM_MAX = 30;
 /* How many teams one person may own (October 2026: several, under one Team
@@ -299,6 +300,7 @@ export const setRole = mutation({
     const m = await membership(ctx, teamId, user);
     if (!m || m.role === "owner") throw new ConvexError("That person's role cannot be changed here.");
     await ctx.db.patch(m._id, { role });
+    if (role === "member") await dropKeysOf(ctx, user, teamId);
   },
 });
 
@@ -312,6 +314,7 @@ export const removeMember = mutation({
     if (m.role === "owner") throw new ConvexError("The company's owner cannot be removed.");
     if (m.role === "admin" && member.role !== "owner") throw new ConvexError("Only the owner can remove an admin.");
     await ctx.db.delete(m._id);
+    await dropKeysOf(ctx, user, teamId);
   },
 });
 
@@ -321,6 +324,7 @@ export const leave = mutation({
     const { member } = await requireMember(ctx, teamId);
     if (member.role === "owner") throw new ConvexError("The owner cannot leave their own company.");
     await ctx.db.delete(member._id);
+    await dropKeysOf(ctx, member.userId, teamId);
   },
 });
 
@@ -359,6 +363,7 @@ export const destroy = mutation({
     for (const i of await ctx.db.query("teamInvites").withIndex("by_team", (q) => q.eq("teamId", teamId)).collect()) {
       await ctx.db.delete(i._id);
     }
+    await dropKeysIn(ctx, teamId);
     /* the company itself goes to the graveyard too, so the whole of it can
        be put back within 30 days if this was a mistake */
     const { _id, _creationTime, ...row } = team;

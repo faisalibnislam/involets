@@ -2016,6 +2016,18 @@ window.IVDB = window.IVDB || {};
     },
   };
 
+  /* ------------------------------------------------------------ keys ---
+     Settings -> Connections: keys another app reads this space with
+     (convex/apiKeys.ts). `failed` is called when the list can't be had. */
+  window.IVDB.keys = {
+    watch: function (fn, failed) {
+      if (!client || !session) return function () {};
+      return client.onUpdate('apiKeys:list', inSpace({}), fn, failed);
+    },
+    create: function (name) { return call('mutation', 'apiKeys:create', inSpace({ name: name }), 'We could not make the key.'); },
+    remove: function (id) { return call('mutation', 'apiKeys:remove', { key: id }, 'We could not remove the key.'); },
+  };
+
   window.IVDB.teams = {
     mine: function () { return call('query', 'teams:mine'); },
     watch: function (fn) {
