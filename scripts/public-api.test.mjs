@@ -45,7 +45,7 @@ test('one invoice, exactly', async () => {
   assert.ok(!JSON.stringify(body).includes('SECRET'));
 });
 
-test('statuses, missing details and totals that are not whole', async () => {
+test('statuses, missing details and unusual totals', async () => {
   const t = start();
   const mira = await person(t, 'Mira');
   const { key } = await mira.as.mutation(api.apiKeys.create, { name: 'Crossway' });
@@ -59,8 +59,8 @@ test('statuses, missing details and totals that are not whole', async () => {
   assert.deepEqual(by.B, { id: 'B', status: 'draft', currency: 'USD', total: 840000, issued: null, due: null, sent_at: null, paid_at: null, project: null, customer: null });
   assert.equal(by.C.paid_at, 5);
   assert.deepEqual(by.A.customer, { id: 'c12', name: null, email: null });
-  assert.equal(by.E.total, null);
-  assert.match(by.E.problem, /whole number/);
+  assert.equal(by.E.total, 11333);
+  assert.ok(!('problem' in by.E));
   assert.equal(by.F.total, null);
   assert.match(by.F.problem, /currency/);
   assert.ok(!('problem' in by.A));
@@ -206,16 +206,27 @@ test('too many requests, and only that key', async () => {
   assert.equal((await get(t, 'me', other)).status, 200);
 });
 
-test('amounts convert exactly or not at all', () => {
-  const { toMinor } = money;
+test('amounts go out as the invoice prints them', () => {
+  const { toMinor, decimalsOf } = money;
   for (const [n, c, want] of [
-    [8400, 'USD', 840000], [0, 'USD', 0], [0.1 + 0.2, 'USD', 30], [1234.5600000000001, 'USD', 123456], [1.1, 'EUR', 110], [19.99, 'USD', 1999],
-    [-12.5, 'USD', -1250], [1200, 'JPY', 1200], [1.005, 'KWD', 1005], [4.35, 'GBP', 435], [9999999999999.99, 'USD', 999999999999999],
+    [(80 / 60) * 85, 'USD', 11333], [8400, 'USD', 840000], [0, 'USD', 0], [0.1 + 0.2, 'USD', 30], [19.99, 'USD', 1999], [1.005, 'USD', 101],
+    [2.675, 'USD', 268], [99.996, 'USD', 10000], [-12.5, 'USD', -1250], [-1.005, 'USD', -101], [-0.001, 'USD', 0], [1e-9, 'USD', 0],
+    [1200, 'JPY', 1200], [1200.5, 'JPY', 1201], [1.0005, 'KWD', 1001], [9999999999999.99, 'USD', 999999999999999],
   ]) assert.deepEqual(toMinor(n, c), { value: want }, n + ' ' + c);
-  for (const [n, c] of [[113.33333333333333, 'USD'], [0.005, 'USD'], [1e-9, 'USD'], [1200.5, 'JPY'], [1.0005, 'KWD'], [1e21, 'USD'], [1e15, 'USD'], [90071992547409.91, 'USD'], [NaN, 'USD'], [5, '$'], [5, 'constructor']]) {
+  for (const [n, c] of [[1e21, 'USD'], [1e15, 'USD'], [90071992547409.91, 'USD'], [NaN, 'USD'], [Infinity, 'USD'], [5, '$'], [5, 'constructor']]) {
     const r = toMinor(n, c);
     assert.equal(r.value, null, n + ' ' + c);
     assert.equal(typeof r.problem, 'string');
+  }
+  /* against the call IVCUR.format makes, over hours, rates and tax */
+  for (const c of ['USD', 'JPY', 'KWD']) {
+    const digits = decimalsOf(c);
+    for (let mins = 1; mins < 1500; mins += 7) for (const rate of [33, 85, 47.5, 112.35]) for (const tax of [0, 7.25, 20]) {
+      const sub = (mins / 60) * rate;
+      const n = sub + sub * (tax / 100);
+      const printed = n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      assert.equal(toMinor(n, c).value, Number(printed.replace(/[,.]/g, '')), n + ' ' + c);
+    }
   }
 });
 

@@ -132,7 +132,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 **Read-only API (2026-12-27), on branch `crossway-read-api`, not pushed or released:** Settings → Connections makes a key (`ivk_…`) for the space on screen, and another app reads that space with it.
 - `GET /api/v1/me` answers `{ id, name, kind }`; `GET /api/v1/invoices?cursor=` answers `{ data, next_cursor }`, 100 at a time, oldest first. Errors answer `{ message }`: 401 for a key that doesn't work, 429 with `Retry-After` past 600 requests an hour for one key, 400 for a bad cursor.
-- `convex/publicApi.ts` answers, `convex/apiKeys.ts` is the screen's side, `convex/lib/keys.ts` decides whether a key still opens its space, `convex/lib/money.ts` converts amounts. `vercel.json` and `scripts/dev-server.mjs` pass `/api/v1/*` to Convex, so there is no new Vercel function.
+- `convex/publicApi.ts` answers, `convex/apiKeys.ts` is the screen's side, `convex/lib/keys.ts` decides whether a key still opens its space, `convex/lib/money.ts` converts amounts, rounded as the PDF prints them. `vercel.json` and `scripts/dev-server.mjs` pass `/api/v1/*` to Convex, so there is no new Vercel function.
 - Keys are kept as hashes. A company's key needs its maker to be the owner or an admin, checked on every request; leaving, losing the role, or deleting the company or account deletes the keys.
 - The schema gains the `apiKeys` table and the `by_user_team` index on `invoices`. No record changed shape, so the phone and Mac apps notice nothing.
 - `scripts/public-api.test.mjs` (in `npm test`) runs `convex/` in memory with `convex-test`.
@@ -171,7 +171,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 10. Next steps / open work
 
-1. Read-only API for Crossway (branch `crossway-read-api`, not pushed). Before it is released: decide whether a total that isn't whole should go out rounded, as the invoice prints it (today it is `null` with a `problem`); write a help article for Settings → Connections; add keys to the privacy policy. Parts 2 to 5 of Crossway's plan (creating by API and events, emailing invoices, a page for each invoice with card payment, reminders) are not started.
+1. Read-only API for Crossway (branch `crossway-read-api`, not pushed). Before it is released: write a help article for Settings → Connections; add keys to the privacy policy. Parts 2 to 5 of Crossway's plan (creating by API and events, emailing invoices, a page for each invoice with card payment, reminders) are not started.
 1. Copy pass (PR #340, live 2026-12-16; sitemap dates PR #341; IndexNow sent for 84 pages): full voice pass with a company "we" and US spelling across the site, help, desk, App Store, emails, extension and the three native apps. Open questions left in the PR: the /pricing title says "$6 a month per company" while the plan covers every company you run; the Projects "Recently deleted" note says deleted projects go after 30 days, and no code purges them; the iPhone Brand screen gives the logo limit as 400 KB in one place and 500 KB in another; the extension's unused install page still says it is not on the Chrome Web Store.
 1. Sentry is on (2026-12-01). The Mac, iPhone/iPad and Android apps report from the next release. Check the privacy policy against the Sentry plan's retention.
 1. If wanted, change the seller or developer names in App Store Connect, Play Console and the Chrome Web Store dashboard to Space Cherries LLC (none of it can be done from the repo).
