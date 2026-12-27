@@ -3897,6 +3897,8 @@ const SETTINGS_SECTIONS = [
   { id: 'tracking', label: 'Time tracking', icon: 'clock', tint: 'sky' },
   { id: 'wallpaper', label: 'Wallpaper', icon: 'image', tint: 'sky' },
   { id: 'payments', label: 'Payment', icon: 'landmark', tint: 'sage' },
+  /* keys other apps read this space with (involets-keys.jsx) */
+  { id: 'connections', label: 'Connections', icon: 'plug', tint: 'peach' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', tint: 'butter' },
   { id: 'profile', label: 'Profile', icon: 'user', tint: 'lavender', personal: true },
   /* sign-in, security, devices and deleting the account are the person's */
@@ -4103,6 +4105,10 @@ function SettingsScreen({ recentCur, onCurrency, onToast, onGetExtension, onGetM
         {tab === 'people' && company ? (
           window.IVTEAM && window.IVTEAM.CompanyPeople
             ? <div style={{ maxWidth: 720 }}><window.IVTEAM.CompanyPeople onToast={onToast} /></div>
+            : null
+        ) : tab === 'connections' ? (
+          window.IVKEYS && window.IVKEYS.Connections
+            ? <window.IVKEYS.Connections key={company ? company.id : ''} company={company} canEdit={canEdit} onToast={onToast} />
             : null
         ) : tab === 'plan' ? (
           window.IVTEAM && window.IVTEAM.PlanSettings ? <window.IVTEAM.PlanSettings onToast={onToast} /> : null

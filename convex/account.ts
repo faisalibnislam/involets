@@ -21,6 +21,7 @@ import { internal } from "./_generated/api";
 import bcrypt from "bcryptjs";
 import { requireTrusted, requireOwnSignIn, hasMfa, sha256, type Caller } from "./lib/access";
 import { sendMail } from "./lib/mail";
+import { dropKeysOf } from "./lib/keys";
 import { endOtherSessions } from "./sessions";
 import { queueMail } from "./mail";
 import { AUTH_MAIL } from "../api/_lib/auth-mail.js";
@@ -250,6 +251,7 @@ export async function shutAccess(ctx: MutationCtx, userId: Id<"users">) {
     for (const c of codes) await ctx.db.delete(c._id);
     await ctx.db.delete(a._id);
   }
+  await dropKeysOf(ctx, userId);
   const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", userId)).collect();
   for (const s of sessions) {
     const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).collect();

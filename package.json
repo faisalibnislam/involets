@@ -13,7 +13,7 @@
     "build": "node scripts/build-extension.mjs",
     "vercel-build": "node scripts/vercel-build.mjs",
     "convex": "convex dev",
-    "test": "node --test scripts/version.test.mjs scripts/inbound.test.mjs"
+    "test": "node --test scripts/version.test.mjs scripts/inbound.test.mjs scripts/public-api.test.mjs"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
@@ -31,5 +31,8 @@
     "qrcode-generator": "1.4.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "convex-test": "0.0.76"
   }
 }

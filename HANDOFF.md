@@ -2,7 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-11-27 · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-12-27 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -128,7 +128,14 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 - A change to how the desk stores a record also changes `ios/App/Data/DeskStore.swift`; a timer change in `background.js` also changes `ios/Shared/Client.swift`. Note Android-relevant changes in commit messages.
 - Ask before every TestFlight/App Store upload. Never commit `NOTARIZE=0` output or an appcast built with `UPDATE_BASE`.
 
-## 9. Current state (as of 2026-12-01)
+## 9. Current state (as of 2026-12-27)
+
+**Read-only API (2026-12-27), on branch `crossway-read-api`, not pushed or released:** Settings → Connections makes a key (`ivk_…`) for the space on screen, and another app reads that space with it.
+- `GET /api/v1/me` answers `{ id, name, kind }`; `GET /api/v1/invoices?cursor=` answers `{ data, next_cursor }`, 100 at a time, oldest first. Errors answer `{ message }`: 401 for a key that doesn't work, 429 with `Retry-After` past 600 requests an hour for one key, 400 for a bad cursor.
+- `convex/publicApi.ts` answers, `convex/apiKeys.ts` is the screen's side, `convex/lib/keys.ts` decides whether a key still opens its space, `convex/lib/money.ts` converts amounts. `vercel.json` and `scripts/dev-server.mjs` pass `/api/v1/*` to Convex, so there is no new Vercel function.
+- Keys are kept as hashes. A company's key needs its maker to be the owner or an admin, checked on every request; leaving, losing the role, or deleting the company or account deletes the keys.
+- The schema gains the `apiKeys` table and the `by_user_team` index on `invoices`. No record changed shape, so the phone and Mac apps notice nothing.
+- `scripts/public-api.test.mjs` (in `npm test`) runs `convex/` in memory with `convex-test`.
 
 **Sentry (2026-12-01), on:** the owner's Sentry organization `faisal-islam` (US region) has six projects, each with "Prevent Storing of IP Addresses" on: `involets-web` (browser), `involets-api` (Vercel functions), `involets-mac`, `involets-ios`, `involets-android` and `involets-convex`. `SENTRY_DSN_BROWSER` and `SENTRY_DSN_API` are set in Vercel Production; the three apps carry their DSNs in `CrashReports` (they report from the next release); Convex production (`adept-sardine-864`) has the Sentry exception-reporting integration active. Reports carry the account's opaque id and no IP, email, query, body, screenshot or session ping. See CLAUDE.md, "Errors go to Sentry".
 
@@ -164,6 +171,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 10. Next steps / open work
 
+1. Read-only API for Crossway (branch `crossway-read-api`, not pushed). Before it is released: decide whether a total that isn't whole should go out rounded, as the invoice prints it (today it is `null` with a `problem`); write a help article for Settings → Connections; add keys to the privacy policy. Parts 2 to 5 of Crossway's plan (creating by API and events, emailing invoices, a page for each invoice with card payment, reminders) are not started.
 1. Copy pass (PR #340, live 2026-12-16; sitemap dates PR #341; IndexNow sent for 84 pages): full voice pass with a company "we" and US spelling across the site, help, desk, App Store, emails, extension and the three native apps. Open questions left in the PR: the /pricing title says "$6 a month per company" while the plan covers every company you run; the Projects "Recently deleted" note says deleted projects go after 30 days, and no code purges them; the iPhone Brand screen gives the logo limit as 400 KB in one place and 500 KB in another; the extension's unused install page still says it is not on the Chrome Web Store.
 1. Sentry is on (2026-12-01). The Mac, iPhone/iPad and Android apps report from the next release. Check the privacy policy against the Sentry plan's retention.
 1. If wanted, change the seller or developer names in App Store Connect, Play Console and the Chrome Web Store dashboard to Space Cherries LLC (none of it can be done from the repo).
@@ -197,6 +205,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-12-27 — Read-only API and Settings → Connections, for Crossway (branch `crossway-read-api`, not pushed). Tested in memory and against a local backend with made-up records.
 - 2026-12-01 — Sentry turned on: six projects in `faisal-islam` with IP storage off, the browser and API DSNs in Vercel Production, the app DSNs in `CrashReports`, and Convex's Sentry integration on production.
 - 2026-12-01 — Sentry error reporting wired into the browser, the API and the three native apps, off until DSNs are set; CSP allows Sentry's ingest hosts; the privacy policy names Sentry.
 - 2026-12-03 — Release 1.17.11 (big update): the rebuilt iPhone and iPad app. Shipped: the desk, the notarised Mac app and feed, the iPhone/iPad build to App Store Connect (202612031400); the extension zip built for the owner to upload; Android not sent to Play.

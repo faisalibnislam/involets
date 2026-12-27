@@ -123,8 +123,9 @@ const handle = async (req, res) => {
   /* Continue with Google comes back through here, as it comes back through
      www.involets.com in production (vercel.json): the deployment's own
      /api/auth/*, passed on untouched, redirects and cookies included. The dev
-     deployment's CUSTOM_AUTH_SITE_URL is http://localhost:4321. */
-  if (pathname.startsWith('/api/auth/') && process.env.CONVEX_SITE_URL) {
+     deployment's CUSTOM_AUTH_SITE_URL is http://localhost:4321.
+     The public API (/api/v1/*, convex/publicApi.ts) goes the same way. */
+  if (/^\/api\/(auth|v1)\//.test(pathname) && process.env.CONVEX_SITE_URL) {
     try {
       const upstream = await fetch(process.env.CONVEX_SITE_URL + req.url, {
         method: req.method,

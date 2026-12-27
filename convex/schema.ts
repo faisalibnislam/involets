@@ -255,6 +255,8 @@ export default defineSchema({
     teamId: v.optional(v.id("teams")),
   })
     .index("by_user", ["userId"])
+    /* a person's own rows page by page: teamId undefined (publicApi.ts) */
+    .index("by_user_team", ["userId", "teamId"])
     .index("by_user_id", ["userId", "id"])
     .index("by_team", ["teamId"])
     .index("by_team_id", ["teamId", "id"]),
@@ -603,6 +605,22 @@ export default defineSchema({
     expiresAt: v.number(),
     usedAt: v.optional(v.number()),
   }).index("by_hash", ["codeHash"]),
+
+  /* Keys another app reads one space with (convex/apiKeys.ts, December 2026):
+     a person's own, or a company's when teamId is set. userId made it. Only
+     the hash is kept, and the last four characters to tell keys apart by. */
+  apiKeys: defineTable({
+    userId: v.id("users"),
+    teamId: v.optional(v.id("teams")),
+    name: v.string(),
+    hash: v.string(),
+    ending: v.string(),
+    createdAt: v.number(),
+    lastUsedAt: v.optional(v.number()),
+  })
+    .index("by_hash", ["hash"])
+    .index("by_user", ["userId"])
+    .index("by_team", ["teamId"]),
 
   /* Sign in with Apple's refresh tokens (convex/apple.ts), kept only so the
      sign-in can be revoked with Apple when the account is deleted. */

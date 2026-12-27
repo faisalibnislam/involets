@@ -1,0 +1,138 @@
+/* Involets — Settings → Connections — window.IVKEYS.
+
+   Keys that let another app read the space on screen: its name and its
+   invoices, nothing else, and never a change (convex/publicApi.ts). A key is
+   shown once, when it is made. In a company's space only its owner and
+   admins see this list. */
+(function () {
+window.IVKEYS = window.IVKEYS || {};
+
+const { Card, Button, Input } = window.DaylineDesignSystem_8d2489;
+
+const db = () => window.IVDB || {};
+const h2 = { fontFamily: 'var(--font-serif)', fontSize: 'var(--fs-title-md)', fontWeight: 'var(--fw-regular)', color: 'var(--text-title)', margin: '0 0 4px' };
+const body = { margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', color: 'var(--text-secondary)', textWrap: 'pretty' };
+const small = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-sm)', color: 'var(--text-muted)' };
+const strong = { fontFamily: 'var(--font-sans)', fontSize: 'var(--fs-body-md)', fontWeight: 'var(--fw-medium)', color: 'var(--text-title)' };
+
+const dateOf = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function usedOf(ms) {
+  if (!ms) return 'Never used';
+  const mins = Math.floor((Date.now() - ms) / 60000);
+  if (mins < 2) return 'Used just now';
+  if (mins < 60) return 'Used ' + mins + ' minutes ago';
+  if (mins < 120) return 'Used an hour ago';
+  if (mins < 1440) return 'Used ' + Math.floor(mins / 60) + ' hours ago';
+  return 'Last used ' + dateOf(ms);
+}
+
+function NewKey({ made, onDone, onToast }) {
+  const box = React.useRef(null);
+  const copy = () => {
+    const no = () => {
+      if (box.current) window.getSelection().selectAllChildren(box.current);
+      onToast({ tone: 'warning', message: 'We could not copy it. The key is selected, so you can copy it yourself.' });
+    };
+    if (!navigator.clipboard) { no(); return; }
+    navigator.clipboard.writeText(made.key).then(() => onToast({ tone: 'success', message: 'Key copied' }), no);
+  };
+  return (
+    <div role="status" style={{ marginTop: 16, padding: 16, borderRadius: 'var(--radius-lg)', background: 'var(--surface-sunken)' }}>
+      <span style={{ ...strong, display: 'block' }}>Your key for {made.name}</span>
+      <p style={{ ...body, margin: '2px 0 12px' }}>Copy it now and paste it into {made.name}. You won't see it here again.</p>
+      <code ref={box} style={{ display: 'block', padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--surface-card)', color: 'var(--text-title)', fontSize: 'var(--fs-body-sm)', overflowWrap: 'anywhere', userSelect: 'all' }}>{made.key}</code>
+      <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', marginTop: 12 }}>
+        <Button size="sm" iconLeft="copy" onClick={copy}>Copy key</Button>
+        <Button size="sm" variant="secondary" onClick={onDone}>I've copied it</Button>
+      </div>
+    </div>
+  );
+}
+
+function Connections({ company, canEdit, onToast }) {
+  const [keys, setKeys] = React.useState(null);
+  const [failed, setFailed] = React.useState(false);
+  const [name, setName] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [made, setMade] = React.useState(null);
+  const [asking, setAsking] = React.useState(null);
+  const online = !!db().online && !!db().keys;
+  React.useEffect(() => {
+    if (!online || !canEdit) return undefined;
+    return db().keys.watch((rows) => { setFailed(false); setKeys(rows); }, () => setFailed(true));
+  }, [online, canEdit]);
+
+  const space = company ? company.name : 'your personal space';
+  const wrong = (e) => onToast({ tone: 'danger', message: e.message });
+  const create = () => {
+    const title = name.trim();
+    if (!title || busy) return;
+    setBusy(true);
+    db().keys.create(title).then(
+      (r) => { setBusy(false); setName(''); setMade({ id: r.id, key: r.key, name: title }); },
+      (e) => { setBusy(false); wrong(e); },
+    );
+  };
+  const remove = (k) => {
+    setAsking(null);
+    db().keys.remove(k.id).then(() => {
+      setMade((m) => (m && m.id === k.id ? null : m));
+      onToast({ tone: 'neutral', message: 'Key removed. ' + k.name + ' can no longer read with it.' });
+    }, wrong);
+  };
+
+  let inside;
+  if (!canEdit) inside = <p style={body}>Only {company.name}'s owner and admins can connect other apps to it.</p>;
+  else if (!online) inside = <p style={body}>Sign in to connect another app.</p>;
+  else if (failed) inside = <p style={body}>We can't show your connections right now. Try again in a few minutes.</p>;
+  else if (!keys) inside = <p style={body}>Loading your connections…</p>;
+  else {
+    inside = (
+      <React.Fragment>
+        <p style={body}>A key lets another app, such as Crossway, read the invoices in {space}, with each client's name and email. It can't change anything, and it can't see your time, notes or bank details.</p>
+        {made ? <NewKey made={made} onDone={() => setMade(null)} onToast={onToast} /> : (
+          <div style={{ marginTop: 16 }}>
+            <label htmlFor="key-name" style={{ ...strong, display: 'block', fontSize: 'var(--fs-body-sm)', marginBottom: 6 }}>Which app is it for?</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 220px' }}>
+                <Input id="key-name" placeholder="Crossway" maxLength={60} value={name}
+                  onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') create(); }} />
+              </div>
+              <Button iconLeft="key-round" disabled={busy || !name.trim()} onClick={create}>{busy ? 'Making the key…' : 'Make a key'}</Button>
+            </div>
+          </div>
+        )}
+        {keys.length ? (
+          <div style={{ marginTop: 20 }}>
+            {keys.map((k) => (
+              <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-hairline)' }}>
+                <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                  <span style={{ ...strong, display: 'block', overflowWrap: 'anywhere' }}>{k.name}</span>
+                  <span style={small}>Ends in {k.ending} · Made {company ? 'by ' + (k.mine ? 'you' : k.by) + ' ' : ''}on {dateOf(k.createdAt)} · {usedOf(k.lastUsedAt)}</span>
+                </div>
+                {asking === k.id ? (
+                  <div role="group" aria-label={'Remove the key for ' + k.name} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={small}>It stops working at once.</span>
+                    <Button size="sm" variant="danger" onClick={() => remove(k)}>Remove key</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setAsking(null)}>Keep it</Button>
+                  </div>
+                ) : <Button size="sm" variant="ghost" onClick={() => setAsking(k.id)} aria-label={'Remove the key for ' + k.name}>Remove</Button>}
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </React.Fragment>
+    );
+  }
+  return (
+    <div style={{ maxWidth: 720 }}>
+      <Card padding="lg">
+        <h2 style={h2}>Connections</h2>
+        {inside}
+      </Card>
+    </div>
+  );
+}
+
+Object.assign(window.IVKEYS, { Connections, Loader: () => null });
+})();
