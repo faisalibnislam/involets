@@ -28,6 +28,7 @@ import type * as lib_keys from "../lib/keys.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_mail from "../lib/mail.js";
 import type * as lib_money from "../lib/money.js";
+import type * as lib_site from "../lib/site.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as lib_uploads from "../lib/uploads.js";
 import type * as limits from "../limits.js";
@@ -72,6 +73,7 @@ declare const fullApi: ApiFromModules<{
   "lib/limits": typeof lib_limits;
   "lib/mail": typeof lib_mail;
   "lib/money": typeof lib_money;
+  "lib/site": typeof lib_site;
   "lib/totp": typeof lib_totp;
   "lib/uploads": typeof lib_uploads;
   limits: typeof limits;

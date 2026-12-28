@@ -12,6 +12,7 @@
  * www.involets.com passes these addresses here (vercel.json), as
  * scripts/dev-server.mjs does on this Mac.
  */
+import { SITE } from "./lib/site";
 import { v, ConvexError } from "convex/values";
 import type { Infer } from "convex/values";
 import { httpAction, internalMutation, mutation, query } from "./_generated/server";
@@ -24,7 +25,6 @@ import { spend } from "./lib/limits";
 import { teamActive } from "./teams";
 import { keysOf, requireManager } from "./apiKeys";
 
-const SITE = (process.env.CUSTOM_AUTH_SITE_URL || "https://www.involets.com").replace(/\/$/, "");
 const READ = "invoices:read";
 const WRITE = "invoices:write";
 

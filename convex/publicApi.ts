@@ -23,6 +23,7 @@ import type { KeySpace } from "./lib/keys";
 import { HOUR_MS } from "./lib/limits";
 import { findInvoice, revOf, spaceKey } from "./lib/invoiceSave";
 import { toMinor } from "./lib/money";
+import { SITE } from "./lib/site";
 
 const PAGE = 100;
 
@@ -64,12 +65,18 @@ export async function customerOut(ctx: QueryCtx, space: KeySpace, c: Doc<"client
 }
 
 export async function invoiceFull(ctx: QueryCtx, space: KeySpace, i: Doc<"invoices">) {
-  return { ...invoiceOut(i, i.clientId ? await customerOf(ctx, space, i.clientId) : null), reference: await refOf(ctx, space, "invoices", i.id) };
+  return { ...invoiceOut(space, i, i.clientId ? await customerOf(ctx, space, i.clientId) : null), reference: await refOf(ctx, space, "invoices", i.id) };
 }
 
 type Page = { data: Record<string, unknown>[]; next_cursor: string | null };
 
-function invoiceOut(i: Doc<"invoices">, customer: Awaited<ReturnType<typeof customerOf>> | null) {
+/* Opens this invoice on the desk (takeLink in involets-backend.js). It names
+   the space, by the id /me gives, because two spaces can both have an
+   INV-0001; the desk still checks that whoever opens it belongs there. */
+const urlOf = (space: KeySpace, id: string) =>
+  `${SITE}/app?app=invoices&invoice=${encodeURIComponent(id)}&space=${space.teamId ?? space.userId}`;
+
+function invoiceOut(space: KeySpace, i: Doc<"invoices">, customer: Awaited<ReturnType<typeof customerOf>> | null) {
   const total = toMinor(i.total, i.currency);
   return {
     id: i.id,
@@ -86,6 +93,7 @@ function invoiceOut(i: Doc<"invoices">, customer: Awaited<ReturnType<typeof cust
     customer,
     /* goes up with every change */
     rev: revOf(i),
+    url: urlOf(space, i.id),
   };
 }
 
@@ -106,7 +114,7 @@ export const invoices = internalQuery({
     const data = [];
     for (const i of page.page) {
       if (i.clientId && !customers.has(i.clientId)) customers.set(i.clientId, await customerOf(ctx, space, i.clientId));
-      data.push({ ...invoiceOut(i, i.clientId ? customers.get(i.clientId)! : null), reference: await refOf(ctx, space, "invoices", i.id) });
+      data.push({ ...invoiceOut(space, i, i.clientId ? customers.get(i.clientId)! : null), reference: await refOf(ctx, space, "invoices", i.id) });
     }
     return { data, next_cursor: page.isDone ? null : page.continueCursor };
   },

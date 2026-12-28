@@ -53,6 +53,7 @@ test('a client and a draft invoice, with the total worked out here', async () =>
   assert.deepEqual(r.body, {
     id: 'INV-0001', status: 'draft', currency: 'USD', total: 131333, issued: '2026-12-01', due: '2026-12-15', sent_at: null, paid_at: null, project: 'Website',
     customer: { id: customer.id, name: 'Halden Bakery', email: 'jonas@halden.example' }, rev: r.body.rev, reference: 'crossway:q8',
+    url: `https://www.involets.com/app?app=invoices&invoice=INV-0001&space=${(await call('GET', 'me')).body.id}`,
   });
   const i = await one('INV-0001');
   assert.deepEqual([i.total, i.subtotal, i.lines.map((l) => l.amount)], [1313.33, 1313.33, [1200, 113.33]]);

@@ -43,6 +43,7 @@ test('one invoice, exactly', async () => {
     id: 'INV-0042', status: 'sent', currency: 'USD', total: 840000, issued: '2026-12-01', due: '2026-12-15',
     sent_at: 1796083200000, paid_at: null, project: 'Website',
     customer: { id: 'c12', name: 'Halden Bakery', email: 'jonas@halden.example' }, rev, reference: null,
+    url: `https://www.involets.com/app?app=invoices&invoice=INV-0042&space=${mira.userId}`,
   }], next_cursor: null });
   assert.ok(!JSON.stringify(body).includes('SECRET'));
 });
@@ -58,7 +59,8 @@ test('statuses, missing details and unusual totals', async () => {
   const { body } = await get(t, 'invoices', key);
   const by = Object.fromEntries(body.data.map((i) => [i.id, i]));
   assert.deepEqual(body.data.map((i) => i.status), ['sent', 'draft', 'paid', 'void', 'sent', 'sent']);
-  assert.deepEqual(by.B, { id: 'B', status: 'draft', currency: 'USD', total: 840000, issued: null, due: null, sent_at: null, paid_at: null, project: null, customer: null, rev: by.B.rev, reference: null });
+  assert.deepEqual(by.B, { id: 'B', status: 'draft', currency: 'USD', total: 840000, issued: null, due: null, sent_at: null, paid_at: null, project: null, customer: null, rev: by.B.rev, reference: null,
+    url: `https://www.involets.com/app?app=invoices&invoice=B&space=${mira.userId}` });
   assert.equal(by.C.paid_at, 5);
   assert.deepEqual(by.A.customer, { id: 'c12', name: null, email: null });
   assert.equal(by.E.total, 11333);
@@ -83,6 +85,11 @@ test('personal and company spaces never mix, nor do two people', async () => {
   assert.deepEqual(await ids(own), ['MINE:Halden Bakery']);
   assert.deepEqual(await ids(co), ['TEAM:Company client']);
   assert.deepEqual(await ids(his), ['SAM:null']);
+  /* each link names its own space, and a number with odd characters survives */
+  assert.equal((await get(t, 'invoices', co)).body.data[0].url, `https://www.involets.com/app?app=invoices&invoice=TEAM&space=${team}`);
+  await put(t, 'invoices', { ...row('A/7 & b#é'), userId: sam.userId });
+  const odd = new URL((await get(t, 'invoices/' + encodeURIComponent('A/7 & b#é'), his)).body.url);
+  assert.deepEqual(Object.fromEntries(odd.searchParams), { app: 'invoices', invoice: 'A/7 & b#é', space: sam.userId });
   assert.deepEqual((await get(t, 'me', own)).body, { id: mira.userId, name: 'Mira', kind: 'personal', can: ['read'], tax_percent: 0 });
   assert.deepEqual((await get(t, 'me', co)).body, { id: team, name: 'Airly Studio', kind: 'company', can: ['read'], tax_percent: 0 });
   await refuses(sam.as.mutation(api.apiKeys.create, { name: 'x', team }), 'forbidden');

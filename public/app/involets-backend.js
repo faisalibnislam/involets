@@ -736,10 +736,42 @@ window.IVDB = window.IVDB || {};
     } catch (e) { return false; }
   }
 
+  /* A link to one invoice: /app?app=invoices&invoice=INV-0171&space=<id>,
+     which is `url` in the API's answers (convex/publicApi.ts). Kept in this
+     tab as the page loads, so that it is still there after signing in, even
+     by way of Google or Apple, and spent once, within a quarter of an hour.
+     `space` is a company's id or the person's own; without it the invoice is
+     looked for in the space the desk opens on. */
+  var LINK_KEY = 'involet.link.v1';
+  (function keepLink() {
+    try {
+      var url = new URL(window.location.href);
+      var id = url.searchParams.get('invoice');
+      if (!id) return;
+      window.sessionStorage.setItem(LINK_KEY, JSON.stringify({ id: id.slice(0, 200), space: url.searchParams.get('space') || '', at: Date.now() }));
+      url.searchParams.delete('invoice');
+      url.searchParams.delete('space');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* no storage: the link opens the list */ }
+  }());
+  /* The space to go back to when a link names one that is not this person's. */
+  var linkFrom = null;
+  function takeLink() {
+    try {
+      var kept = JSON.parse(window.sessionStorage.getItem(LINK_KEY) || 'null');
+      window.sessionStorage.removeItem(LINK_KEY);
+      if (!kept || !kept.id || Date.now() - kept.at > 15 * 60 * 1000) return;
+      window.IVDB.invoiceLink = { id: String(kept.id), denied: false };
+      var want = !kept.space || kept.space === ((me && me.id) || '') ? '' : String(kept.space);
+      if (kept.space && want !== space) { linkFrom = { space: space }; space = want; }
+    } catch (e) { /* nothing kept */ }
+  }
+
   function startSync() {
     if (backToConnect()) return new Promise(function () {});
     var IV = window.IV;
     if (!IV || !IV.__seeded) return new Promise(function (ok) { setTimeout(function () { startSync().then(ok); }, 40); });
+    takeLink();
     return pullDeskState().then(function () {
       watchDeskState();
       return new Promise(function (resolve) {
@@ -747,11 +779,27 @@ window.IVDB = window.IVDB || {};
         var first = true;
         deskSub = client.onUpdate('desk:load', space ? { team: space } : {}, function (data) {
           latest = data;
+          /* a link's space is theirs: from here it is as if they had switched */
+          if (linkFrom) {
+            linkFrom = null;
+            try { if (space) localStorage.setItem(SPACE_KEY, space); else localStorage.removeItem(SPACE_KEY); } catch (e) { /* private mode */ }
+            rememberSpace(space);
+          }
           if (first || !busy()) apply(data);
           if (first) { first = false; resolve(); }
         }, function (err) {
           /* The session lost its trust or ended while the desk was open. */
           if (codeOf(err) === 'needs2fa') { window.IVDB.needs2fa = { reason: 'new device' }; bump(); }
+          /* A link into a space that is not theirs, or that never was one:
+             the desk opens where it would have, and says so. */
+          if (linkFrom && codeOf(err) !== 'needs2fa') {
+            space = linkFrom.space;
+            linkFrom = null;
+            if (window.IVDB.invoiceLink) window.IVDB.invoiceLink.denied = true;
+            first = false;
+            startSync().then(resolve);
+            return;
+          }
           /* Out of that team (removed, or it was deleted): back to the
              person's own space, which is always theirs. */
           if (space && (codeOf(err) === 'forbidden' || codeOf(err) === 'not-found')) {
