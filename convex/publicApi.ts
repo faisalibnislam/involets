@@ -1,5 +1,6 @@
 /* The public API: what another app may read with a key from Settings ->
- * Connections (convex/apiKeys.ts), and the way in for what it may make
+ * Connections (convex/apiKeys.ts) or the access token of an app somebody
+ * allowed (convex/oauth.ts), and the way in for what it may make
  * (convex/publicWrite.ts).
  *
  * www.involets.com/api/v1/* is passed here by vercel.json, and by
@@ -16,7 +17,7 @@ import type { ActionCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { sha256 } from "./lib/access";
-import { spaceOfKey, spendKey } from "./lib/keys";
+import { keyWith, spaceOfKey, spendKey } from "./lib/keys";
 import { businessOf } from "./recurring";
 import type { KeySpace } from "./lib/keys";
 import { HOUR_MS } from "./lib/limits";
@@ -31,7 +32,7 @@ type Opened = null | "busy" | { keyId: Id<"apiKeys">; me: { id: string; name: st
 export const open = internalMutation({
   args: { hash: v.string() },
   handler: async (ctx, { hash }): Promise<Opened> => {
-    const key = await ctx.db.query("apiKeys").withIndex("by_hash", (q) => q.eq("hash", hash)).first();
+    const key = await keyWith(ctx, hash);
     const space = key && (await spaceOfKey(ctx, key));
     if (!key || !space) return null;
     if (!(await spendKey(ctx, key))) return "busy";
@@ -139,18 +140,20 @@ export const invoice = internalQuery({
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
-const refused = () => json(401, { message: "This key doesn't work. Make a new one in Involets, under Settings, Connections." }, { "www-authenticate": "Bearer" });
+const refused = (token?: string) => token?.startsWith("iva_")
+  ? json(401, { message: "This connection has ended or needs renewing." }, { "www-authenticate": 'Bearer error="invalid_token"' })
+  : json(401, { message: "This key doesn't work. Make a new one in Involets, under Settings, Connections." }, { "www-authenticate": "Bearer" });
 
 const busy = () => json(429, { message: "Too many requests this hour. Try again later." },
   { "retry-after": String(Math.ceil((HOUR_MS - (Date.now() % HOUR_MS)) / 1000)) });
-const TOKEN = /^Bearer\s+(ivk_[\w-]{20,100})$/i;
+const TOKEN = /^Bearer\s+(iv[ka]_[\w-]{20,100})$/i;
 
 const withKey = (answer: (ctx: ActionCtx, req: Request, key: Exclude<Opened, null | "busy">) => Promise<Response>): PublicHttpAction =>
   httpAction(async (ctx, req) => {
     const token = TOKEN.exec((req.headers.get("authorization") ?? "").trim())?.[1];
     if (!token) return refused();
     const key: Opened = await ctx.runMutation(internal.publicApi.open, { hash: await sha256(token) });
-    if (!key) return refused();
+    if (!key) return refused(token);
     if (key === "busy") return busy();
     return answer(ctx, req, key);
   });
@@ -202,7 +205,7 @@ const making = (what: "customer" | "invoice" | "status"): PublicHttpAction => ht
   const r: { status: number; body: string } | null | "busy" = await ctx.runMutation(internal.publicWrite.post, {
     hash: await sha256(token), idem, bodyHash: await sha256([what, id ?? "", body].join("\n")), what, ...(id !== undefined ? { id } : {}), body,
   });
-  return r === null ? refused() : r === "busy" ? busy() : json(r.status, JSON.parse(r.body));
+  return r === null ? refused(token) : r === "busy" ? busy() : json(r.status, JSON.parse(r.body));
 });
 export const postCustomer = making("customer");
 export const postInvoice = making("invoice");

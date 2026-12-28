@@ -33,6 +33,7 @@ import type * as lib_uploads from "../lib/uploads.js";
 import type * as limits from "../limits.js";
 import type * as mail from "../mail.js";
 import type * as migrate from "../migrate.js";
+import type * as oauth from "../oauth.js";
 import type * as publicApi from "../publicApi.js";
 import type * as publicWrite from "../publicWrite.js";
 import type * as recurring from "../recurring.js";
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   limits: typeof limits;
   mail: typeof mail;
   migrate: typeof migrate;
+  oauth: typeof oauth;
   publicApi: typeof publicApi;
   publicWrite: typeof publicWrite;
   recurring: typeof recurring;

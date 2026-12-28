@@ -722,7 +722,22 @@ window.IVDB = window.IVDB || {};
     window.IVDB.hydrated = false;
   }
 
+  /* Somebody who came from /oauth/authorize to sign in goes back there, to
+     the request that waited in this tab (public/oauth/authorize.html). Only
+     ever to that page, once, and only for a quarter of an hour. */
+  var CONNECT_KEY = 'involet.connect.v1';
+  function backToConnect() {
+    try {
+      var kept = JSON.parse(window.sessionStorage.getItem(CONNECT_KEY) || 'null');
+      window.sessionStorage.removeItem(CONNECT_KEY);
+      if (!kept || String(kept.q).charAt(0) !== '?' || Date.now() - kept.at > 15 * 60 * 1000) return false;
+      window.location.replace('/oauth/authorize' + kept.q);
+      return true;
+    } catch (e) { return false; }
+  }
+
   function startSync() {
+    if (backToConnect()) return new Promise(function () {});
     var IV = window.IV;
     if (!IV || !IV.__seeded) return new Promise(function (ok) { setTimeout(function () { startSync().then(ok); }, 40); });
     return pullDeskState().then(function () {
@@ -2042,7 +2057,12 @@ window.IVDB = window.IVDB || {};
       return client.onUpdate('apiKeys:list', inSpace({}), fn, failed);
     },
     create: function (name, write) { return call('mutation', 'apiKeys:create', inSpace(write ? { name: name, write: true } : { name: name }), 'We could not make the key.'); },
-    remove: function (id) { return call('mutation', 'apiKeys:remove', { key: id }, 'We could not remove the key.'); },
+    /* apps let in with Allow (convex/oauth.ts); removed as a key is */
+    watchApps: function (fn, failed) {
+      if (!client || !session) return function () {};
+      return client.onUpdate('apiKeys:apps', inSpace({}), fn, failed);
+    },
+    remove: function (id) { return call('mutation', 'apiKeys:remove', { key: id }, 'We could not remove it.'); },
   };
 
   window.IVDB.teams = {

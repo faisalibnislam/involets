@@ -92,9 +92,12 @@ async function body(req) {
    so what it would block shows here too. Its Convex addresses are
    production's; the local deployment's are added. Read per request, so an
    edit to vercel.json is the next page's policy. */
-async function pageHeaders() {
+async function pageHeaders(route) {
   try {
-    const all = JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8')).headers.find((h) => h.source === '/(.*)').headers;
+    const rules = JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8')).headers;
+    const all = rules.find((h) => h.source === '/(.*)').headers;
+    /* and the ones a page has of its own, such as never being framed */
+    const own = Object.fromEntries((rules.find((h) => h.source === route) || { headers: [] }).headers.map((h) => [h.key, h.value]));
     const csp = all.find((h) => h.key === 'Content-Security-Policy-Report-Only');
     if (!csp) return {};
     let value = csp.value;
@@ -103,7 +106,7 @@ async function pageHeaders() {
       const extra = [cloud.origin, (cloud.protocol === 'https:' ? 'wss://' : 'ws://') + cloud.host, process.env.CONVEX_SITE_URL || ''].join(' ');
       value = value.replace('connect-src ', 'connect-src ' + extra + ' ');
     }
-    return { 'Content-Security-Policy-Report-Only': value };
+    return { 'Content-Security-Policy-Report-Only': value, ...own };
   } catch { return {}; }
 }
 
@@ -124,8 +127,9 @@ const handle = async (req, res) => {
      www.involets.com in production (vercel.json): the deployment's own
      /api/auth/*, passed on untouched, redirects and cookies included. The dev
      deployment's CUSTOM_AUTH_SITE_URL is http://localhost:4321.
-     The public API (/api/v1/*, convex/publicApi.ts) goes the same way. */
-  if (/^\/api\/(auth|v1)\//.test(pathname) && process.env.CONVEX_SITE_URL) {
+     The public API (/api/v1/*, convex/publicApi.ts) and connecting an app
+     (convex/oauth.ts) go the same way. */
+  if (/^(\/api\/(auth|v1)\/|\/oauth\/(register|token|revoke)$|\/\.well-known\/oauth-authorization-server$)/.test(pathname) && process.env.CONVEX_SITE_URL) {
     try {
       const upstream = await fetch(process.env.CONVEX_SITE_URL + req.url, {
         method: req.method,
@@ -230,7 +234,7 @@ const handle = async (req, res) => {
 
   try {
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', ...(file.endsWith('.html') ? await pageHeaders() : {}) });
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', ...(file.endsWith('.html') ? await pageHeaders(pathname.replace(/\.html$/, '')) : {}) });
     res.end(data);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain' });

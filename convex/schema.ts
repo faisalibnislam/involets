@@ -625,10 +625,50 @@ export default defineSchema({
     write: v.optional(v.boolean()),
     createdAt: v.number(),
     lastUsedAt: v.optional(v.number()),
+    /* only on a connected app's (convex/oauth.ts): `hash` is then its access
+       token, replaced every hour with the refresh token */
+    app: v.optional(v.object({
+      clientId: v.string(),
+      host: v.string(),
+      refreshHash: v.string(),
+      /* the one before, to tell a copied token by */
+      usedRefreshHash: v.optional(v.string()),
+      renewedAt: v.number(),
+      accessUntil: v.number(),
+      refreshUntil: v.number(),
+    })),
   })
     .index("by_hash", ["hash"])
     .index("by_user", ["userId"])
-    .index("by_team", ["teamId"]),
+    .index("by_team", ["teamId"])
+    .index("by_refresh", ["app.refreshHash"])
+    .index("by_used_refresh", ["app.usedRefreshHash"])
+    .index("by_refresh_until", ["app.refreshUntil"]),
+
+  /* Apps that registered themselves to connect (convex/oauth.ts). */
+  oauthClients: defineTable({
+    clientId: v.string(),
+    name: v.string(),
+    redirectUris: v.array(v.string()),
+    createdAt: v.number(),
+  }).index("by_client", ["clientId"]),
+
+  /* The one-time code between Allow and the app's first tokens. */
+  oauthCodes: defineTable({
+    hash: v.string(),
+    clientId: v.string(),
+    userId: v.id("users"),
+    teamId: v.optional(v.id("teams")),
+    write: v.boolean(),
+    redirectUri: v.string(),
+    challenge: v.string(),
+    until: v.number(),
+    spent: v.optional(v.boolean()),
+    /* what it was swapped for */
+    keyId: v.optional(v.id("apiKeys")),
+  })
+    .index("by_hash", ["hash"])
+    .index("by_until", ["until"]),
 
   /* Another app's own name for a client or an invoice it made, one per
      space, for good: how it avoids making the same one twice. Apart from the
