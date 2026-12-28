@@ -285,7 +285,7 @@ function Privacy({ embedded, onOpen }) {
             'Stripe takes payment for the Company plan, as described above.',
             'Sentry receives a report when the desk, the site, our web functions or one of the apps hits an error or crashes: what went wrong and where, your browser or device and its system version, the Involets version, and your account’s id. Never your name, your email address, what you typed or your IP address.',
             'Google and Apple, only if you choose to sign in with them.',
-            'An app you connect in Settings, Connections, only if you allow it there or make a key for it. It can read the name of that space and its invoices, with each client’s name and email address and the lines on each invoice, and create clients and invoices and change an invoice’s status if you let it, until you remove it or its key.',
+            'An app you connect in Settings, Connections, only if you allow it there or make a key for it. It can read the name of that space and its invoices, with each client’s name and email address, the lines on each invoice and, in a company, the name of the person whose project it is, and create clients and invoices and change an invoice’s status if you let it, until you remove it or its key.',
             'Google Fonts, only if you pick one of its typefaces for your invoices; your browser then fetches the font from Google. The typefaces printed on a PDF are fetched from jsDelivr.',
             'Frankfurter, for exchange rates, only if you use the Currency app.',
           ]}

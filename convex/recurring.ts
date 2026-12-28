@@ -251,7 +251,7 @@ async function draft(ctx: MutationCtx, s: Doc<"schedules">, k: number, notify: b
 /* A team project's owner, while they are still in the team; otherwise null.
    The field is written by the desk, so it is checked before anybody's
    contact details are copied onto an invoice or an email goes to them. */
-async function ownerIn(ctx: MutationCtx, project: Doc<"projects">): Promise<Id<"users"> | null> {
+export async function ownerIn(ctx: QueryCtx, project: Doc<"projects">): Promise<Id<"users"> | null> {
   if (!project.teamId || !project.owner) return null;
   const ownerId = ctx.db.normalizeId("users", project.owner);
   return ownerId && (await membership(ctx, project.teamId, ownerId)) ? ownerId : null;

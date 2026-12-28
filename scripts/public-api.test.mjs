@@ -42,7 +42,7 @@ test('one invoice, exactly', async () => {
   assert.deepEqual(body, { data: [{
     id: 'INV-0042', status: 'sent', currency: 'USD', total: 840000, issued: '2026-12-01', due: '2026-12-15',
     sent_at: 1796083200000, paid_at: null, project: 'Website',
-    customer: { id: 'c12', name: 'Halden Bakery', email: 'jonas@halden.example' }, rev, reference: null,
+    customer: { id: 'c12', name: 'Halden Bakery', email: 'jonas@halden.example' }, rev, reference: null, owner: null,
     url: `https://www.involets.com/app?app=invoices&invoice=INV-0042&space=${mira.userId}`,
   }], next_cursor: null });
   assert.ok(!JSON.stringify(body).includes('SECRET'));
@@ -59,7 +59,7 @@ test('statuses, missing details and unusual totals', async () => {
   const { body } = await get(t, 'invoices', key);
   const by = Object.fromEntries(body.data.map((i) => [i.id, i]));
   assert.deepEqual(body.data.map((i) => i.status), ['sent', 'draft', 'paid', 'void', 'sent', 'sent']);
-  assert.deepEqual(by.B, { id: 'B', status: 'draft', currency: 'USD', total: 840000, issued: null, due: null, sent_at: null, paid_at: null, project: null, customer: null, rev: by.B.rev, reference: null,
+  assert.deepEqual(by.B, { id: 'B', status: 'draft', currency: 'USD', total: 840000, issued: null, due: null, sent_at: null, paid_at: null, project: null, customer: null, rev: by.B.rev, reference: null, owner: null,
     url: `https://www.involets.com/app?app=invoices&invoice=B&space=${mira.userId}` });
   assert.equal(by.C.paid_at, 5);
   assert.deepEqual(by.A.customer, { id: 'c12', name: null, email: null });
@@ -97,6 +97,39 @@ test('personal and company spaces never mix, nor do two people', async () => {
   for (const k of [...await mira.as.query(api.apiKeys.list, {}), ...await mira.as.query(api.apiKeys.list, { team })]) {
     await refuses(sam.as.mutation(api.apiKeys.remove, { key: k.id }), 'forbidden');
   }
+});
+
+test('whose project an invoice is for, by name only, in a company', async () => {
+  const t = start();
+  const mira = await person(t, 'Mira');
+  const nafis = await person(t, 'Nafis');
+  const gone = await person(t, 'Gone');
+  const team = await mira.as.mutation(api.teams.create, { name: 'Airly Studio' });
+  await put(t, 'teamMembers', { teamId: team, userId: nafis.userId, role: 'member', joinedAt: 1 });
+  await put(t, 'businessSettings', {
+    userId: nafis.userId, name: '', ownerName: 'Nafis Iqbal', occupation: '', contactName: '', contactTitle: '', address: '', email: '', phone: '', accent: '', currency: 'USD',
+    taxLabel: '', taxRate: 0, payment: '', footer: '', timeZone: '', invoicePrefix: 'INV-', invoiceNext: 1, paymentTerms: '', updatedAt: 1,
+  });
+  const project = (id, name, owner, teamId = team) => ({
+    id, name, userId: mira.userId, ...(teamId ? { teamId } : {}), tint: 'sky', model: 'hourly', rate: 1, price: 0, billed: 0, billedMinutes: 0, historyMinutes: 0, archived: false, createdAt: 1, ...(owner ? { owner } : {}),
+  });
+  await put(t, 'projects', project('p1', 'Shop', nafis.userId), project('p2', 'Nobody', undefined), project('p3', 'Left', gone.userId),
+    project('p4', 'Twice', nafis.userId), project('p5', 'Twice', mira.userId), project('p6', 'Odd', 'not-an-id'), project('p7', 'Mine', nafis.userId, null));
+  const mine = { userId: mira.userId, teamId: team };
+  await put(t, 'invoices',
+    { ...row('BY-ID', { projectId: 'p1', project: 'Old name' }), ...mine }, { ...row('BY-NAME', { project: 'Shop' }), ...mine },
+    { ...row('NO-OWNER', { projectId: 'p2' }), ...mine }, { ...row('LEFT', { projectId: 'p3' }), ...mine }, { ...row('TWICE', { project: 'Twice' }), ...mine },
+    { ...row('ODD', { projectId: 'p6' }), ...mine }, { ...row('GONE', { projectId: 'p99', project: 'Shop' }), ...mine }, { ...row('NONE', { project: '' }), ...mine },
+    { ...row('PERSONAL', { projectId: 'p7' }), userId: mira.userId });
+  const { key } = await mira.as.mutation(api.apiKeys.create, { name: 'b', team });
+  const list = (await get(t, 'invoices', key)).body.data;
+  const who = { id: nafis.userId, name: 'Nafis Iqbal' };
+  assert.deepEqual(Object.fromEntries(list.map((i) => [i.id, i.owner])),
+    { 'BY-ID': who, 'BY-NAME': who, 'NO-OWNER': null, LEFT: null, TWICE: null, ODD: null, GONE: null, NONE: null });
+  for (const i of list) assert.deepEqual((await get(t, 'invoices/' + i.id, key)).body.owner, i.owner);
+  assert.ok(!JSON.stringify(list).includes('nafis@'));
+  const own = (await mira.as.mutation(api.apiKeys.create, { name: 'a' })).key;
+  assert.deepEqual((await get(t, 'invoices', own)).body.data.map((i) => [i.id, i.owner]), [['PERSONAL', null]]);
 });
 
 test('every page once', async () => {

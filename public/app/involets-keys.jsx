@@ -112,7 +112,7 @@ function Connections({ company, canEdit, onToast }) {
   else {
     inside = (
       <React.Fragment>
-        <p style={body}>Other apps, such as Crossway, can read the invoices in {space}, with each client's name and email and the lines on each invoice, and create new ones if you let them. They can't see time you haven't invoiced, invoice notes or bank details.</p>
+        <p style={body}>Other apps, such as Crossway, can read the invoices in {space}, with each client's name and email and the lines on each invoice{company ? ' and whose project it is' : ''}, and create new ones if you let them. They can't see time you haven't invoiced, invoice notes or bank details.</p>
         <p style={{ ...body, marginTop: 10 }}>To connect one, press Connect in that app, then Allow.</p>
         {apps.length ? <div style={{ marginTop: 16 }}>{apps.map(row)}</div> : null}
         <h3 style={{ ...strong, margin: '24px 0 4px', paddingTop: 20, borderTop: '1px solid var(--border-hairline)' }}>Connect with a key</h3>
