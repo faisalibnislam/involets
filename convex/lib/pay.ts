@@ -62,8 +62,6 @@ export function payOut(pay: unknown) {
       name: NAMES.get(type) ?? (words(m.name) || "Other"),
       link: webLink(m.link),
       email: words(m.email) || null,
-      /* in full: the desk shows four digits of the account number, which
-         nobody can pay to */
       details: kind === "bank" || kind === "wise"
         ? ACCOUNT.flatMap(([k, label]) => (words(m[k]) ? [{ label, value: words(m[k]) }] : [])) : [],
       note: note || null,

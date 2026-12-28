@@ -382,6 +382,25 @@ function PaymentInstructions({ methods, onAdd, onEdit, onRemove, onMove }) {
   );
 }
 
+/* What is printed of a method, on the sheet and in the PDF: label and value.
+   The account number is whole. It used to be cut to its last four digits,
+   which nobody can pay to. */
+const ACCOUNT = [['bank', 'Bank'], ['holder', 'Account holder'], ['number', 'Account'], ['iban', 'IBAN'], ['swift', 'SWIFT'], ['routing', 'Routing'], ['sort', 'Sort code'], ['branch', 'Branch']];
+function rowsOf(m) {
+  const rows = m.type === 'bank' || m.type === 'wise' ? ACCOUNT.filter(([k]) => m[k]).map(([k, lab]) => [lab, m[k]]) : [];
+  if (m.email) rows.push(['PayPal', m.email]);
+  if (m.link) rows.push(['Link', shortUrl(m.link)]);
+  return rows;
+}
+/* The methods an invoice prints: its own copy. One a recurring project or
+   another app drafted before December 2026 has none, and nobody chose that,
+   so it prints the space's defaults. One made on the desk without any has
+   none on purpose. */
+function payOf(inv, saved) {
+  if (inv.pay && inv.pay.length) return inv.pay;
+  return inv.schedule || (inv.posted && inv.posted.api) ? (saved || []).filter((m) => m.default) : [];
+}
+
 /* --------------------------------------------- the document's own block ---
    This renders inside the invoice sheet, so it is paper: no cards, no tints,
    no buttons that look like an app. It has to survive print and long values,
@@ -404,14 +423,7 @@ function PaymentBlock({ methods, invoiceNo, nested }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: methods.length > 1 ? 'repeat(auto-fit,minmax(150px,1fr))' : '1fr', gap: '12px 22px' }}>
         {methods.map((m) => {
-          const rows = [];
-          if (m.type === 'bank' || m.type === 'wise') {
-            [['bank', 'Bank'], ['holder', 'Account holder'], ['number', 'Account'], ['iban', 'IBAN'], ['swift', 'SWIFT'], ['routing', 'Routing'], ['sort', 'Sort code'], ['branch', 'Branch']].forEach(([k, lab]) => {
-              if (m[k]) rows.push([lab, k === 'number' ? '•••• ' + String(m[k]).slice(-4) : m[k]]);
-            });
-          }
-          if (m.email) rows.push(['PayPal', m.email]);
-          if (m.link) rows.push(['Link', shortUrl(m.link)]);
+          const rows = rowsOf(m);
           return (
             <div key={m.id} style={{ minWidth: 0 }}>
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600, color: '#211E19', marginBottom: 3 }}>{titleOf(m)}</div>
@@ -462,6 +474,8 @@ Object.assign(window.IVPAY, {
   looksLikeUrl: looksLikeUrl,
   summarise: summarise,
   titleOf: titleOf,
+  rowsOf: rowsOf,
+  payOf: payOf,
   MethodPicker: MethodPicker,
   MethodForm: MethodForm,
   PaymentMethodsScreen: PaymentMethodsScreen,

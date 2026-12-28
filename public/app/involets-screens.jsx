@@ -3266,7 +3266,7 @@ function InvoicePreviewScreen(props) {
   return <InvoicePreviewBody {...props} invoice={inv} />;
 }
 
-function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete, pageSize, onPageSize }) {
+function InvoicePreviewBody({ invoice, savedPay, brand, onBack, onToast, onMarkPaid, onUnmarkPaid, onExport, onDelete, pageSize, onPageSize }) {
   const IV = window.IV;
   const inv = invoice || IV.invoices[0];
   /* No client, or none that matches, is a blank — it used to fall through to
@@ -3430,8 +3430,8 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
               taxRate={IV.business.taxRate}
               tax={inv.tax}
               total={inv.total}
-              paymentInstructions={inv.pay && inv.pay.length
-                ? <window.IVPAY.PaymentBlock methods={inv.pay} invoiceNo={inv.id} nested />
+              paymentInstructions={window.IVPAY.payOf(inv, savedPay).length
+                ? <window.IVPAY.PaymentBlock methods={window.IVPAY.payOf(inv, savedPay)} invoiceNo={inv.id} nested />
                 : IV.business.payment}
               notes={notes}
               footerMessage={IV.business.footer}

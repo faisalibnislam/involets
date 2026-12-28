@@ -309,6 +309,16 @@ test('a draft starts with the default methods of its space, as its own copy', as
   assert.deepEqual((await co('POST', 'invoices', spec({ customer_id }))).body.pay, [LINK_OUT]);
 });
 
+test('so does an invoice a recurring project drafts', async () => {
+  const { mira, one } = await setup();
+  await mira.as.mutation(api.desk.saveState, { desk: { payMethods: [BANK, { ...LINK, default: false }, ...SAMPLE] } });
+  const project = { id: 'p1', name: 'Retainer', tint: 'sky', model: 'recurring', rate: 0, price: 0, billed: 0, billedMinutes: 0, historyMinutes: 0, archived: false };
+  await mira.as.mutation(api.desk.save, { upsert: { projects: [project] }, remove: {} });
+  const { drafted } = await mira.as.mutation(api.recurring.save, { project: 'p1', every: 'month', amount: 500, start: new Date().toISOString().slice(0, 8) + '01', line: '{project}', zone: 'UTC' });
+  const { save: _save, ...kept } = BANK;
+  assert.deepEqual((await one(drafted)).pay, [kept]);
+});
+
 test('payment details need their own permission', async () => {
   const { t, mira, spec } = await setup();
   await mira.as.mutation(api.desk.saveState, { desk: { payMethods: [BANK] } });

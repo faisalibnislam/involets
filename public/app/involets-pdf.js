@@ -220,6 +220,13 @@ window.IVPDF = window.IVPDF || {};
       var next = line ? line + ' ' + w : w;
       if (font.widthOfTextAtSize(next, size) <= width) { line = next; return; }
       if (line) lines.push(line);
+      /* one word wider than the column, such as a long link, is cut to fit */
+      while (font.widthOfTextAtSize(w, size) > width && w.length > 1) {
+        var cut = w.length - 1;
+        while (cut > 1 && font.widthOfTextAtSize(w.slice(0, cut), size) > width) cut -= 1;
+        lines.push(w.slice(0, cut));
+        w = w.slice(cut);
+      }
       line = w;
     });
     if (line) lines.push(line);
@@ -309,7 +316,22 @@ window.IVPDF = window.IVPDF || {};
     var y = H - M;
     /* the brand's background, under everything (IV.paperOf keeps it light) */
     var paperHex = IV && IV.paperOf ? IV.paperOf(brand) : null;
-    if (paperHex && hexRgb(paperHex)) page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: PDFLib.rgb.apply(null, hexRgb(paperHex)) });
+    function paint() { if (paperHex && hexRgb(paperHex)) page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: PDFLib.rgb.apply(null, hexRgb(paperHex)) }); }
+    paint();
+    /* As many pages as it takes. `room` starts the next one when `h` points
+       are not left above the foot, where the footer is printed; until
+       December 2026 a long invoice ran off its one page, total and all. */
+    var foot = biz.footer ? M + 42 : M;
+    function room(h, onNew) {
+      if (y - h >= foot) return;
+      page = doc.addPage(size);
+      paint();
+      y = H - M;
+      text(biz.name || 'Involets', M, y, sans, 9, QUIET);
+      right(String(inv.id || ''), W - M, y, sansBold, 9, QUIET);
+      y -= 24;
+      if (onNew) onNew();
+    }
 
     function text(str, x, yy, font, sz, colour) {
       page.drawText(safe(font, str), {
@@ -422,31 +444,41 @@ window.IVPDF = window.IVPDF || {};
     var colAmount = W - M;
     var colRate = colAmount - 88;
     var colHours = colRate - 70;
-    var descW = colHours - M - 24;
+    var descW = colHours - M - 40;
 
-    text('DESCRIPTION', M, y, sans, 7.5, QUIET);
-    right('HOURS', colHours, y, sans, 7.5, QUIET);
-    right('RATE', colRate, y, sans, 7.5, QUIET);
-    right('AMOUNT', colAmount, y, sans, 7.5, QUIET);
-    y -= 8;
-    rule(y); y -= 18;
+    function heads() {
+      text('DESCRIPTION', M, y, sans, 7.5, QUIET);
+      right('HOURS', colHours, y, sans, 7.5, QUIET);
+      right('RATE', colRate, y, sans, 7.5, QUIET);
+      right('AMOUNT', colAmount, y, sans, 7.5, QUIET);
+      y -= 8;
+      rule(y); y -= 18;
+    }
+    heads();
 
     (inv.lines || []).forEach(function (l) {
-      wrap(sans, 10, l.description || '', descW).forEach(function (ln, i) {
-        text(ln, M, y, i === 0 ? sansBold : sans, 10);
-        if (i > 0) y -= 12;
-      });
+      /* measured in the bold it opens with, the wider of the two */
+      var said = wrap(sansBold, 10, l.description || '', descW);
+      var under = l.detail ? wrap(sans, 8.5, l.detail, descW) : [];
+      room(Math.min(said.length, 20) * 12 + under.length * 11, heads);
+      /* the figures sit beside the first line of the words */
       if (l.quantity != null) right(String(l.quantity), colHours, y, sans, 10, QUIET);
       if (l.rate != null) right(cash(l.rate), colRate, y, sans, 10, QUIET);
       right(cash(l.amount), colAmount, y, sans, 10);
+      said.forEach(function (ln, i) {
+        if (i) { y -= 12; room(0, heads); }
+        text(ln, M, y, i === 0 ? sansBold : sans, 10);
+      });
       y -= 13;
-      if (l.detail) { text(l.detail, M, y, sans, 8.5, QUIET); y -= 12; }
+      under.forEach(function (ln, i) { text(ln, M, y, sans, 8.5, QUIET); y -= i < under.length - 1 ? 11 : 12; });
       if (l.note) {
-        wrap(sans, 8.5, l.note, descW).forEach(function (ln) { text(ln, M, y, sans, 8.5, QUIET); y -= 11; });
+        wrap(sans, 8.5, l.note, descW).forEach(function (ln) { room(0, heads); text(ln, M, y, sans, 8.5, QUIET); y -= 11; });
       }
       y -= 6;
     });
 
+    /* the sums stay together, with the line that says it is paid or sent */
+    room(96);
     y -= 4; rule(y); y -= 18;
 
     /* ---- totals ---- */
@@ -492,33 +524,47 @@ window.IVPDF = window.IVPDF || {};
        without notes keeps the space. */
     var notes = String(inv.notes || o.notes || '').trim();
     if (notes) {
+      room(48);
       y -= 10; rule(y); y -= 18;
       text('NOTES', M, y, sans, 7.5, QUIET); y -= 15;
       notes.split('\n').forEach(function (para) {
         if (!para.trim()) { y -= 6; return; }
-        wrap(sans, 9, para, W - M * 2).forEach(function (ln) { text(ln, M, y, sans, 9, QUIET); y -= 11; });
+        wrap(sans, 9, para, W - M * 2).forEach(function (ln) { room(0); text(ln, M, y, sans, 9, QUIET); y -= 11; });
       });
       y -= 4;
     }
 
-    /* ---- payment ---- */
-    var pay = (o.payMethods && o.payMethods.length) ? o.payMethods : null;
+    /* ---- payment ----
+       What the sheet on screen shows (IVPAY.payOf and rowsOf): the invoice's
+       own copy, every detail a client needs to pay. */
+    var pay = window.IVPAY.payOf(inv, o.payMethods);
     var payText = biz.payment || '';
-    if (pay || payText) {
+    if (pay.length || payText) {
+      room(60);
       y -= 10; rule(y); y -= 18;
       text('PAYMENT', M, y, sans, 7.5, QUIET); y -= 15;
-      if (pay) {
-        pay.forEach(function (p) {
-          var line = p.type === 'bank'
-            ? ['Bank transfer', p.bank, p.holder, p.iban, p.swift].filter(Boolean).join(' · ')
-            : [p.type, p.link].filter(Boolean).join(' · ');
-          wrap(sans, 9, line, W - M * 2).forEach(function (ln) { text(ln, M, y, sans, 9, QUIET); y -= 11; });
-          if (p.extra) { wrap(sans, 9, p.extra, W - M * 2).forEach(function (ln) { text(ln, M, y, sans, 9, QUIET); y -= 11; }); }
-          y -= 4;
+      if (pay.length > 1) { text('Please pay using any one of the following.', M, y, sans, 9, QUIET); y -= 15; }
+      pay.forEach(function (p) {
+        var said = window.IVPAY.rowsOf(p).map(function (r) { return r[0] + ': ' + r[1]; });
+        /* as many details to a line as fit, never a label on one line and its
+           number on the next, unless it is wider than the page by itself */
+        var lines = [];
+        var held = '';
+        said.forEach(function (d) {
+          var next = held ? held + ' \u00b7 ' + d : d;
+          if (held && sans.widthOfTextAtSize(next, 9) > W - M * 2) { lines = lines.concat(wrap(sans, 9, held, W - M * 2)); held = d; }
+          else held = next;
         });
-      } else {
-        payText.split('\n').filter(Boolean).forEach(function (l) { text(l, M, y, sans, 9, QUIET); y -= 11; });
-      }
+        if (held) lines = lines.concat(wrap(sans, 9, held, W - M * 2));
+        [p.type === 'other' ? p.note : '', p.extra].filter(Boolean).forEach(function (t) {
+          String(t).split('\n').forEach(function (para) { lines = lines.concat(wrap(sans, 9, para, W - M * 2)); });
+        });
+        room(13 + Math.min(lines.length, 12) * 11);
+        text(window.IVPAY.titleOf(p) || 'Payment', M, y, sansBold, 9.5); y -= 12;
+        lines.forEach(function (ln) { room(0); text(ln, M, y, sans, 9, QUIET); y -= 11; });
+        y -= 6;
+      });
+      if (!pay.length) payText.split('\n').filter(Boolean).forEach(function (l) { room(0); text(l, M, y, sans, 9, QUIET); y -= 11; });
     }
 
     /* ---- footer ---- */
