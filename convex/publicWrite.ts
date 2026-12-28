@@ -12,7 +12,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { randomToken } from "./lib/access";
-import { spaceOfKey, spendKey } from "./lib/keys";
+import { keyWith, spaceOfKey, spendKey } from "./lib/keys";
 import type { KeySpace } from "./lib/keys";
 import { contactOf } from "./lib/contact";
 import { findInvoice, nextRev, RANK, spaceKey } from "./lib/invoiceSave";
@@ -165,12 +165,14 @@ async function setStatus(ctx: MutationCtx, space: KeySpace, id: string, b: Recor
 export const post = internalMutation({
   args: { hash: v.string(), idem: v.string(), bodyHash: v.string(), what: v.union(v.literal("customer"), v.literal("invoice"), v.literal("status")), id: v.optional(v.string()), body: v.string() },
   handler: async (ctx, a): Promise<{ status: number; body: string } | null | "busy"> => {
-    const key = await ctx.db.query("apiKeys").withIndex("by_hash", (q) => q.eq("hash", a.hash)).first();
+    const key = await keyWith(ctx, a.hash);
     const space = key && (await spaceOfKey(ctx, key));
     if (!key || !space) return null;
     if (!(await spendKey(ctx, key))) return "busy";
     const say = (r: Reply) => ({ status: r.status, body: JSON.stringify(r.body) });
-    if (!key.write) return say(no(403, "This key can only read. Make one that can create clients and invoices, under Settings, Connections."));
+    if (!key.write) return say(no(403, key.app
+      ? "This connection can only read. Connect again and leave creating clients and invoices ticked."
+      : "This key can only read. Make one that can create clients and invoices, under Settings, Connections."));
     if (space.teamId) {
       const team = await ctx.db.get(space.teamId);
       if (!team || !(await teamActive(ctx, team))) return say(no(403, "This company's plan has ended, so its space is read-only until its owner renews it."));

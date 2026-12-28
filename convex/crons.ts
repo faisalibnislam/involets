@@ -20,4 +20,7 @@ crons.daily("clear old limit counts", { hourUTC: 3, minuteUTC: 41 }, internal.li
 /* The public API's answers kept for repeated requests, a day (publicWrite.ts). */
 crons.daily("clear old API answers", { hourUTC: 3, minuteUTC: 53 }, internal.publicWrite.clearReplies, {});
 
+/* Spent codes, and connected apps not used for 90 days (oauth.ts). */
+crons.daily("clear old connections", { hourUTC: 4, minuteUTC: 5 }, internal.oauth.clear, {});
+
 export default crons;

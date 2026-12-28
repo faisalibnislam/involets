@@ -44,6 +44,7 @@ const PAGES = [
   { file: 'app.html', route: '/app', title: 'Your desk · Involets', noindex: true },
   { file: 'review.html', route: '/review', title: 'Review an invoice · Involets', noindex: true },
   { file: 'connect.html', route: '/connect', title: 'Connect the extension · Involets', noindex: true },
+  { file: 'oauth/authorize.html', route: '/oauth/authorize', title: 'Connect an app · Involets', noindex: true },
   { file: 'confirm.html', route: '/confirm', title: 'Confirm your email · Involets', noindex: true },
 ];
 

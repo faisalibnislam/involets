@@ -70,6 +70,9 @@ self.addEventListener('fetch', (event) => {
      an old backend, and a cached mail response would be a lie. */
   if (url.pathname.startsWith('/api/')) return;
 
+  /* An app's request to connect is in the address: never kept. */
+  if (url.pathname.startsWith('/oauth/')) return;
+
   if (isImmutable(url)) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {

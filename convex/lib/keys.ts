@@ -15,6 +15,13 @@ import { spend } from "./limits";
 
 export type KeySpace = { userId: Id<"users">; teamId?: Id<"teams">; name: string };
 
+/* The key or the connected app's access token with this hash, unless the
+   token's hour is over. */
+export async function keyWith(ctx: QueryCtx | MutationCtx, hash: string): Promise<Doc<"apiKeys"> | null> {
+  const key = await ctx.db.query("apiKeys").withIndex("by_hash", (q) => q.eq("hash", hash)).first();
+  return key?.app && key.app.accessUntil <= Date.now() ? null : key;
+}
+
 export async function spaceOfKey(ctx: QueryCtx | MutationCtx, key: Doc<"apiKeys">): Promise<KeySpace | null> {
   const user = await ctx.db.get(key.userId);
   if (!user) return null;
