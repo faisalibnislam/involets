@@ -31,7 +31,7 @@ async function listed(ctx: QueryCtx, team: Id<"teams"> | undefined, apps: boolea
     if (!!k.app !== apps) continue;
     const by = await ctx.db.get(k.userId);
     out.push({
-      id: k._id, name: k.name, ending: k.ending, host: k.app?.host ?? null, write: !!k.write, lines: !!k.lines, createdAt: k.createdAt, lastUsedAt: k.lastUsedAt ?? null,
+      id: k._id, name: k.name, ending: k.ending, host: k.app?.host ?? null, write: !!k.write, lines: !!k.lines, pay: !!k.pay, createdAt: k.createdAt, lastUsedAt: k.lastUsedAt ?? null,
       by: by?.name || by?.email?.split("@")[0] || "Former member", mine: k.userId === userId,
     });
   }
@@ -65,8 +65,8 @@ export async function requireManager(ctx: MutationCtx, teamId?: Id<"teams">): Pr
 }
 
 export const create = mutation({
-  args: { name: v.string(), team: v.optional(v.id("teams")), write: v.optional(v.boolean()), lines: v.optional(v.boolean()) },
-  handler: async (ctx, { name, team: teamId, write, lines }) => {
+  args: { name: v.string(), team: v.optional(v.id("teams")), write: v.optional(v.boolean()), lines: v.optional(v.boolean()), pay: v.optional(v.boolean()) },
+  handler: async (ctx, { name, team: teamId, write, lines, pay }) => {
     const userId = await requireManager(ctx, teamId);
     const title = name.trim().slice(0, 60);
     if (!title) throw new ConvexError("Name the app this key is for.");
@@ -75,7 +75,7 @@ export const create = mutation({
     }
     const key = "ivk_" + randomToken(32);
     const id = await ctx.db.insert("apiKeys", {
-      userId, ...(teamId ? { teamId } : {}), name: title, hash: await sha256(key), ending: key.slice(-4), ...(write ? { write: true } : {}), ...(lines ? { lines: true } : {}), createdAt: Date.now(),
+      userId, ...(teamId ? { teamId } : {}), name: title, hash: await sha256(key), ending: key.slice(-4), ...(write ? { write: true } : {}), ...(lines ? { lines: true } : {}), ...(pay ? { pay: true } : {}), createdAt: Date.now(),
     });
     return { id, key };
   },

@@ -626,6 +626,8 @@ export default defineSchema({
     /* also reads the lines on an invoice. Absent on what was let in before
        28 December 2026, when people were told an app couldn't see them */
     lines: v.optional(v.boolean()),
+    /* also reads how each invoice says to pay, bank details included */
+    pay: v.optional(v.boolean()),
     createdAt: v.number(),
     lastUsedAt: v.optional(v.number()),
     /* only on a connected app's (convex/oauth.ts): `hash` is then its access
@@ -664,6 +666,7 @@ export default defineSchema({
     teamId: v.optional(v.id("teams")),
     write: v.boolean(),
     lines: v.optional(v.boolean()),
+    pay: v.optional(v.boolean()),
     redirectUri: v.string(),
     challenge: v.string(),
     until: v.number(),

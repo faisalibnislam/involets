@@ -7,9 +7,10 @@
  * scripts/dev-server.mjs on this Mac.
  *
  * An invoice goes out as the few fields written below, by name, never as the
- * row: its notes, bank details and time entries stay in Involets, and so does
- * any field added to the table later. One invoice asked for by number also
- * has its lines, if whoever let the app in was told so (`lines` on the key).
+ * row: its notes and time entries stay in Involets, and so does any field
+ * added to the table later. One invoice asked for by number also has its
+ * lines, and every one how it says to pay, bank details included, each only
+ * if whoever let the app in was told so (`lines` and `pay` on the key).
  */
 import { v } from "convex/values";
 import type { FunctionReference, PublicHttpAction } from "convex/server";
@@ -25,6 +26,7 @@ import type { KeySpace } from "./lib/keys";
 import { HOUR_MS } from "./lib/limits";
 import { findInvoice, revOf, spaceKey } from "./lib/invoiceSave";
 import { toMinor } from "./lib/money";
+import { payOut } from "./lib/pay";
 import { SITE } from "./lib/site";
 
 const PAGE = 100;
@@ -39,7 +41,7 @@ export const open = internalMutation({
     const space = key && (await spaceOfKey(ctx, key));
     if (!key || !space) return null;
     if (!(await spendKey(ctx, key))) return "busy";
-    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal", can: ["read", ...(key.write ? ["write"] : []), ...(key.lines ? ["lines"] : [])],
+    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal", can: ["read", ...(key.write ? ["write"] : []), ...(key.lines ? ["lines"] : []), ...(key.pay ? ["pay"] : [])],
       /* the only rate an invoice made here may carry (publicWrite.ts) */
       tax_percent: Number((await businessOf(ctx, space))?.taxRate) || 0 } };
   },
@@ -135,6 +137,8 @@ function invoiceOut(space: KeySpace, i: Doc<"invoices">, customer: Awaited<Retur
     /* goes up with every change */
     rev: revOf(i),
     url: urlOf(space, i.id),
+    /* the invoice's own copy, never the settings; [] when it has none */
+    ...(space.pay ? { pay: payOut(i.pay) } : {}),
   };
 }
 

@@ -27,6 +27,9 @@ import { keysOf, requireManager } from "./apiKeys";
 
 const READ = "invoices:read";
 const WRITE = "invoices:write";
+/* how each invoice says to pay: bank details, so asked for on its own */
+const PAY = "invoices:payment";
+const scopeOf = (g: { write: boolean; pay: boolean }) => [READ, ...(g.write ? [WRITE] : []), ...(g.pay ? [PAY] : [])].join(" ");
 
 const MINUTE = 60000;
 const DAY = 24 * 60 * MINUTE;
@@ -75,7 +78,7 @@ const request = v.object({
   state: v.optional(v.string()),
 });
 
-type Checked = { client: Doc<"oauthClients">; write: boolean } | { problem: string; back?: string };
+type Checked = { client: Doc<"oauthClients">; write: boolean; pay: boolean } | { problem: string; back?: string };
 
 /* Asked of the request when the page is drawn, and again on Allow. One whose
    app or address can't be trusted gets no way back to that address. */
@@ -91,7 +94,7 @@ async function check(ctx: QueryCtx | MutationCtx, a: Infer<typeof request>): Pro
   if (!resourceOk(a.resource)) return no("invalid_target", odd);
   const scopes = (a.scope ?? READ).split(/\s+/);
   if (!scopes.includes(READ)) return no("invalid_scope", odd);
-  return { client, write: scopes.includes(WRITE) };
+  return { client, write: scopes.includes(WRITE), pay: scopes.includes(PAY) };
 }
 
 /* ------------------------------------------------------ the Allow page --- */
@@ -118,6 +121,7 @@ export const prepare = query({
       ok: true as const,
       app: { name: r.client.name, host: new URL(a.redirectUri).host },
       write: r.write,
+      pay: r.pay,
       /* this deployment takes `lines` in approve */
       lines: true,
       email: who.user.email ?? "",
@@ -131,8 +135,8 @@ export const prepare = query({
 /* Allow. The checks are those of making a key (convex/apiKeys.ts, create).
    `lines` comes only from a page that told the person about them. */
 export const approve = mutation({
-  args: { request, team: v.optional(v.id("teams")), write: v.boolean(), lines: v.optional(v.boolean()) },
-  handler: async (ctx, { request: a, team: teamId, write, lines }) => {
+  args: { request, team: v.optional(v.id("teams")), write: v.boolean(), lines: v.optional(v.boolean()), pay: v.optional(v.boolean()) },
+  handler: async (ctx, { request: a, team: teamId, write, lines, pay }) => {
     const userId = await requireManager(ctx, teamId);
     const r = await check(ctx, a);
     if ("problem" in r) throw new ConvexError({ code: "bad-request", message: r.problem });
@@ -143,7 +147,7 @@ export const approve = mutation({
     const code = randomToken(32);
     await ctx.db.insert("oauthCodes", {
       hash: await sha256(code), clientId: r.client.clientId, userId, ...(teamId ? { teamId } : {}),
-      write: r.write && write, ...(lines ? { lines: true } : {}), redirectUri: a.redirectUri, challenge: a.codeChallenge, until: Date.now() + CODE_MS,
+      write: r.write && write, ...(lines ? { lines: true } : {}), ...(r.pay && pay ? { pay: true } : {}), redirectUri: a.redirectUri, challenge: a.codeChallenge, until: Date.now() + CODE_MS,
     });
     return { url: goBack(a.redirectUri, a.state, { code }) };
   },
@@ -180,7 +184,7 @@ async function within(ctx: MutationCtx, what: string, who: Infer<typeof from>, l
   }
 }
 
-type Granted = Pair & { write: boolean };
+type Granted = Pair & { write: boolean; pay: boolean };
 type Refusal = { error: string; description: string };
 const bad = (error: string, description: string): Refusal => ({ error, description });
 
@@ -211,12 +215,12 @@ export const exchange = internalMutation({
       if (!client) return refused;
       const keyId = await ctx.db.insert("apiKeys", {
         userId: code.userId, ...(code.teamId ? { teamId: code.teamId } : {}), name: client.name, hash: await sha256(pair.access), ending: "",
-        ...(code.write ? { write: true } : {}), ...(code.lines ? { lines: true } : {}), createdAt: Date.now(), app: { ...(await appOf(client.clientId, pair)), host: new URL(code.redirectUri).host },
+        ...(code.write ? { write: true } : {}), ...(code.lines ? { lines: true } : {}), ...(code.pay ? { pay: true } : {}), createdAt: Date.now(), app: { ...(await appOf(client.clientId, pair)), host: new URL(code.redirectUri).host },
       });
       /* the role can have gone since Allow */
       if (!(await spaceOfKey(ctx, (await ctx.db.get(keyId))!))) { await ctx.db.delete(keyId); return refused; }
       await ctx.db.patch(code._id, { keyId });
-      return { ...pair, write: code.write };
+      return { ...pair, write: code.write, pay: !!code.pay };
     }
 
     if (f.grant_type === "refresh_token") {
@@ -233,7 +237,7 @@ export const exchange = internalMutation({
       await ctx.db.patch(key._id, {
         hash: await sha256(pair.access), app: { ...(await appOf(key.app.clientId, pair, key.app.refreshHash)), host: key.app.host },
       });
-      return { ...pair, write: !!key.write };
+      return { ...pair, write: !!key.write, pay: !!key.pay };
     }
     return bad("unsupported_grant_type", "Use authorization_code or refresh_token.");
   },
@@ -305,7 +309,7 @@ export const postToken = httpAction(async (ctx, req) => {
   const r: Granted | Refusal = await ctx.runMutation(internal.oauth.exchange, { form, from: await fromOf(ctx, req) });
   if ("error" in r) return refuse(r);
   return json(200, {
-    access_token: r.access, token_type: "Bearer", expires_in: ACCESS_MS / 1000, refresh_token: r.refresh, scope: r.write ? `${READ} ${WRITE}` : READ,
+    access_token: r.access, token_type: "Bearer", expires_in: ACCESS_MS / 1000, refresh_token: r.refresh, scope: scopeOf(r),
   });
 });
 
@@ -346,7 +350,7 @@ export const getServer = httpAction(async () => json(200, {
   token_endpoint: SITE + "/oauth/token",
   registration_endpoint: SITE + "/oauth/register",
   revocation_endpoint: SITE + "/oauth/revoke",
-  scopes_supported: [READ, WRITE],
+  scopes_supported: [READ, WRITE, PAY],
   response_types_supported: ["code"],
   response_modes_supported: ["query"],
   grant_types_supported: ["authorization_code", "refresh_token"],

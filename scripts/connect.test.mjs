@@ -66,7 +66,7 @@ test('discovery names every address', async () => {
   assert.equal(b.registration_endpoint, SITE + '/oauth/register');
   assert.equal(b.revocation_endpoint, SITE + '/oauth/revoke');
   assert.deepEqual(b.code_challenge_methods_supported, ['S256']);
-  assert.deepEqual(b.scopes_supported, ['invoices:read', 'invoices:write']);
+  assert.deepEqual(b.scopes_supported, ['invoices:read', 'invoices:write', 'invoices:payment']);
   assert.equal(b.authorization_response_iss_parameter_supported, true);
   const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
   assert.ok(rewrites.some((w) => w.source === '/.well-known/oauth-authorization-server'));
@@ -369,4 +369,29 @@ test('invoice lines only for those who were told, and still after a renewal', as
   assert.deepEqual((await call(t, 'me', now.access_token)).body.can, ['read', 'write', 'lines']);
   assert.deepEqual((await call(t, 'me', (await renew(t, now.refresh_token)).body.access_token)).body.can, ['read', 'write', 'lines']);
   assert.deepEqual((await mira.as.query(api.apiKeys.apps, {})).map((a) => a.lines), [true, false]);
+});
+
+test('payment details are asked for on their own, and only given if allowed', async () => {
+  const t = start();
+  const mira = await person(t, 'Mira');
+  const { client_id } = (await register(t)).body;
+  const scope = 'invoices:read invoices:payment';
+  const prepared = (more) => mira.as.query(api.oauth.prepare, { request: asked(client_id, more) });
+  assert.deepEqual([(await prepared({ scope })).pay, (await prepared({})).pay], [true, false]);
+  const allow = async (more, args) => (await swap(t, client_id, codeIn((await mira.as.mutation(api.oauth.approve, { request: asked(client_id, more), write: true, lines: true, ...args })).url))).body;
+  const yes = await allow({ scope }, { pay: true });
+  assert.equal(yes.scope, scope);
+  assert.deepEqual((await call(t, 'me', yes.access_token)).body.can, ['read', 'lines', 'pay']);
+  const later = (await renew(t, yes.refresh_token)).body;
+  assert.equal(later.scope, scope);
+  assert.deepEqual((await call(t, 'me', later.access_token)).body.can, ['read', 'lines', 'pay']);
+  /* unticked, or allowed by a page that never showed it */
+  for (const args of [{ pay: false }, {}]) {
+    const no = await allow({ scope }, args);
+    assert.equal(no.scope, 'invoices:read');
+    assert.deepEqual((await call(t, 'me', no.access_token)).body.can, ['read', 'lines']);
+  }
+  /* allowed for an app that never asked */
+  assert.deepEqual((await call(t, 'me', (await allow({}, { pay: true })).access_token)).body.can, ['read', 'write', 'lines']);
+  assert.deepEqual((await mira.as.query(api.apiKeys.apps, {})).map((a) => a.pay), [false, false, false, true]);
 });

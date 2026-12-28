@@ -13,8 +13,9 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { ConvexError } from "convex/values";
 import { spend } from "./limits";
 
-/* `lines`: whether this key also reads what is on an invoice. */
-export type KeySpace = { userId: Id<"users">; teamId?: Id<"teams">; name: string; lines: boolean };
+/* `lines` and `pay`: whether this key also reads what is on an invoice, and
+   how it says to pay. */
+export type KeySpace = { userId: Id<"users">; teamId?: Id<"teams">; name: string; lines: boolean; pay: boolean };
 
 /* The key or the connected app's access token with this hash, unless the
    token's hour is over. */
@@ -34,14 +35,14 @@ export async function spaceOfKey(ctx: QueryCtx | MutationCtx, key: Doc<"apiKeys"
       .withIndex("by_team_user", (q) => q.eq("teamId", teamId).eq("userId", key.userId))
       .first();
     if (!team || !member || member.role === "member") return null;
-    return { userId: key.userId, teamId, name: team.name, lines: !!key.lines };
+    return { userId: key.userId, teamId, name: team.name, lines: !!key.lines, pay: !!key.pay };
   }
   const business = await ctx.db
     .query("businessSettings")
     .withIndex("by_user", (q) => q.eq("userId", key.userId))
     .filter((q) => q.eq(q.field("teamId"), undefined))
     .first();
-  return { userId: key.userId, name: business?.name || user.name || "Personal", lines: !!key.lines };
+  return { userId: key.userId, name: business?.name || user.name || "Personal", lines: !!key.lines, pay: !!key.pay };
 }
 
 /* A person's keys for one company, or every key they made. */

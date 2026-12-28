@@ -55,6 +55,11 @@ Making a key gains a switch, off by default: "Let it create clients and invoices
 - `reference` is optional on customers and invoices, for example `crossway:<id>`. It is unique within the space, never expires and comes back on every read. A second `POST` with the same one gets 409 with the id of the first, so a retry the next day can't make a second invoice. References are kept in a table of their own, because a field on the invoice would be dropped by a phone's save.
 - `GET /api/v1/me` gains `"can": ["read"]` or `["read", "write"]`, and `tax_percent`, the space's own rate.
 - Every invoice, in the list and on its own, gains `rev` and `reference`.
+- `pay` on every invoice, in the list and on its own, is how it says to pay, in the order printed: `[{ kind, name, link, email, details: [{ label, value }], note }]`, or `[]`.
+  - It needs its own permission: the scope `invoices:payment` for a connected app (listed in `scopes_supported`), or the switch "Let it see how clients pay you" for a key. `/me` then has `pay` in `can`; without it the field is absent. People were told a connected app can't see bank details, so no earlier permission brings it.
+  - `kind` is `bank`, `payoneer`, `stripe`, `paypal`, `wise` or `other`; `name` is the title printed. `link` is always https, or null when what was typed isn't a web address. `details` holds the filled-in account fields with their printed labels, for `bank` and `wise`. The account number is in full, where the desk shows its last four digits. `link`, `email` and `note` are null when empty.
+  - It is the invoice's own copy, never the saved methods. `[]` can still mean the invoice prints the general payment text from Settings, which is not given out.
+- A draft made with `POST /api/v1/invoices` starts with the space's default payment methods, as New invoice does, whatever the key may read. None saved, or none marked default: none.
 - `sent` only records that it was sent. Nothing is emailed until part 3.
 - The API never deletes anything and never touches time entries or projects.
 

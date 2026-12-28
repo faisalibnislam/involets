@@ -73,11 +73,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--p-black); o
         <legend id="can">It will be able to</legend>
         <div class="row always">
           <svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-          <span>See your invoices<small>With each client's name and email, and the lines on each invoice: the work, dates, hours and rates. In a company, also whose project it is. It can't see time you haven't invoiced, invoice notes or bank details.</small></span>
+          <span>See your invoices<small>With each client's name and email, and the lines on each invoice: the work, dates, hours and rates. In a company, also whose project it is. It can't see time you haven't invoiced<span id="unseen">, invoice notes or bank details</span>.</small></span>
         </div>
+        <label class="row" id="pay-row" hidden>
+          <input type="checkbox" id="pay" checked>
+          <span>See how clients pay you<small>The payment methods on each invoice: links, and bank details such as your account number. Untick this and it can't see them.</small></span>
+        </label>
         <label class="row" id="write-row" hidden>
           <input type="checkbox" id="write" checked>
-          <span>Create clients and invoices<small>Its invoices start as drafts. It can also mark invoices sent, paid or void, and undo sent or paid. Untick this and it can only read.</small></span>
+          <span>Create clients and invoices<small>Its invoices start as drafts, with your default payment methods on them. It can also mark invoices sent, paid or void, and undo sent or paid. Untick this and it can only read.</small></span>
         </label>
       </fieldset>
       <p class="foot" id="foot"></p>
@@ -180,6 +184,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--p-black); o
   });
   $('spaces').hidden = r.spaces.length < 2;
   $('write-row').hidden = !r.write;
+  $('pay-row').hidden = !r.pay;
+  if (r.pay) $('unseen').textContent = ' or invoice notes';
   $('ask').hidden = false;
   $('ask').onsubmit = function (e) { e.preventDefault(); };
 
@@ -195,6 +201,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--p-black); o
       var args = { request: request, write: r.write && $('write').checked };
       if (team) args.team = team;
       if (r.lines) args.lines = true;
+      if (r.pay && $('pay').checked) args.pay = true;
       go((await c.mutation('oauth:approve', args)).url);
     } catch (e) {
       if (dataOf(e).code === 'needs2fa') return signIn();
