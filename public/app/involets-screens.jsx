@@ -3350,8 +3350,10 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
         actions={
           <React.Fragment>
             <SegmentedControl size="sm" value={zoom} onChange={setZoom} options={phone ? ['Fit', '100%'] : ['50%', 'Fit', '100%']} />
+            {/* Not "Invoice actions": app.html hides that name everywhere,
+                because the kit gives it to a dead menu on every row. */}
             <DropdownMenu
-              trigger={<IconButton icon="ellipsis" label="Invoice actions" />}
+              trigger={<IconButton icon="ellipsis" label="More for this invoice" />}
               items={[
                 { label: 'Mark as sent', icon: 'send', disabled: inv.status !== 'draft', onSelect: () => { IV.sendInvoice(inv.id); onToast({ tone: 'success', message: inv.id + ' marked as sent' }); } },
                 { label: 'Unmark sent', icon: 'undo-2', disabled: inv.status !== 'sent' && inv.status !== 'overdue', onSelect: () => { IV.unmarkSent(inv.id); onToast({ tone: 'success', message: inv.id + ' is a draft again' }); } },

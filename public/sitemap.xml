@@ -325,6 +325,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.involets.com/help/connect-another-app</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.involets.com/help/turn-on-two-factor</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>

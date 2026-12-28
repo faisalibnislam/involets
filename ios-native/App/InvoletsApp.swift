@@ -88,6 +88,7 @@ struct InvoletsApp: App {
 private struct RootView: View {
   @Environment(SessionModel.self) private var session
   @Environment(TimerModel.self) private var timer
+  @Environment(DeskStore.self) private var desk
   @Environment(Overlay.self) private var overlay
 
   var body: some View {
@@ -109,6 +110,11 @@ private struct RootView: View {
     /* the timer sheet, the web's bottom sheet, whoever asks for it */
     .onChange(of: timer.sheet) { _, draft in
       if let draft { overlay.present { EntrySheet(draft: draft) } }
+    }
+    /* a change is announced as it is made; when the account then refuses it,
+       the banner says so and the announcement goes */
+    .onChange(of: desk.trouble) { _, trouble in
+      if trouble != nil { overlay.toast = nil }
     }
   }
 }

@@ -686,6 +686,39 @@ export const ARTICLES = [
 <p>If you are in a company, a switcher in the panel lets you choose Personal or a company, and the panel shows that space's projects and your time in it. A timer still running in another space says so there, and Stop still reaches it.</p>`,
   },
 
+  {
+    meta: 'Let another app read your Involets invoices, or create clients and draft invoices: how to connect it, what it can and can’t see, and how to remove it.', slug: 'connect-another-app', topic: 'apps',
+    title: 'Connect another app to your invoices',
+    summary: 'Let another app read your invoices, choose what it may do, and remove it when you like.',
+    keywords: 'connect connection app integration api key allow permission crossway remove disconnect',
+    body: `
+<p>An app that works with Involets can read your invoices, and create clients and draft invoices if you let it. Each connection is for one space: your personal space or one company. In a company, only its owner and admins can connect apps.</p>
+<h2>Connect an app</h2>
+<ol>
+  <li>In the other app, press its button to connect to Involets.</li>
+  <li>Sign in to Involets if you are asked to. You come straight back.</li>
+  <li>Choose the space it may use.</li>
+  <li>If the app asked to create clients and invoices, leave that ticked to allow it. Untick it and the app can only read.</li>
+  <li>Press ${ui('Allow')}. Only do this if you have just pressed connect in that app yourself.</li>
+</ol>
+<h2>If the app asks for a key</h2>
+<ol>
+  <li>Switch to the space the app should use and go to ${path('Settings', 'Connections')}.</li>
+  <li>Type the app's name. Turn on ${ui('Let it create clients and invoices')} if it needs to.</li>
+  <li>Press ${ui('Make a key')}, then ${ui('Copy key')}, and paste it into the app. You won't see the key again.</li>
+</ol>
+<p>Anyone who has the key can use it, so paste it only into that app.</p>
+<h2>What it can see and do</h2>
+<ul>
+  <li>It sees the space's name and its invoices and clients, with each client's name and email. It sees the lines on each invoice: the work, dates, hours and rates. In a company it also sees whose project an invoice is for.</li>
+  <li>If you allowed it to create, it can add clients and draft invoices, mark invoices sent, paid or void, and undo sent or paid.</li>
+  <li>It can't see time you haven't invoiced, invoice notes or bank details, and it can't delete anything.</li>
+</ul>
+<p>If an app you connected earlier doesn't show invoice lines, connect it again. Older connections can't see them.</p>
+<h2>Remove an app</h2>
+<p>Go to ${path('Settings', 'Connections')}, press ${ui('Remove')} beside the app or key, and confirm. It stops working at once. What it already copied stays in that app.</p>`,
+  },
+
   /* ---------------- account ---------------- */
   {
     slug: 'turn-on-two-factor', topic: 'account',
