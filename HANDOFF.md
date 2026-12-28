@@ -176,7 +176,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
    **A link to one invoice (branch `invoice-link`, live 2026-12-28):** every invoice in the API's answers carries `url`, `/app?app=invoices&invoice=INV-0171&space=<id>`, where the id is the one `/me` gives (numbers repeat between spaces). `takeLink` in `involets-backend.js` keeps the link in the tab through sign-in, switches the desk to that space, and falls back with a message when the space isn't the person's or the invoice is gone. Messages on the desk now count their 3.6 seconds from when the power-on screen clears. Tried locally with made-up accounts; not tried by way of Google or Apple.
    **Lines and undo (same branch, live 2026-12-28):** one invoice (`GET /api/v1/invoices/{id}` and the replies to POST) also carries `subtotal`, `tax` and `lines` (`label`, `detail`, `quantity`, `rate`, `amount`), never the list. Only a key or connection with `lines` on its `apiKeys` row gets them, and `/me` then says `lines` in `can`: what was let in earlier was told an app couldn't see time, so it must connect again. `POST /invoices/{id}/status` takes `{ "undo": "paid" }` or `{ "undo": "sent" }`, which names the status it takes back; anything else is 409, and the version before goes to the graveyard. The Allow page, Settings, Connections and the privacy policy say all this.
    **Whose project (branch `invoice-owner`, live 2026-12-28):** every invoice in the API's answers has `owner`, `{ id, name }` or null: the project's owner while they are in the company, by the desk's own rule (`invoicePerson`) but never the invoice's contact person. Null in a personal space. No new permission; the Allow page, Settings, Connections and the privacy policy mention it.
-1. **The invoice page on a phone (branch `phone-invoice`, built 2026-12-28, not live):** below 700px the side cards go under the sheet and scroll with it, and Fit shrinks the sheet to the room there is at any width (`InvoicePreviewBody`, `involets-screens.jsx`).
+1. **The invoice page on a phone (branch `phone-invoice`, live 2026-12-28):** below 700px the side cards go under the sheet and scroll with it, and Fit shrinks the sheet to the room there is at any width (`InvoicePreviewBody`, `involets-screens.jsx`).
 1. The invoice page's own "⋯" menu (unmark sent, roll back, delete) never shows, on any screen: the rule in `app.html` that hides the kit's `[aria-label="Invoice actions"]` on rows catches it too. The same acts are in the row's menu in Invoices.
 1. Signed events for invoices are planned there too, and wait until Crossway has a public address.
 1. Still to write: a help article for Settings → Connections.
@@ -215,7 +215,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
-- 2026-12-28 — The invoice page fits a phone (branch `phone-invoice`, not live).
+- 2026-12-28 — The invoice page fits a phone (branch `phone-invoice`, live 2026-12-28).
 - 2026-12-28 — `owner` on the API's invoices: whose project it is (branch `invoice-owner`, live 2026-12-28). 73 tests.
 - 2026-12-28 — Invoice lines and undo in the API (branch `invoice-link`, live 2026-12-28). 72 tests, and tried against an open local desk.
 - 2026-12-28 — A link that opens one invoice, and `url` in the API's answers (branch `invoice-link`, live 2026-12-28).
