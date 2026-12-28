@@ -1344,7 +1344,19 @@ function Desk(props) {
     read();
     return window.IVDB.subscribe(read);
   }, []);
-  React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3600); return () => clearTimeout(t); }, [toast]);
+  /* 3.6 seconds on screen, counted from when the power-on screen (#iv-boot in
+     app.html) is out of the way: a message set as the desk mounts would
+     otherwise come and go behind it. */
+  React.useEffect(() => {
+    if (!toast) return;
+    let t;
+    const count = () => {
+      const covered = document.querySelector('#iv-boot:not(.is-open):not(.is-gone)');
+      t = covered ? setTimeout(count, 200) : setTimeout(() => setToast(null), 3600);
+    };
+    count();
+    return () => clearTimeout(t);
+  }, [toast]);
 
   /* A TIMER STARTED OR STOPPED SOMEWHERE ELSE — the Mac app, the toolbar
      extension, another tab. The account's entries arrive through the live
@@ -2072,6 +2084,20 @@ function Desk(props) {
     }
     setWins([{ key: boot, app: boot, z: 1, max: false, geom: fitFor(APPS[boot], spawnAt(0, deskW), boot), spawnIndex: 0, hist: [{ app: boot, ref: null }], hi: 0 }]);
     setFocus(boot);
+  }, [measured]);
+  /* A link to one invoice (takeLink in involets-backend.js), opened once the
+     windows from last time are back, for the reason given above. */
+  React.useEffect(() => {
+    const link = measured && window.IVDB && window.IVDB.invoiceLink;
+    if (!link) return;
+    window.IVDB.invoiceLink = null;
+    setPhoneHome(false);
+    const inv = link.denied ? null : (IV.invoices || []).filter((i) => i.id === link.id)[0];
+    if (inv) { open('invoicePreview', inv); return; }
+    open('invoices');
+    setToast({ tone: 'warning', message: link.denied
+      ? 'You don\u2019t have access to the space ' + link.id + ' is in. Check which account you\u2019re signed in with.'
+      : 'We couldn\u2019t find ' + link.id + ' in ' + ((window.IVDB.team && window.IVDB.team.name) || 'your personal space') + '. It may have been deleted.' });
   }, [measured]);
 
 

@@ -12,6 +12,7 @@
  * www.involets.com passes these addresses here (vercel.json), as
  * scripts/dev-server.mjs does on this Mac.
  */
+import { SITE } from "./lib/site";
 import { v, ConvexError } from "convex/values";
 import type { Infer } from "convex/values";
 import { httpAction, internalMutation, mutation, query } from "./_generated/server";
@@ -24,7 +25,6 @@ import { spend } from "./lib/limits";
 import { teamActive } from "./teams";
 import { keysOf, requireManager } from "./apiKeys";
 
-const SITE = (process.env.CUSTOM_AUTH_SITE_URL || "https://www.involets.com").replace(/\/$/, "");
 const READ = "invoices:read";
 const WRITE = "invoices:write";
 
@@ -118,6 +118,8 @@ export const prepare = query({
       ok: true as const,
       app: { name: r.client.name, host: new URL(a.redirectUri).host },
       write: r.write,
+      /* this deployment takes `lines` in approve */
+      lines: true,
       email: who.user.email ?? "",
       spaces,
       start: spaces.some((s) => s.id === last && !s.why) ? last : "",
@@ -126,10 +128,11 @@ export const prepare = query({
   },
 });
 
-/* Allow. The checks are those of making a key (convex/apiKeys.ts, create). */
+/* Allow. The checks are those of making a key (convex/apiKeys.ts, create).
+   `lines` comes only from a page that told the person about them. */
 export const approve = mutation({
-  args: { request, team: v.optional(v.id("teams")), write: v.boolean() },
-  handler: async (ctx, { request: a, team: teamId, write }) => {
+  args: { request, team: v.optional(v.id("teams")), write: v.boolean(), lines: v.optional(v.boolean()) },
+  handler: async (ctx, { request: a, team: teamId, write, lines }) => {
     const userId = await requireManager(ctx, teamId);
     const r = await check(ctx, a);
     if ("problem" in r) throw new ConvexError({ code: "bad-request", message: r.problem });
@@ -140,7 +143,7 @@ export const approve = mutation({
     const code = randomToken(32);
     await ctx.db.insert("oauthCodes", {
       hash: await sha256(code), clientId: r.client.clientId, userId, ...(teamId ? { teamId } : {}),
-      write: r.write && write, redirectUri: a.redirectUri, challenge: a.codeChallenge, until: Date.now() + CODE_MS,
+      write: r.write && write, ...(lines ? { lines: true } : {}), redirectUri: a.redirectUri, challenge: a.codeChallenge, until: Date.now() + CODE_MS,
     });
     return { url: goBack(a.redirectUri, a.state, { code }) };
   },
@@ -208,7 +211,7 @@ export const exchange = internalMutation({
       if (!client) return refused;
       const keyId = await ctx.db.insert("apiKeys", {
         userId: code.userId, ...(code.teamId ? { teamId: code.teamId } : {}), name: client.name, hash: await sha256(pair.access), ending: "",
-        ...(code.write ? { write: true } : {}), createdAt: Date.now(), app: { ...(await appOf(client.clientId, pair)), host: new URL(code.redirectUri).host },
+        ...(code.write ? { write: true } : {}), ...(code.lines ? { lines: true } : {}), createdAt: Date.now(), app: { ...(await appOf(client.clientId, pair)), host: new URL(code.redirectUri).host },
       });
       /* the role can have gone since Allow */
       if (!(await spaceOfKey(ctx, (await ctx.db.get(keyId))!))) { await ctx.db.delete(keyId); return refused; }

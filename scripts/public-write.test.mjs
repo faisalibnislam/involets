@@ -53,6 +53,7 @@ test('a client and a draft invoice, with the total worked out here', async () =>
   assert.deepEqual(r.body, {
     id: 'INV-0001', status: 'draft', currency: 'USD', total: 131333, issued: '2026-12-01', due: '2026-12-15', sent_at: null, paid_at: null, project: 'Website',
     customer: { id: customer.id, name: 'Halden Bakery', email: 'jonas@halden.example' }, rev: r.body.rev, reference: 'crossway:q8',
+    url: `https://www.involets.com/app?app=invoices&invoice=INV-0001&space=${(await call('GET', 'me')).body.id}`,
   });
   const i = await one('INV-0001');
   assert.deepEqual([i.total, i.subtotal, i.lines.map((l) => l.amount)], [1313.33, 1313.33, [1200, 113.33]]);
@@ -176,6 +177,79 @@ test('a status only goes forward', async () => {
   assert.equal((await set({ status: 'sent' })).status, 409);
   assert.equal((await one(id)).status, 'paid');
   assert.equal((await call('POST', 'invoices/NOPE/status', { status: 'sent' })).status, 404);
+});
+
+test('undo takes back the status it names, one step, and nothing else', async () => {
+  const { call, spec, one, grave, load, save } = await setup();
+  const { id } = (await call('POST', 'invoices', spec())).body;
+  const at = `invoices/${id}/status`;
+  const set = (b, idem) => call('POST', at, b, idem);
+  assert.equal((await set({ undo: 'sent' })).status, 409);
+  await set({ status: 'sent' });
+  const asleep = await load();
+  const paid = (await set({ status: 'paid' })).body;
+  const back = await set({ undo: 'paid' }, 'undo-1');
+  assert.deepEqual([back.status, back.body.status, back.body.paid_at], [200, 'sent', null]);
+  assert.ok(back.body.rev > paid.rev && back.body.sent_at);
+  assert.ok((await grave('replaced')).some((g) => g.row.status === 'paid' && g.row.paidAt));
+  /* the same request again changes nothing; a new one finds it isn't paid */
+  assert.deepEqual((await set({ undo: 'paid' }, 'undo-1')).body, back.body);
+  const late = await set({ undo: 'paid' });
+  assert.deepEqual([late.status, late.body.status], [409, 'sent']);
+  /* a desk from before the payment is still an older copy */
+  assert.deepEqual((await save([{ ...asleep.invoices[0], status: 'overdue' }], asleep.revs)).kept, [id]);
+  /* late counts as sent */
+  const d = await load();
+  assert.deepEqual((await save([{ ...d.invoices[0], status: 'overdue' }], d.revs)).kept, []);
+  const draft = await set({ undo: 'sent' });
+  assert.deepEqual([draft.body.status, draft.body.sent_at], ['draft', null]);
+  assert.ok(!('sentAt' in (await one(id))));
+  /* paid without being sent goes back to a draft */
+  await set({ status: 'paid' });
+  assert.equal((await set({ undo: 'paid' })).body.status, 'draft');
+  for (const b of [{ undo: 'void' }, { undo: 'draft' }, { undo: 'paid', status: 'sent' }, { undo: null }]) assert.equal((await set(b)).status, 400);
+  await set({ status: 'void' });
+  assert.equal((await set({ undo: 'paid' })).status, 409);
+  assert.equal((await call('POST', 'invoices/NOPE/status', { undo: 'paid' })).status, 404);
+});
+
+test('undo needs a key that can create, in the same space', async () => {
+  const { t, mira, call, spec, one } = await setup();
+  const { id } = (await call('POST', 'invoices', spec())).body;
+  await call('POST', `invoices/${id}/status`, { status: 'sent' });
+  const ro = caller(t, (await mira.as.mutation(api.apiKeys.create, { name: 'Reads' })).key);
+  const his = caller(t, (await (await person(t, 'Sam')).as.mutation(api.apiKeys.create, { name: 'Sam', write: true })).key);
+  assert.equal((await ro('POST', `invoices/${id}/status`, { undo: 'sent' })).status, 403);
+  assert.equal((await his('POST', `invoices/${id}/status`, { undo: 'sent' })).status, 404);
+  assert.equal((await one(id)).status, 'sent');
+});
+
+test('the lines, as printed, only for a key that has them', async () => {
+  const { t, mira, call, spec, save } = await setup();
+  const made = (await call('POST', 'invoices', spec({ lines: [{ label: 'Logo', amount: 120000 }, { label: 'Design', rate: 8500, minutes: 80 }] }))).body;
+  assert.ok(!('lines' in made) && !('subtotal' in made));
+  const withLines = caller(t, (await mira.as.mutation(api.apiKeys.create, { name: 'Lines', lines: true })).key);
+  const got = (await withLines('GET', 'invoices/' + made.id)).body;
+  assert.deepEqual([got.subtotal, got.tax, got.lines], [131333, 0, [
+    { label: 'Logo', detail: null, quantity: 1, rate: 120000, amount: 120000 },
+    { label: 'Design', detail: null, quantity: 1.33, rate: 8500, amount: 11333 },
+  ]]);
+  /* never in the list */
+  assert.ok((await withLines('GET', 'invoices')).body.data.every((i) => !('lines' in i)));
+  /* made on a desk: unrounded, a rate as text, no hours, and a stray field */
+  await save([byHand('INV-0100', { notes: 'SECRET', pay: [{ iban: 'SECRET' }], lines: [
+    { description: 'Call', detail: 'Mon 1 Dec', quantity: '1.33', rate: '85.00', amount: 113.33333333333333, entry: 'SECRET' },
+    { description: 'Site: part payment', detail: 'Fixed-price project', amount: 50 }, null,
+  ] }), byHand('INV-0101', { currency: '$' }), byHand('INV-0102', { lines: null })]);
+  const desk = (await withLines('GET', 'invoices/INV-0100')).body;
+  assert.deepEqual(desk.lines, [
+    { label: 'Call', detail: 'Mon 1 Dec', quantity: 1.33, rate: 8500, amount: 11333 },
+    { label: 'Site: part payment', detail: 'Fixed-price project', quantity: null, rate: null, amount: 5000 },
+    { label: null, detail: null, quantity: null, rate: null, amount: null },
+  ]);
+  assert.ok(!JSON.stringify(desk).includes('SECRET'));
+  assert.equal((await withLines('GET', 'invoices/INV-0101')).body.lines[0].amount, null);
+  assert.deepEqual((await withLines('GET', 'invoices/INV-0102')).body.lines, []);
 });
 
 /* ------------------------------------------------------ an older copy */

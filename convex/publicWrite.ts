@@ -15,6 +15,7 @@ import { randomToken } from "./lib/access";
 import { keyWith, spaceOfKey, spendKey } from "./lib/keys";
 import type { KeySpace } from "./lib/keys";
 import { contactOf } from "./lib/contact";
+import { keepBefore } from "./lib/graveyard";
 import { findInvoice, nextRev, RANK, spaceKey } from "./lib/invoiceSave";
 import { decimalsOf, fromMinor, share } from "./lib/money";
 import { businessOf, reserveNumber } from "./recurring";
@@ -140,7 +141,29 @@ async function makeInvoice(ctx: MutationCtx, space: KeySpace, b: Record<string, 
   return { status: 201, body: await invoiceFull(ctx, space, (await ctx.db.get(_id))!) };
 }
 
+/* One step back, as "Mark as unpaid" and "Unmark sent" do on the desk. The
+   request names the status it takes back rather than the one it wants, so a
+   late or repeated one can't take back anything else. */
+async function undo(ctx: MutationCtx, space: KeySpace, id: string, b: Record<string, unknown>): Promise<Reply> {
+  if (Object.keys(b).length > 1) return no(400, "Send `undo` on its own.");
+  const from = b.undo;
+  if (from !== "sent" && from !== "paid") return no(400, "`undo` is sent or paid.");
+  const i = await findInvoice(ctx, space, id);
+  if (!i) return no(404, "There is no invoice with that number.");
+  const now = i.status === "overdue" ? "sent" : i.status;
+  if (now !== from) return no(409, `That invoice is ${now}, not ${from}.`, { status: now });
+  await keepBefore(ctx, "invoices", i.id, i as never, space.userId);
+  await ctx.db.patch(i._id, {
+    /* paid without ever being sent goes back to a draft */
+    ...(from === "paid" ? { status: i.sentAt ? "sent" as const : "draft" as const, paidAt: undefined } : { status: "draft" as const, sentAt: undefined }),
+    /* no longer a status the API set, as when a desk undoes it (saveInvoice) */
+    rev: nextRev(i), api: i.api?.mark ? { mark: i.api.mark } : undefined,
+  });
+  return { status: 200, body: await invoiceFull(ctx, space, (await ctx.db.get(i._id))!) };
+}
+
 async function setStatus(ctx: MutationCtx, space: KeySpace, id: string, b: Record<string, unknown>): Promise<Reply> {
+  if (b.undo !== undefined) return undo(ctx, space, id, b);
   const odd = extra(b, ["status", "paid_on"]);
   if (odd) return no(400, `We don't know the field \`${odd}\`.`);
   const to = b.status;
