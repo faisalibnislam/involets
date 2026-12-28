@@ -2104,13 +2104,11 @@ window.IVDB = window.IVDB || {};
       if (!client || !session) return function () {};
       return client.onUpdate('apiKeys:list', inSpace({}), fn, failed);
     },
-    create: function (name, write) {
-      var args = inSpace(write ? { name: name, write: true } : { name: name });
-      return call('mutation', 'apiKeys:create', Object.assign({ lines: true }, args), 'We could not make the key.').catch(function (e) {
-        /* a server from before `lines` refuses the word, with no code */
-        if (e.code) throw e;
-        return call('mutation', 'apiKeys:create', args, 'We could not make the key.');
-      });
+    create: function (name, write, pay) {
+      var args = { name: name, lines: true };
+      if (write) args.write = true;
+      if (pay) args.pay = true;
+      return call('mutation', 'apiKeys:create', inSpace(args), 'We could not make the key.');
     },
     /* apps let in with Allow (convex/oauth.ts); removed as a key is */
     watchApps: function (fn, failed) {

@@ -252,6 +252,113 @@ test('the lines, as printed, only for a key that has them', async () => {
   assert.deepEqual((await withLines('GET', 'invoices/INV-0102')).body.lines, []);
 });
 
+/* ------------------------------------------------------- how to pay */
+
+const BANK = { id: 'pay-bank', type: 'bank', default: true, save: true, bank: 'Made-up Bank', holder: 'Mira Example', number: '00012345678', iban: 'XX00 MADE UP', swift: '', sort: '00-00-00', extra: 'Use the invoice number.' };
+const LINK = { type: 'stripe', default: true, link: 'pay.example.com/mira' };
+const SAMPLE = [
+  { id: 'pay-bank', type: 'bank', default: true, holder: 'Mira Alvarez', iban: 'DE89 3704 0044 0532 0130 00' },
+  { id: 'pay-wise', type: 'wise', default: true, link: 'wise.com/pay/mira-alvarez' },
+];
+const BANK_OUT = {
+  kind: 'bank', name: 'Bank transfer', link: null, email: null,
+  details: [
+    { label: 'Bank', value: 'Made-up Bank' }, { label: 'Account holder', value: 'Mira Example' }, { label: 'Account', value: '00012345678' },
+    { label: 'IBAN', value: 'XX00 MADE UP' }, { label: 'Sort code', value: '00-00-00' },
+  ],
+  note: 'Use the invoice number.',
+};
+const LINK_OUT = { kind: 'stripe', name: 'Stripe', link: 'https://pay.example.com/mira', email: null, details: [], note: null };
+
+test('a draft starts with the default methods of its space, as its own copy', async () => {
+  const { t, mira, call, spec, one, load, save } = await setup({ pay: true });
+  const methods = (payMethods, more = {}) => mira.as.mutation(api.desk.saveState, { desk: { payMethods, ...more } });
+  const make = async () => (await call('POST', 'invoices', spec())).body;
+  assert.deepEqual((await make()).pay, []); /* no desk saved yet */
+  for (const none of [undefined, null, 'x', [], [null, 'x', 4], [{ ...LINK, default: false }], SAMPLE]) {
+    await methods(none);
+    assert.deepEqual((await make()).pay, [], JSON.stringify(none));
+  }
+  await methods([BANK], { __account: 'somebody else' });
+  assert.deepEqual((await make()).pay, []);
+  await methods([BANK, { type: 'paypal', link: 'paypal.me/x' }, LINK, ...SAMPLE], { __account: mira.userId });
+  const made = await make();
+  assert.deepEqual(made.pay, [BANK_OUT, LINK_OUT]);
+  const stored = (await one(made.id)).pay;
+  assert.ok(stored.every((m) => m.id && !('save' in m)));
+  /* edited afterwards, the invoice keeps what it had */
+  await methods([{ ...BANK, iban: 'CHANGED' }]);
+  assert.deepEqual((await call('GET', 'invoices/' + made.id)).body.pay, [BANK_OUT, LINK_OUT]);
+  assert.deepEqual((await call('GET', 'invoices')).body.data.find((i) => i.id === made.id).pay, [BANK_OUT, LINK_OUT]);
+  /* an open desk saves the draft whole, and it is all still there */
+  const d = await load();
+  assert.deepEqual((await save([{ ...d.invoices.find((i) => i.id === made.id), notes: 'desk' }], d.revs)).kept, []);
+  assert.deepEqual([(await one(made.id)).notes, (await one(made.id)).pay], ['desk', stored]);
+  /* and so does a phone */
+  await save([{ ...(await one(made.id)), notes: 'phone' }]);
+  assert.deepEqual((await one(made.id)).pay, stored);
+  /* a company has its own, never the person's */
+  const team = await mira.as.mutation(api.teams.create, { name: 'Airly Studio' });
+  const co = caller(t, (await mira.as.mutation(api.apiKeys.create, { name: 'co', team, write: true, pay: true })).key);
+  const customer_id = (await co('POST', 'customers', { name: 'Client' })).body.id;
+  assert.deepEqual((await co('POST', 'invoices', spec({ customer_id }))).body.pay, []);
+  await t.run(async (ctx) => {
+    const b = await ctx.db.query('businessSettings').withIndex('by_team', (q) => q.eq('teamId', team)).first();
+    await ctx.db.patch(b._id, { payMethods: [LINK, SAMPLE[0]] });
+  });
+  assert.deepEqual((await co('POST', 'invoices', spec({ customer_id }))).body.pay, [LINK_OUT]);
+});
+
+test('so does an invoice a recurring project drafts', async () => {
+  const { mira, one } = await setup();
+  await mira.as.mutation(api.desk.saveState, { desk: { payMethods: [BANK, { ...LINK, default: false }, ...SAMPLE] } });
+  const project = { id: 'p1', name: 'Retainer', tint: 'sky', model: 'recurring', rate: 0, price: 0, billed: 0, billedMinutes: 0, historyMinutes: 0, archived: false };
+  await mira.as.mutation(api.desk.save, { upsert: { projects: [project] }, remove: {} });
+  const { drafted } = await mira.as.mutation(api.recurring.save, { project: 'p1', every: 'month', amount: 500, start: new Date().toISOString().slice(0, 8) + '01', line: '{project}', zone: 'UTC' });
+  const { save: _save, ...kept } = BANK;
+  assert.deepEqual((await one(drafted)).pay, [kept]);
+});
+
+test('payment details need their own permission', async () => {
+  const { t, mira, spec } = await setup();
+  await mira.as.mutation(api.desk.saveState, { desk: { payMethods: [BANK] } });
+  const with_ = async (more) => caller(t, (await mira.as.mutation(api.apiKeys.create, { name: 'k', ...more })).key);
+  const lines = await with_({ write: true, lines: true });
+  const customer_id = (await lines('POST', 'customers', { name: 'Client' })).body.id;
+  const made = (await lines('POST', 'invoices', spec({ customer_id }))).body;
+  for (const call of [await with_({}), lines]) {
+    for (const r of [await call('GET', 'invoices/' + made.id), await call('GET', 'invoices')]) assert.ok(!/Made-up Bank|"pay"/.test(JSON.stringify(r.body)));
+  }
+  assert.ok(!('pay' in made));
+  /* the draft has them all the same */
+  assert.deepEqual((await (await with_({ pay: true }))('GET', 'invoices/' + made.id)).body.pay, [BANK_OUT]);
+});
+
+test('links are https or nothing, and names and labels are the printed ones', async () => {
+  const { call, save } = await setup({ pay: true });
+  const links = {
+    'wise.com/pay/x?a=1': 'https://wise.com/pay/x?a=1', 'http://pay.example.com/a': 'https://pay.example.com/a', 'HTTPS://Pay.Example.com': 'https://pay.example.com/', ' stripe.com/x ': 'https://stripe.com/x',
+    'javascript:alert(1)': null, 'JavaScript://x.com/%0aalert(1)': null, 'https://javascript:alert(1)': null, 'data:text/html,<b>x': null, 'mailto:mira@x.com': null, 'ftp://x.com/a': null,
+    'stripe.com@evil.example': null, 'https://stripe.com:x@evil.example/': null, 'stripe.com\\@evil.example': null, 'pay me': null, 'java\nscript:alert(1)': null, localhost: null, '//': null, '': null,
+  };
+  await save([byHand('INV-0100', { pay: Object.keys(links).map((link, n) => ({ id: 'p' + n, type: 'payoneer', link })) })]);
+  assert.deepEqual((await call('GET', 'invoices/INV-0100')).body.pay.map((p) => p.link), Object.values(links));
+  await save([byHand('INV-0101', { pay: [
+    { id: 'a', type: 'paypal', email: ' mira@x.example ', link: 'paypal.me/x', secret: 'SECRET' }, { id: 'b', type: 'wise', holder: 'Mira', branch: 'Main', link: 'wise.com/x' },
+    { id: 'c', type: 'other', name: 'Cash', note: 'At the door', extra: 'Small notes' }, { id: 'd', type: 'other' }, { id: 'e', type: 'toString', iban: 'HIDDEN' }, null, 'x',
+  ] }), byHand('INV-0102', { pay: null })]);
+  const { body } = await call('GET', 'invoices/INV-0101');
+  assert.ok(!/SECRET|HIDDEN/.test(JSON.stringify(body)));
+  assert.deepEqual(body.pay, [
+    { kind: 'paypal', name: 'PayPal', link: 'https://paypal.me/x', email: 'mira@x.example', details: [], note: null },
+    { kind: 'wise', name: 'Wise', link: 'https://wise.com/x', email: null, details: [{ label: 'Account holder', value: 'Mira' }, { label: 'Branch', value: 'Main' }], note: null },
+    { kind: 'other', name: 'Cash', link: null, email: null, details: [], note: 'At the door\nSmall notes' },
+    { kind: 'other', name: 'Other', link: null, email: null, details: [], note: null },
+    { kind: 'other', name: 'Other', link: null, email: null, details: [], note: null },
+  ]);
+  assert.deepEqual((await call('GET', 'invoices/INV-0102')).body.pay, []);
+});
+
 /* ------------------------------------------------------ an older copy */
 
 test('a desk that slept cannot undo a payment', async () => {

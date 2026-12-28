@@ -253,7 +253,7 @@ enum PayMethod {
     for (k, label) in bankFields { if let v = m[k]?.string, !v.isEmpty { out.append(label + ": " + v) } }
     if let l = m["link"]?.string, !l.isEmpty { out.append(l.replacingOccurrences(of: "https://", with: "")) }
     if let e = m["email"]?.string, !e.isEmpty { out.append(e) }
-    for k in ["details", "instructions", "text", "note"] { if let v = m[k]?.string, !v.isEmpty { out.append(v) } }
+    for k in ["details", "instructions", "text", "note", "extra"] { if let v = m[k]?.string, !v.isEmpty { out.append(v) } }
     return out
   }
 }

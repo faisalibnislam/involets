@@ -33,6 +33,7 @@ import { requireTrusted } from "./lib/access";
 import { requireMember, teamActive, membership } from "./teams";
 import { queueMail } from "./mail";
 import { contactOf } from "./lib/contact";
+import { freshPay } from "./lib/pay";
 import { bury } from "./lib/graveyard";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -231,7 +232,7 @@ async function draft(ctx: MutationCtx, s: Doc<"schedules">, k: number, notify: b
     tax,
     total: money(amount + tax),
     lines: [{ description, detail: periodLabel(from, until), quantity: "1", rate: amount, amount }],
-    pay: [],
+    pay: await freshPay(ctx, scope),
     entryIds: [],
     /* nothing taken off the project: a recurring project's billing is the
        sum of its invoices, read on the desk, never a running figure */

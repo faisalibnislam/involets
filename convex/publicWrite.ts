@@ -17,6 +17,7 @@ import type { KeySpace } from "./lib/keys";
 import { contactOf } from "./lib/contact";
 import { keepBefore } from "./lib/graveyard";
 import { findInvoice, nextRev, RANK, spaceKey } from "./lib/invoiceSave";
+import { freshPay } from "./lib/pay";
 import { decimalsOf, fromMinor, share } from "./lib/money";
 import { businessOf, reserveNumber } from "./recurring";
 import { teamActive } from "./teams";
@@ -129,7 +130,7 @@ async function makeInvoice(ctx: MutationCtx, space: KeySpace, b: Record<string, 
   const mark = randomToken(12);
   const _id = await ctx.db.insert("invoices", {
     ...owned(space), id, clientId: customer.id, project: typeof b.project === "string" ? b.project.trim() : "", status: "draft", currency,
-    issued: b.issued, due: b.due, lines, pay: [], entryIds: [],
+    issued: b.issued, due: b.due, lines, pay: await freshPay(ctx, space), entryIds: [],
     amount: fromMinor(total, decimals), subtotal: fromMinor(subtotal, decimals), tax: fromMinor(tax, decimals), total: fromMinor(total, decimals),
     /* it billed no time, so rolling it back gives none back; `api` is the
        mark a desk or a phone carries back (lib/invoiceSave.ts) */

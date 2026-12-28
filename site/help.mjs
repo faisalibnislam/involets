@@ -698,21 +698,22 @@ export const ARTICLES = [
   <li>In the other app, press its button to connect to Involets.</li>
   <li>Sign in to Involets if you are asked to. You come straight back.</li>
   <li>Choose the space it may use.</li>
-  <li>If the app asked to create clients and invoices, leave that ticked to allow it. Untick it and the app can only read.</li>
+  <li>Untick anything you don't want to allow. The app may have asked to see how clients pay you, or to create clients and invoices.</li>
   <li>Press ${ui('Allow')}. Only do this if you have just pressed connect in that app yourself.</li>
 </ol>
 <h2>If the app asks for a key</h2>
 <ol>
   <li>Switch to the space the app should use and go to ${path('Settings', 'Connections')}.</li>
-  <li>Type the app's name. Turn on ${ui('Let it create clients and invoices')} if it needs to.</li>
+  <li>Type the app's name. Turn on ${ui('Let it create clients and invoices')} if it needs to, and ${ui('Let it see how clients pay you')} only if it shows clients how to pay.</li>
   <li>Press ${ui('Make a key')}, then ${ui('Copy key')}, and paste it into the app. You won't see the key again.</li>
 </ol>
 <p>Anyone who has the key can use it, so paste it only into that app.</p>
 <h2>What it can see and do</h2>
 <ul>
   <li>It sees the space's name and its invoices and clients, with each client's name and email. It sees the lines on each invoice: the work, dates, hours and rates. In a company it also sees whose project an invoice is for.</li>
-  <li>If you allowed it to create, it can add clients and draft invoices, mark invoices sent, paid or void, and undo sent or paid.</li>
-  <li>It can't see time you haven't invoiced, invoice notes or bank details, and it can't delete anything.</li>
+  <li>If you allowed it to see how clients pay you, it sees the payment methods on each invoice: links, and bank details such as your account number.</li>
+  <li>If you allowed it to create, it can add clients and draft invoices, mark invoices sent, paid or void, and undo sent or paid. Its drafts start with your default payment methods, like an invoice you make yourself.</li>
+  <li>It can't see time you haven't invoiced or invoice notes, and it can't delete anything.</li>
 </ul>
 <p>If an app you connected earlier doesn't show invoice lines, connect it again. Older connections can't see them.</p>
 <h2>Remove an app</h2>

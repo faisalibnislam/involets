@@ -56,6 +56,7 @@ function Connections({ company, canEdit, onToast }) {
   const [failed, setFailed] = React.useState(false);
   const [name, setName] = React.useState('');
   const [write, setWrite] = React.useState(false);
+  const [pay, setPay] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [made, setMade] = React.useState(null);
   const [asking, setAsking] = React.useState(null);
@@ -75,8 +76,8 @@ function Connections({ company, canEdit, onToast }) {
     const title = name.trim();
     if (!title || busy) return;
     setBusy(true);
-    db().keys.create(title, write).then(
-      (r) => { setBusy(false); setName(''); setWrite(false); setMade({ id: r.id, key: r.key, name: title }); },
+    db().keys.create(title, write, pay).then(
+      (r) => { setBusy(false); setName(''); setWrite(false); setPay(false); setMade({ id: r.id, key: r.key, name: title }); },
       (e) => { setBusy(false); wrong(e); },
     );
   };
@@ -92,7 +93,7 @@ function Connections({ company, canEdit, onToast }) {
     <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-hairline)' }}>
       <div style={{ flex: '1 1 220px', minWidth: 0 }}>
         <span style={{ ...strong, display: 'block', overflowWrap: 'anywhere' }}>{k.name}</span>
-        <span style={small}>{k.write ? 'Reads and creates' : 'Only reads'}{k.lines === false ? ', without invoice lines' : ''} · {k.host ? k.host + ' · Connected ' : 'Ends in ' + k.ending + ' · Made '}{company ? 'by ' + (k.mine ? 'you' : k.by) + ' ' : ''}on {dateOf(k.createdAt)} · {usedOf(k.lastUsedAt)}</span>
+        <span style={small}>{k.write ? 'Reads and creates' : 'Only reads'}{k.lines === false ? ', without invoice lines' : ''}{k.pay ? ', sees payment details' : ''} · {k.host ? k.host + ' · Connected ' : 'Ends in ' + k.ending + ' · Made '}{company ? 'by ' + (k.mine ? 'you' : k.by) + ' ' : ''}on {dateOf(k.createdAt)} · {usedOf(k.lastUsedAt)}</span>
       </div>
       {asking === k.id ? (
         <div role="group" aria-label={(k.host ? 'Remove ' : 'Remove the key for ') + k.name} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -112,7 +113,7 @@ function Connections({ company, canEdit, onToast }) {
   else {
     inside = (
       <React.Fragment>
-        <p style={body}>Other apps, such as Crossway, can read the invoices in {space}, with each client's name and email and the lines on each invoice{company ? ' and whose project it is' : ''}, and create new ones if you let them. They can't see time you haven't invoiced, invoice notes or bank details.</p>
+        <p style={body}>Other apps, such as Crossway, can read the invoices in {space}, with each client's name and email and the lines on each invoice{company ? ' and whose project it is' : ''}, and create new ones if you let them. They can't see time you haven't invoiced or invoice notes, and they see payment details only if you allow that.</p>
         <p style={{ ...body, marginTop: 10 }}>To connect one, press Connect in that app, then Allow.</p>
         {apps.length ? <div style={{ marginTop: 16 }}>{apps.map(row)}</div> : null}
         <h3 style={{ ...strong, margin: '24px 0 4px', paddingTop: 20, borderTop: '1px solid var(--border-hairline)' }}>Connect with a key</h3>
@@ -127,9 +128,11 @@ function Connections({ company, canEdit, onToast }) {
               </div>
               <Button iconLeft="key-round" disabled={busy || !name.trim()} onClick={create}>{busy ? 'Making the key…' : 'Make a key'}</Button>
             </div>
-            <div style={{ marginTop: 14 }}>
+            <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Toggle id="key-pay" checked={pay} onChange={setPay} label="Let it see how clients pay you"
+                description="The payment methods on each invoice: links, and bank details such as your account number. Leave this off unless the app shows clients how to pay." />
               <Toggle id="key-write" checked={write} onChange={setWrite} label="Let it create clients and invoices"
-                description="Its invoices start as drafts. It can also mark invoices sent, paid or void, and undo sent or paid. Leave this off if the app only needs to read." />
+                description="Its invoices start as drafts, with your default payment methods on them. It can also mark invoices sent, paid or void, and undo sent or paid. Leave this off if the app only needs to read." />
             </div>
           </div>
         )}
