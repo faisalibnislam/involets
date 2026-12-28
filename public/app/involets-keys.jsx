@@ -92,7 +92,7 @@ function Connections({ company, canEdit, onToast }) {
     <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-hairline)' }}>
       <div style={{ flex: '1 1 220px', minWidth: 0 }}>
         <span style={{ ...strong, display: 'block', overflowWrap: 'anywhere' }}>{k.name}</span>
-        <span style={small}>{k.write ? 'Reads and creates' : 'Only reads'} · {k.host ? k.host + ' · Connected ' : 'Ends in ' + k.ending + ' · Made '}{company ? 'by ' + (k.mine ? 'you' : k.by) + ' ' : ''}on {dateOf(k.createdAt)} · {usedOf(k.lastUsedAt)}</span>
+        <span style={small}>{k.write ? 'Reads and creates' : 'Only reads'}{k.lines === false ? ', without invoice lines' : ''} · {k.host ? k.host + ' · Connected ' : 'Ends in ' + k.ending + ' · Made '}{company ? 'by ' + (k.mine ? 'you' : k.by) + ' ' : ''}on {dateOf(k.createdAt)} · {usedOf(k.lastUsedAt)}</span>
       </div>
       {asking === k.id ? (
         <div role="group" aria-label={(k.host ? 'Remove ' : 'Remove the key for ') + k.name} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -112,7 +112,7 @@ function Connections({ company, canEdit, onToast }) {
   else {
     inside = (
       <React.Fragment>
-        <p style={body}>Other apps, such as Crossway, can read the invoices in {space}, with each client's name and email, and create new ones if you let them. They can't see your time, notes or bank details.</p>
+        <p style={body}>Other apps, such as Crossway, can read the invoices in {space}, with each client's name and email and the lines on each invoice, and create new ones if you let them. They can't see time you haven't invoiced, invoice notes or bank details.</p>
         <p style={{ ...body, marginTop: 10 }}>To connect one, press Connect in that app, then Allow.</p>
         {apps.length ? <div style={{ marginTop: 16 }}>{apps.map(row)}</div> : null}
         <h3 style={{ ...strong, margin: '24px 0 4px', paddingTop: 20, borderTop: '1px solid var(--border-hairline)' }}>Connect with a key</h3>
@@ -129,7 +129,7 @@ function Connections({ company, canEdit, onToast }) {
             </div>
             <div style={{ marginTop: 14 }}>
               <Toggle id="key-write" checked={write} onChange={setWrite} label="Let it create clients and invoices"
-                description="Its invoices start as drafts. It can also mark invoices sent, paid or void. Leave this off if the app only needs to read." />
+                description="Its invoices start as drafts. It can also mark invoices sent, paid or void, and undo sent or paid. Leave this off if the app only needs to read." />
             </div>
           </div>
         )}

@@ -36,9 +36,9 @@ const asked = (clientId, more = {}) => ({
 const codeIn = (url) => new URL(url).searchParams.get('code');
 const swap = (t, clientId, code, more = {}) => form(t, 'token', { grant_type: 'authorization_code', code, code_verifier: VERIFIER, client_id: clientId, redirect_uri: BACK, ...more });
 const renew = (t, refresh_token, more = {}) => form(t, 'token', { grant_type: 'refresh_token', refresh_token, ...more });
-async function connect(t, who, { write = true, team } = {}) {
+async function connect(t, who, { write = true, team, lines } = {}) {
   const { client_id } = (await register(t)).body;
-  const { url } = await who.as.mutation(api.oauth.approve, { request: asked(client_id), write, ...(team ? { team } : {}) });
+  const { url } = await who.as.mutation(api.oauth.approve, { request: asked(client_id), write, ...(team ? { team } : {}), ...(lines ? { lines } : {}) });
   const r = await swap(t, client_id, codeIn(url));
   assert.equal(r.status, 200, JSON.stringify(r.body));
   return { clientId: client_id, code: codeIn(url), ...r.body };
@@ -358,4 +358,15 @@ test('only hashes are kept, and nothing is logged', async () => {
   for (const secret of [c.code, c.access_token, c.refresh_token, d.access_token, d.refresh_token]) {
     assert.ok(secret && !kept.includes(secret) && !said.join().includes(secret));
   }
+});
+
+test('invoice lines only for those who were told, and still after a renewal', async () => {
+  const t = start();
+  const mira = await person(t, 'Mira');
+  const old = await connect(t, mira);
+  const now = await connect(t, mira, { lines: true });
+  assert.deepEqual((await call(t, 'me', old.access_token)).body.can, ['read', 'write']);
+  assert.deepEqual((await call(t, 'me', now.access_token)).body.can, ['read', 'write', 'lines']);
+  assert.deepEqual((await call(t, 'me', (await renew(t, now.refresh_token)).body.access_token)).body.can, ['read', 'write', 'lines']);
+  assert.deepEqual((await mira.as.query(api.apiKeys.apps, {})).map((a) => a.lines), [true, false]);
 });

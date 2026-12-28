@@ -7,8 +7,9 @@
  * scripts/dev-server.mjs on this Mac.
  *
  * An invoice goes out as the few fields written below, by name, never as the
- * row: its lines, notes, bank details and time entries stay in Involets, and
- * so does any field added to the table later.
+ * row: its notes, bank details and time entries stay in Involets, and so does
+ * any field added to the table later. One invoice asked for by number also
+ * has its lines, if whoever let the app in was told so (`lines` on the key).
  */
 import { v } from "convex/values";
 import type { FunctionReference, PublicHttpAction } from "convex/server";
@@ -37,7 +38,7 @@ export const open = internalMutation({
     const space = key && (await spaceOfKey(ctx, key));
     if (!key || !space) return null;
     if (!(await spendKey(ctx, key))) return "busy";
-    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal", can: key.write ? ["read", "write"] : ["read"],
+    return { keyId: key._id, me: { id: space.teamId ?? space.userId, name: space.name, kind: space.teamId ? "company" : "personal", can: ["read", ...(key.write ? ["write"] : []), ...(key.lines ? ["lines"] : [])],
       /* the only rate an invoice made here may carry (publicWrite.ts) */
       tax_percent: Number((await businessOf(ctx, space))?.taxRate) || 0 } };
   },
@@ -65,7 +66,24 @@ export async function customerOut(ctx: QueryCtx, space: KeySpace, c: Doc<"client
 }
 
 export async function invoiceFull(ctx: QueryCtx, space: KeySpace, i: Doc<"invoices">) {
-  return { ...invoiceOut(space, i, i.clientId ? await customerOf(ctx, space, i.clientId) : null), reference: await refOf(ctx, space, "invoices", i.id) };
+  return { ...invoiceOut(space, i, i.clientId ? await customerOf(ctx, space, i.clientId) : null), reference: await refOf(ctx, space, "invoices", i.id),
+    ...(space.lines ? linesOut(i) : {}) };
+}
+
+/* What is printed on it, each amount rounded as it is printed: an invoice
+   made on the desk keeps fractions of a cent, so its rounded lines can come
+   to a little more or less than its subtotal. */
+function linesOut(i: Doc<"invoices">) {
+  const minor = (n: unknown) => (n === undefined || n === null || n === "" ? null : toMinor(Number(n), i.currency).value);
+  const words = (s: unknown) => (typeof s === "string" && s ? s : null);
+  return {
+    subtotal: minor(i.subtotal),
+    tax: minor(i.tax),
+    lines: (Array.isArray(i.lines) ? i.lines : []).map((l: Record<string, unknown> | null) => {
+      const hours = l?.quantity === undefined || l.quantity === null || l.quantity === "" ? NaN : Number(l.quantity);
+      return { label: words(l?.description), detail: words(l?.detail), quantity: Number.isFinite(hours) ? hours : null, rate: minor(l?.rate), amount: minor(l?.amount) };
+    }),
+  };
 }
 
 type Page = { data: Record<string, unknown>[]; next_cursor: string | null };
