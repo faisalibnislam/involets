@@ -3282,8 +3282,30 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
   const [zoom, setZoom] = React.useState('Fit');
   const [stamped, setStamped] = React.useState(false);
   const paid = stamped || inv.status === 'paid';
-  /* the default window is sized to hold the sheet at Fit plus the rail */
-  const scale = zoom === 'Fit' ? 0.72 : zoom === '100%' ? 1 : 0.5;
+  /* The default window holds the sheet at 0.72 beside the 300px rail. With
+     less room Fit shrinks the sheet to what there is, and below 700px, which
+     is every phone, the rail goes under the sheet and the two scroll as one. */
+  const [bodyRef, , bodyW, , bodySeen] = window.useFold();
+  /* the sheet's own height before scaling: under it come the cards, so a
+     short one leaves no gap and a long one is not cut */
+  const sheetRef = React.useRef(null);
+  const [sheetH, setSheetH] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const sheet = sheetRef.current && sheetRef.current.firstElementChild;
+    if (!sheet) return undefined;
+    const read = () => setSheetH(sheet.offsetHeight);
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(sheet);
+    return () => ro.disconnect();
+  }, []);
+  const phone = usePhone();
+  const stacked = bodySeen && bodyW < 700;
+  const around = stacked ? 16 : 32;
+  const room = bodyW - (stacked ? 0 : 300) - around * 2;
+  const fit = bodySeen ? Math.max(0.3, Math.min(0.72, room / 794)) : 0.72;
+  const scale = zoom === 'Fit' ? fit : zoom === '100%' ? 1 : 0.5;
 
   /* The document the client receives is the one place the brand is supposed to
      show, and it was the one place it did not: the sheet read IV.business.logo
@@ -3327,7 +3349,7 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
         title={inv.id}
         actions={
           <React.Fragment>
-            <SegmentedControl size="sm" value={zoom} onChange={setZoom} options={['50%', 'Fit', '100%']} />
+            <SegmentedControl size="sm" value={zoom} onChange={setZoom} options={phone ? ['Fit', '100%'] : ['50%', 'Fit', '100%']} />
             <DropdownMenu
               trigger={<IconButton icon="ellipsis" label="Invoice actions" />}
               items={[
@@ -3383,9 +3405,9 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
         </div>
       </IVS.ScreenHeader>
 
-      <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
-        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: 32, background: 'var(--bg-page-deep)' }}>
-          <div data-part="doc" style={Object.assign({ position: 'relative', width: 794 * scale, height: 1123 * scale, margin: '0 auto' }, docFontVars)}>
+      <div ref={bodyRef} style={{ flex: 1, display: stacked ? 'block' : 'flex', minHeight: 0, overflowX: 'hidden', overflowY: stacked ? 'auto' : 'hidden' }}>
+        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: around, background: 'var(--bg-page-deep)' }}>
+          <div data-part="doc" ref={sheetRef} style={Object.assign({ position: 'relative', width: 794 * scale, height: (stacked && sheetH ? sheetH : 1123) * scale, margin: '0 auto' }, docFontVars)}>
             <InvoicePreview
               scale={scale}
               style={IV.paperOf && IV.paperOf(br) ? { background: IV.paperOf(br) } : undefined}
@@ -3417,7 +3439,7 @@ function InvoicePreviewBody({ invoice, brand, onBack, onToast, onMarkPaid, onUnm
           </div>
         </div>
 
-        <aside style={{ width: 300, flex: '0 0 auto', overflowY: 'auto', padding: '24px 22px 40px', background: 'var(--bg-page)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <aside style={{ width: stacked ? 'auto' : 300, flex: '0 0 auto', overflowY: stacked ? 'visible' : 'auto', padding: stacked ? '16px 16px 40px' : '24px 22px 40px', background: 'var(--bg-page)', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {inv.status === 'overdue' ? (
             <Alert tone="warning" title={inv.daysOverdue + ' days late'}>
               Export the PDF again and follow up with your client the way you usually do.
