@@ -1643,12 +1643,11 @@ const SIZES = {
 };
 function split(amount) {
   const n = typeof amount === 'number' ? amount : parseFloat(String(amount).replace(/[^0-9.-]/g, '')) || 0;
-  const neg = n < 0;
-  const abs = Math.abs(n);
-  const whole = Math.floor(abs).toLocaleString('en-US');
-  const cents = String(Math.round((abs - Math.floor(abs)) * 100)).padStart(2, '0');
+  /* Rounded once, as a whole amount and as the PDF rounds it (Involets,
+     December 2026): rounding the cents alone made 99.996 read 99.100. */
+  const [whole, cents] = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
   return {
-    neg: neg,
+    neg: n < 0 && (whole !== '0' || cents !== '00'),
     whole: whole,
     cents: cents
   };

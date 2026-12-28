@@ -2382,6 +2382,10 @@ function Desk(props) {
     setProjectState((st) => ({ archived: st.archived.filter((id) => id !== pr.id), deleted: st.deleted.filter((id) => id !== pr.id) }));
     setToast({ tone: 'success', message: pr.name + ' restored' });
   };
+  /* What a window showed is gone. The one with the tabs goes back to the list;
+     closing it would take Overview, Timesheet and the rest away too. */
+  const leaveRecord = (id, list) => wins.filter((w) => w.record && w.record.id === id)
+    .forEach((w) => (w.tabs ? navigate(w.key, list) : close(w.key)));
   const deleteProject = (pr) => setConfirm({
     title: 'Delete ' + pr.name + '?',
     description: 'It goes to the trash with its time entries and invoices. Its numbers drop out of every total until you put it back.',
@@ -2393,7 +2397,7 @@ function Desk(props) {
          and invoices into the item just made. */
       IV.deleteProjects([pr.id]);
       setProjectState((st) => ({ archived: st.archived.filter((id) => id !== pr.id), deleted: st.deleted.concat([pr.id]) }));
-      wins.filter((w) => w.record && w.record.id === pr.id).forEach((w) => close(w.key));
+      leaveRecord(pr.id, 'projects');
       setToast({ tone: 'neutral', message: pr.name + ' deleted', actionLabel: 'Undo' });
     },
   });
@@ -2504,7 +2508,7 @@ function Desk(props) {
         IV.clients = IV.clients.filter((x) => x.id !== c.id);
         if (own.length) IV.deleteProjects(own.map((p) => p.id));
         if (own.length) setProjectState((st) => ({ archived: st.archived, deleted: st.deleted.concat(own.map((p) => p.id)) }));
-        wins.filter((w) => w.record && w.record.id === c.id).forEach((w) => close(w.key));
+        leaveRecord(c.id, 'clients');
         IV.recount();
         IV.bump();
         setToast({ tone: 'neutral', message: c.name + ' moved to the trash' });
@@ -2812,7 +2816,7 @@ function Desk(props) {
       IV.trashAdd('invoice', inv);
       IV.invoices = IV.invoices.filter((i) => i.id !== inv.id);
       if (IV.bump) IV.bump();
-      wins.filter((w) => w.record && w.record.id === inv.id).forEach((w) => close(w.key));
+      leaveRecord(inv.id, 'invoices');
       setDeletedTick((n) => n + 1);
     },
   });
