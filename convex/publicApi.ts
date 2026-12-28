@@ -19,7 +19,8 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { sha256 } from "./lib/access";
 import { keyWith, spaceOfKey, spendKey } from "./lib/keys";
-import { businessOf } from "./recurring";
+import { businessOf, ownerIn } from "./recurring";
+import { contactOf } from "./lib/contact";
 import type { KeySpace } from "./lib/keys";
 import { HOUR_MS } from "./lib/limits";
 import { findInvoice, revOf, spaceKey } from "./lib/invoiceSave";
@@ -56,6 +57,27 @@ async function customerOf(ctx: QueryCtx, space: KeySpace, id: string) {
   return { id, name: row?.name || null, email: row?.email || null };
 }
 
+/* Whose project an invoice is for, in a company: the rule the desk shows it
+   by (invoicePerson in involets-team.jsx), without the invoice's own contact
+   person, who can be somebody else. An invoice from before they kept their
+   project is matched by its name when exactly one project has it. */
+function ownersIn(ctx: QueryCtx, space: KeySpace) {
+  const projects = space.teamId ? ctx.db.query("projects").withIndex("by_team", (q) => q.eq("teamId", space.teamId)).collect() : null;
+  const known = new Map<string, { id: string; name: string } | null>();
+  return async (i: Doc<"invoices">): Promise<{ id: string; name: string } | null> => {
+    if (!projects) return null;
+    const all = await projects;
+    const named = i.projectId ? all.filter((p) => p.id === i.projectId) : all.filter((p) => i.project && p.name === i.project);
+    if (named.length !== 1) return null;
+    const p = named[0];
+    if (!known.has(p.id)) {
+      const owner = await ownerIn(ctx, p);
+      known.set(p.id, owner && { id: owner, name: (await contactOf(ctx, owner)).name });
+    }
+    return known.get(p.id)!;
+  };
+}
+
 async function refOf(ctx: QueryCtx, space: KeySpace, table: "clients" | "invoices", id: string) {
   const r = await ctx.db.query("apiRefs").withIndex("by_row", (q) => q.eq("space", spaceKey(space)).eq("table", table).eq("rowId", id)).first();
   return r?.reference ?? null;
@@ -67,6 +89,7 @@ export async function customerOut(ctx: QueryCtx, space: KeySpace, c: Doc<"client
 
 export async function invoiceFull(ctx: QueryCtx, space: KeySpace, i: Doc<"invoices">) {
   return { ...invoiceOut(space, i, i.clientId ? await customerOf(ctx, space, i.clientId) : null), reference: await refOf(ctx, space, "invoices", i.id),
+    owner: await ownersIn(ctx, space)(i),
     ...(space.lines ? linesOut(i) : {}) };
 }
 
@@ -128,11 +151,12 @@ export const invoices = internalQuery({
       ? ctx.db.query("invoices").withIndex("by_team", (q) => q.eq("teamId", space.teamId))
       : ctx.db.query("invoices").withIndex("by_user_team", (q) => q.eq("userId", space.userId).eq("teamId", undefined));
     const page = await rows.paginate({ cursor, numItems: PAGE });
+    const ownerOf = ownersIn(ctx, space);
     const customers = new Map<string, Awaited<ReturnType<typeof customerOf>>>();
     const data = [];
     for (const i of page.page) {
       if (i.clientId && !customers.has(i.clientId)) customers.set(i.clientId, await customerOf(ctx, space, i.clientId));
-      data.push({ ...invoiceOut(space, i, i.clientId ? customers.get(i.clientId)! : null), reference: await refOf(ctx, space, "invoices", i.id) });
+      data.push({ ...invoiceOut(space, i, i.clientId ? customers.get(i.clientId)! : null), reference: await refOf(ctx, space, "invoices", i.id), owner: await ownerOf(i) });
     }
     return { data, next_cursor: page.isDone ? null : page.continueCursor };
   },
