@@ -1,7 +1,8 @@
 /* Plays the reveals drawn by site/logo-motion.mjs. Every frame is worked out
    from one number, the time, so it can be played, paused, scrubbed and run
-   again, and any moment can be asked for by itself. Nothing starts on its
-   own, and at the end everything it added is taken off: the logo at rest is
+   again, and any moment can be asked for by itself. loop(ms) makes it repeat,
+   resting that long on the finished logo and fading out before it starts
+   over. Nothing starts on its own, and at the end everything it added is taken off: the logo at rest is
    the artwork, not a last frame. */
 (function () {
   'use strict';
@@ -29,7 +30,8 @@
       var k = spec.letters[i];
       return { g: g, k: k, ease: bezier(k.ease) };
     });
-    var time = spec.duration, playing = false, frame = 0, last = 0, heard = [];
+    var time = spec.duration, playing = false, frame = 0, last = 0, heard = [], hold = 0, rested = 0;
+    var FADE = 260;
 
     var part = function (k) { return Math.max(0, Math.min(1, (time - k.at) / k.len)); };
     function draw() {
@@ -46,14 +48,19 @@
         l.g.setAttribute('opacity', e.toFixed(4));
         l.g.setAttribute('transform', 'translate(0 ' + ((1 - e) * l.k.rise).toFixed(3) + ')');
       });
+      var left = hold - rested;
+      svg.style.opacity = rested && left < FADE ? Math.max(0, left / FADE).toFixed(3) : '';
       heard.forEach(function (f) { f(api); });
     }
     function step(now) {
       if (!playing) return;
       /* a tab that slept resumes where it was rather than jumping to the end */
-      time = Math.min(spec.duration, time + Math.max(0, Math.min(64, now - last)));
+      var gone = Math.max(0, Math.min(64, now - last));
       last = now;
-      if (time >= spec.duration) playing = false; else frame = requestAnimationFrame(step);
+      if (time < spec.duration) time = Math.min(spec.duration, time + gone);
+      else rested += gone;
+      if (hold && rested >= hold) { time = 0; rested = 0; }
+      if (time >= spec.duration && !hold) playing = false; else frame = requestAnimationFrame(step);
       draw();
     }
     var api = {
@@ -61,15 +68,18 @@
       time: function () { return time; },
       playing: function () { return playing; },
       listen: function (f) { heard.push(f); },
+      loop: function (ms) { hold = ms; },
+      resting: function () { return rested; },
       play: function () {
         if (playing) return;
+        rested = 0;
         if (time >= spec.duration) time = 0;
         playing = true; last = performance.now(); draw();
         frame = requestAnimationFrame(step);
       },
-      pause: function () { playing = false; cancelAnimationFrame(frame); draw(); },
-      replay: function () { cancelAnimationFrame(frame); playing = false; time = 0; api.play(); },
-      seek: function (ms) { cancelAnimationFrame(frame); playing = false; time = Math.max(0, Math.min(spec.duration, ms)); draw(); },
+      pause: function () { playing = false; rested = 0; cancelAnimationFrame(frame); draw(); },
+      replay: function () { cancelAnimationFrame(frame); playing = false; rested = 0; time = 0; api.play(); },
+      seek: function (ms) { cancelAnimationFrame(frame); playing = false; rested = 0; time = Math.max(0, Math.min(spec.duration, ms)); draw(); },
     };
     if (onChange) heard.push(onChange);
     svg.ivMotion = api;

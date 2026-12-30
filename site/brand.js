@@ -103,32 +103,102 @@
     });
   });
 
-  /* ---- the logo players ---- */
+  /* ---- everything that moves, moving ----
+     Each one loops while it is on screen, and has a button that stops it.
+     Once somebody has stopped one, or moved its slider, it stays stopped.
+     With reduced motion nothing starts until it is asked to. */
+  function auto(el, m, button) {
+    var wanted = !still.matches, seen = false;
+    var run = function () { if (wanted && seen) { if (!m.playing()) m.play(); } else if (m.playing()) { m.pause(); if (wanted && m.seek) m.seek(m.duration); } };   /* out of sight, a logo waits finished */
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (l) { seen = l[l.length - 1].isIntersecting; run(); }, { threshold: .25 }).observe(el);
+    else { seen = true; run(); }
+    button.addEventListener('click', function () { wanted = !m.playing(); seen = true; run(); });
+    return { stop: function () { wanted = false; }, go: function () { wanted = true; seen = true; } };
+  }
+  function face(button) {
+    var play = one('[data-i="play"]', button), pause = one('[data-i="pause"]', button), word = one('span', button);
+    return function (on) {
+      play.toggleAttribute('hidden', on); pause.toggleAttribute('hidden', !on);
+      word.textContent = on ? 'Pause' : 'Play';
+    };
+  }
+
+  /* the product's own motion, and the three timings: a dot sent across and
+     back at each speed. The loops are CSS, started by .run. */
+  var live = one('.bk-live'), dots = one('.bk-moves'), dotsButton = one('[data-dots-toggle]');
+  if (!still.matches && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (l) { live.classList.toggle('near', l[l.length - 1].isIntersecting); live.classList.toggle('run', live.classList.contains('near') && !live.bkHeld); }).observe(live);
+  }
+  var dotsTimer = 0, dotsFace = face(dotsButton);
+  dotsButton.hidden = false;
+  auto(dots, {
+    playing: function () { return !!dotsTimer; },
+    play: function () { live.bkHeld = false; if (live.classList.contains('near')) live.classList.add('run'); dotsTimer = setInterval(function () { dots.classList.toggle('across'); }, 1100); dotsFace(true); },
+    pause: function () { clearInterval(dotsTimer); dotsTimer = 0; dotsFace(false); },
+  }, dotsButton);
+  dotsButton.addEventListener('click', function () { live.bkHeld = !dotsTimer; if (live.bkHeld) live.classList.remove('run'); });
+
   if (!window.IVLogoMotion) return;
   all('[data-player]').forEach(function (p) {
     var toggle = one('[data-lm-toggle]', p), replay = one('[data-lm-replay]', p), time = one('[data-lm-time]', p), scrub = one('.scrub', p), range = one('input', scrub);
-    var icons = { play: one('[data-i="play"]', toggle), pause: one('[data-i="pause"]', toggle) }, word = one('span', toggle);
-    var show = function (m) {
-      var on = m.playing();
-      icons.play.toggleAttribute('hidden', on); icons.pause.toggleAttribute('hidden', !on);
-      word.textContent = on ? 'Pause' : 'Play';
-      time.textContent = (m.time() / 1000).toFixed(1) + ' s';
+    var look = face(toggle), was = null;
+    /* the first drawing keeps the time and the smaller ones copy it */
+    var svgs = all('[data-logo-motion]', p), rest = svgs.slice(1).map(function (svg) { return window.IVLogoMotion.mount(svg); });
+    var m = window.IVLogoMotion.mount(svgs[0], function (m) {
+      if (m.playing() !== was) { was = m.playing(); look(was); }
+      rest.forEach(function (r, i) { r.seek(m.time()); svgs[i + 1].style.opacity = svgs[0].style.opacity; });
+      var now = (m.time() / 1000).toFixed(1);
+      time.textContent = now + ' s';
       range.value = m.time();
-      range.setAttribute('aria-valuetext', (m.time() / 1000).toFixed(1) + ' seconds');
-    };
-    var parts = all('[data-logo-motion]', p).map(function (svg, i) { return window.IVLogoMotion.mount(svg, i === 0 ? show : null); });
-    var each = function (what, arg) { parts.forEach(function (m) { m[what](arg); }); };
-    toggle.addEventListener('click', function () { each(parts[0].playing() ? 'pause' : 'play'); });
-    replay.addEventListener('click', function () { each('replay'); });
-    range.addEventListener('input', function () { each('seek', +range.value); });
+      range.setAttribute('aria-valuetext', now + ' seconds');
+    });
+    m.loop(p.getAttribute('data-player') === 'short' ? 1400 : 1900);
+    var a = auto(one('.bk-screen', p), m, toggle);
+    replay.addEventListener('click', function () { a.go(); m.replay(); });
+    range.addEventListener('input', function () { a.stop(); m.seek(+range.value); });
     one('.bk-controls', p).hidden = false; scrub.hidden = false;
   });
 
-  /* The hero's logo, once, on a plain visit (site/brand.mjs, ARM). */
-  var hero = document.getElementById('top');
-  if (hero.hasAttribute('data-armed') && !still.matches) {
-    var m = window.IVLogoMotion.mount(one('[data-logo-motion]', hero));
-    m.seek(0); hero.removeAttribute('data-armed');
-    setTimeout(m.play, 120);
+  /* THE OPENING. The desk powers on (the blurred wallpaper sharpens as the
+     bar fills, the product's ten steps at the product's pace), the logo draws
+     itself, the dock's apps take turns in the window, and it starts again.
+     Choosing an app ends the cycle there: the desk is the reader's then. The
+     button stops it on the finished desk. */
+  var hero = document.getElementById('top'), heroButton = one('[data-hero-toggle]'), heroFace = face(heroButton);
+  var apps = all('[data-open]', hero), at = 0, on = false, clock = 0, shown = 0;
+  var steps = JSON.parse(hero.getAttribute('data-steps')), fill = one('.bs-power .bar i', hero), line = one('.bs-power .say span', hero);
+  var h = window.IVLogoMotion.mount(one('[data-logo-motion]', hero));
+  function open(i, quiet) {
+    at = i;
+    apps.forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); });
+    all('[data-win]', hero).forEach(function (w) {
+      var me = w.getAttribute('data-win') === apps[i].getAttribute('data-open');
+      w.hidden = !me; w.classList.toggle('fresh', me && !quiet && !still.matches);
+    });
   }
+  function next(ms, f) { clearTimeout(clock); clock = setTimeout(f, ms); }
+  function step(n) {
+    line.textContent = n < steps.length ? steps[n] + '\u2026' : 'Ready';
+    fill.style.width = (n / steps.length * 100) + '%';
+    hero.style.setProperty('--left', (1 - n / steps.length).toFixed(3));
+    if (n < steps.length) next(320, function () { step(n + 1); }); else next(520, desk);
+  }
+  function power() {
+    line.textContent = 'Powering on'; fill.style.width = '0'; hero.style.setProperty('--left', '1');
+    hero.classList.add('booting'); hero.removeAttribute('data-armed');
+    next(700, function () { step(0); });
+  }
+  function desk() {
+    h.seek(0); hero.classList.remove('booting'); shown = 0;
+    next(260, function () { h.play(); next(3400, turn); });
+  }
+  function turn() {
+    shown += 1;
+    if (shown > 4) { open((at + 1) % apps.length, true); power(); return; }
+    open((at + 1) % apps.length); next(3200, turn);
+  }
+  function rest() { clearTimeout(clock); on = false; hero.classList.remove('booting'); hero.removeAttribute('data-armed'); h.seek(h.duration); heroFace(false); }
+  heroButton.hidden = false;
+  var a = auto(hero, { playing: function () { return on; }, play: function () { on = true; heroFace(true); power(); }, pause: rest }, heroButton);
+  apps.forEach(function (b, i) { b.addEventListener('click', function () { a.stop(); rest(); open(i); }); });
 }());

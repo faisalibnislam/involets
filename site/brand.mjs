@@ -16,7 +16,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { page, icon, esc, crumbsLd, PLANS } from './layout.mjs';
 import { iconSvg } from './icons.mjs';
-import { mockShot, phoneMock, macMock } from './mocks.mjs';
+import { mockShot, phoneMock, macMock, extensionMock, iosPadMock } from './mocks.mjs';
+import { invoiceSheet, invoicePage, newInvoice, signIn, socialCard, deskWidgets, deskWindows, deskDock, powerCard, powerLoop, POWER_STEPS } from './brand-screens.mjs';
 import { logoMotion, lanes, REVEALS } from './logo-motion.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -91,7 +92,7 @@ const FOLDERS = (() => {
 /* ------------------------------------------------------------ small parts */
 const SECTIONS = [
   ['overview', 'Overview'], ['voice', 'Voice'], ['logo', 'Logo'], ['colors', 'Color'],
-  ['typography', 'Typography'], ['visual-language', 'Visual language'], ['motion', 'Motion'], ['applications', 'In use'],
+  ['typography', 'Typography'], ['visual-language', 'Visual language'], ['motion', 'Motion'], ['screens', 'Product screens'], ['applications', 'In use'],
 ];
 const title = Object.fromEntries(SECTIONS);
 const head = (id, lede) => `
@@ -308,10 +309,10 @@ function visual() {
       </figure>
 
       ${sub('Photography', 'Landscapes with a bright sky, green or misty hills and nobody in them. Pictures are anchored to the bottom edge, so the hills stay in view at any window shape. Involets Bliss is the default on the desk, and the one the website shows.')}
-      <ul class="bk-walls">${WALLS.map(([id, n], i) => `<li${i === 0 ? ' class="lead"' : ''}><img src="/app/wallpapers/${id}-thumb.jpg" alt="${n} wallpaper" loading="lazy" decoding="async"><span>${n}</span></li>`).join('')}</ul>
+      <ul class="bk-walls">${WALLS.map(([id, n], i) => `<li${i === 0 ? ' class="lead"' : ''}>${i === 0 ? `<picture><source srcset="/app/wallpapers/${id}-6k.avif" type="image/avif"><img src="/app/wallpapers/${id}-6k.jpg" alt="${n} wallpaper" loading="lazy" decoding="async"></picture>` : `<img src="/app/wallpapers/${id}-4k.webp" alt="${n} wallpaper" loading="lazy" decoding="async">`}<span>${n}</span></li>`).join('')}</ul>
 
       ${sub('People', 'The desk has sixteen drawn avatars. Each person in our sample data keeps the same face everywhere.')}
-      <ul class="bk-faces-row">${['01', '04', '07', '10', '13'].map((n) => `<li><img src="/site/avatars/av-${n}.png" alt="" width="72" height="72" loading="lazy"></li>`).join('')}</ul>
+      <ul class="bk-faces-row">${Array.from({ length: 16 }, (_, i) => `<li><img src="/app/avatars/av-${String(i + 1).padStart(2, '0')}.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li>`).join('')}</ul>
     </section>`;
 }
 
@@ -338,16 +339,46 @@ function motion() {
     <section class="bk-panel" aria-labelledby="motion">${head('motion', 'The symbol already looks like four clocks, so the logo draws itself the way a clock hand moves. Both reveals end on the original artwork.')}
       ${player('signature', 'Signature reveal', 'Openings with room to breathe: a launch film, a talk, a title card.', 'Each ring is swept clockwise from the quarter hour where it opens. Three stop after three quarters of a turn. The fourth goes all the way round and closes as the last letter lands.', logoMotion('signature'))}
       ${player('short', 'Short reveal', 'Small places, using the symbol alone: a loading tile, an avatar, a video corner.', 'The same sweep on all four rings, almost together. It stays readable down to the 24 px version on the right.', [120, 48, 24].map((n) => logoMotion('short', { attrs: `style="height:${n}px;width:auto"` })).join(''))}
-      <p class="bk-body">Play each one once and leave the finished logo still. If someone has asked their device for less motion, show the still logo and let them press Play.</p>
+      <p class="bk-body">They repeat here so you can study them. Anywhere else, play one once and leave the finished logo still. If someone has asked their device for less motion, show the still logo and let them press Play.</p>
 
-      ${sub('Motion already in the product', 'Short and calm. Controls lift a little on hover and settle when pressed, and nothing bounces.')}
+      ${sub('Motion already in the product', 'Short and calm. Things arrive, settle and stop, and nothing bounces. Here they rest for a moment, then repeat.')}
+      <div class="bk-live">
+        <figure class="wide">${powerLoop()}<figcaption><b>Power-on</b><span>The wallpaper starts under a 40 px blur and sharpens as the green bar fills, one step at a time. Then the card steps back and the desk is there.</span></figcaption></figure>
+        <figure><div class="bl-stage sky"><div class="bl-window"><i></i><b></b><b></b><b></b></div></div><figcaption><b>A window opens</b><span>It grows from 95% and fades in.</span></figcaption></figure>
+        <figure><div class="bl-stage sage"><div class="bl-timer"><i></i><b data-tick="5048">1:24:08</b></div></div><figcaption><b>The timer runs</b><span>One small dot fades in and out every two seconds.</span></figcaption></figure>
+        <figure><div class="bl-stage butter"><div class="bl-bill"><p><span>Billed</span><b>$1,425.00</b></p><div><i></i></div></div></div><figcaption><b>A bar fills</b><span>Segments light from left to right. Green is billed, yellow is still to bill.</span></figcaption></figure>
+        <figure><div class="bl-stage blue"><div class="bl-paid"><b>INV-0141</b><strong>$2,380.00</strong><em>Paid</em></div></div><figcaption><b>An invoice is paid</b><span>The stamp comes down from above and presses into place.</span></figcaption></figure>
+        <figure><div class="bl-stage gray"><div class="bl-week">${[70, 60, 92, 30, 48].map((h, i) => `<i style="--h:${h}%;--n:${i}"></i>`).join('')}</div></div><figcaption><b>The week adds up</b><span>Each day rises just after the one before it.</span></figcaption></figure>
+        <figure><div class="bl-stage white"><p class="bl-words">Your time, turned into <span><i>invoices</i><i>reports</i><i>profits</i><i>invoices</i></span></p></div><figcaption><b>The headline turns</b><span>One word changes. The rest of the line stays put.</span></figcaption></figure>
+      </div>
+      ${sub('Timing', 'Three speeds cover nearly everything.')}
       <ul class="bk-moves">
         <li><b>140 ms</b><span>Color changes and presses</span><i style="--d:140ms"></i></li>
         <li><b>220 ms</b><span>Hover lifts, menus and shadows</span><i style="--d:220ms"></i></li>
         <li><b>340 ms</b><span>Larger surfaces, such as sheets</span><i style="--d:340ms"></i></li>
       </ul>
+      <button class="btn btn-paper btn-sm bk-dots-toggle" type="button" data-dots-toggle hidden>${icon('play', 'data-i="play"')}${icon('pause', 'data-i="pause" hidden')}<span>Play</span></button>
       <div class="bk-feel"><div><span class="bk-buttons"><button class="btn btn-primary" type="button">Hover, then press</button><button class="btn btn-paper" type="button">This one too</button></span><p>Up 2 px on hover, down 1 px when pressed.</p></div><div>${copy('cubic-bezier(.22, .61, .36, 1)')}<p>The usual curve. It starts quickly and eases out.</p></div></div>
-      <p class="bk-note">${icon('power')}<span>On the desk’s power-on screen the logo stays still. The green bar fills under it while the wallpaper comes into focus.</span></p>
+    </section>`;
+}
+
+function screens() {
+  const shot = (cls, name, text, art) => `
+        <figure class="bk-shot ${cls}"><div class="bk-art">${art}</div><figcaption><h3>${name}</h3><p>${text}</p></figcaption></figure>`;
+  return `
+    <section class="bk-panel bk-real" aria-labelledby="screens">${head('screens', 'Every main screen, with sample data. They are drawn in code, so you can zoom in and they stay sharp.')}
+      <div class="bk-shots">
+        ${shot('wide sky', 'The invoice page', 'The document sits on blue, like paper on a table. What you can do with it is on the right.', invoicePage())}
+        ${shot('doc', 'The invoice itself', 'This is what a client receives. It carries the sender’s name, logo and accent color, and none of ours.', invoiceSheet())}
+        ${shot('butter', 'Invoices', 'Totals first, then the list. Red is only on what’s late.', mockShot('invoices', 'The Invoices window'))}
+        ${shot('wide sage', 'New invoice', 'Tick the hours on the left and watch the total on the right.', newInvoice())}
+        ${shot('green', 'Timesheet', 'Green marks the entry the timer is running on.', mockShot('timesheet', 'The Timesheet window'))}
+        ${shot('butter', 'Projects', 'A bar shows how much of each project is billed.', mockShot('projects', 'The Projects window'))}
+        ${shot('sky', 'Clients', 'Who you work for and what each of them owes.', mockShot('clients', 'The Clients window'))}
+        ${shot('peach', 'Reports', 'Green is billed and yellow is not, the same as everywhere else.', mockShot('reports', 'The Reports window'))}
+        ${shot('sky', 'Overview', 'The first window of the day: what’s running, what’s unbilled and what’s late.', mockShot('overview', 'The Overview window'))}
+        ${shot('gray', 'App Store', 'Round icons in full color carry this screen.', mockShot('appstore', 'The App Store window'))}
+      </div>
     </section>`;
 }
 
@@ -355,17 +386,18 @@ function applications() {
   const use = (cls, name, art, points) => `
       <figure class="bk-use ${cls}"><div class="bk-art">${art}</div><figcaption><h3>${name}</h3><ul>${points.map((p) => `<li>${p}</li>`).join('')}</ul></figcaption></figure>`;
   return `
-    <section class="bk-panel" aria-labelledby="applications">${head('applications', 'Five places the pieces come together, drawn in the page with sample data.')}
-      ${use('sky', 'The desk', mockShot('desk', 'The desk: menu bar, widgets, the Overview window and the dock over the Involets Bliss wallpaper'), ['The logo sits at the left end of a white menu bar.', 'White cards and tinted widgets float over the photograph.', 'App icons bring the color. The windows around them stay white.'])}
-      ${use('butter', 'A product screen', mockShot('invoices', 'The Invoices window with totals and a list of invoices'), ['One black button per screen, for the next thing you’d do.', 'A card takes the color of the money in it: red for overdue, green for paid.', 'Every state has a word as well as a color.'])}
+    <section class="bk-panel bk-real" aria-labelledby="applications">${head('applications', 'The same pieces in different places. These are drawn in code too.')}
       ${use('phone', 'On a phone', phoneMock(), ['The same icons, in a four-column grid.', 'The bar floats as one white pill, 12 px from the sides.', 'The timer card has the largest figure on the screen.'])}
+      ${use('pad', 'On an iPad', iosPadMock(), ['The list and the open invoice sit side by side.', 'The selected row is tinted blue.', 'One black button, for marking it paid.'])}
       ${use('macos', 'In the Mac menu bar', macMock(), ['The symbol stands alone beside the running time.', 'The full logo comes back at the top of the panel, where it has room.', 'Blue marks the row being tracked.'])}
-      ${use('social', 'Shared links', '<img src="/icons/og.jpg" alt="The Involets social card: the logo and the words Free invoicing. Simple time tracking. over a blue sky, with the Overview window below" width="1200" height="630" loading="lazy" decoding="async">', ['The logo is black, centered on open sky, away from the busy clouds.', 'One short line in Inter Tight under it.', 'A real window rises from the bottom edge.'])}
+      ${use('macos chrome', 'In Chrome', extensionMock(), ['The full logo at 16 px, its smallest size.', 'The running time is the largest thing in the popup.', 'Stop is always in the same place, on the right.'])}
+      ${use('macos signin', 'Signing in', signIn(), ['The logo is at the top left, in line with the words below it.', 'A white card on the wallpaper, with nothing else around it.', 'One black button. The others are white.'])}
+      ${use('social', 'Shared links', socialCard(), ['The logo is black and centered on open sky.', 'One short line in Inter Tight under it.', 'A window rises from the bottom edge.'])}
       <div class="bk-end"><div><h3>Something not covered here?</h3><p>Write to <a href="mailto:support@involets.com">support@involets.com</a> and tell us what you’re making.</p></div><a class="btn btn-paper" href="#top">${icon('arrow-up')} Back to top</a></div>
     </section>`;
 }
 
-/* The hero's logo plays its reveal once, on a plain visit. This runs before
+/* The hero's logo opens with its reveal on a plain visit. This runs before
    the first paint, so the finished logo never flashes ahead of it: it hides
    the art only when motion is welcome, and puts it back by itself if the
    script that plays it has not arrived in a second and a half. */
@@ -374,13 +406,19 @@ const ARM = `<script>(function(){var h=document.getElementById('top');if(!h||loc
 export function brand() {
   const route = '/brand';
   const body = `
-<section class="bk-hero" id="top" tabindex="-1">
-  <div class="bk-hero-logo">${logoMotion('signature')}</div>
-  ${ARM}
+<section class="bk-hero bk-real" id="top" tabindex="-1" data-steps="${esc(JSON.stringify(POWER_STEPS))}">
+  <i class="bk-wall" aria-hidden="true"></i>
+  ${powerCard()}
+  ${deskWidgets()}
   <div class="bk-hero-words">
-    <h1 class="display">Brand guidelines</h1>
-    <p class="lede">How Involets looks, sounds and moves. Use this page when you design, build or write something with our name on it.</p>
+    <div class="bk-hero-logo">${logoMotion('signature')}</div>
+    <h1>Brand guidelines</h1>
+    <p>How Involets looks, sounds and moves.</p>
   </div>
+  ${ARM}
+  <div class="bs-stage">${deskWindows()}</div>
+  ${deskDock()}
+  <button class="btn btn-paper btn-sm bk-hero-toggle" type="button" data-hero-toggle aria-describedby="bk-hero-what" hidden>${icon('play', 'data-i="play"')}${icon('pause', 'data-i="pause" hidden')}<span>Play</span></button><span class="sr-only" id="bk-hero-what">The opening: power-on, the logo and the windows</span>
 </section>
 <div class="bk-jump">
   <details data-menu>
@@ -393,7 +431,7 @@ export function brand() {
     <nav aria-label="On this page"><ul>${links}</ul></nav>
     <a class="bk-up" href="#top">${icon('arrow-up')} Back to top</a>
   </aside>
-  <div class="bk-panels">${overview()}${voice()}${logo()}${colors()}${typography()}${visual()}${motion()}${applications()}
+  <div class="bk-panels">${overview()}${voice()}${logo()}${colors()}${typography()}${visual()}${motion()}${screens()}${applications()}
   </div>
 </div>
 <div class="sr-only" role="status" data-bk-say></div>`;
