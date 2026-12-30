@@ -327,11 +327,10 @@ function social() {
 }
 
 /* Print and merchandise: ideas, not things that are for sale. Generated
-   photographs, each logo checked against the artwork. Mugs, shorts and cap
-   are blanks with the real logo merged in, until docs/brand-merch-prompts.md
-   has been run for them. */
+   photographs, each logo checked against the artwork; the prompts are in
+   docs/brand-merch-prompts.md. */
 function merchandise() {
-  const SHAPE = { '': [420, 44, 1024, 1024, 520], big: [1080, 84, 1536, 1536, 1000], wide: [860, 84, 1536, 1024, 1000] };
+  const SHAPE = { '': [420, 44, 1024, 1024, 520], big: [1080, 84, 1536, 1536, 1000], wide: [860, 84, 1536, 1024, 1000], full: [1300, 84, 2496, 1664, 1000] };
   const photo = (name, alt, cls = '', [w, h] = []) => {
     const [css, vw, fw, fh, small] = SHAPE[cls];
     return `
@@ -344,10 +343,11 @@ function merchandise() {
         ${photo('tee', 'A white T-shirt on a hanger, with the full logo printed across the chest', '', [1254, 1254])}
         ${photo('tote', 'A canvas tote bag with a large symbol, on a green wall')}
         ${photo('mugs', 'Two mugs, a blue one with the symbol and a white one with the full logo', 'wide')}
-        ${photo('shorts', 'Black shorts with a small white symbol on the leg', '', [1254, 1254])}
-        ${photo('cap', 'A black cap with a white symbol', '', [1254, 1254])}
+        ${photo('shorts', 'Black shorts with a small white symbol on the leg')}
+        ${photo('cap', 'A black cap with a white symbol')}
         ${photo('notebook', 'A blue notebook with the full logo on its cover')}
         ${photo('clock', 'A wall clock with the symbol on its dial')}
+        ${photo('letter', 'A letterhead with the full logo at the top, an envelope and a black pen', 'full')}
         ${photo('poster', 'A bus stop poster with the wallpaper, the logo and the words Your time, turned into invoices', 'big')}
         ${photo('bag', 'A yellow paper bag with the full logo')}
         ${photo('stickers', 'Stickers on a laptop: the full logo, the symbol, the app icon and the word Paid')}

@@ -1,16 +1,13 @@
-# Merchandise photos still to make
+# Merchandise photos
 
-`/brand#merchandise` shows only pictures, with no logo laid over them on the page. As of 2026-12-30:
-
-- **Finished:** cards and T-shirt (ChatGPT, codex-bridge); tote, notebook, clock, poster, bag and stickers (Nano Banana 3
-  through the Gemini CLI, `agy`, which the owner allowed for when ChatGPT is out of credits). Each logo was enlarged and
-  compared with the artwork.
-- **Still to make:** mugs, shorts and cap (the page shows an older blank with the real SVG merged into the file), and the
-  letterhead, which is off the page: the first try drew the letters too thin, so ask for the logo large and close up.
+`/brand#merchandise` shows only pictures, with no logo laid over them on the page. All twelve are finished as of
+2026-12-30: cards and T-shirt from ChatGPT (codex-bridge), the rest from Nano Banana 3 through the Gemini CLI (`agy`),
+which the owner allowed for when ChatGPT is out of credits. Each logo was enlarged and compared with the artwork. Use
+the prompts below to redo one or add another.
 
 Compare the logo in every result with the artwork before using it: the letter shapes, and the four rings (three open
 outwards, the bottom right closed). Redo any that differ. Save as `public/site/brand/item-<name>.webp` (`cwebp -q 84`)
-with a phone cut `item-<name>-s.webp` (520px wide, 1000px for wide and big), and correct its size in `merchandise()`.
+with a phone cut `item-<name>-s.webp` (520px wide, 1000px for wide, big and full), and correct its size in `merchandise()`.
 
 References are renders of `public/app/logo/involets-full.svg` ("logo"), `involets-mark.svg` in black on white
 ("black symbol") and in white on black ("white symbol"), at 900px or wider.
@@ -30,5 +27,5 @@ person. No CGI look."
 | poster | the finished poster | 1:1 | Bus shelter panel with a slim black frame on a tree-lined street, late sun, slight angle, the poster complete and uncropped |
 | clock | black symbol | 1:1 | Round clock, thin black rim, white dial without numerals, ten past ten, green second hand, sky blue wall above an oak shelf with a plant; small symbol on the lower dial |
 | bag | logo | 1:1 | Matte yellow (#FDCA41) paper bag with black rope handles on a black stone plinth, near-black background, white tissue, one key light |
-| letter | logo | 3:2 | From above on sky blue paper: white cotton letterhead and envelope with the logo small at top left, black fountain pen, brass clip, hard sun |
+| letter | logo | 3:2 | From above on sky blue paper: white cotton letterhead and envelope with the logo large near the top, close up (small lettering comes out too thin), black fountain pen, brass clip, hard sun |
 | stickers | sheet of the five stickers | 1:1 | Die-cut vinyl stickers on the plain lid of a dark laptop, yellow desk, soft daylight |
