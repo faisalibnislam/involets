@@ -159,46 +159,26 @@
     one('.bk-controls', p).hidden = false; scrub.hidden = false;
   });
 
-  /* THE OPENING. The desk powers on (the blurred wallpaper sharpens as the
-     bar fills, the product's ten steps at the product's pace), the logo draws
-     itself, the dock's apps take turns in the window, and it starts again.
-     Choosing an app ends the cycle there: the desk is the reader's then. The
-     button stops it on the finished desk. */
-  var hero = document.getElementById('top'), heroButton = one('[data-hero-toggle]'), heroFace = face(heroButton);
-  var apps = all('[data-open]', hero), at = 0, on = false, clock = 0, shown = 0;
-  var steps = JSON.parse(hero.getAttribute('data-steps')), fill = one('.bs-power .bar i', hero), line = one('.bs-power .say span', hero);
-  var h = window.IVLogoMotion.mount(one('[data-logo-motion]', hero));
-  function open(i, quiet) {
-    at = i;
-    apps.forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); });
-    all('[data-win]', hero).forEach(function (w) {
-      var me = w.getAttribute('data-win') === apps[i].getAttribute('data-open');
-      w.hidden = !me; w.classList.toggle('fresh', me && !quiet && !still.matches);
-    });
-  }
-  function next(ms, f) { clearTimeout(clock); clock = setTimeout(f, ms); }
-  function step(n) {
-    line.textContent = n < steps.length ? steps[n] + '\u2026' : 'Ready';
-    fill.style.width = (n / steps.length * 100) + '%';
-    hero.style.setProperty('--left', (1 - n / steps.length).toFixed(3));
-    if (n < steps.length) next(320, function () { step(n + 1); }); else next(520, desk);
-  }
-  function power() {
-    line.textContent = 'Powering on'; fill.style.width = '0'; hero.style.setProperty('--left', '1');
+  /* THE OPENING, once. The wallpaper sharpens as the bar fills (the product's
+     ten steps at the product's pace), then the logo draws itself and stays.
+     It is armed before the first paint (site/brand.mjs, ARM), at most once in
+     a browser session, and nothing here starts it again. */
+  var hero = document.getElementById('top');
+  if (hero.hasAttribute('data-armed')) {
+    var steps = JSON.parse(hero.getAttribute('data-steps')), fill = one('.bs-power .bar i', hero), line = one('.bs-power .say span', hero);
+    var h = window.IVLogoMotion.mount(one('[data-logo-motion]', hero));
+    var step = function (n) {
+      line.textContent = n < steps.length ? steps[n] + '\u2026' : 'Ready';
+      fill.style.width = (n / steps.length * 100) + '%';
+      hero.style.setProperty('--left', (1 - n / steps.length).toFixed(3));
+      setTimeout(n < steps.length ? function () { step(n + 1); } : function () {
+        hero.classList.remove('booting');
+        setTimeout(h.play, 260);
+      }, n < steps.length ? 320 : 520);
+    };
+    try { sessionStorage.setItem('involet.brand.opened.v1', '1'); } catch (e) { /* no storage: it plays on each load */ }
+    h.seek(0);
     hero.classList.add('booting'); hero.removeAttribute('data-armed');
-    next(700, function () { step(0); });
+    setTimeout(function () { step(0); }, 700);
   }
-  function desk() {
-    h.seek(0); hero.classList.remove('booting'); shown = 0;
-    next(260, function () { h.play(); next(3400, turn); });
-  }
-  function turn() {
-    shown += 1;
-    if (shown > 4) { open((at + 1) % apps.length, true); power(); return; }
-    open((at + 1) % apps.length); next(3200, turn);
-  }
-  function rest() { clearTimeout(clock); on = false; hero.classList.remove('booting'); hero.removeAttribute('data-armed'); h.seek(h.duration); heroFace(false); }
-  heroButton.hidden = false;
-  var a = auto(hero, { playing: function () { return on; }, play: function () { on = true; heroFace(true); power(); }, pause: rest }, heroButton);
-  apps.forEach(function (b, i) { b.addEventListener('click', function () { a.stop(); rest(); open(i); }); });
 }());

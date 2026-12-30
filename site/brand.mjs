@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { page, icon, esc, crumbsLd, PLANS } from './layout.mjs';
 import { iconSvg } from './icons.mjs';
 import { mockShot, phoneMock, macMock, extensionMock, iosPadMock, anywhereScene } from './mocks.mjs';
-import { invoiceSheet, invoicePage, newInvoice, signIn, socialCard, deskWidgets, deskWindows, deskDock, powerCard, powerLoop, POWER_STEPS } from './brand-screens.mjs';
+import { invoiceSheet, invoicePage, newInvoice, signIn, socialCard, deskDock, DESK_APPS, powerCard, powerLoop, POWER_STEPS } from './brand-screens.mjs';
 import { logoMotion, lanes, REVEALS } from './logo-motion.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -343,8 +343,9 @@ function motion() {
 }
 
 function screens() {
+  const id = (name) => { const a = DESK_APPS.find((x) => x[1] === name); return a ? ` id="screen-${a[0]}"` : ''; };
   const shot = (cls, name, art) => `
-        <figure class="bk-shot ${cls}"><div class="bk-art">${art}</div><figcaption><h3>${name}</h3></figcaption></figure>`;
+        <figure class="bk-shot ${cls}"${id(name)}><div class="bk-art">${art}</div><figcaption><h3>${name}</h3></figcaption></figure>`;
   return `
     <section class="bk-panel bk-real" aria-labelledby="screens">${head('screens', 'Every main screen, drawn in code.')}
       <div class="bk-shots">
@@ -379,11 +380,12 @@ function applications() {
     </section>`;
 }
 
-/* The hero's logo opens with its reveal on a plain visit. This runs before
-   the first paint, so the finished logo never flashes ahead of it: it hides
-   the art only when motion is welcome, and puts it back by itself if the
-   script that plays it has not arrived in a second and a half. */
-const ARM = `<script>(function(){var h=document.getElementById('top');if(!h||location.hash||document.hidden||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.setAttribute('data-armed','');setTimeout(function(){h.removeAttribute('data-armed')},1500)}())</script>`;
+/* The opening plays once in a browser session, on a plain visit, and never
+   again by itself. This runs before the first paint, so the finished desk
+   never flashes ahead of it: it arms the start only when motion is welcome,
+   and puts the desk back by itself if the script that plays it has not
+   arrived in a second and a half. */
+const ARM = `<script>(function(){function seen(){try{return sessionStorage.getItem('involet.brand.opened.v1')}catch(e){return null}}var h=document.getElementById('top');if(!h||location.hash||document.hidden||seen()||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.setAttribute('data-armed','');setTimeout(function(){h.removeAttribute('data-armed')},1500)}())</script>`;
 
 export function brand() {
   const route = '/brand';
@@ -391,16 +393,13 @@ export function brand() {
 <section class="bk-hero bk-real" id="top" tabindex="-1" data-steps="${esc(JSON.stringify(POWER_STEPS))}">
   <i class="bk-wall" aria-hidden="true"></i>
   ${powerCard()}
-  ${deskWidgets()}
   <div class="bk-hero-words">
     <div class="bk-hero-logo">${logoMotion('signature')}</div>
     <h1>Brand guidelines</h1>
     <p>How Involets looks, sounds and moves.</p>
   </div>
   ${ARM}
-  <div class="bs-stage">${deskWindows()}</div>
   ${deskDock()}
-  <button class="btn btn-paper btn-sm bk-hero-toggle" type="button" data-hero-toggle aria-describedby="bk-hero-what" hidden>${icon('play', 'data-i="play"')}${icon('pause', 'data-i="pause" hidden')}<span>Play</span></button><span class="sr-only" id="bk-hero-what">The opening: power-on, the logo and the windows</span>
 </section>
 <div class="bk-jump">
   <details data-menu>

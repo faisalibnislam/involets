@@ -1,12 +1,12 @@
 /* The product drawn in HTML for /brand, beyond what mocks.mjs already has:
- * the desk the page opens on, the invoice as a document and as a page, New
+ * the dock and the power-on the page opens with, the invoice as a document and as a page, New
  * invoice, the sign-in card and the card a shared link shows. Copied by eye
  * and by measure from the running desk with its own sample data (December
  * 2026): nothing here is a picture, and nobody in it is real. Styles are in
  * brand.css under .bs-.
  */
 import { icon } from './layout.mjs';
-import { appIcon, overviewMock, timesheetMock, projectsMock, clientsMock, invoicesMock, reportsMock, storeMock } from './mocks.mjs';
+import { appIcon, overviewMock } from './mocks.mjs';
 
 const LOGO = '/app/logo/involets-full.svg';
 const cents = (n) => { const [a, b] = n.split('.'); return `<sup>$</sup>${a}<small>.${b}</small>`; };
@@ -57,18 +57,10 @@ export const signIn = () => `<div class="bs-sign" role="img" aria-label="The sig
 export const socialCard = () => `<div class="shot-mock shot-desk" role="img" aria-label="The card a shared link shows: the logo and the words Free invoicing. Simple time tracking. on a blue sky, with the Overview window below" data-fit="1200"><div class="bs-social">
   <img src="${LOGO}" alt="" width="288" height="58"><p>Free invoicing. Simple time tracking.</p><div class="bs-social-win">${overviewMock()}</div></div></div>`;
 
-/* --------------------------------------------------- the desk it opens on */
-export const DESK_APPS = [
-  ['overview', 'Overview', overviewMock], ['time', 'Timesheet', timesheetMock], ['projects', 'Projects', projectsMock], ['clients', 'Clients', clientsMock],
-  ['invoices', 'Invoices', invoicesMock], ['reports', 'Reports', reportsMock], ['store', 'App Store', storeMock],
-];
-export const deskWidgets = () => `<div class="bs-widgets" aria-hidden="true">
-  <div class="dm-widget dm-timer"><small>${icon('clock')} Tracking</small><b data-tick="8220" data-format="hm">2:17</b><span>Website Rewrite</span><i class="stop"><i></i></i></div>
-  <div class="dm-widget dm-week"><small>${icon('chart-column')} This week</small><div class="bars">${[70, 60, 92, 30, 0, 0, 0].map((h) => `<i style="height:${Math.max(6, h * .5)}px"></i>`).join('')}</div><div class="row"><small>Tracked</small><b>18h 38m</b></div></div>
-  <div class="dm-widget dm-wait"><small>${icon('loader-circle')} Waiting on</small><div class="row"><span>Foldwell Logistics<i class="pill sent">Sent</i></span><b>$2,380.00</b></div><div class="row"><span>Palewood Press<i class="pill late">Overdue</i></span><b>$1,800.00</b></div></div>
-</div>`;
-export const deskWindows = () => DESK_APPS.map(([k, name, mock], i) => `<div class="bs-win" data-win="${k}"${i ? ' hidden' : ''}>${fit(`The ${name} window, with sample data`, 800, mock())}</div>`).join('');
-export const deskDock = () => `<div class="bs-dock" role="group" aria-label="Open an app in the window above">${DESK_APPS.map(([k, name], i) => `<button type="button" data-open="${k}" aria-pressed="${i === 0}" aria-label="${name}">${appIcon(k, 48)}<span>${name}</span></button>`).join('')}</div>`;
+/* ------------------------------------ the dock it opens on: a way in to
+   each app's picture further down the page */
+export const DESK_APPS = [['overview', 'Overview'], ['time', 'Timesheet'], ['projects', 'Projects'], ['clients', 'Clients'], ['invoices', 'Invoices'], ['reports', 'Reports'], ['store', 'App Store']];
+export const deskDock = () => `<nav class="bs-dock" aria-label="Product screens">${DESK_APPS.map(([k, name]) => `<a href="#screen-${k}" aria-label="${name}">${appIcon(k, 56)}<span>${name}</span></a>`).join('')}</nav>`;
 
 /* The power-on screen (#iv-boot in app.html): the card, its bar and its ten
    steps, with the wallpaper behind it coming into focus as they pass. */
