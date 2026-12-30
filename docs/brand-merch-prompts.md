@@ -1,10 +1,16 @@
 # Merchandise photos still to make
 
-`/brand#merchandise` shows two finished photographs (cards, T-shirt) and nine generated blanks with the real logo laid
-over them. ChatGPT (codex-bridge) ran out of credits on 2026-12-30 after the first two. To finish, send each prompt
-with its reference picture, then compare the logo in the result with the artwork before using it: the letter shapes,
-and the four rings (three open outwards, the bottom right closed). Redo any that differ. Save as
-`public/site/brand/item-<name>.webp` (`cwebp -q 84`) and drop the logo overlay for it in `site/brand.mjs`.
+`/brand#merchandise` shows only pictures, with no logo laid over them on the page. As of 2026-12-30:
+
+- **Finished:** cards and T-shirt (ChatGPT, codex-bridge); tote, notebook, clock, poster, bag and stickers (Nano Banana 3
+  through the Gemini CLI, `agy`, which the owner allowed for when ChatGPT is out of credits). Each logo was enlarged and
+  compared with the artwork.
+- **Still to make:** mugs, shorts and cap (the page shows an older blank with the real SVG merged into the file), and the
+  letterhead, which is off the page: the first try drew the letters too thin, so ask for the logo large and close up.
+
+Compare the logo in every result with the artwork before using it: the letter shapes, and the four rings (three open
+outwards, the bottom right closed). Redo any that differ. Save as `public/site/brand/item-<name>.webp` (`cwebp -q 84`)
+with a phone cut `item-<name>-s.webp` (520px wide, 1000px for wide and big), and correct its size in `merchandise()`.
 
 References are renders of `public/app/logo/involets-full.svg` ("logo"), `involets-mark.svg` in black on white
 ("black symbol") and in white on black ("white symbol"), at 900px or wider.

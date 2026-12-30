@@ -130,7 +130,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 9. Current state (as of 2026-12-28)
 
-**Brand guidelines (2026-12-30), branch `brand-guidelines`, not pushed or deployed:** `/brand`, one page with overview, voice, logo, color, typography, visual language, motion and examples (`site/brand.mjs`, `brand.css`, `brand.js`). No logo animation existed, so two were made from the logo's own paths (`site/logo-motion.mjs`, `logo-motion.js`), used on that page only, where they loop with a Pause button (the owner's choice; still under reduced motion). It opens on the wallpaper, the logo and the dock, playing the power-on once a session (the owner's choice), has a Merchandise section of ideas (cards, shirt, shorts, mugs, bags and more; none of it exists or is for sale), and every product view is HTML (`site/brand-screens.mjs`). It is in the sitemap but nothing links to it yet.
+**Brand guidelines (2026-12-30), branch `brand-guidelines`, not pushed or deployed:** `/brand`, one page with overview, voice, logo, color, typography, visual language, motion and examples (`site/brand.mjs`, `brand.css`, `brand.js`). No logo animation existed, so two were made from the logo's own paths (`site/logo-motion.mjs`, `logo-motion.js`), used on that page only, where they loop with a Pause button (the owner's choice; still under reduced motion). It opens on the wallpaper, the logo and the dock, playing the power-on once a session (the owner's choice), has a Merchandise section of ideas (cards, shirt, shorts, mugs, bags and more; none of it exists or is for sale; mugs, shorts, cap and letterhead still need new photographs, see `docs/brand-merch-prompts.md`), and every product view is HTML (`site/brand-screens.mjs`). It is in the sitemap but nothing links to it yet.
 
 **Read-only API (2026-12-27), live 2026-12-27, PR #343:** Settings → Connections makes a key (`ivk_…`) for the space on screen, and another app reads that space with it.
 - `GET /api/v1/me` answers `{ id, name, kind }`; `GET /api/v1/invoices?cursor=` answers `{ data, next_cursor }`, 100 at a time, oldest first. Errors answer `{ message }`: 401 for a key that doesn't work, 429 with `Retry-After` past 600 requests an hour for one key, 400 for a bad cursor.
@@ -217,6 +217,7 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-12-30: Brand page merchandise: tote, notebook, clock, poster, bag and stickers are now realistic photographs (Nano Banana 3 through the Gemini CLI), each logo checked.
 - 2026-12-30 — Brand guidelines at `/brand`, with two new logo reveals (branch `brand-guidelines`, not live). Checked in headless Chrome at 320, 390, 820 and 1440 px; not checked in Safari or Firefox.
 - 2026-12-29 — Invoice PDFs: the invoice's own payment details in full, as many pages as needed, and readable long descriptions (branch `api-pay`, live 2026-12-29). 78 tests; PDFs checked with Quartz.
 - 2026-12-29 — Payment details on drafts made through the API, and `pay` in its answers with its own permission (branch `api-pay`, live 2026-12-29). 77 tests.

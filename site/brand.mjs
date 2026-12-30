@@ -326,32 +326,31 @@ function social() {
     </section>`;
 }
 
-/* Print and merchandise: ideas, not things that are for sale. The cards
-   and the shirt are photographs generated with the logo on them, each checked
-   against the artwork. The others are generated blanks with the real logo
-   file laid over them, until docs/brand-merch-prompts.md has been run for
-   them too; the stickers are drawn. */
+/* Print and merchandise: ideas, not things that are for sale. Generated
+   photographs, each logo checked against the artwork. Mugs, shorts and cap
+   are blanks with the real logo merged in, until docs/brand-merch-prompts.md
+   has been run for them. */
 function merchandise() {
-  const mark = (x, y, w, o = {}) => `<img class="ink${o.white ? ' inv' : ''}" src="${o.full ? FULL : MARK}" alt="" width="${o.full ? 1481 : 296}" height="298" loading="lazy" style="left:${x}%;top:${y}%;width:${w}%">`;
-  const photo = (name, alt, inks, cls = '', more = '') => `
-        <figure class="bm ${cls}" role="img" aria-label="${alt}"><div class="bm-ph"><img src="/site/brand/item-${name}.webp" srcset="/site/brand/item-${name}-s.webp ${cls ? 1000 : 520}w, /site/brand/item-${name}.webp ${cls ? 1536 : 1254}w" sizes="(max-width: 720px) ${cls === 'big' ? 84 : cls ? 84 : 44}vw, ${cls ? 1080 : 420}px" alt="" width="${cls ? 1536 : 1254}" height="${cls ? 1024 : 1254}" loading="lazy" decoding="async">${more}${inks}</div></figure>`;
-  const app = (k, n = 74) => `<i class="ms ms-app">${iconSvg(k, n)}</i>`;
+  const SHAPE = { '': [420, 44, 1024, 1024, 520], big: [1080, 84, 1536, 1536, 1000], wide: [860, 84, 1536, 1024, 1000] };
+  const photo = (name, alt, cls = '', [w, h] = []) => {
+    const [css, vw, fw, fh, small] = SHAPE[cls];
+    return `
+        <figure class="bm ${cls}"><img src="/site/brand/item-${name}.webp" srcset="/site/brand/item-${name}-s.webp ${small}w, /site/brand/item-${name}.webp ${w || fw}w" sizes="(max-width: 720px) ${vw}vw, ${css}px" alt="${alt}" width="${w || fw}" height="${h || fh}" loading="lazy" decoding="async"></figure>`;
+  };
   return `
     <section class="bk-panel" aria-labelledby="merchandise">${head('merchandise', 'Ideas for the desk you can touch.')}
       <div class="bk-merch">
-        ${photo('cards', 'Business cards: the full logo letterpressed on white, the symbol in white on black, and a blue card', '', 'big')}
-        ${photo('tee', 'A white T-shirt on a hanger, with the full logo printed across the chest', '')}
-        ${photo('tote', 'A canvas tote bag with a large symbol', mark(49.6, 67, 31))}
-        ${photo('mugs', 'Two mugs, a blue one with the symbol and a white one with the full logo', mark(32, 50.5, 13) + mark(67.6, 50.5, 21, { full: true }), 'wide')}
-        ${photo('shorts', 'Black shorts with a small white symbol on the leg', mark(27, 74, 9, { white: true }))}
-        ${photo('cap', 'A black cap with a white symbol', mark(49.4, 44, 18, { white: true }))}
-        ${photo('notebook', 'A blue notebook with the full logo on its cover', mark(43.4, 46, 34, { full: true }))}
-        ${photo('clock', 'A wall clock with the symbol on its dial', mark(50, 66, 11))}
-        ${photo('poster', 'A street poster with the wallpaper, the logo and the words Your time, turned into invoices', '', 'big', `<div class="bm-poster"><img src="${FULL}" alt="" width="1481" height="298" loading="lazy"><p>Your time, turned into invoices</p><small>involets.com</small></div>`)}
-        ${photo('bag', 'A yellow paper bag with the full logo', mark(49.7, 62, 41, { full: true }))}
-        <figure class="bm bm-stick" role="img" aria-label="A sheet of stickers: the symbol, the app icon, app icons and the word Paid">
-          <i class="ms ms-black"><img class="inv" src="${MARK}" alt="" width="296" height="298"></i><i class="ms ms-full"><img src="${FULL}" alt="" width="1481" height="298"></i>${app('time')}${app('invoices')}<i class="ms ms-stamp">Paid</i><i class="ms ms-tile"><img src="/icons/icon.svg" alt="" width="512" height="512"></i>${app('projects')}<i class="ms ms-blue"><img src="${MARK}" alt="" width="296" height="298"></i>
-        </figure>
+        ${photo('cards', 'Business cards: the full logo letterpressed on white, the symbol in white on black, and a blue card', 'big', [1536, 1024])}
+        ${photo('tee', 'A white T-shirt on a hanger, with the full logo printed across the chest', '', [1254, 1254])}
+        ${photo('tote', 'A canvas tote bag with a large symbol, on a green wall')}
+        ${photo('mugs', 'Two mugs, a blue one with the symbol and a white one with the full logo', 'wide')}
+        ${photo('shorts', 'Black shorts with a small white symbol on the leg', '', [1254, 1254])}
+        ${photo('cap', 'A black cap with a white symbol', '', [1254, 1254])}
+        ${photo('notebook', 'A blue notebook with the full logo on its cover')}
+        ${photo('clock', 'A wall clock with the symbol on its dial')}
+        ${photo('poster', 'A bus stop poster with the wallpaper, the logo and the words Your time, turned into invoices', 'big')}
+        ${photo('bag', 'A yellow paper bag with the full logo')}
+        ${photo('stickers', 'Stickers on a laptop: the full logo, the symbol, the app icon and the word Paid')}
       </div>
       <div class="bk-end"><p>Not covered here? <a href="mailto:support@involets.com">support@involets.com</a></p><a class="btn btn-paper" href="#top">${icon('arrow-up')} Back to top</a></div>
     </section>`;
