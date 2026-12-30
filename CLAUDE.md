@@ -804,6 +804,8 @@ The workbench is loaded by `Involets Admin.dc.html` through a hidden `x-import` 
 | `site/landing.mjs` | `/invoicing-app`: the page for "free invoicing app" searches, with a plain table of what Involets does and does not do. |
 | `site/llms.mjs` | `/llms.txt`, written by `build-site.mjs` from every page's own title and description; only its summary is written by hand. |
 | `site/guides.mjs` | `/guides` and its articles: general advice first, then a short "How Involets does it" section. |
+| `site/brand.mjs` | `/brand`: the brand guidelines (December 2026). It documents what ships and reads colors, project colors, app icons and logo paths from their sources at build time; measured sizes and quoted copy are typed in, so change them there when the product changes. Its own files, loaded by that page only: `brand.css`, `brand.js`, `logo-motion.js`. |
+| `site/logo-motion.mjs`, `site/logo-motion.js` | The logo's two reveals, made for `/brand` and used nowhere else yet: `logoMotion('signature')` (1.8 s, full logo) and `logoMotion('short')` (0.6 s, symbol). Built from the logo SVGs, ending on the untouched artwork. |
 | `site/tools.mjs` | `/tools/hourly-rate-calculator`: the desk's Rate Calculator sum on a public page (`site.js`, `[data-rate-calc]`). |
 | `site/legal.mjs` | `/privacy`, `/terms`, `/support` (the form posts to `/api/support`, `site.js` `[data-support]`), `/extension`, `/mac` (the Mac app's download) and `404.html`. |
 | `site/mocks.mjs` | The desk drawn in HTML for every page: windows (`mockShot()` for the feature pages), the hero's stand-in desk, the App Store, the extension popup and the Mac menu bar. `site.js` animates them. |

@@ -50,12 +50,20 @@ const hash = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 1
 fs.mkdirSync(path.join(PUBLIC, 'site'), { recursive: true });
 fs.writeFileSync(path.join(PUBLIC, 'site/site.css'), css);
 fs.writeFileSync(path.join(PUBLIC, 'site/site.js'), js);
+/* The brand guidelines' own files, linked by /brand alone. */
+const own = { __BRAND_CSS__: 'brand.css', __BRAND_JS__: 'brand.js', __LOGO_MOTION__: 'logo-motion.js' };
+for (const [mark, name] of Object.entries(own)) {
+  const text = fs.readFileSync(path.join(ROOT, 'site', name), 'utf8');
+  fs.writeFileSync(path.join(PUBLIC, 'site', name), text);
+  own[mark] = hash(text);
+}
 
 let n = 0;
 for (const p of PAGES) {
   const html = p.html
     .replace(/__CSS_VERSION__/g, hash(css))
-    .replace(/__JS_VERSION__/g, hash(js));
+    .replace(/__JS_VERSION__/g, hash(js))
+    .replace(/__(?:BRAND_CSS|BRAND_JS|LOGO_MOTION)__/g, (m) => own[m]);
   const file = path.join(PUBLIC, p.file);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, html);
