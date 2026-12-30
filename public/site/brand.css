@@ -395,9 +395,9 @@ main > .bk-jump { display: none; }
 .bk-merch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .bm { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 14px; overflow: hidden; background: var(--p-grey-1); }
 .bm img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.bm.wide { grid-column: span 2; aspect-ratio: auto; } .bm.big { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+.bm.wide { grid-column: span 2; aspect-ratio: auto; } .bm.big { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; } .bm.full { grid-column: 1 / -1; aspect-ratio: 3; } .bm.full img { object-position: 50% 28%; }
 .bm::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); pointer-events: none; }
-@media (max-width: 720px) { .bk-merch { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; } .bm.wide { grid-column: 1 / -1; aspect-ratio: 5 / 3; } .bm.big { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 1; } }
+@media (max-width: 720px) { .bk-merch { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; } .bm.wide, .bm.full { grid-column: 1 / -1; aspect-ratio: 5 / 3; } .bm.big { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 1; } }
 
 .if-touch { display: none; }
 @media (hover: none) { .if-mouse { display: none; } .if-touch { display: inline; } .bs-dock span { display: none; } .bs-dock a:hover { transform: none; } .bs-dock a:active { transform: scale(.92); } }
