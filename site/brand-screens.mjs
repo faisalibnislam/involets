@@ -1,12 +1,12 @@
 /* The product drawn in HTML for /brand, beyond what mocks.mjs already has:
  * the dock and the power-on the page opens with, the invoice as a document and as a page, New
- * invoice, the sign-in card and the card a shared link shows. Copied by eye
+ * invoice and the sign-in card. Copied by eye
  * and by measure from the running desk with its own sample data (December
  * 2026): nothing here is a picture, and nobody in it is real. Styles are in
  * brand.css under .bs-.
  */
 import { icon } from './layout.mjs';
-import { appIcon, overviewMock } from './mocks.mjs';
+import { appIcon } from './mocks.mjs';
 
 const LOGO = '/app/logo/involets-full.svg';
 const cents = (n) => { const [a, b] = n.split('.'); return `<sup>$</sup>${a}<small>.${b}</small>`; };
@@ -52,10 +52,6 @@ export const signIn = () => `<div class="bs-sign" role="img" aria-label="The sig
   <span class="bs-big">Continue with Google</span><span class="bs-or">or</span>
   <small>Email address</small><span class="bs-field">you@studio.com</span><small>Password</small><span class="bs-field"></span>
   <span class="bs-big dark">Log in</span></div>`;
-
-/* ------------------------------------------------------------- shared link */
-export const socialCard = () => `<div class="shot-mock shot-desk" role="img" aria-label="The card a shared link shows: the logo and the words Free invoicing. Simple time tracking. on a blue sky, with the Overview window below" data-fit="1200"><div class="bs-social">
-  <img src="${LOGO}" alt="" width="288" height="58"><p>Free invoicing. Simple time tracking.</p><div class="bs-social-win">${overviewMock()}</div></div></div>`;
 
 /* ------------------------------------ the dock it opens on: a way in to
    each app's picture further down the page */

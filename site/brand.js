@@ -135,20 +135,13 @@
     };
   }
 
-  /* the product's own motion, and the three timings: a dot sent across and
-     back at each speed. The loops are CSS, started by .run. */
-  var live = one('.bk-live'), dots = one('.bk-moves'), dotsButton = one('[data-dots-toggle]');
-  if (!still.matches && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (l) { live.classList.toggle('near', l[l.length - 1].isIntersecting); live.classList.toggle('run', live.classList.contains('near') && !live.bkHeld); }).observe(live);
+  /* the product's own motion: the loops are CSS, started by .run */
+  var live = one('.bk-live'), liveButton = one('[data-dots-toggle]'), liveFace = face(liveButton);
+  var liveSet = function (on) { live.classList.toggle('run', on); liveFace(on); };
+  if (!still.matches) {
+    liveButton.hidden = false;
+    auto(live, { playing: function () { return live.classList.contains('run'); }, play: function () { liveSet(true); }, pause: function () { liveSet(false); } }, liveButton);
   }
-  var dotsTimer = 0, dotsFace = face(dotsButton);
-  dotsButton.hidden = false;
-  auto(dots, {
-    playing: function () { return !!dotsTimer; },
-    play: function () { live.bkHeld = false; if (live.classList.contains('near')) live.classList.add('run'); dotsTimer = setInterval(function () { dots.classList.toggle('across'); }, 1100); dotsFace(true); },
-    pause: function () { clearInterval(dotsTimer); dotsTimer = 0; dotsFace(false); },
-  }, dotsButton);
-  dotsButton.addEventListener('click', function () { live.bkHeld = !dotsTimer; if (live.bkHeld) live.classList.remove('run'); });
 
   if (!window.IVLogoMotion) return;
   all('[data-player]').forEach(function (p) {

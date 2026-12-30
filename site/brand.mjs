@@ -2,7 +2,7 @@
  *
  * It documents what ships; it does not decide anything. So whatever can be
  * read from its source is read at build time: the colours out of
- * public/app/skin.css, the project colours out of involets-chrome.jsx, the
+ * public/app/skin.css, the
  * app icons through icons.mjs, the logo through logo-motion.mjs, the pictures
  * of the product from mocks.mjs (no screenshots on the site). A size or a
  * sentence quoted here was measured or copied from the running product in
@@ -17,12 +17,12 @@ import { fileURLToPath } from 'node:url';
 import { page, icon, esc, crumbsLd, PLANS } from './layout.mjs';
 import { iconSvg } from './icons.mjs';
 import { mockShot, timesheetPhone, invoicesPhone, projectsPhone, reportsPhone, storePhone, phoneMock, macMock, extensionMock, iosPadMock, anywhereScene } from './mocks.mjs';
-import { invoiceSheet, invoicePage, newInvoice, signIn, socialCard, deskDock, DESK_APPS, powerCard, powerLoop, POWER_STEPS } from './brand-screens.mjs';
-import { logoMotion, lanes, REVEALS } from './logo-motion.mjs';
+import { invoiceSheet, invoicePage, newInvoice, signIn, deskDock, DESK_APPS, powerCard, powerLoop, POWER_STEPS } from './brand-screens.mjs';
+import { posts, stories, ads } from './brand-social.mjs';
+import { logoMotion, REVEALS } from './logo-motion.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKIN = fs.readFileSync(path.join(ROOT, 'public/app/skin.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const CHROME = fs.readFileSync(path.join(ROOT, 'public/app/involets-chrome.jsx'), 'utf8');
 
 /* ------------------------------------------------------------ the colours */
 const TOKENS = new Map();
@@ -81,18 +81,10 @@ const PAIRS = [
   ['--text-muted', '--p-grey-1', 'Muted text on light gray'],
 ];
 
-/* The twenty colours a project can have, as the picker lists them. */
-const FOLDERS = (() => {
-  const a = CHROME.indexOf('const FOLDER_COLOURS = ['), b = CHROME.indexOf('];', a);
-  const list = [...CHROME.slice(a, b).matchAll(/id: '([\w-]+)', label: '([^']+)'/g)].map((m) => ({ id: m[1], label: m[2] }));
-  if (a < 0 || list.length < 10) throw new Error('No FOLDER_COLOURS in involets-chrome.jsx');
-  return list;
-})();
-
 /* ------------------------------------------------------------ small parts */
 const SECTIONS = [
   ['overview', 'Overview'], ['voice', 'Voice'], ['logo', 'Logo'], ['colors', 'Color'],
-  ['typography', 'Typography'], ['visual-language', 'Visual language'], ['motion', 'Motion'], ['screens', 'Product screens'], ['applications', 'In use'], ['merchandise', 'Merchandise'],
+  ['typography', 'Typography'], ['visual-language', 'Visual language'], ['motion', 'Motion'], ['screens', 'Product screens'], ['applications', 'In use'], ['social', 'Social and ads'], ['merchandise', 'Merchandise'],
 ];
 const title = Object.fromEntries(SECTIONS);
 const head = (id, lede) => `
@@ -131,14 +123,11 @@ function voice() {
         <figure class="say-price"><p>Free for you.<br>$6 for your company.</p><figcaption>Pricing</figcaption></figure>
         <figure class="say-app"><div class="bv-win"><i></i><span>${icon('timer')}</span><b>No time on this project yet</b><p>Start the timer, or add time you already worked.</p><em>${icon('play')} Start timer</em></div><figcaption>Empty project</figcaption></figure>
         <figure class="say-dark"><p>Your books stay yours</p><figcaption>Security</figcaption></figure>
-        <figure class="say-buttons"><div class="bk-buttons"><span class="btn btn-primary">Start free</span><span class="btn btn-primary">${icon('plus')} New invoice</span><span class="btn btn-paper">Add time</span></div><figcaption>One to three words</figcaption></figure>
       </div>
     </section>`;
 }
 
 function logo() {
-  const place = (name, size, note, art, cls = '') => `
-        <figure class="bk-place ${cls}"><div class="bk-stage">${art}</div><figcaption><b>${name}</b><span>${size}</span>${note ? `<small>${note}</small>` : ''}</figcaption></figure>`;
   return `
     <section class="bk-panel" aria-labelledby="logo">${head('logo', 'Three open rings, one closed.')}
       <figure class="bk-build">
@@ -171,16 +160,8 @@ function logo() {
         </div>
       </figure>
 
-      ${sub('Sizes in use', 'Shown at real size.')}
-      <div class="bk-places bk-rail" data-rail="Logo sizes">
-        ${place('Power-on screen', '32 px high', '', `<div class="card-on">${full(32)}<i class="fill"></i><small>Powering on</small></div>`, 'sky')}
-        ${place('Email', '24 px high', 'PNG only', `<div class="mail"><img src="/involets-email-logo.png" alt="Involets" width="120" height="24" loading="lazy"><i></i><i></i></div>`)}
-        ${place('Sign-in card', '23 px high', '', `<div class="sign">${full(23)}<b>Welcome back</b><small>Sign in to your desk.</small></div>`, 'sky')}
-        ${place('Website header and footer', '22 px high', '', `<div class="bar w48">${full(22)}</div>`)}
-        ${place('Desk menu bar', '18 px high', '', `<div class="bar w38">${full(18)}<span>Live demo</span></div>`, 'sky')}
-        ${place('Chrome popup', '16 px high', 'Smallest in use', `<div class="pop">${full(16)}<span>Mira</span></div>`)}
-      </div>
-      <p class="bk-note">${icon('file-text')}<span>Our logo never appears on a customer’s invoice.</span></p>
+      ${sub('Real sizes')}
+      <ul class="bk-sizes">${[[32, 'Power-on'], [24, 'Email'], [22, 'Website'], [18, 'Desk'], [16, 'Chrome']].map(([h, n]) => `<li>${full(h)}<b>${h} px</b><small>${n}</small></li>`).join('')}</ul>
     </section>`;
 }
 
@@ -210,14 +191,6 @@ function colors() {
       </ul>
       <div class="bk-red"><i style="background:${hex(red)}"></i><div><b>Red</b><p>Late, or deleting. Nothing else.</p></div><div class="bk-values">${copy(hex(red))}${copy(hex(ink), hex(ink) + ' text')}</div></div>
 
-      ${sub('Gradients')}
-      <div class="bk-gradients">
-        <figure><div style="background:linear-gradient(180deg,#2E3339 0%,#141517 55%,#08080A 100%)"></div><figcaption><b>App icon</b><span class="bk-values">${copy('#2E3339')}${copy('#141517')}${copy('#08080A')}</span></figcaption></figure>
-        <figure><div class="bk-mesh"></div><figcaption><b>Closing band</b><span class="bk-values">${copy('#AEE2F9')}${copy('#FFFFFF')}</span></figcaption></figure>
-      </div>
-
-      ${sub('Project colors', 'For customers’ projects, never for the brand.')}
-      <ul class="bk-folders">${FOLDERS.map((f) => `<li style="background:var(--paper-${f.id});border-color:var(--edge-${f.id})">${f.label}</li>`).join('')}</ul>
     </section>`;
 }
 
@@ -233,24 +206,14 @@ function typography() {
       <div class="bk-glyphs" aria-hidden="true"><span class="t">Aa</span><span class="t">Gg</span><span class="t">&amp;</span><span>Aa</span><span>27</span><span>$</span></div>
       <p class="bk-tiny">Open source (SIL OFL). Falls back to the system font. Medium is the only emphasis.</p>
 
-      ${sub('On the website', 'Desktop, then phone.')}
+      ${sub('Scale')}
       <ul class="bk-scale">
-        ${row('Home headline', '52 / 54, then 34 / 35<br> Inter Tight Medium −3%', 'Your time, turned into invoices', T + 'font-size:clamp(33.6px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em')}
-        ${row('Page title', '44 / 47, then 38 / 41<br> Inter Tight Medium −3%', 'Free for you. $6 for your company.', T + 'font-size:clamp(34px,3.8vw,44px);line-height:1.06;letter-spacing:-.03em')}
-        ${row('Section', '36 / 40, then 32 / 35<br> Inter Tight Medium −2.5%', 'From a running timer to a paid invoice', T + 'font-size:clamp(32px,2.9vw,36px);line-height:1.1;letter-spacing:-.025em')}
-        ${row('Lede', '16 / 24 at both sizes<br> Inter Tight Regular', 'Pick a project, tick the hours you want to bill and check the result.', 'font-family:var(--font-subtitle);font-size:16.15px;line-height:1.5')}
-        ${row('Reading text', '17 / 25.5 at both sizes<br> Inter Regular', 'Start the timer, type the hours in later, or give the project a fixed price.', S + 'font-size:17px;line-height:1.5')}
-      </ul>
-
-      ${sub('On the desk')}
-      <ul class="bk-scale app">
-        ${row('Timer', '34 / 36<br> Inter Medium −3%', '2:17', S + 'font-weight:500;font-size:34px;line-height:1.05;letter-spacing:-.03em')}
-        ${row('Page title', '26 / 30<br> Inter Tight Medium −2%', 'Good afternoon, Mira', T + 'font-size:26px;line-height:1.15;letter-spacing:-.02em')}
-        ${row('Card figure', '24 / 26<br> Inter Medium −2.5%', '$5,828.75', S + 'font-weight:500;font-size:24px;line-height:1.1;letter-spacing:-.025em')}
-        ${row('Section', '17 / 21<br> Inter Tight Medium −1%', 'Needs attention', T + 'font-size:17px;line-height:1.25;letter-spacing:-.01em')}
-        ${row('Text', '14 / 21<br> Inter Regular', 'INV-0142 passed the due date.', S + 'font-size:14px;line-height:1.5')}
-        ${row('Supporting', '13 / 19<br> Inter Regular', 'timer still running', S + 'font-size:13px;line-height:1.45;color:var(--text-secondary)')}
-        ${row('Badge and table head', '11 / 13<br> Inter Medium +6%', 'Due in 9d', S + 'font-weight:500;font-size:11px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase')}
+        ${row('Headline', '52 / 54, phone 34 / 35<br> Inter Tight Medium −3%', 'Your time, turned into invoices', T + 'font-size:clamp(33.6px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em')}
+        ${row('Section', '36 / 40, phone 32 / 35<br> Inter Tight Medium −2.5%', 'From a running timer to a paid invoice', T + 'font-size:clamp(32px,2.9vw,36px);line-height:1.1;letter-spacing:-.025em')}
+        ${row('Desk title', '26 / 30<br> Inter Tight Medium −2%', 'Good afternoon, Mira', T + 'font-size:26px;line-height:1.15;letter-spacing:-.02em')}
+        ${row('Figure', '24 / 26<br> Inter Medium −2.5%', '$5,828.75', S + 'font-weight:500;font-size:24px;line-height:1.1;letter-spacing:-.025em')}
+        ${row('Reading', '17 / 25.5<br> Inter Regular', 'Start the timer, type the hours in later, or give the project a fixed price.', S + 'font-size:17px;line-height:1.5')}
+        ${row('Desk text', '14 / 21<br> Inter Regular', 'INV-0142 passed the due date.', S + 'font-size:14px;line-height:1.5')}
       </ul>
     </section>`;
 }
@@ -268,26 +231,6 @@ function visual() {
       ${sub('Line icons', 'Lucide, 2 px on a 24 px grid.')}
       <ul class="bk-lines">${LINE.map((n) => `<li>${icon(n)}</li>`).join('')}</ul>
 
-      ${sub('Corners', 'Bigger surface, rounder corner.')}
-      <ul class="bk-corners">
-        <li><i style="border-radius:8px 0 0 0"></i><b>8</b><span>Small marks and photos</span></li>
-        <li><i style="border-radius:10px 0 0 0"></i><b>10</b><span>Panels inside a card</span></li>
-        <li><i style="border-radius:14px 0 0 0"></i><b>14</b><span>Cards and text boxes</span></li>
-        <li><i style="border-radius:18px 0 0 0"></i><b>18</b><span>Windows, sheets and the dock</span></li>
-        <li><i class="round"></i><b>Pill</b><span>Buttons, fields, tabs and chips</span></li>
-      </ul>
-
-      ${sub('Page layout')}
-      <figure class="bk-layout">
-        <div class="bk-site" aria-hidden="true"><i class="bar"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="foot"></i></div>
-        <figcaption><dl>
-          <div><dt>20 px</dt><dd>Around panels, 12 on phones</dd></div>
-          <div><dt>18 px</dt><dd>Corners</dd></div>
-          <div><dt>1360 px</dt><dd>Widest content</dd></div>
-          <div><dt>#E9F5FB</dt><dd>Ground</dd></div>
-        </dl></figcaption>
-      </figure>
-
       ${sub('Photography', 'Bright sky, open hills, nobody in them.')}
       <ul class="bk-walls bk-rail" data-rail="Wallpapers">${WALLS.map(([id, n], i) => `<li${i === 0 ? ' class="lead"' : ''}><picture><source media="(max-width: 720px)" srcset="/site/brand/${id}-1280.avif" type="image/avif">${i === 0 ? `<source srcset="/app/wallpapers/${id}-6k.avif" type="image/avif"><img src="/app/wallpapers/${id}-6k.jpg"` : `<img src="/app/wallpapers/${id}-4k.webp"`} alt="${n} wallpaper" loading="lazy" decoding="async"></picture><span>${n}</span></li>`).join('')}</ul>
 
@@ -296,32 +239,29 @@ function visual() {
     </section>`;
 }
 
-function player(kind, name, use, text, stage) {
+function player(kind, name, stage) {
   const d = REVEALS[kind].duration, secs = (d / 1000).toFixed(1);
   return `
-      <article class="bk-player" data-player="${kind}">
-        <div class="bk-screen ${kind}">${stage}</div>
-        <div class="bk-controls" hidden>
-          <button class="btn btn-primary btn-sm" type="button" data-lm-toggle>${icon('play', 'data-i="play"')}${icon('pause', 'data-i="pause" hidden')}<span>Play</span></button>
-          <button class="btn btn-paper btn-sm" type="button" data-lm-replay>${icon('rotate-ccw')}<span>Replay</span></button>
-          <output data-lm-time>${secs} s</output>
-        </div>
-        <div class="bk-timeline">
-          ${lanes(kind).map((l) => `<div class="lane"><span>${l.label}</span><i><b class="${l.full ? 'full' : ''}" style="left:${(l.at / d * 100).toFixed(2)}%;width:${(l.len / d * 100).toFixed(2)}%"></b></i></div>`).join('')}
-          <label class="scrub" hidden><span>Scrub</span><input type="range" min="0" max="${d}" step="10" value="${d}" aria-label="Position in the ${name.toLowerCase()}, in milliseconds"></label>
-        </div>
-        <div class="bk-about"><h3>${name}</h3><p>${text}</p><dl><div><dt>Length</dt><dd>${secs} seconds</dd></div><div><dt>Use it for</dt><dd>${use}</dd></div><div><dt>Status</dt><dd>New, made for this guide</dd></div></dl></div>
-      </article>`;
+        <article class="bk-player" data-player="${kind}">
+          <div class="bk-screen ${kind}">${stage}</div>
+          <h3>${name}</h3>
+          <div class="bk-controls" hidden>
+            <button class="btn btn-primary btn-sm" type="button" data-lm-toggle>${icon('play', 'data-i="play"')}${icon('pause', 'data-i="pause" hidden')}<span>Play</span></button>
+            <button class="btn btn-paper btn-sm" type="button" data-lm-replay>${icon('rotate-ccw')}<span>Replay</span></button>
+            <label class="scrub" hidden><input type="range" min="0" max="${d}" step="10" value="${d}" aria-label="Position in the ${name.toLowerCase()}, in milliseconds"></label>
+            <output data-lm-time>${secs} s</output>
+          </div>
+        </article>`;
 }
 
 function motion() {
   return `
     <section class="bk-panel" aria-labelledby="motion">${head('motion', 'The logo draws itself like a clock hand.')}
-      ${player('signature', 'Signature reveal', 'Films, talks, title cards', 'Three rings stop open. The last one closes with the final letter.', logoMotion('signature'))}
-      ${player('short', 'Short reveal', 'Loading tiles, avatars', 'The same sweep, almost at once.', [120, 48, 24].map((n) => logoMotion('short', { attrs: `style="height:${n}px;width:auto"` })).join(''))}
-      <p class="bk-tiny">Looped here. Elsewhere, play it once, and keep it still for anyone who prefers less motion.</p>
+      <div class="bk-players">${player('signature', 'Signature reveal, 1.8 s', logoMotion('signature'))}${player('short', 'Short reveal, 0.6 s', [96, 40, 20].map((n) => logoMotion('short', { attrs: `style="height:${n}px;width:auto"` })).join(''))}
+      </div>
+      <p class="bk-tiny">New, made for this guide. Looped here; elsewhere, play it once, and keep it still for anyone who prefers less motion.</p>
 
-      ${sub('Motion already in the product', 'Arrive, settle, stop. Nothing bounces.')}
+      ${sub('In the product')}
       <div class="bk-live bk-rail" data-rail="Motion in the product">
         <figure class="wide">${powerLoop()}<figcaption><b>Power-on</b></figcaption></figure>
         <figure><div class="bl-stage sky"><div class="bl-window"><i></i><b></b><b></b><b></b></div></div><figcaption><b>A window opens</b></figcaption></figure>
@@ -331,14 +271,7 @@ function motion() {
         <figure><div class="bl-stage gray"><div class="bl-week">${[70, 60, 92, 30, 48].map((h, i) => `<i style="--h:${h}%;--n:${i}"></i>`).join('')}</div></div><figcaption><b>The week adds up</b></figcaption></figure>
         <figure><div class="bl-stage white"><p class="bl-words">Your time, turned into <span><i>invoices</i><i>reports</i><i>profits</i><i>invoices</i></span></p></div><figcaption><b>The headline turns</b></figcaption></figure>
       </div>
-      ${sub('Timing')}
-      <ul class="bk-moves">
-        <li><b>140 ms</b><span>Color, press</span><i style="--d:140ms"></i></li>
-        <li><b>220 ms</b><span>Hover, menus</span><i style="--d:220ms"></i></li>
-        <li><b>340 ms</b><span>Sheets</span><i style="--d:340ms"></i></li>
-      </ul>
       <button class="btn btn-paper btn-sm bk-dots-toggle" type="button" data-dots-toggle hidden>${icon('play', 'data-i="play"')}${icon('pause', 'data-i="pause" hidden')}<span>Play</span></button>
-      <div class="bk-feel"><div><span class="bk-buttons"><button class="btn btn-primary" type="button"><span class="if-mouse">Hover, then press</span><span class="if-touch">Press me</span></button><button class="btn btn-paper" type="button">This one too</button></span><p><span class="if-mouse">Up 2 px, down 1 px</span><span class="if-touch">Down 1 px</span></p></div><div>${copy('cubic-bezier(.22, .61, .36, 1)')}<p>The usual curve</p></div></div>
     </section>`;
 }
 
@@ -378,40 +311,44 @@ function applications() {
       </div>
       <div class="bk-wallof bk-wides">
         ${use('pad wide', 'iPad', iosPadMock())}
-        ${use('social wide', 'Shared links', socialCard())}
       </div>
     </section>`;
 }
 
-/* Print and merchandise: ideas, not things that are for sale. The objects are
-   blank photographs (made for this page, public/site/brand/item-*.webp, their
-   colours corrected to the palette) and the logo on each is the real file,
-   laid over it. The cards, letter and stickers are drawn. */
+function social() {
+  return `
+    <section class="bk-panel" aria-labelledby="social">${head('social', 'One idea. One color. One line.')}
+      ${posts()}
+      ${sub('Stories and profile')}
+      ${stories()}
+      ${sub('Ads')}
+      ${ads()}
+    </section>`;
+}
+
+/* Print and merchandise: ideas, not things that are for sale. The cards
+   and the shirt are photographs generated with the logo on them, each checked
+   against the artwork. The others are generated blanks with the real logo
+   file laid over them, until docs/brand-merch-prompts.md has been run for
+   them too; the stickers are drawn. */
 function merchandise() {
   const mark = (x, y, w, o = {}) => `<img class="ink${o.white ? ' inv' : ''}" src="${o.full ? FULL : MARK}" alt="" width="${o.full ? 1481 : 296}" height="298" loading="lazy" style="left:${x}%;top:${y}%;width:${w}%">`;
   const photo = (name, alt, inks, cls = '', more = '') => `
-        <figure class="bm ${cls}" role="img" aria-label="${alt}"><div class="bm-ph"><img src="/site/brand/item-${name}.webp" alt="" width="${cls ? 1536 : 1254}" height="${cls ? 1024 : 1254}" loading="lazy" decoding="async">${more}${inks}</div></figure>`;
-  const contact = '<p><b>Your name</b>Your role</p><p>support@involets.com<br>www.involets.com</p>';
+        <figure class="bm ${cls}" role="img" aria-label="${alt}"><div class="bm-ph"><img src="/site/brand/item-${name}.webp" srcset="/site/brand/item-${name}-s.webp ${cls ? 1000 : 520}w, /site/brand/item-${name}.webp ${cls ? 1536 : 1254}w" sizes="(max-width: 720px) ${cls === 'big' ? 84 : cls ? 84 : 44}vw, ${cls ? 1080 : 420}px" alt="" width="${cls ? 1536 : 1254}" height="${cls ? 1024 : 1254}" loading="lazy" decoding="async">${more}${inks}</div></figure>`;
   const app = (k, n = 74) => `<i class="ms ms-app">${iconSvg(k, n)}</i>`;
   return `
     <section class="bk-panel" aria-labelledby="merchandise">${head('merchandise', 'Ideas for the desk you can touch.')}
       <div class="bk-merch">
-        <figure class="bm wide bm-cards" role="img" aria-label="Business cards in white, black, blue and yellow">
-          <div class="mc mc-yellow"></div><div class="mc mc-black"><img class="inv" src="${MARK}" alt="" width="296" height="298"></div><div class="mc mc-blue"><img src="${FULL}" alt="" width="1481" height="298"></div><div class="mc mc-white"><img src="${MARK}" alt="" width="296" height="298">${contact}</div>
-        </figure>
-        ${photo('tee', 'A white T-shirt with the full logo across the chest', mark(49.4, 34, 35, { full: true }))}
+        ${photo('cards', 'Business cards: the full logo letterpressed on white, the symbol in white on black, and a blue card', '', 'big')}
+        ${photo('tee', 'A white T-shirt on a hanger, with the full logo printed across the chest', '')}
         ${photo('tote', 'A canvas tote bag with a large symbol', mark(49.6, 67, 31))}
         ${photo('mugs', 'Two mugs, a blue one with the symbol and a white one with the full logo', mark(32, 50.5, 13) + mark(67.6, 50.5, 21, { full: true }), 'wide')}
         ${photo('shorts', 'Black shorts with a small white symbol on the leg', mark(27, 74, 9, { white: true }))}
         ${photo('cap', 'A black cap with a white symbol', mark(49.4, 44, 18, { white: true }))}
         ${photo('notebook', 'A blue notebook with the full logo on its cover', mark(43.4, 46, 34, { full: true }))}
-        ${photo('poster', 'A street poster with the wallpaper, the logo and the words Your time, turned into invoices', '', 'big', `<div class="bm-poster"><img src="${FULL}" alt="" width="1481" height="298" loading="lazy"><p>Your time, turned into invoices</p><small>involets.com</small></div>`)}
         ${photo('clock', 'A wall clock with the symbol on its dial', mark(50, 66, 11))}
+        ${photo('poster', 'A street poster with the wallpaper, the logo and the words Your time, turned into invoices', '', 'big', `<div class="bm-poster"><img src="${FULL}" alt="" width="1481" height="298" loading="lazy"><p>Your time, turned into invoices</p><small>involets.com</small></div>`)}
         ${photo('bag', 'A yellow paper bag with the full logo', mark(49.7, 62, 41, { full: true }))}
-        <figure class="bm wide bm-letter" role="img" aria-label="A letterhead and an envelope">
-          <div class="env"><img src="${FULL}" alt="" width="1481" height="298"><i></i></div>
-          <div class="let"><img src="${FULL}" alt="" width="1481" height="298"><div><i></i><i></i><i></i><i></i><i></i></div><p><span>www.involets.com</span><span>support@involets.com</span></p></div>
-        </figure>
         <figure class="bm bm-stick" role="img" aria-label="A sheet of stickers: the symbol, the app icon, app icons and the word Paid">
           <i class="ms ms-black"><img class="inv" src="${MARK}" alt="" width="296" height="298"></i><i class="ms ms-full"><img src="${FULL}" alt="" width="1481" height="298"></i>${app('time')}${app('invoices')}<i class="ms ms-stamp">Paid</i><i class="ms ms-tile"><img src="/icons/icon.svg" alt="" width="512" height="512"></i>${app('projects')}<i class="ms ms-blue"><img src="${MARK}" alt="" width="296" height="298"></i>
         </figure>
@@ -452,7 +389,7 @@ export function brand() {
     <nav aria-label="On this page"><ul>${links}</ul></nav>
     <a class="bk-up" href="#top">${icon('arrow-up')} Back to top</a>
   </aside>
-  <div class="bk-panels">${overview()}${voice()}${logo()}${colors()}${typography()}${visual()}${motion()}${screens()}${applications()}${merchandise()}
+  <div class="bk-panels">${overview()}${voice()}${logo()}${colors()}${typography()}${visual()}${motion()}${screens()}${applications()}${social()}${merchandise()}
   </div>
 </div>
 <div class="sr-only" role="status" data-bk-say></div>`;

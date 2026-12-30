@@ -78,11 +78,3 @@ export function logoMotion(kind, { cls = '', attrs = '' } = {}) {
     + rings.map((p, i) => `<g data-ring="${id}-${i}"><path d="${p.d}" fill="${p.fill}"/></g>`).join('')
     + '</svg>';
 }
-
-/* The same timings as bars, for the chart under a player. */
-export function lanes(kind) {
-  const r = REVEALS[kind], out = [];
-  [0, 2, 1, 3].forEach((i) => out.push({ label: RINGS[i].name + ' ring', at: r.rings[i][0], len: r.rings[i][1], full: RINGS[i].sweep === 360 }));
-  if (r.letters) out.push({ label: 'Eight letters', at: r.letters.start, len: 7 * r.letters.step + r.letters.length });
-  return out;
-}
