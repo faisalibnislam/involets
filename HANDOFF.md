@@ -2,7 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-12-27 · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-12-30 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -130,6 +130,8 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 9. Current state (as of 2026-12-28)
 
+**Brand guidelines (2026-12-30), shipped with the `brand-guidelines` PR:** `/brand`, one page with overview, voice, logo, color, typography, visual language, motion and examples (`site/brand.mjs`, `brand.css`, `brand.js`). No logo animation existed, so two were made from the logo's own paths (`site/logo-motion.mjs`, `logo-motion.js`), used on that page only, where they loop with a Pause button (the owner's choice; still under reduced motion). It opens on the wallpaper, the logo and the dock, playing the power-on once a session (the owner's choice), has a Merchandise section of ideas (cards, shirt, shorts, mugs, bags and more; none of it exists or is for sale; mugs, shorts, cap and letterhead still need new photographs, see `docs/brand-merch-prompts.md`), and every product view is HTML (`site/brand-screens.mjs`). It is in the sitemap but nothing links to it yet.
+
 **Read-only API (2026-12-27), live 2026-12-27, PR #343:** Settings → Connections makes a key (`ivk_…`) for the space on screen, and another app reads that space with it.
 - `GET /api/v1/me` answers `{ id, name, kind }`; `GET /api/v1/invoices?cursor=` answers `{ data, next_cursor }`, 100 at a time, oldest first. Errors answer `{ message }`: 401 for a key that doesn't work, 429 with `Retry-After` past 600 requests an hour for one key, 400 for a bad cursor.
 - `convex/publicApi.ts` answers, `convex/apiKeys.ts` is the screen's side, `convex/lib/keys.ts` decides whether a key still opens its space, `convex/lib/money.ts` converts amounts, rounded as the PDF prints them. `vercel.json` and `scripts/dev-server.mjs` pass `/api/v1/*` to Convex, so there is no new Vercel function.
@@ -215,6 +217,8 @@ Read `CLAUDE.md` (long, authoritative), `README.md`, `macos/README.md`, `ios/REA
 
 ## 12. Change log
 
+- 2026-12-30: Brand page merchandise: tote, notebook, clock, poster, bag and stickers are now realistic photographs (Nano Banana 3 through the Gemini CLI), each logo checked.
+- 2026-12-30 — Brand guidelines at `/brand`, with two new logo reveals (shipped with the `brand-guidelines` PR). Checked in headless Chrome at 320, 390, 820 and 1440 px; not checked in Safari or Firefox.
 - 2026-12-29 — Invoice PDFs: the invoice's own payment details in full, as many pages as needed, and readable long descriptions (branch `api-pay`, live 2026-12-29). 78 tests; PDFs checked with Quartz.
 - 2026-12-29 — Payment details on drafts made through the API, and `pay` in its answers with its own permission (branch `api-pay`, live 2026-12-29). 77 tests.
 - 2026-12-28 — The invoice page's "⋯" menu shows again, and page menus open properly on a phone (they collapsed to a line on projects, clients and payment methods too). `Money` rounds the whole amount once, as the PDF does (99.996 read "$99.100"; the bundle is `?v=11`; the extension takes it with its next upload). Deleting an invoice, project or client from its own page goes back to the list instead of closing the main window. New help article `connect-another-app`. In the iPhone app, a refused change no longer leaves its "done" message up (`InvoletsApp.swift`, with the next app release).

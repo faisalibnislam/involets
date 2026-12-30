@@ -11,6 +11,7 @@ import { toolPages } from './tools.mjs';
 import { guidePages } from './guides.mjs';
 import { legalPages } from './legal.mjs';
 import { invoicingApp } from './landing.mjs';
+import { brand } from './brand.mjs';
 
 const SHARED = ['site/layout.mjs'];
 
@@ -25,4 +26,5 @@ export const PAGES = [
   ...toolPages().map((p) => ({ ...p, changefreq: 'monthly', priority: '0.7', sources: [...SHARED, 'site/tools.mjs'] })),
   ...guidePages().map((p) => ({ ...p, changefreq: 'monthly', priority: '0.6', sources: [...SHARED, 'site/guides.mjs'] })),
   ...legalPages().map((p) => ({ ...p, changefreq: ['/extension', '/mac', '/ios'].includes(p.route) ? 'monthly' : 'yearly', priority: ['/extension', '/mac', '/ios'].includes(p.route) ? '0.8' : '0.4', sources: [...SHARED, 'site/legal.mjs', 'public/app/involets-pages.8.jsx'] })),
+  { ...brand(), changefreq: 'monthly', priority: '0.4', sources: [...SHARED, 'site/brand.mjs', 'site/logo-motion.mjs', 'public/app/skin.css'] },
 ];

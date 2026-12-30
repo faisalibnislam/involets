@@ -229,8 +229,8 @@ function footer() {
 
 /* The head. `ld` is extra structured data for this page; Organization and
    WebSite ride on every page so any of them can be the one a search engine
-   reads first. */
-export function page({ route, title, description, body, ld = [], preloadShot, type = 'website', modified, noindex = false }) {
+   reads first. `head` is for a page with files of its own (/brand). */
+export function page({ route, title, description, body, ld = [], preloadShot, type = 'website', modified, noindex = false, head = '' }) {
   const url = SITE + (route === '/' ? '/' : route);
   const hasApp = ld.some((n) => n && n['@id'] === APP_LD['@id']);
   const graph = [
@@ -294,7 +294,7 @@ ${preloadShot ? `<link rel="preload" href="${preloadShot}" as="image" fetchprior
 <script defer src="/app/dist/sentry.js"></script>
 <script defer src="/site/site.js?v=__JS_VERSION__"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
-</head>
+${head}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${nav(route)}
