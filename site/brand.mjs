@@ -92,7 +92,7 @@ const FOLDERS = (() => {
 /* ------------------------------------------------------------ small parts */
 const SECTIONS = [
   ['overview', 'Overview'], ['voice', 'Voice'], ['logo', 'Logo'], ['colors', 'Color'],
-  ['typography', 'Typography'], ['visual-language', 'Visual language'], ['motion', 'Motion'], ['screens', 'Product screens'], ['applications', 'In use'],
+  ['typography', 'Typography'], ['visual-language', 'Visual language'], ['motion', 'Motion'], ['screens', 'Product screens'], ['applications', 'In use'], ['merchandise', 'Merchandise'],
 ];
 const title = Object.fromEntries(SECTIONS);
 const head = (id, lede) => `
@@ -380,6 +380,42 @@ function applications() {
         ${use('pad wide', 'iPad', iosPadMock())}
         ${use('social wide', 'Shared links', socialCard())}
       </div>
+    </section>`;
+}
+
+/* Print and merchandise: ideas, not things that are for sale. The objects are
+   blank photographs (made for this page, public/site/brand/item-*.webp, their
+   colours corrected to the palette) and the logo on each is the real file,
+   laid over it. The cards, letter and stickers are drawn. */
+function merchandise() {
+  const mark = (x, y, w, o = {}) => `<img class="ink${o.white ? ' inv' : ''}" src="${o.full ? FULL : MARK}" alt="" width="${o.full ? 1481 : 296}" height="298" loading="lazy" style="left:${x}%;top:${y}%;width:${w}%">`;
+  const photo = (name, alt, inks, cls = '', more = '') => `
+        <figure class="bm ${cls}" role="img" aria-label="${alt}"><div class="bm-ph"><img src="/site/brand/item-${name}.webp" alt="" width="${cls ? 1536 : 1254}" height="${cls ? 1024 : 1254}" loading="lazy" decoding="async">${more}${inks}</div></figure>`;
+  const contact = '<p><b>Your name</b>Your role</p><p>support@involets.com<br>www.involets.com</p>';
+  const app = (k, n = 74) => `<i class="ms ms-app">${iconSvg(k, n)}</i>`;
+  return `
+    <section class="bk-panel" aria-labelledby="merchandise">${head('merchandise', 'Ideas for the desk you can touch.')}
+      <div class="bk-merch">
+        <figure class="bm wide bm-cards" role="img" aria-label="Business cards in white, black, blue and yellow">
+          <div class="mc mc-yellow"></div><div class="mc mc-black"><img class="inv" src="${MARK}" alt="" width="296" height="298"></div><div class="mc mc-blue"><img src="${FULL}" alt="" width="1481" height="298"></div><div class="mc mc-white"><img src="${MARK}" alt="" width="296" height="298">${contact}</div>
+        </figure>
+        ${photo('tee', 'A white T-shirt with the full logo across the chest', mark(49.4, 34, 35, { full: true }))}
+        ${photo('tote', 'A canvas tote bag with a large symbol', mark(49.6, 67, 31))}
+        ${photo('mugs', 'Two mugs, a blue one with the symbol and a white one with the full logo', mark(32, 50.5, 13) + mark(67.6, 50.5, 21, { full: true }), 'wide')}
+        ${photo('shorts', 'Black shorts with a small white symbol on the leg', mark(27, 74, 9, { white: true }))}
+        ${photo('cap', 'A black cap with a white symbol', mark(49.4, 44, 18, { white: true }))}
+        ${photo('notebook', 'A blue notebook with the full logo on its cover', mark(43.4, 46, 34, { full: true }))}
+        ${photo('poster', 'A street poster with the wallpaper, the logo and the words Your time, turned into invoices', '', 'big', `<div class="bm-poster"><img src="${FULL}" alt="" width="1481" height="298" loading="lazy"><p>Your time, turned into invoices</p><small>involets.com</small></div>`)}
+        ${photo('clock', 'A wall clock with the symbol on its dial', mark(50, 66, 11))}
+        ${photo('bag', 'A yellow paper bag with the full logo', mark(49.7, 62, 41, { full: true }))}
+        <figure class="bm wide bm-letter" role="img" aria-label="A letterhead and an envelope">
+          <div class="env"><img src="${FULL}" alt="" width="1481" height="298"><i></i></div>
+          <div class="let"><img src="${FULL}" alt="" width="1481" height="298"><div><i></i><i></i><i></i><i></i><i></i></div><p><span>www.involets.com</span><span>support@involets.com</span></p></div>
+        </figure>
+        <figure class="bm bm-stick" role="img" aria-label="A sheet of stickers: the symbol, the app icon, app icons and the word Paid">
+          <i class="ms ms-black"><img class="inv" src="${MARK}" alt="" width="296" height="298"></i><i class="ms ms-full"><img src="${FULL}" alt="" width="1481" height="298"></i>${app('time')}${app('invoices')}<i class="ms ms-stamp">Paid</i><i class="ms ms-tile"><img src="/icons/icon.svg" alt="" width="512" height="512"></i>${app('projects')}<i class="ms ms-blue"><img src="${MARK}" alt="" width="296" height="298"></i>
+        </figure>
+      </div>
       <div class="bk-end"><p>Not covered here? <a href="mailto:support@involets.com">support@involets.com</a></p><a class="btn btn-paper" href="#top">${icon('arrow-up')} Back to top</a></div>
     </section>`;
 }
@@ -416,7 +452,7 @@ export function brand() {
     <nav aria-label="On this page"><ul>${links}</ul></nav>
     <a class="bk-up" href="#top">${icon('arrow-up')} Back to top</a>
   </aside>
-  <div class="bk-panels">${overview()}${voice()}${logo()}${colors()}${typography()}${visual()}${motion()}${screens()}${applications()}
+  <div class="bk-panels">${overview()}${voice()}${logo()}${colors()}${typography()}${visual()}${motion()}${screens()}${applications()}${merchandise()}
   </div>
 </div>
 <div class="sr-only" role="status" data-bk-say></div>`;
