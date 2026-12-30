@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { page, icon, esc, crumbsLd, PLANS } from './layout.mjs';
 import { iconSvg } from './icons.mjs';
-import { mockShot, phoneMock, macMock, extensionMock, iosPadMock, anywhereScene } from './mocks.mjs';
+import { mockShot, timesheetPhone, invoicesPhone, projectsPhone, reportsPhone, storePhone, phoneMock, macMock, extensionMock, iosPadMock, anywhereScene } from './mocks.mjs';
 import { invoiceSheet, invoicePage, newInvoice, signIn, socialCard, deskDock, DESK_APPS, powerCard, powerLoop, POWER_STEPS } from './brand-screens.mjs';
 import { logoMotion, lanes, REVEALS } from './logo-motion.mjs';
 
@@ -154,7 +154,7 @@ function logo() {
       </figure>
 
       ${sub('Which one to use')}
-      <div class="bk-versions">
+      <div class="bk-versions bk-rail" data-rail="Logo versions">
         <figure class="wide"><div class="bk-stage">${full(64)}</div><figcaption><b>Full logo</b><small>The default.</small>${copy(FULL)}</figcaption></figure>
         <figure><div class="bk-stage"><img src="${MARK}" alt="Involets symbol" width="95" height="96"></div><figcaption><b>Symbol</b><small>Menu bars and toolbars.</small>${copy(MARK)}</figcaption></figure>
         <figure><div class="bk-stage"><img src="/icons/icon-512.png" alt="Involets app icon" width="112" height="112" loading="lazy"></div><figcaption><b>App icon</b><small>Home screens and stores.</small>${copy('/icons/icon-512.png')}</figcaption></figure>
@@ -172,7 +172,7 @@ function logo() {
       </figure>
 
       ${sub('Sizes in use', 'Shown at real size.')}
-      <div class="bk-places">
+      <div class="bk-places bk-rail" data-rail="Logo sizes">
         ${place('Power-on screen', '32 px high', '', `<div class="card-on">${full(32)}<i class="fill"></i><small>Powering on</small></div>`, 'sky')}
         ${place('Email', '24 px high', 'PNG only', `<div class="mail"><img src="/involets-email-logo.png" alt="Involets" width="120" height="24" loading="lazy"><i></i><i></i></div>`)}
         ${place('Sign-in card', '23 px high', '', `<div class="sign">${full(23)}<b>Welcome back</b><small>Sign in to your desk.</small></div>`, 'sky')}
@@ -197,7 +197,7 @@ function colors() {
       </ul>
 
       ${sub('Colors are fills', 'Color goes behind. Words stay black.')}
-      <ul class="bk-pairs">
+      <ul class="bk-pairs bk-rail" data-rail="Color pairs">
         ${PAIRS.map(([fg, bg, name]) => `<li><div style="color:${hex(token(fg))};background:${hex(token(bg))}">Unbilled $5,828.75</div><b>${name}</b><small>${contrast(token(fg), token(bg))} to 1</small></li>`).join('\n        ')}
       </ul>
 
@@ -235,22 +235,22 @@ function typography() {
 
       ${sub('On the website', 'Desktop, then phone.')}
       <ul class="bk-scale">
-        ${row('Home headline', '52 / 54, then 34 / 35<br>Inter Tight Medium −3%', 'Your time, turned into invoices', T + 'font-size:clamp(33.6px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em')}
-        ${row('Page title', '44 / 47, then 38 / 41<br>Inter Tight Medium −3%', 'Free for you. $6 for your company.', T + 'font-size:clamp(34px,3.8vw,44px);line-height:1.06;letter-spacing:-.03em')}
-        ${row('Section', '36 / 40, then 32 / 35<br>Inter Tight Medium −2.5%', 'From a running timer to a paid invoice', T + 'font-size:clamp(32px,2.9vw,36px);line-height:1.1;letter-spacing:-.025em')}
-        ${row('Lede', '16 / 24 at both sizes<br>Inter Tight Regular', 'Pick a project, tick the hours you want to bill and check the result.', 'font-family:var(--font-subtitle);font-size:16.15px;line-height:1.5')}
-        ${row('Reading text', '17 / 25.5 at both sizes<br>Inter Regular', 'Start the timer, type the hours in later, or give the project a fixed price.', S + 'font-size:17px;line-height:1.5')}
+        ${row('Home headline', '52 / 54, then 34 / 35<br> Inter Tight Medium −3%', 'Your time, turned into invoices', T + 'font-size:clamp(33.6px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em')}
+        ${row('Page title', '44 / 47, then 38 / 41<br> Inter Tight Medium −3%', 'Free for you. $6 for your company.', T + 'font-size:clamp(34px,3.8vw,44px);line-height:1.06;letter-spacing:-.03em')}
+        ${row('Section', '36 / 40, then 32 / 35<br> Inter Tight Medium −2.5%', 'From a running timer to a paid invoice', T + 'font-size:clamp(32px,2.9vw,36px);line-height:1.1;letter-spacing:-.025em')}
+        ${row('Lede', '16 / 24 at both sizes<br> Inter Tight Regular', 'Pick a project, tick the hours you want to bill and check the result.', 'font-family:var(--font-subtitle);font-size:16.15px;line-height:1.5')}
+        ${row('Reading text', '17 / 25.5 at both sizes<br> Inter Regular', 'Start the timer, type the hours in later, or give the project a fixed price.', S + 'font-size:17px;line-height:1.5')}
       </ul>
 
       ${sub('On the desk')}
       <ul class="bk-scale app">
-        ${row('Timer', '34 / 36<br>Inter Medium −3%', '2:17', S + 'font-weight:500;font-size:34px;line-height:1.05;letter-spacing:-.03em')}
-        ${row('Page title', '26 / 30<br>Inter Tight Medium −2%', 'Good afternoon, Mira', T + 'font-size:26px;line-height:1.15;letter-spacing:-.02em')}
-        ${row('Card figure', '24 / 26<br>Inter Medium −2.5%', '$5,828.75', S + 'font-weight:500;font-size:24px;line-height:1.1;letter-spacing:-.025em')}
-        ${row('Section', '17 / 21<br>Inter Tight Medium −1%', 'Needs attention', T + 'font-size:17px;line-height:1.25;letter-spacing:-.01em')}
-        ${row('Text', '14 / 21<br>Inter Regular', 'INV-0142 passed the due date.', S + 'font-size:14px;line-height:1.5')}
-        ${row('Supporting', '13 / 19<br>Inter Regular', 'timer still running', S + 'font-size:13px;line-height:1.45;color:var(--text-secondary)')}
-        ${row('Badge and table head', '11 / 13<br>Inter Medium +6%', 'Due in 9d', S + 'font-weight:500;font-size:11px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase')}
+        ${row('Timer', '34 / 36<br> Inter Medium −3%', '2:17', S + 'font-weight:500;font-size:34px;line-height:1.05;letter-spacing:-.03em')}
+        ${row('Page title', '26 / 30<br> Inter Tight Medium −2%', 'Good afternoon, Mira', T + 'font-size:26px;line-height:1.15;letter-spacing:-.02em')}
+        ${row('Card figure', '24 / 26<br> Inter Medium −2.5%', '$5,828.75', S + 'font-weight:500;font-size:24px;line-height:1.1;letter-spacing:-.025em')}
+        ${row('Section', '17 / 21<br> Inter Tight Medium −1%', 'Needs attention', T + 'font-size:17px;line-height:1.25;letter-spacing:-.01em')}
+        ${row('Text', '14 / 21<br> Inter Regular', 'INV-0142 passed the due date.', S + 'font-size:14px;line-height:1.5')}
+        ${row('Supporting', '13 / 19<br> Inter Regular', 'timer still running', S + 'font-size:13px;line-height:1.45;color:var(--text-secondary)')}
+        ${row('Badge and table head', '11 / 13<br> Inter Medium +6%', 'Due in 9d', S + 'font-weight:500;font-size:11px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase')}
       </ul>
     </section>`;
 }
@@ -289,10 +289,10 @@ function visual() {
       </figure>
 
       ${sub('Photography', 'Bright sky, open hills, nobody in them.')}
-      <ul class="bk-walls">${WALLS.map(([id, n], i) => `<li${i === 0 ? ' class="lead"' : ''}>${i === 0 ? `<picture><source srcset="/app/wallpapers/${id}-6k.avif" type="image/avif"><img src="/app/wallpapers/${id}-6k.jpg" alt="${n} wallpaper" loading="lazy" decoding="async"></picture>` : `<img src="/app/wallpapers/${id}-4k.webp" alt="${n} wallpaper" loading="lazy" decoding="async">`}<span>${n}</span></li>`).join('')}</ul>
+      <ul class="bk-walls bk-rail" data-rail="Wallpapers">${WALLS.map(([id, n], i) => `<li${i === 0 ? ' class="lead"' : ''}><picture><source media="(max-width: 720px)" srcset="/site/brand/${id}-1280.avif" type="image/avif">${i === 0 ? `<source srcset="/app/wallpapers/${id}-6k.avif" type="image/avif"><img src="/app/wallpapers/${id}-6k.jpg"` : `<img src="/app/wallpapers/${id}-4k.webp"`} alt="${n} wallpaper" loading="lazy" decoding="async"></picture><span>${n}</span></li>`).join('')}</ul>
 
       ${sub('People')}
-      <ul class="bk-faces-row">${Array.from({ length: 16 }, (_, i) => `<li><img src="/app/avatars/av-${String(i + 1).padStart(2, '0')}.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li>`).join('')}</ul>
+      <ul class="bk-faces-row">${Array.from({ length: 16 }, (_, i) => `<li><img src="/site/brand/av-${String(i + 1).padStart(2, '0')}.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li>`).join('')}</ul>
     </section>`;
 }
 
@@ -322,7 +322,7 @@ function motion() {
       <p class="bk-tiny">Looped here. Elsewhere, play it once, and keep it still for anyone who prefers less motion.</p>
 
       ${sub('Motion already in the product', 'Arrive, settle, stop. Nothing bounces.')}
-      <div class="bk-live">
+      <div class="bk-live bk-rail" data-rail="Motion in the product">
         <figure class="wide">${powerLoop()}<figcaption><b>Power-on</b></figcaption></figure>
         <figure><div class="bl-stage sky"><div class="bl-window"><i></i><b></b><b></b><b></b></div></div><figcaption><b>A window opens</b></figcaption></figure>
         <figure><div class="bl-stage sage"><div class="bl-timer"><i></i><b data-tick="5048">1:24:08</b></div></div><figcaption><b>The timer runs</b></figcaption></figure>
@@ -338,27 +338,29 @@ function motion() {
         <li><b>340 ms</b><span>Sheets</span><i style="--d:340ms"></i></li>
       </ul>
       <button class="btn btn-paper btn-sm bk-dots-toggle" type="button" data-dots-toggle hidden>${icon('play', 'data-i="play"')}${icon('pause', 'data-i="pause" hidden')}<span>Play</span></button>
-      <div class="bk-feel"><div><span class="bk-buttons"><button class="btn btn-primary" type="button">Hover, then press</button><button class="btn btn-paper" type="button">This one too</button></span><p>Up 2 px, down 1 px</p></div><div>${copy('cubic-bezier(.22, .61, .36, 1)')}<p>The usual curve</p></div></div>
+      <div class="bk-feel"><div><span class="bk-buttons"><button class="btn btn-primary" type="button"><span class="if-mouse">Hover, then press</span><span class="if-touch">Press me</span></button><button class="btn btn-paper" type="button">This one too</button></span><p><span class="if-mouse">Up 2 px, down 1 px</span><span class="if-touch">Down 1 px</span></p></div><div>${copy('cubic-bezier(.22, .61, .36, 1)')}<p>The usual curve</p></div></div>
     </section>`;
 }
 
 function screens() {
+  /* on a phone, the screen as a phone lays it out (.only-wide, .only-phone in site.css) */
+  const both = (wide, phone) => `<div class="only-wide">${wide}</div>${phone}`;
   const id = (name) => { const a = DESK_APPS.find((x) => x[1] === name); return a ? ` id="screen-${a[0]}"` : ''; };
   const shot = (cls, name, art) => `
         <figure class="bk-shot ${cls}"${id(name)}><div class="bk-art">${art}</div><figcaption><h3>${name}</h3></figcaption></figure>`;
   return `
     <section class="bk-panel bk-real" aria-labelledby="screens">${head('screens', 'Every main screen, drawn in code.')}
-      <div class="bk-shots">
+      <div class="bk-shots bk-rail" data-rail="Product screens">
         ${shot('wide sky', 'The invoice page', invoicePage())}
         ${shot('doc', 'The invoice itself', invoiceSheet())}
-        ${shot('butter', 'Invoices', mockShot('invoices', 'The Invoices window'))}
+        ${shot('butter', 'Invoices', both(mockShot('invoices', 'The Invoices window'), invoicesPhone()))}
         ${shot('wide sage', 'New invoice', newInvoice())}
-        ${shot('green', 'Timesheet', mockShot('timesheet', 'The Timesheet window'))}
-        ${shot('butter', 'Projects', mockShot('projects', 'The Projects window'))}
-        ${shot('sky', 'Clients', mockShot('clients', 'The Clients window'))}
-        ${shot('peach', 'Reports', mockShot('reports', 'The Reports window'))}
-        ${shot('sky', 'Overview', mockShot('overview', 'The Overview window'))}
-        ${shot('gray', 'App Store', mockShot('appstore', 'The App Store window'))}
+        ${shot('green', 'Timesheet', both(mockShot('timesheet', 'The Timesheet window'), timesheetPhone()))}
+        ${shot('butter', 'Projects', both(mockShot('projects', 'The Projects window'), projectsPhone()))}
+        ${shot('sky mid', 'Clients', mockShot('clients', 'The Clients window'))}
+        ${shot('peach', 'Reports', both(mockShot('reports', 'The Reports window'), reportsPhone()))}
+        ${shot('sky mid', 'Overview', mockShot('overview', 'The Overview window'))}
+        ${shot('gray', 'App Store', both(mockShot('appstore', 'The App Store window'), storePhone()))}
       </div>
     </section>`;
 }
@@ -368,12 +370,14 @@ function applications() {
         <figure class="bk-use ${cls}"><div class="bk-art">${art}</div><figcaption><h3>${name}</h3></figcaption></figure>`;
   return `
     <section class="bk-panel bk-real" aria-labelledby="applications">${head('applications', 'One look, everywhere it runs.')}
-      <div class="bk-wallof">
+      <div class="bk-wallof bk-rail" data-rail="Where it runs">
         ${use('phone', 'Phone', phoneMock())}
         ${use('signin photo', 'Sign-in', signIn())}
-        ${use('pad wide', 'iPad', iosPadMock())}
         ${use('macos photo', 'Mac menu bar', macMock())}
         ${use('chrome', 'Chrome', extensionMock())}
+      </div>
+      <div class="bk-wallof bk-wides">
+        ${use('pad wide', 'iPad', iosPadMock())}
         ${use('social wide', 'Shared links', socialCard())}
       </div>
       <div class="bk-end"><p>Not covered here? <a href="mailto:support@involets.com">support@involets.com</a></p><a class="btn btn-paper" href="#top">${icon('arrow-up')} Back to top</a></div>
@@ -424,7 +428,8 @@ export function brand() {
       title: 'Brand guidelines · Involets',
       description: 'The Involets logo, colors, typefaces, icons, voice and logo animation, with real sizes and values to copy. For designers, developers, marketers and partners.',
       ld: [crumbsLd([['/', 'Home'], [route, 'Brand guidelines']])],
-      head: `<link rel="stylesheet" href="/site/brand.css?v=__BRAND_CSS__">
+      head: `<link rel="preload" href="/site/brand/bliss-phone.avif" as="image" type="image/avif" media="(max-width: 720px)" fetchpriority="high">
+<link rel="stylesheet" href="/site/brand.css?v=__BRAND_CSS__">
 <script defer src="/site/logo-motion.js?v=__LOGO_MOTION__"></script>
 <script defer src="/site/brand.js?v=__BRAND_JS__"></script>
 `,

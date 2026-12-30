@@ -52,9 +52,10 @@
 <script defer src="/app/dist/sentry.js"></script>
 <script defer src="/site/site.js?v=be9ff52996"></script>
 <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
-<link rel="stylesheet" href="/site/brand.css?v=380ddfdb79">
+<link rel="preload" href="/site/brand/bliss-phone.avif" as="image" type="image/avif" media="(max-width: 720px)" fetchpriority="high">
+<link rel="stylesheet" href="/site/brand.css?v=2e63f09b37">
 <script defer src="/site/logo-motion.js?v=40820b4d31"></script>
-<script defer src="/site/brand.js?v=693bd9e4c8"></script>
+<script defer src="/site/brand.js?v=22e740d91c"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -264,7 +265,7 @@
       </figure>
 
       <div class="bk-sub"><h3>Which one to use</h3></div>
-      <div class="bk-versions">
+      <div class="bk-versions bk-rail" data-rail="Logo versions">
         <figure class="wide"><div class="bk-stage"><img src="/app/logo/involets-full.svg" alt="Involets" width="318" height="64" style="height:64px;width:auto"></div><figcaption><b>Full logo</b><small>The default.</small><button class="bk-copy" type="button" data-copy="/app/logo/involets-full.svg"><span>/app/logo/involets-full.svg</span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></button></figcaption></figure>
         <figure><div class="bk-stage"><img src="/app/logo/involets-mark.svg" alt="Involets symbol" width="95" height="96"></div><figcaption><b>Symbol</b><small>Menu bars and toolbars.</small><button class="bk-copy" type="button" data-copy="/app/logo/involets-mark.svg"><span>/app/logo/involets-mark.svg</span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></button></figcaption></figure>
         <figure><div class="bk-stage"><img src="/icons/icon-512.png" alt="Involets app icon" width="112" height="112" loading="lazy"></div><figcaption><b>App icon</b><small>Home screens and stores.</small><button class="bk-copy" type="button" data-copy="/icons/icon-512.png"><span>/icons/icon-512.png</span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></button></figcaption></figure>
@@ -282,7 +283,7 @@
       </figure>
 
       <div class="bk-sub"><h3>Sizes in use</h3><p>Shown at real size.</p></div>
-      <div class="bk-places">
+      <div class="bk-places bk-rail" data-rail="Logo sizes">
         
         <figure class="bk-place sky"><div class="bk-stage"><div class="card-on"><img src="/app/logo/involets-full.svg" alt="Involets" width="159" height="32" style="height:32px;width:auto"><i class="fill"></i><small>Powering on</small></div></div><figcaption><b>Power-on screen</b><span>32 px high</span></figcaption></figure>
         
@@ -335,7 +336,7 @@
       </ul>
 
       <div class="bk-sub"><h3>Colors are fills</h3><p>Color goes behind. Words stay black.</p></div>
-      <ul class="bk-pairs">
+      <ul class="bk-pairs bk-rail" data-rail="Color pairs">
         <li><div style="color:#000000;background:#B0E1F5">Unbilled $5,828.75</div><b>Black on blue</b><small>14.9 to 1</small></li>
         <li><div style="color:#000000;background:#FDCA41">Unbilled $5,828.75</div><b>Black on yellow</b><small>13.7 to 1</small></li>
         <li><div style="color:#000000;background:#1DCB78">Unbilled $5,828.75</div><b>Black on green</b><small>9.8 to 1</small></li>
@@ -381,22 +382,22 @@
 
       <div class="bk-sub"><h3>On the website</h3><p>Desktop, then phone.</p></div>
       <ul class="bk-scale">
-        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:clamp(33.6px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em">Your time, turned into invoices</div><div class="bk-spec"><b>Home headline</b><span>52 / 54, then 34 / 35<br>Inter Tight Medium −3%</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:clamp(34px,3.8vw,44px);line-height:1.06;letter-spacing:-.03em">Free for you. $6 for your company.</div><div class="bk-spec"><b>Page title</b><span>44 / 47, then 38 / 41<br>Inter Tight Medium −3%</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:clamp(32px,2.9vw,36px);line-height:1.1;letter-spacing:-.025em">From a running timer to a paid invoice</div><div class="bk-spec"><b>Section</b><span>36 / 40, then 32 / 35<br>Inter Tight Medium −2.5%</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-subtitle);font-size:16.15px;line-height:1.5">Pick a project, tick the hours you want to bill and check the result.</div><div class="bk-spec"><b>Lede</b><span>16 / 24 at both sizes<br>Inter Tight Regular</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-sans);font-size:17px;line-height:1.5">Start the timer, type the hours in later, or give the project a fixed price.</div><div class="bk-spec"><b>Reading text</b><span>17 / 25.5 at both sizes<br>Inter Regular</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:clamp(33.6px,4.4vw,52px);line-height:1.04;letter-spacing:-.03em">Your time, turned into invoices</div><div class="bk-spec"><b>Home headline</b><span>52 / 54, then 34 / 35<br> Inter Tight Medium −3%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:clamp(34px,3.8vw,44px);line-height:1.06;letter-spacing:-.03em">Free for you. $6 for your company.</div><div class="bk-spec"><b>Page title</b><span>44 / 47, then 38 / 41<br> Inter Tight Medium −3%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:clamp(32px,2.9vw,36px);line-height:1.1;letter-spacing:-.025em">From a running timer to a paid invoice</div><div class="bk-spec"><b>Section</b><span>36 / 40, then 32 / 35<br> Inter Tight Medium −2.5%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-subtitle);font-size:16.15px;line-height:1.5">Pick a project, tick the hours you want to bill and check the result.</div><div class="bk-spec"><b>Lede</b><span>16 / 24 at both sizes<br> Inter Tight Regular</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-sans);font-size:17px;line-height:1.5">Start the timer, type the hours in later, or give the project a fixed price.</div><div class="bk-spec"><b>Reading text</b><span>17 / 25.5 at both sizes<br> Inter Regular</span></div></li>
       </ul>
 
       <div class="bk-sub"><h3>On the desk</h3></div>
       <ul class="bk-scale app">
-        <li><div class="bk-sample" style="font-family:var(--font-sans);font-weight:500;font-size:34px;line-height:1.05;letter-spacing:-.03em">2:17</div><div class="bk-spec"><b>Timer</b><span>34 / 36<br>Inter Medium −3%</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:26px;line-height:1.15;letter-spacing:-.02em">Good afternoon, Mira</div><div class="bk-spec"><b>Page title</b><span>26 / 30<br>Inter Tight Medium −2%</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-sans);font-weight:500;font-size:24px;line-height:1.1;letter-spacing:-.025em">$5,828.75</div><div class="bk-spec"><b>Card figure</b><span>24 / 26<br>Inter Medium −2.5%</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:17px;line-height:1.25;letter-spacing:-.01em">Needs attention</div><div class="bk-spec"><b>Section</b><span>17 / 21<br>Inter Tight Medium −1%</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-sans);font-size:14px;line-height:1.5">INV-0142 passed the due date.</div><div class="bk-spec"><b>Text</b><span>14 / 21<br>Inter Regular</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-sans);font-size:13px;line-height:1.45;color:var(--text-secondary)">timer still running</div><div class="bk-spec"><b>Supporting</b><span>13 / 19<br>Inter Regular</span></div></li>
-        <li><div class="bk-sample" style="font-family:var(--font-sans);font-weight:500;font-size:11px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase">Due in 9d</div><div class="bk-spec"><b>Badge and table head</b><span>11 / 13<br>Inter Medium +6%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-sans);font-weight:500;font-size:34px;line-height:1.05;letter-spacing:-.03em">2:17</div><div class="bk-spec"><b>Timer</b><span>34 / 36<br> Inter Medium −3%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:26px;line-height:1.15;letter-spacing:-.02em">Good afternoon, Mira</div><div class="bk-spec"><b>Page title</b><span>26 / 30<br> Inter Tight Medium −2%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-sans);font-weight:500;font-size:24px;line-height:1.1;letter-spacing:-.025em">$5,828.75</div><div class="bk-spec"><b>Card figure</b><span>24 / 26<br> Inter Medium −2.5%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-serif);font-weight:500;font-size:17px;line-height:1.25;letter-spacing:-.01em">Needs attention</div><div class="bk-spec"><b>Section</b><span>17 / 21<br> Inter Tight Medium −1%</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-sans);font-size:14px;line-height:1.5">INV-0142 passed the due date.</div><div class="bk-spec"><b>Text</b><span>14 / 21<br> Inter Regular</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-sans);font-size:13px;line-height:1.45;color:var(--text-secondary)">timer still running</div><div class="bk-spec"><b>Supporting</b><span>13 / 19<br> Inter Regular</span></div></li>
+        <li><div class="bk-sample" style="font-family:var(--font-sans);font-weight:500;font-size:11px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase">Due in 9d</div><div class="bk-spec"><b>Badge and table head</b><span>11 / 13<br> Inter Medium +6%</span></div></li>
       </ul>
     </section>
     <section class="bk-panel" aria-labelledby="visual-language">
@@ -431,10 +432,10 @@
       </figure>
 
       <div class="bk-sub"><h3>Photography</h3><p>Bright sky, open hills, nobody in them.</p></div>
-      <ul class="bk-walls"><li class="lead"><picture><source srcset="/app/wallpapers/bliss-mls-1-6k.avif" type="image/avif"><img src="/app/wallpapers/bliss-mls-1-6k.jpg" alt="Involets Bliss wallpaper" loading="lazy" decoding="async"></picture><span>Involets Bliss</span></li><li><img src="/app/wallpapers/dreamy-hills-4k.webp" alt="Dreamy hills wallpaper" loading="lazy" decoding="async"><span>Dreamy hills</span></li><li><img src="/app/wallpapers/misty-mountains-4k.webp" alt="Misty mountains wallpaper" loading="lazy" decoding="async"><span>Misty mountains</span></li><li><img src="/app/wallpapers/serene-hills-4k.webp" alt="Serene hills wallpaper" loading="lazy" decoding="async"><span>Serene hills</span></li><li><img src="/app/wallpapers/sunny-hills-4k.webp" alt="Sunny hills wallpaper" loading="lazy" decoding="async"><span>Sunny hills</span></li></ul>
+      <ul class="bk-walls bk-rail" data-rail="Wallpapers"><li class="lead"><picture><source media="(max-width: 720px)" srcset="/site/brand/bliss-mls-1-1280.avif" type="image/avif"><source srcset="/app/wallpapers/bliss-mls-1-6k.avif" type="image/avif"><img src="/app/wallpapers/bliss-mls-1-6k.jpg" alt="Involets Bliss wallpaper" loading="lazy" decoding="async"></picture><span>Involets Bliss</span></li><li><picture><source media="(max-width: 720px)" srcset="/site/brand/dreamy-hills-1280.avif" type="image/avif"><img src="/app/wallpapers/dreamy-hills-4k.webp" alt="Dreamy hills wallpaper" loading="lazy" decoding="async"></picture><span>Dreamy hills</span></li><li><picture><source media="(max-width: 720px)" srcset="/site/brand/misty-mountains-1280.avif" type="image/avif"><img src="/app/wallpapers/misty-mountains-4k.webp" alt="Misty mountains wallpaper" loading="lazy" decoding="async"></picture><span>Misty mountains</span></li><li><picture><source media="(max-width: 720px)" srcset="/site/brand/serene-hills-1280.avif" type="image/avif"><img src="/app/wallpapers/serene-hills-4k.webp" alt="Serene hills wallpaper" loading="lazy" decoding="async"></picture><span>Serene hills</span></li><li><picture><source media="(max-width: 720px)" srcset="/site/brand/sunny-hills-1280.avif" type="image/avif"><img src="/app/wallpapers/sunny-hills-4k.webp" alt="Sunny hills wallpaper" loading="lazy" decoding="async"></picture><span>Sunny hills</span></li></ul>
 
       <div class="bk-sub"><h3>People</h3></div>
-      <ul class="bk-faces-row"><li><img src="/app/avatars/av-01.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-02.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-03.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-04.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-05.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-06.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-07.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-08.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-09.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-10.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-11.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-12.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-13.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-14.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-15.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/app/avatars/av-16.png" alt="" width="256" height="256" loading="lazy" decoding="async"></li></ul>
+      <ul class="bk-faces-row"><li><img src="/site/brand/av-01.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-02.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-03.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-04.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-05.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-06.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-07.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-08.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-09.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-10.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-11.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-12.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-13.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-14.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-15.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li><li><img src="/site/brand/av-16.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></li></ul>
     </section>
     <section class="bk-panel" aria-labelledby="motion">
       <header class="bk-head">
@@ -472,7 +473,7 @@
       <p class="bk-tiny">Looped here. Elsewhere, play it once, and keep it still for anyone who prefers less motion.</p>
 
       <div class="bk-sub"><h3>Motion already in the product</h3><p>Arrive, settle, stop. Nothing bounces.</p></div>
-      <div class="bk-live">
+      <div class="bk-live bk-rail" data-rail="Motion in the product">
         <figure class="wide"><div class="bl-power"><i class="wall"></i><div class="bs-power"><img src="/app/logo/involets-full.svg" alt="" width="156" height="32"><div class="bar"><i></i></div><div class="say"><div class="roll"><span>Powering on</span><span>Loading the look…</span><span>Reading your data…</span><span>Setting the type…</span><span>Setting up the windows…</span><span>Drawing the icons…</span><span>Opening your projects…</span><span>Laying out the widgets…</span><span>Unpacking the App Store…</span><span>Counting your hours…</span></div></div></div></div><figcaption><b>Power-on</b></figcaption></figure>
         <figure><div class="bl-stage sky"><div class="bl-window"><i></i><b></b><b></b><b></b></div></div><figcaption><b>A window opens</b></figcaption></figure>
         <figure><div class="bl-stage sage"><div class="bl-timer"><i></i><b data-tick="5048">1:24:08</b></div></div><figcaption><b>The timer runs</b></figcaption></figure>
@@ -488,14 +489,14 @@
         <li><b>340 ms</b><span>Sheets</span><i style="--d:340ms"></i></li>
       </ul>
       <button class="btn btn-paper btn-sm bk-dots-toggle" type="button" data-dots-toggle hidden><svg aria-hidden="true" focusable="false" data-i="play" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><svg aria-hidden="true" focusable="false" data-i="pause" hidden xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg><span>Play</span></button>
-      <div class="bk-feel"><div><span class="bk-buttons"><button class="btn btn-primary" type="button">Hover, then press</button><button class="btn btn-paper" type="button">This one too</button></span><p>Up 2 px, down 1 px</p></div><div><button class="bk-copy" type="button" data-copy="cubic-bezier(.22, .61, .36, 1)"><span>cubic-bezier(.22, .61, .36, 1)</span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></button><p>The usual curve</p></div></div>
+      <div class="bk-feel"><div><span class="bk-buttons"><button class="btn btn-primary" type="button"><span class="if-mouse">Hover, then press</span><span class="if-touch">Press me</span></button><button class="btn btn-paper" type="button">This one too</button></span><p><span class="if-mouse">Up 2 px, down 1 px</span><span class="if-touch">Down 1 px</span></p></div><div><button class="bk-copy" type="button" data-copy="cubic-bezier(.22, .61, .36, 1)"><span>cubic-bezier(.22, .61, .36, 1)</span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></button><p>The usual curve</p></div></div>
     </section>
     <section class="bk-panel bk-real" aria-labelledby="screens">
       <header class="bk-head">
         <div class="bk-title"><h2 class="h2" id="screens" tabindex="-1">Product screens</h2><a class="bk-anchor" href="#screens" data-copy-link aria-label="Copy a link to Product screens"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg></a></div>
         <p class="lede">Every main screen, drawn in code.</p>
       </header>
-      <div class="bk-shots">
+      <div class="bk-shots bk-rail" data-rail="Product screens">
         
         <figure class="bk-shot wide sky"><div class="bk-art"><div class="shot-mock " role="img" aria-label="The invoice page: the document in the middle, with notes and the PDF export beside it" data-fit="1060"><div class="shot-in" style="width:1060px"><div class="mw "><div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#15B3A4"/><g transform="translate(15 15) scale(0.1328125)"><path d="M224,56V208l-32-16-32,16-32-16L96,208,64,192,32,208V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z" fill="#FFFFFF"/></g></svg><span>INV-0142</span><i class="mw-more">···</i></div>
   <div class="bs-head"><div><p class="mh">INV-0142</p><span><i class="pill late">6 days late</i> Northgate Clinic · issued 12 Aug, due 26 Aug</span></div><div class="r"><span class="bs-btn dark"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>Mark as paid</span><b class="big owed"><sup>$</sup>2,320<small>.50</small></b></div></div>
@@ -524,7 +525,7 @@
   <p class="bs-thanks">Thank you. It’s a pleasure working with you.</p>
 </div></div></div></div><figcaption><h3>The invoice itself</h3></figcaption></figure>
         
-        <figure class="bk-shot butter" id="screen-invoices"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Invoices window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-inv">
+        <figure class="bk-shot butter" id="screen-invoices"><div class="bk-art"><div class="only-wide"><div class="shot-mock" role="img" aria-label="The Invoices window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-inv">
   <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#15B3A4"/><g transform="translate(15 15) scale(0.1328125)"><path d="M224,56V208l-32-16-32,16-32-16L96,208,64,192,32,208V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z" fill="#FFFFFF"/></g></svg><span>Invoices</span><i class="mw-more">···</i></div>
   <div class="mw-body">
   <div class="mw-head"><p class="mh">Invoices</p><span class="mw-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> New invoice</span></div>
@@ -546,7 +547,20 @@
     <div class="iv-row"><b>INV-0133</b><span>Northgate Clinic</span><i class="pill paid">Paid</i><em>$1,125.00</em></div>
     <div class="iv-row"><b>INV-0143</b><span>Palewood Press</span><i class="pill draft">Draft</i><em>$412.50</em></div>
   </div></div>
-</div></div></div></div><figcaption><h3>Invoices</h3></figcaption></figure>
+</div></div></div></div><div class="ps ps-inv only-phone" aria-hidden="true">
+  <div class="ps-head"><p class="mh">Invoices</p><span class="ps-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> New invoice</span></div>
+  
+  <div class="ps-tiles"><div><small>Outstanding</small><b>$4,700.50</b></div><div class="late"><small>Overdue</small><b>$2,320.50</b></div></div>
+  <div class="ps-chips"><span class="on">All</span><span>Drafts</span><span>Sent</span><span>Paid</span><span>Archived</span></div>
+  <div class="ps-list">
+    <div class="ps-row"><span class="ps-row-w"><b>INV-0143</b><small>Palewood Press</small></span><span class="ps-row-e"><em>$412.50</em><i class="pill draft">Draft</i></span></div>
+    <div class="ps-row"><span class="ps-row-w"><b>INV-0142</b><small>Northgate Clinic</small></span><span class="ps-row-e"><em class="owed">$2,320.50</em><i class="pill late">6 days late</i></span></div>
+    <div class="ps-row"><span class="ps-row-w"><b>INV-0141</b><small>Foldwell Logistics</small></span><span class="ps-row-e"><em>$2,380.00</em><i class="pill sent">Sent</i></span></div>
+    <div class="ps-row"><span class="ps-row-w"><b>INV-0140</b><small>Palewood Press</small></span><span class="ps-row-e"><em>$1,359.58</em><i class="pill paid">Paid</i></span></div>
+    <div class="ps-row"><span class="ps-row-w"><b>INV-0139</b><small>Ardley Foundation</small></span><span class="ps-row-e"><em>$880.00</em><i class="pill sent">Sent</i></span></div>
+    <div class="ps-row"><span class="ps-row-w"><b>INV-0138</b><small>Northgate Clinic</small></span><span class="ps-row-e"><em>$1,240.00</em><i class="pill paid">Paid</i></span></div>
+  </div>
+</div></div><figcaption><h3>Invoices</h3></figcaption></figure>
         
         <figure class="bk-shot wide sage"><div class="bk-art"><div class="shot-mock " role="img" aria-label="New invoice: unbilled time ticked on the left, and the invoice adding up on the right" data-fit="1060"><div class="shot-in" style="width:1060px"><div class="mw "><div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#15B3A4"/><g transform="translate(15 15) scale(0.1328125)"><path d="M224,56V208l-32-16-32,16-32-16L96,208,64,192,32,208V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z" fill="#FFFFFF"/></g></svg><span>New invoice</span><i class="mw-more">···</i></div>
   <div class="bs-head"><p class="mh">New invoice</p><div class="r row"><span class="bs-btn">Save as draft</span><span class="bs-btn dark"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M14 8H8" /><path d="M16 12H8" /><path d="M13 16H8" /></svg>Review invoice</span></div></div>
@@ -555,7 +569,7 @@
     <div class="bs-card"><p class="bs-t"><b>Unbilled time</b><span>5 of 5 selected</span></p><div class="bs-tick"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5" /></svg><span>Homepage copy rewrite</span><b>$171.25</b><strong>2h 17m</strong></div><div class="bs-tick"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5" /></svg><span>Pricing page copy</span><b>$131.25</b><strong>1h 45m</strong></div><div class="bs-tick"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5" /></svg><span>Terminology audit</span><b>$281.25</b><strong>3h 45m</strong></div><div class="bs-tick"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5" /></svg><span>Section rewrite</span><b>$225.00</b><strong>3h 00m</strong></div><div class="bs-tick"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5" /></svg><span>Content inventory</span><b>$206.25</b><strong>2h 45m</strong></div></div></div>
     <div class="bs-card bs-sumcard"><small>This invoice</small><div><span>Homepage copy rewrite<small>2.28h × $75.00</small></span><b>$171.25</b></div><div><span>Pricing page copy<small>1.75h × $75.00</small></span><b>$131.25</b></div><div><span>Terminology audit<small>3.75h × $75.00</small></span><b>$281.25</b></div><div><span>Section rewrite<small>3.00h × $75.00</small></span><b>$225.00</b></div><div><span>Content inventory<small>2.75h × $75.00</small></span><b>$206.25</b></div><div class="tot"><span>Subtotal</span><b>$1,015.00</b></div><div class="tot"><span>VAT (19%)</span><b>$192.85</b></div><div class="tot"><span>Total</span><b class="big"><sup>$</sup>1,207<small>.85</small></b></div></div></div></div></div></div></div><figcaption><h3>New invoice</h3></figcaption></figure>
         
-        <figure class="bk-shot green" id="screen-time"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Timesheet window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-time">
+        <figure class="bk-shot green" id="screen-time"><div class="bk-art"><div class="only-wide"><div class="shot-mock" role="img" aria-label="The Timesheet window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-time">
   <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#1DBF73"/><g transform="translate(15 15) scale(0.1328125)"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z" fill="#FFFFFF"/></g></svg><span>Timesheet</span><i class="mw-more">···</i></div>
   <div class="mw-body">
   <div class="mw-head"><p class="mh">Timesheet</p><span class="mw-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> Add time</span></div>
@@ -579,9 +593,23 @@
     <div class="ts-row"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><span>German edition, October issue</span><b>1:30</b></div>
     <div class="ts-row"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><span>Glossary check</span><b>0:35</b></div>
   </div></div>
-</div></div></div></div><figcaption><h3>Timesheet</h3></figcaption></figure>
+</div></div></div></div><div class="ps ps-time only-phone" aria-hidden="true">
+  <div class="ps-head"><p class="mh">Timesheet</p><span class="ps-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> Add time</span></div>
+  
+  <div class="ps-seg"><span class="on">Day</span><span>Week</span><span>Month</span></div>
+  <div class="ps-week"><span class=""><small>M</small><i style="--h:70%"></i><b>6:12</b></span><span class=""><small>T</small><i style="--h:80%"></i><b>7:05</b></span><span class=""><small>W</small><i style="--h:98%"></i><b>8:41</b></span><span class="today"><small>T</small><i style="--h:38%"></i><b>3:20</b></span><span class=""><small>F</small><i style="--h:0%"></i><b>0:00</b></span><span class=""><small>S</small><i style="--h:0%"></i><b>0:00</b></span><span class=""><small>S</small><i style="--h:0%"></i><b>0:00</b></span></div>
+  <div class="ps-day"><b>Thursday 10 September</b><span>3h 20m</span></div>
+  <div class="ps-group">
+    <div class="ps-proj"><i style="background:var(--mount-sky)"></i><b>Website Rewrite</b><small>Northgate Clinic</small></div>
+    <div class="ps-entry running"><i class="dot"></i><span>Homepage copy rewrite</span><b data-tick="5048">1:24:08</b></div><div class="ps-entry"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><span>Pricing page copy</span><b>1:45</b></div><div class="ps-entry"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><span>Client call</span><b>0:45</b></div>
+  </div>
+  <div class="ps-group">
+    <div class="ps-proj"><i style="background:var(--mount-peach)"></i><b>Bilingual Brochure</b><small>Foldwell Logistics</small></div>
+    <div class="ps-entry"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><span>Spanish layout, pages 1 to 6</span><b>2:10</b></div><div class="ps-entry"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><span>Proof corrections</span><b>0:40</b></div>
+  </div>
+</div></div><figcaption><h3>Timesheet</h3></figcaption></figure>
         
-        <figure class="bk-shot butter" id="screen-projects"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Projects window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-proj">
+        <figure class="bk-shot butter" id="screen-projects"><div class="bk-art"><div class="only-wide"><div class="shot-mock" role="img" aria-label="The Projects window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-proj">
   <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#FDCA41"/><g transform="translate(15 15) scale(0.1328125)"><path d="M224,88V200.89a7.11,7.11,0,0,1-7.11,7.11H40a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H93.33a8,8,0,0,1,4.8,1.6L128,80h88A8,8,0,0,1,224,88Z" fill="#111216" fill-opacity=".35"/><path d="M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z" fill="#111216"/></g></svg><span>Projects</span><i class="mw-more">···</i></div>
   <div class="mw-body">
   <div class="mw-head"><p class="mh">Projects</p><span class="mw-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> New project</span></div>
@@ -618,9 +646,32 @@
       <div class="pj-bar"><i class="billed" style="--w:0%"></i><i class="unbilled" style="--w:12%"></i></div>
       <small class="pj-note">Fixed · $1,800 left</small></div>
   </div></div>
-</div></div></div></div><figcaption><h3>Projects</h3></figcaption></figure>
+</div></div></div></div><div class="ps ps-projects only-phone" aria-hidden="true">
+  <div class="ps-head"><p class="mh">Projects</p><span class="ps-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> New project</span></div>
+  
+  <div class="ps-chips"><span class="on">Active 10</span><span>Archived</span><span>Recently deleted</span></div>
+  <div class="ps-cards">
+    <div class="ps-pj"><span class="ps-pj-tab" style="background:var(--mount-sky)"></span>
+      <div class="ps-pj-top"><b>Website Rewrite</b><small>Northgate Clinic</small></div>
+      <small class="ps-pj-model">Hourly · $75/h</small>
+      <div class="pj-bar"><i class="billed" style="--w:62%"></i><i class="unbilled" style="--w:24%"></i></div>
+      <small class="ps-pj-note">$302.50 unbilled</small></div><div class="ps-pj"><span class="ps-pj-tab" style="background:var(--mount-peach)"></span>
+      <div class="ps-pj-top"><b>Bilingual Brochure</b><small>Foldwell Logistics</small></div>
+      <small class="ps-pj-model">Fixed · $2,400</small>
+      <div class="pj-bar"><i class="billed" style="--w:48%"></i><i class="unbilled" style="--w:30%"></i></div>
+      <small class="ps-pj-note">$1,200 left</small></div><div class="ps-pj"><span class="ps-pj-tab" style="background:var(--mount-sage)"></span>
+      <div class="ps-pj-top"><b>Manuscript Edit</b><small>Palewood Press</small></div>
+      <small class="ps-pj-model">Hourly · $60/h</small>
+      <div class="pj-bar"><i class="billed" style="--w:90%"></i><i class="unbilled" style="--w:6%"></i></div>
+      <small class="ps-pj-note">$96.00 unbilled</small></div><div class="ps-pj"><span class="ps-pj-tab" style="background:var(--mount-lavender)"></span>
+      <div class="ps-pj-top"><b>Grant Application</b><small>Ardley Foundation</small></div>
+      <small class="ps-pj-model">Hourly · $80/h</small>
+      <div class="pj-bar"><i class="billed" style="--w:30%"></i><i class="unbilled" style="--w:44%"></i></div>
+      <small class="ps-pj-note">$880.00 unbilled</small></div>
+  </div>
+</div></div><figcaption><h3>Projects</h3></figcaption></figure>
         
-        <figure class="bk-shot sky" id="screen-clients"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Clients window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-clients">
+        <figure class="bk-shot sky mid" id="screen-clients"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Clients window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-clients">
   <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#7C63F2"/><g transform="translate(15 15) scale(0.1328125)"><path d="M136,108A52,52,0,1,1,84,56,52,52,0,0,1,136,108Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z" fill="#FFFFFF"/></g></svg><span>Clients</span><i class="mw-more">···</i></div>
   <div class="mw-body">
   <div class="mw-head"><p class="mh">Clients</p><span class="mw-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> New client</span></div>
@@ -630,7 +681,7 @@
   </div></div>
 </div></div></div></div><figcaption><h3>Clients</h3></figcaption></figure>
         
-        <figure class="bk-shot peach" id="screen-reports"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Reports window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-rep">
+        <figure class="bk-shot peach" id="screen-reports"><div class="bk-art"><div class="only-wide"><div class="shot-mock" role="img" aria-label="The Reports window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-rep">
   <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#FF8740"/><g transform="translate(15 15) scale(0.1328125)"><path d="M208,40V208H152V40Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z" fill="#FFFFFF"/></g></svg><span>Reports</span><i class="mw-more">···</i></div>
   <div class="mw-body">
   <div class="mw-head"><p class="mh">Reports</p><span class="mw-seg sm"><span>30 days</span><span class="on">6 months</span><span>Year</span></span></div>
@@ -648,9 +699,20 @@
     <div class="rp-client"><span><b>Northgate Clinic</b><i style="--w:100%"></i></span><em>46h 20m</em><em>$2,560.50</em></div><div class="rp-client"><span><b>Foldwell Logistics</b><i style="--w:93%"></i></span><em>38h 05m</em><em>$2,380.00</em></div><div class="rp-client"><span><b>Palewood Press</b><i style="--w:53%"></i></span><em>24h 40m</em><em>$1,359.58</em></div><div class="rp-client"><span><b>Ardley Foundation</b><i style="--w:17%"></i></span><em>12h 50m</em><em>$436.38</em></div><div class="rp-client"><span><b>Meridian Legal</b><i style="--w:15%"></i></span><em>6h 30m</em><em>$390.00</em></div>
   </div>
   <div class="rp-cta"><span><b>$5,828.75 unbilled</b><small>Across six projects, ready to invoice</small></span><span class="mw-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14" /><path d="M12 5v14" /></svg> New invoice</span></div></div>
-</div></div></div></div><figcaption><h3>Reports</h3></figcaption></figure>
+</div></div></div></div><div class="ps ps-rep only-phone" aria-hidden="true">
+  <div class="ps-head"><p class="mh">Reports</p></div>
+  
+  <div class="ps-seg"><span>30 days</span><span class="on">6 months</span><span>Year</span></div>
+  <div class="ps-tiles four">
+    <div><small>Billed</small><b>$6,736.46</b></div><div class="un"><small>Unbilled</small><b>$5,828.75</b></div>
+    <div><small>Tracked</small><b>121h 55m</b></div><div><small>Effective rate</small><b>$55.25</b></div>
+  </div>
+  <div class="ps-chart"><span><span class="stack"><i class="unbilled" style="--h:10%"></i><i class="billed" style="--h:40%"></i></span><small>Apr</small></span><span><span class="stack"><i class="unbilled" style="--h:8%"></i><i class="billed" style="--h:62%"></i></span><small>May</small></span><span><span class="stack"><i class="unbilled" style="--h:18%"></i><i class="billed" style="--h:48%"></i></span><small>Jun</small></span><span><span class="stack"><i class="unbilled" style="--h:12%"></i><i class="billed" style="--h:75%"></i></span><small>Jul</small></span><span><span class="stack"><i class="unbilled" style="--h:22%"></i><i class="billed" style="--h:58%"></i></span><small>Aug</small></span><span><span class="stack"><i class="unbilled" style="--h:26%"></i><i class="billed" style="--h:70%"></i></span><small>Sep</small></span></div>
+  <div class="ps-sub">By client</div>
+  <div class="ps-list"><div class="ps-client"><span><b>Northgate Clinic</b><small>46h 20m</small><i style="--w:100%"></i></span><em>$2,560.50</em></div><div class="ps-client"><span><b>Foldwell Logistics</b><small>38h 05m</small><i style="--w:93%"></i></span><em>$2,380.00</em></div><div class="ps-client"><span><b>Palewood Press</b><small>24h 40m</small><i style="--w:53%"></i></span><em>$1,359.58</em></div></div>
+</div></div><figcaption><h3>Reports</h3></figcaption></figure>
         
-        <figure class="bk-shot sky" id="screen-overview"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Overview window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-overview">
+        <figure class="bk-shot sky mid" id="screen-overview"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The Overview window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-overview">
   <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#B0E1F5"/><g transform="translate(15 15) scale(0.1328125)"><path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" fill="#111216" fill-opacity=".35"/><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z" fill="#111216"/></g></svg><span>Overview</span><i class="mw-more">···</i></div>
   <div class="mw-body">
   <p class="mh ov-hello"><img class="ov-av av" src="/site/avatars/av-01.png" alt="" width="96" height="96" loading="lazy">Good afternoon, Mira</p>
@@ -668,7 +730,7 @@
   </div></div>
 </div></div></div></div><figcaption><h3>Overview</h3></figcaption></figure>
         
-        <figure class="bk-shot gray" id="screen-store"><div class="bk-art"><div class="shot-mock" role="img" aria-label="The App Store window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-store">
+        <figure class="bk-shot gray" id="screen-store"><div class="bk-art"><div class="only-wide"><div class="shot-mock" role="img" aria-label="The App Store window" data-fit="760"><div class="shot-in" style="width:760px"><div class="mw mw-store">
   <div class="mw-bar"><i class="mw-x"></i><svg class="app-img" width="15" height="15" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#2F6BFF"/><g transform="translate(15 15) scale(0.1328125)"><path d="M223.92,208H32.08a8,8,0,0,1-8-8.93l14.25-120a8.06,8.06,0,0,1,8-7.07H209.67a8.06,8.06,0,0,1,8,7.07l14.25,120A8,8,0,0,1,223.92,208Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M239.89,198.12l-14.26-120a16,16,0,0,0-16-14.12H176a48,48,0,0,0-96,0H46.33a16,16,0,0,0-16,14.12l-14.26,120A16,16,0,0,0,20,210.6a16.13,16.13,0,0,0,12,5.4H223.92A16.13,16.13,0,0,0,236,210.6,16,16,0,0,0,239.89,198.12ZM128,32a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32ZM32,200,46.33,80H80v24a8,8,0,0,0,16,0V80h64v24a8,8,0,0,0,16,0V80h33.75l14.17,120Z" fill="#FFFFFF"/></g></svg><span>App Store</span><i class="mw-more">···</i></div>
   <div class="mw-body">
   <div class="st">
@@ -686,7 +748,21 @@
       </div>
     </div>
   </div></div>
-</div></div></div></div><figcaption><h3>App Store</h3></figcaption></figure>
+</div></div></div></div><div class="ps ps-store only-phone" aria-hidden="true">
+  <div class="ps-store-rail"><span class="ps-search"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg> Search apps</span>
+    <div class="ps-chips"><span class="on dark">Home</span><span>All apps <em>31</em></span><span>Installed <em>1</em></span><span>Productivity</span><span>Finance</span></div></div>
+  <div class="ps-store-main">
+    <div class="ps-sub">Featured <small>Hand-picked for freelancers and small companies</small></div>
+    <div class="ps-app">
+    <div class="ps-app-top" style="background:var(--paper-peach)"><svg class="app-img" width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#FF8740"/><g transform="translate(15 15) scale(0.1328125)"><path d="M224,80V192a8,8,0,0,1-8,8H56a16,16,0,0,1-16-16V56A16,16,0,0,0,56,72H216A8,8,0,0,1,224,80Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,128H56a8,8,0,0,1-8-8V78.63A23.84,23.84,0,0,0,56,80H216Zm-48-60a12,12,0,1,1,12,12A12,12,0,0,1,168,132Z" fill="#FFFFFF"/></g></svg><b>Expense Tracker <i class="ps-beta">Beta</i></b><small>Every cost, in one column</small></div>
+    <div class="ps-app-body"><p>Log what you spend, sort it by category, and see the month total without opening a spreadsheet.</p><div class="ps-app-foot"><small>180 KB</small><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg> Install</span></div></div>
+  </div>
+    <div class="ps-app">
+    <div class="ps-app-top" style="background:var(--paper-lavender)"><svg class="app-img" width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#EE6AA7"/><g transform="translate(15 15) scale(0.1328125)"><path d="M237.66,153,153,237.66a8,8,0,0,1-11.31,0L42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32A8,8,0,0,1,237.66,153Z" fill="#FFFFFF" fill-opacity=".35"/><path d="M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z" fill="#FFFFFF"/></g></svg><b>Rate Calculator <i class="ps-beta">Beta</i></b><small>What you should be charging</small></div>
+    <div class="ps-app-body"><p>Work backwards from the income you want to the hourly rate that gets you there.</p><div class="ps-app-foot"><small>96 KB</small><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg> Install</span></div></div>
+  </div>
+  </div>
+</div></div><figcaption><h3>App Store</h3></figcaption></figure>
       </div>
     </section>
     <section class="bk-panel bk-real" aria-labelledby="applications">
@@ -694,7 +770,7 @@
         <div class="bk-title"><h2 class="h2" id="applications" tabindex="-1">In use</h2><a class="bk-anchor" href="#applications" data-copy-link aria-label="Copy a link to In use"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg></a></div>
         <p class="lede">One look, everywhere it runs.</p>
       </header>
-      <div class="bk-wallof">
+      <div class="bk-wallof bk-rail" data-rail="Where it runs">
         
         <figure class="bk-use phone"><div class="bk-art"><div class="pm-device" aria-hidden="true"><div class="pm-screen"><div class="pm-in">
   <div class="pm-status"><b>9:41</b><i class="pm-island"></i><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 20h.01" /><path d="M7 20v-4" /><path d="M12 20v-8" /><path d="M17 20V8" /><path d="M22 4v16" /></svg><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 20h.01" /><path d="M2 8.82a15 15 0 0 1 20 0" /><path d="M5 12.859a10 10 0 0 1 14 0" /><path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10 10v4" /><path d="M14 10v4" /><path d="M22 14v-4" /><path d="M6 10v4" /><rect x="2" y="6" width="16" height="12" rx="2" /></svg></span></div>
@@ -718,30 +794,6 @@
   <span class="bs-big">Continue with Google</span><span class="bs-or">or</span>
   <small>Email address</small><span class="bs-field">you@studio.com</span><small>Password</small><span class="bs-field"></span>
   <span class="bs-big dark">Log in</span></div></div><figcaption><h3>Sign-in</h3></figcaption></figure>
-        
-        <figure class="bk-use pad wide"><div class="bk-art"><div class="ip-device" aria-hidden="true"><div class="ip-screen"><div class="ip-in">
-  <div class="ip-status"><b>9:41</b><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 20h.01" /><path d="M2 8.82a15 15 0 0 1 20 0" /><path d="M5 12.859a10 10 0 0 1 14 0" /><path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10 10v4" /><path d="M14 10v4" /><path d="M22 14v-4" /><path d="M6 10v4" /><rect x="2" y="6" width="16" height="12" rx="2" /></svg></span></div>
-  <div class="ip-bar"><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m15 18-6-6 6-6" /></svg>Back</span><b>Invoices</b><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>Home</span></div>
-  <div class="ip-split">
-    <div class="ip-list">
-      <div class="ps-chips"><span class="on">All</span><span>Drafts</span><span>Sent</span><span>Paid</span></div>
-      <div class="ip-row"><span><b>INV-0143</b><small>Palewood Press</small></span><span><em>$412.50</em><i class="pill draft">Draft</i></span></div>
-      <div class="ip-row on"><span><b>INV-0142</b><small>Northgate Clinic</small></span><span><em>$2,320.50</em><i class="pill late">6 days late</i></span></div>
-      <div class="ip-row"><span><b>INV-0141</b><small>Foldwell Logistics</small></span><span><em>$2,380.00</em><i class="pill sent">Sent</i></span></div>
-      <div class="ip-row"><span><b>INV-0140</b><small>Palewood Press</small></span><span><em>$1,359.58</em><i class="pill paid">Paid</i></span></div>
-      <div class="ip-row"><span><b>INV-0139</b><small>Ardley Foundation</small></span><span><em>$880.00</em><i class="pill sent">Sent</i></span></div>
-    </div>
-    <div class="ip-doc">
-      <div class="ip-doc-head"><span><small>Northgate Clinic</small><b>INV-0142</b></span><i class="pill late">6 days late</i></div>
-      <div class="ip-dates"><span><small>Issued</small>14 Sep</span><span><small>Due</small>28 Sep</span><span><small>Contact</small>Mira Okafor</span></div>
-      <div class="ip-line"><span><b>Homepage copy rewrite</b><small>Mon 7 Sep</small></span><span>6h 30m</span><span>$487.50</span></div>
-      <div class="ip-line"><span><b>Service pages, first draft</b><small>Wed 9 Sep</small></span><span>11h 15m</span><span>$843.75</span></div>
-      <div class="ip-line"><span><b>Revisions after review</b><small>Fri 11 Sep</small></span><span>8h 40m</span><span>$650.00</span></div>
-      <div class="ip-total"><span>Total, with 20% VAT</span><b>$2,320.50</b></div>
-      <div class="ip-actions"><span class="ip-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 2v13" /><path d="m16 6-4-4-4 4" /><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></svg>Share PDF</span><span class="ip-btn dark"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5" /></svg>Mark paid</span></div>
-    </div>
-  </div>
-</div></div></div></div><figcaption><h3>iPad</h3></figcaption></figure>
         
         <figure class="bk-use macos photo"><div class="bk-art"><div class="mac" aria-hidden="true">
   <div class="mac-bar">
@@ -768,6 +820,32 @@
   <div class="popup-timer"><div><b data-tick="5048">1:24:08</b><small>Homepage copy rewrite</small></div><span class="popup-stop"><i></i></span></div>
   <div class="popup-row"><span>This week</span><b>18h 38m</b></div>
 </div></div><figcaption><h3>Chrome</h3></figcaption></figure>
+      </div>
+      <div class="bk-wallof bk-wides">
+        
+        <figure class="bk-use pad wide"><div class="bk-art"><div class="ip-device" aria-hidden="true"><div class="ip-screen"><div class="ip-in">
+  <div class="ip-status"><b>9:41</b><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 20h.01" /><path d="M2 8.82a15 15 0 0 1 20 0" /><path d="M5 12.859a10 10 0 0 1 14 0" /><path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10 10v4" /><path d="M14 10v4" /><path d="M22 14v-4" /><path d="M6 10v4" /><rect x="2" y="6" width="16" height="12" rx="2" /></svg></span></div>
+  <div class="ip-bar"><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m15 18-6-6 6-6" /></svg>Back</span><b>Invoices</b><span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>Home</span></div>
+  <div class="ip-split">
+    <div class="ip-list">
+      <div class="ps-chips"><span class="on">All</span><span>Drafts</span><span>Sent</span><span>Paid</span></div>
+      <div class="ip-row"><span><b>INV-0143</b><small>Palewood Press</small></span><span><em>$412.50</em><i class="pill draft">Draft</i></span></div>
+      <div class="ip-row on"><span><b>INV-0142</b><small>Northgate Clinic</small></span><span><em>$2,320.50</em><i class="pill late">6 days late</i></span></div>
+      <div class="ip-row"><span><b>INV-0141</b><small>Foldwell Logistics</small></span><span><em>$2,380.00</em><i class="pill sent">Sent</i></span></div>
+      <div class="ip-row"><span><b>INV-0140</b><small>Palewood Press</small></span><span><em>$1,359.58</em><i class="pill paid">Paid</i></span></div>
+      <div class="ip-row"><span><b>INV-0139</b><small>Ardley Foundation</small></span><span><em>$880.00</em><i class="pill sent">Sent</i></span></div>
+    </div>
+    <div class="ip-doc">
+      <div class="ip-doc-head"><span><small>Northgate Clinic</small><b>INV-0142</b></span><i class="pill late">6 days late</i></div>
+      <div class="ip-dates"><span><small>Issued</small>14 Sep</span><span><small>Due</small>28 Sep</span><span><small>Contact</small>Mira Okafor</span></div>
+      <div class="ip-line"><span><b>Homepage copy rewrite</b><small>Mon 7 Sep</small></span><span>6h 30m</span><span>$487.50</span></div>
+      <div class="ip-line"><span><b>Service pages, first draft</b><small>Wed 9 Sep</small></span><span>11h 15m</span><span>$843.75</span></div>
+      <div class="ip-line"><span><b>Revisions after review</b><small>Fri 11 Sep</small></span><span>8h 40m</span><span>$650.00</span></div>
+      <div class="ip-total"><span>Total, with 20% VAT</span><b>$2,320.50</b></div>
+      <div class="ip-actions"><span class="ip-btn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 2v13" /><path d="m16 6-4-4-4 4" /><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></svg>Share PDF</span><span class="ip-btn dark"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5" /></svg>Mark paid</span></div>
+    </div>
+  </div>
+</div></div></div></div><figcaption><h3>iPad</h3></figcaption></figure>
         
         <figure class="bk-use social wide"><div class="bk-art"><div class="shot-mock shot-desk" role="img" aria-label="The card a shared link shows: the logo and the words Free invoicing. Simple time tracking. on a blue sky, with the Overview window below" data-fit="1200"><div class="bs-social">
   <img src="/app/logo/involets-full.svg" alt="" width="288" height="58"><p>Free invoicing. Simple time tracking.</p><div class="bs-social-win"><div class="mw mw-overview">

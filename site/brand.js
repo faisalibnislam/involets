@@ -103,6 +103,18 @@
     });
   });
 
+  /* ---- rows to swipe on a phone ---- They can be reached and scrolled from
+     a keyboard while they scroll, and are plain grids otherwise. */
+  var rails = all('[data-rail]'), small = window.matchMedia('(max-width: 720px)');
+  function rail() {
+    rails.forEach(function (r) {
+      if (small.matches) { r.tabIndex = 0; if (r.tagName !== 'UL') r.setAttribute('role', 'group'); r.setAttribute('aria-label', r.getAttribute('data-rail')); }
+      else { r.removeAttribute('tabindex'); r.removeAttribute('role'); r.removeAttribute('aria-label'); }
+    });
+  }
+  rail();
+  if (small.addEventListener) small.addEventListener('change', rail);
+
   /* ---- everything that moves, moving ----
      Each one loops while it is on screen, and has a button that stops it.
      Once somebody has stopped one, or moved its slider, it stays stopped.
